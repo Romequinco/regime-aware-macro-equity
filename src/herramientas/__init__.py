@@ -9,6 +9,7 @@ fecha de la decisión del sistema, no del LLM.
 - ``regimen``   ``get_regimen`` (Fase 1).
 - ``series``    ``get_serie``, ``get_precios``, ``get_proyeccion`` y ``buscar_series`` (Fase 2, Tema 1): resumen
   más las últimas N filas, nunca la ventana entera.
+- ``publicaciones``  ``buscar_publicaciones`` (Fase 2, Tema 2): fichas y pasajes opcionales.
 
 ==================  ===========================================================  =============================
 Tool                Qué devuelve                                                 Agentes
@@ -31,6 +32,7 @@ Uso::
     s.resumen.ultimo_valor, s.filas[-1], s.citas
 """
 
+from herramientas import publicaciones  # noqa: F401  (registra buscar_publicaciones)
 from herramientas import regimen  # noqa: F401  (registra get_regimen en el catálogo)
 from herramientas import series  # noqa: F401  (registra get_serie, get_precios, get_proyeccion y buscar_series)
 from herramientas.registro import catalogo, invocar, json_schema

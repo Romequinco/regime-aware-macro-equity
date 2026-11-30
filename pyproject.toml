@@ -89,6 +89,7 @@ todo = ["regime-aware-macro-equity[deep,jump,changepoint,dev,ingesta]"]
 
 [tool.setuptools]
 package-dir = {"" = "src"}
+py-modules = ["skills_agentes"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

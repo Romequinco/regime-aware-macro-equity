@@ -12,6 +12,7 @@ una fuente pueden cambiar sin romperlos. La decisión está en
 | `registro.py` | `registrar` (decorador), `catalogo(agente)`, `json_schema(nombre)` (lo que ve el LLM) e `invocar(nombre, args, fecha=...)` |
 | `regimen.py` | `get_regimen`: envoltorio tipado de `regimenes.regimen.get_regimen` |
 | `series.py` | `get_serie`, `get_precios`, `get_proyeccion` y `buscar_series`: envoltorios tipados de [`ingesta.mercados_series.tools`](../ingesta/mercados_series/tools.py) y del catálogo de agentes del Tema 1 |
+| `publicaciones.py` | `buscar_publicaciones` consulta el catálogo documental del Tema 2 |
 
 ## Tools
 
@@ -22,6 +23,7 @@ una fuente pueden cambiar sin romperlos. La decisión está en
 | `get_precios` | Hasta 10 tickers (Yahoo, o Coinbase con `cb:`): por ticker, último cierre, rentabilidad a 1, 3 y 12 meses, volatilidad a 3 meses, caída desde el máximo de 12 meses y las últimas `max_filas` (20) sesiones OHLCV | todos |
 | `get_proyeccion` | Proyecciones de la Fed (SEP del FOMC; el WEO del FMI salió de la curada en el saneado P16): por periodo, la última edición visible, con su horizonte | macro, portfolio, cio |
 | `buscar_series` | Fichas del catálogo de datos del Tema 1 que encajan con un texto o unos filtros (tema, zona, agente, tipo), con su `puntuacion` | todos |
+| `buscar_publicaciones` | Fichas por título, carpeta y entidad emisora, con pasajes opcionales | todos |
 
 Las tools de datos devuelven un **resumen más las últimas N filas**, nunca la ventana entera, para no saturar al
 modelo. Las reglas del resumen (cuándo el cambio es una diferencia y cuándo un %, el percentil, la volatilidad) están
@@ -31,6 +33,11 @@ apunta un alias) que remite a `buscar_series`. Los avisos y el `desde` de las fi
 pasan el TimeGate (ver el catálogo de agentes en el [README del tema](../ingesta/mercados_series/README.md)).
 El esquema de `buscar_series` lleva el vocabulario real: `tipo` cerrado (`serie`, `precio`, `proyeccion`) y los
 temas y las zonas de `config/catalogo_agentes.yaml` en la descripción de `tema` y `zona`.
+
+`buscar_publicaciones` aplica el corte histórico acreditado de las 16:30 de Nueva York antes de buscar.
+Los filtros `entidad`, `carpeta`, `desde` y `hasta` acotan el catálogo antes de puntuar. Con `lectura="si_falta"`,
+puede abrir hasta tres TXT cuando ninguna ficha cubre todos los términos. Con `lectura="confirmar"`, busca
+pasajes en los primeros resultados. El pasaje muestra las coincidencias para que el agente interprete su sentido.
 
 ## Reglas
 
