@@ -50,7 +50,7 @@ def test_csv_columnas_y_sin_valores(cat):
 
 def test_csv_cuadra_con_la_lista_curada(cat, lista):
     series, proyecciones, precios = lista
-    assert len(series) == 514 and len(precios) == 1494 and len(proyecciones) == 3
+    assert len(series) == 506 and len(precios) == 1494 and len(proyecciones) == 3
     por_tipo = cat.groupby("tipo")["id"].apply(set)
     assert por_tipo["serie"] == series
     assert por_tipo["proyeccion"] == proyecciones
@@ -81,7 +81,8 @@ def test_reglas_de_agentes(cat):
     assert "equity" in d["ff:F3D.HML"] and "equity" in d["AAPL"]
     assert "portfolio" in d["SPY"] and "portfolio" in d["ecb:EXR.D.USD.EUR"]
     assert "macro" in d["ecb:EXR.D.USD.EUR"] and "macro" in d["fred:DEXJPUS"]   # bilaterales también para macro
-    assert "risk" in d["fred:BAMLH0A0HYM2"] and "risk" in d["fred:NFCI"] and "cio" in d["fred:NFCI"]
+    assert "risk" in d["HYG"] and "risk" in d["fred:NFCI"] and "cio" in d["fred:NFCI"]
+    assert not any(i.startswith("fred:BAML") for i in d.index)       # OAS de ICE fuera (incompletas, 2026-11-30)
 
 
 def test_descripciones_y_palabras_a_mano_existen(cat):
@@ -135,7 +136,7 @@ def test_buscar_columnas_y_orden():
     ("paro", "2024-06-28", "fred:UNRATE", 1),
     ("desempleo", "2024-06-28", "fred:UNRATE", 1),
     ("EURUSD del BCE", "2024-06-28", "ecb:EXR.D.USD.EUR", 1),
-    ("spread high yield", "2024-06-28", "fred:BAMLH0A0HYM2", 1),
+    ("spread high yield", "2024-06-28", "HYG", 2),
     ("curva invertida", "2024-06-28", "fred:T10Y2Y", 2),
     ("estrés financiero", "2024-06-28", "ofr:FSI", 3),
     ("DGS10", "2024-06-28", "fred:DGS10", 1),
@@ -144,7 +145,7 @@ def test_buscar_columnas_y_orden():
     ("bitcoin", "2024-06-28", "cb:BTC-USD", 1),
     # Verificación del 2026-11-23: consultas que fallaban o salían pobres.
     ("curva 2s10s", "2020-03-16", "fred:T10Y2Y", 1),
-    ("spread high yield", "2008-09-15", "HYG", 2),          # antes de 2023 no hay OAS de ICE BofA visible
+    ("spread high yield", "2008-09-15", "HYG", 2),
     ("bund", "2008-09-15", "bbk:BBSIS.D.I.ZST.ZI.EUR.S1311.B.A604.R10XX.R.A.A._Z._Z.A", 1),
     ("sentimiento consumidor", "2008-09-15", "fred:UMCSENT", 1),
 ])
@@ -293,7 +294,7 @@ def test_csv_cuadra_con_la_curada_real(cat, corpus):
     proy = set(pc.unique(pq.read_table(corpus / "series" / almacen.FICHERO_PROYECCIONES,
                                        columns=["serie"])["serie"]).to_pylist())
     manifiesto = json.loads((corpus / "series" / "curada_manifiesto.json").read_text(encoding="utf-8"))
-    assert manifiesto["resumen"]["series_curada"] == len(series) == 514
+    assert manifiesto["resumen"]["series_curada"] == len(series) == 506
     tickers = {t for prov in ("yahoo", "coinbase")
                for t in almacen.tickers_guardados(prov, corpus / almacen.CARPETA_PRECIOS_CURADOS / prov)}
     assert len(tickers) == 1494
@@ -332,3 +333,47 @@ def test_busqueda_sin_gemelos_repetidos(texto: str) -> None:
         r = buscar_series(texto, f, limite=50)
         ids = set(r["id"])
         assert not any(g in ids for g in r["tambien_como"].dropna()), (texto, f)
+
+
+# --- Pertenencia a índices punto en el tiempo (B1 del cierre, 2026-11-30) -------------------------------------------
+def test_indices_fuera_de_palabras_clave(cat):
+    # La pertenencia a un índice depende de la fecha: nunca en palabras_clave (fijas), solo en la columna indices.
+    assert not cat["palabras_clave"].fillna("").str.contains("componente del").any()
+    con = cat[cat["indices"].notna()]
+    assert (con["tipo"] == "precio").all() and len(con) > 1000
+    for texto in con["indices"]:
+        for nombre, desde, hasta in ca.tramos_indices(texto):
+            assert hasta is None or desde < hasta
+
+
+def test_indices_en_fecha():
+    texto = "s&p 500@2001-01-02@2008-03-03|s&p 500@2012-05-01@|ftse 100@2026-10-13@"
+    assert ca.indices_en_fecha(texto, "2000-12-29") == []
+    assert ca.indices_en_fecha(texto, "2001-01-02") == ["s&p 500"]
+    assert ca.indices_en_fecha(texto, "2008-03-03") == []              # la baja ya se sabe ese día
+    assert ca.indices_en_fecha(texto, "2015-06-30") == ["s&p 500"]
+    assert ca.indices_en_fecha(texto, "2026-11-13") == ["ftse 100", "s&p 500"]
+    assert ca.indices_en_fecha(None, "2026-11-13") == []
+
+
+@pytest.mark.parametrize("fecha", ["2001-06-29", "2008-09-15", "2016-06-24", "2022-06-15"])
+def test_buscar_sp500_sin_futuros_miembros(cat, fecha):
+    # Antes, «componente del s&p 500» iba en palabras_clave para todo el que había sido miembro alguna vez: en 2001 el
+    # top-50 traía 18 empresas que aún no eran del índice. Ahora cada acción encontrada lo era (y se sabía) en fecha.
+    indices = cat.set_index("id")["indices"]
+    r = buscar_series("componente del S&P 500", fecha, tipo="precio", limite=50)
+    acciones = [i for i in r["id"] if cat.set_index("id").at[i, "clase"] == "accion"]
+    assert len(acciones) == 50
+    assert all("s&p 500" in ca.indices_en_fecha(indices[i], fecha) for i in acciones)
+
+
+def test_buscar_foto_de_indices_no_va_hacia_atras(cat):
+    # Los otros 10 índices solo tienen la foto del 2026-10-13: antes, nadie es «componente del kospi 200».
+    indices = cat.set_index("id")["indices"]
+    kospi = [i for i, x in indices.dropna().items() if "kospi 200" in x]
+    assert len(kospi) >= 150
+    assert all("kospi 200" not in ca.indices_en_fecha(indices[i], "2026-10-12") for i in kospi)
+    assert all("kospi 200" in ca.indices_en_fecha(indices[i], "2026-10-13") for i in kospi)
+    antes = buscar_series("componente del kospi 200", "2020-01-02", tipo="precio", limite=50)
+    despues = buscar_series("componente del kospi 200", "2026-11-13", tipo="precio", limite=50)
+    assert antes["puntuacion"].max() < despues["puntuacion"].max()

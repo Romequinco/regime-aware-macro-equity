@@ -171,14 +171,6 @@ fred:AWHMAN,unica,,,4104,0,0,0,,,1932-01-01,2026-10-01,1932-03-01,2026-11-06
 fred:BAA,canonico,,,1294,0,0,0,,,1919-01-01,2026-10-01,1919-02-03,2026-11-02
 fred:BAAFFM,unica,tramo_no_fiable,BAAFFM,868,718,0,0,25.0,28.0,1954-07-01,2026-10-01,1954-08-26,2026-11-02
 fred:BACTSAMFRBDAL,unica,tramo_no_fiable,DALLAS_TMOS,2235,139,0,0,37.0,37.0,2004-06-01,2026-10-01,2004-08-07,2026-10-26
-fred:BAMLC0A0CM,unica,reglas_conservadoras,ice_bofa_fred,808,808,0,5,1.0,6.0,2023-10-10,2026-11-10,2023-10-12,2026-11-13
-fred:BAMLC0A0CMEY,unica,reglas_conservadoras,ice_bofa_fred,808,808,0,5,1.0,6.0,2023-10-10,2026-11-10,2023-10-12,2026-11-13
-fred:BAMLC0A1CAAA,unica,reglas_conservadoras,ice_bofa_fred,809,809,0,5,1.0,6.0,2023-10-10,2026-11-10,2023-10-12,2026-11-13
-fred:BAMLC0A4CBBB,unica,reglas_conservadoras,ice_bofa_fred,809,809,0,5,1.0,6.0,2023-10-10,2026-11-10,2023-10-12,2026-11-13
-fred:BAMLH0A0HYM2,unica,reglas_conservadoras,ice_bofa_fred,809,809,0,5,1.0,6.0,2023-10-10,2026-11-10,2023-10-12,2026-11-13
-fred:BAMLH0A0HYM2EY,unica,reglas_conservadoras,ice_bofa_fred,809,809,0,5,1.0,6.0,2023-10-10,2026-11-10,2023-10-12,2026-11-13
-fred:BAMLH0A1HYBB,unica,reglas_conservadoras,ice_bofa_fred,809,809,0,5,1.0,6.0,2023-10-10,2026-11-10,2023-10-12,2026-11-13
-fred:BAMLH0A3HYC,unica,reglas_conservadoras,ice_bofa_fred,809,809,0,5,1.0,6.0,2023-10-10,2026-11-10,2023-10-12,2026-11-13
 fred:BBKMGDP,validacion,tramo_no_fiable,CHICAGO_BBK,50583,732,0,0,103.0,103.0,1960-01-01,2026-09-01,1960-07-13,2026-11-02
 fred:BBKMLEIX,unica,tramo_no_fiable,CHICAGO_BBK,50649,732,0,0,42.0,42.0,1960-01-01,2026-09-01,1960-05-13,2026-11-02
 fred:BCNSDODNS,unica,tramo_no_fiable,FED_Z1,6899,6351,6351,0,15.0,15.0,1945-10-01,2026-04-01,1950-04-16,2026-09-11

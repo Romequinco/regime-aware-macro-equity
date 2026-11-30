@@ -49,7 +49,7 @@ def test_pasos_orden_y_lista_congelada():
 
 
 def test_mensual_es_lo_que_se_pierde_si_no_se_descarga():
-    assert [p.nombre for p in refrescar.pasos_mensuales()] == ["fred-vivo", "archivar-oas", "academicos"]
+    assert [p.nombre for p in refrescar.pasos_mensuales()] == ["fred-vivo", "academicos"]
 
 
 def _lanzador(codigos):

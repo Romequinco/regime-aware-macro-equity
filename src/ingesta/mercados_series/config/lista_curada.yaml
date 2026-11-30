@@ -11,7 +11,7 @@
 # ni volumen); E1, E2, E3, E6 (2026-11-19). El detalle de cada regla, en el docstring de seleccion.py.
 #
 # Regenerar: python -m ingesta.mercados_series.seleccion (sin red; no toca la base ni el crudo).
-# Series: 1523 (alias 59, fuera 947, proyecciones 3, queda 514). Saneado del 2026-11-21 (P03, P09, P10, P16, P20, P22, P24): motivo «saneado Pxx».
+# Series: 1523 (alias 59, fuera 955, proyecciones 3, queda 506). Saneado del 2026-11-21 (P03, P09, P10, P16, P20, P22, P24): motivo «saneado Pxx». OAS de ICE fuera el 2026-11-30 (regla usuario_oas_incompleta).
 # Precios: 1624 (fuera 130, queda 1494).
 series:
   'bbk:BBSIS.D.I.ZST.ZI.EUR.S1311.B.A604.R10XX.R.A.A._Z._Z.A': {decision: queda, rol: historia_previa, regla: saneado_P22_historia_previa, motivo: 'saneado P22: la API del Bundesbank no se refresca desde el 2026-10-13 (reto anti-robots): historia previa del 10 años AAA del BCE', completa_a: 'ecb:YC.AAA.10Y', aviso_fecha: no medible, regla_conservadora: mercado_diario, nota: 'desde 2026-10-13 sigue ecb:YC.AAA.10Y (curva de los emisores AAA de la zona euro): no es exactamente el Bund'}
@@ -234,14 +234,14 @@ series:
   'fred:BAA10Y': {decision: alias, rol: alias, regla: catalogo_duplicada, motivo: 'catálogo: duplicada de deriv:DBAA-DGS10', alias_de: 'deriv:DBAA-DGS10', aviso_fecha: no fiable, tramo_conservador_antes_de: '2014-01-27'}
   'fred:BAAFFM': {decision: queda, rol: unica, regla: unica, motivo: 'queda: sin alias', aviso_fecha: no fiable, tramo_conservador_antes_de: '2014-05-16'}
   'fred:BACTSAMFRBDAL': {decision: queda, rol: unica, regla: unica, motivo: 'queda: sin alias', aviso_fecha: no fiable, tramo_conservador_antes_de: '2016-01-25'}
-  'fred:BAMLC0A0CM': {decision: queda, rol: unica, regla: unica, motivo: 'queda: sin alias', aviso_fecha: no medible, regla_conservadora: mercado_diario}
-  'fred:BAMLC0A0CMEY': {decision: queda, rol: unica, regla: unica, motivo: 'queda: sin alias', aviso_fecha: no medible, regla_conservadora: mercado_diario}
-  'fred:BAMLC0A1CAAA': {decision: queda, rol: unica, regla: unica, motivo: 'queda: sin alias', aviso_fecha: no medible, regla_conservadora: mercado_diario}
-  'fred:BAMLC0A4CBBB': {decision: queda, rol: unica, regla: unica, motivo: 'queda: sin alias', aviso_fecha: no medible, regla_conservadora: mercado_diario}
-  'fred:BAMLH0A0HYM2': {decision: queda, rol: unica, regla: unica, motivo: 'queda: sin alias', aviso_fecha: no medible, regla_conservadora: mercado_diario}
-  'fred:BAMLH0A0HYM2EY': {decision: queda, rol: unica, regla: unica, motivo: 'queda: sin alias', aviso_fecha: no medible, regla_conservadora: mercado_diario}
-  'fred:BAMLH0A1HYBB': {decision: queda, rol: unica, regla: unica, motivo: 'queda: sin alias', aviso_fecha: no medible, regla_conservadora: mercado_diario}
-  'fred:BAMLH0A3HYC': {decision: queda, rol: unica, regla: unica, motivo: 'queda: sin alias', aviso_fecha: no medible, regla_conservadora: mercado_diario}
+  'fred:BAMLC0A0CM': {decision: fuera, regla: usuario_oas_incompleta, motivo: 'decisión del usuario (2026-11-30): ICE BofA solo desde 2023-10-10 (FRED sirve 3 años): serie incompleta, fuera; para el crédito, deriv:DBAA-DGS10, deriv:DBAA-DAAA y los ETF HYG, JNK y LQD', aviso_fecha: no medible, regla_conservadora: mercado_diario}
+  'fred:BAMLC0A0CMEY': {decision: fuera, regla: usuario_oas_incompleta, motivo: 'decisión del usuario (2026-11-30): ICE BofA solo desde 2023-10-10 (FRED sirve 3 años): serie incompleta, fuera; para el crédito, deriv:DBAA-DGS10, deriv:DBAA-DAAA y los ETF HYG, JNK y LQD', aviso_fecha: no medible, regla_conservadora: mercado_diario}
+  'fred:BAMLC0A1CAAA': {decision: fuera, regla: usuario_oas_incompleta, motivo: 'decisión del usuario (2026-11-30): ICE BofA solo desde 2023-10-10 (FRED sirve 3 años): serie incompleta, fuera; para el crédito, deriv:DBAA-DGS10, deriv:DBAA-DAAA y los ETF HYG, JNK y LQD', aviso_fecha: no medible, regla_conservadora: mercado_diario}
+  'fred:BAMLC0A4CBBB': {decision: fuera, regla: usuario_oas_incompleta, motivo: 'decisión del usuario (2026-11-30): ICE BofA solo desde 2023-10-10 (FRED sirve 3 años): serie incompleta, fuera; para el crédito, deriv:DBAA-DGS10, deriv:DBAA-DAAA y los ETF HYG, JNK y LQD', aviso_fecha: no medible, regla_conservadora: mercado_diario}
+  'fred:BAMLH0A0HYM2': {decision: fuera, regla: usuario_oas_incompleta, motivo: 'decisión del usuario (2026-11-30): ICE BofA solo desde 2023-10-10 (FRED sirve 3 años): serie incompleta, fuera; para el crédito, deriv:DBAA-DGS10, deriv:DBAA-DAAA y los ETF HYG, JNK y LQD', aviso_fecha: no medible, regla_conservadora: mercado_diario}
+  'fred:BAMLH0A0HYM2EY': {decision: fuera, regla: usuario_oas_incompleta, motivo: 'decisión del usuario (2026-11-30): ICE BofA solo desde 2023-10-10 (FRED sirve 3 años): serie incompleta, fuera; para el crédito, deriv:DBAA-DGS10, deriv:DBAA-DAAA y los ETF HYG, JNK y LQD', aviso_fecha: no medible, regla_conservadora: mercado_diario}
+  'fred:BAMLH0A1HYBB': {decision: fuera, regla: usuario_oas_incompleta, motivo: 'decisión del usuario (2026-11-30): ICE BofA solo desde 2023-10-10 (FRED sirve 3 años): serie incompleta, fuera; para el crédito, deriv:DBAA-DGS10, deriv:DBAA-DAAA y los ETF HYG, JNK y LQD', aviso_fecha: no medible, regla_conservadora: mercado_diario}
+  'fred:BAMLH0A3HYC': {decision: fuera, regla: usuario_oas_incompleta, motivo: 'decisión del usuario (2026-11-30): ICE BofA solo desde 2023-10-10 (FRED sirve 3 años): serie incompleta, fuera; para el crédito, deriv:DBAA-DGS10, deriv:DBAA-DAAA y los ETF HYG, JNK y LQD', aviso_fecha: no medible, regla_conservadora: mercado_diario}
   'fred:BBKMGDP': {decision: queda, rol: validacion, regla: validacion, motivo: 'queda: mismo grupo que fred:A191RL1Q225SBEA sin llegar a alias', aviso_fecha: no fiable, tramo_conservador_antes_de: '2021-05-04'}
   'fred:BBKMLEIX': {decision: queda, rol: unica, regla: unica, motivo: 'queda: sin alias', aviso_fecha: no fiable, tramo_conservador_antes_de: '2021-04-01'}
   'fred:BCNSDODNS': {decision: queda, rol: unica, regla: unica, motivo: 'queda: sin alias', aviso_fecha: no fiable, tramo_conservador_antes_de: '2010-06-10'}

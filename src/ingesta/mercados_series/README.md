@@ -86,13 +86,18 @@ curada queda **congelada** salvo con `--reseleccionar`, y entonces la orden se p
 (horas): mejor lanzarla en segundo plano y sin cambiar de rama mientras corre.
 
 ```bash
-python -m ingesta.mercados_series refrescar --corte 2026-12-11 --plan        # enseña los 25 pasos sin hacer nada
+python -m ingesta.mercados_series refrescar --corte 2026-12-11 --plan        # enseña los 24 pasos sin hacer nada
 python -m ingesta.mercados_series refrescar --corte 2026-12-11               # descargas + base + curado
 python -m ingesta.mercados_series refrescar --corte 2026-12-11 --desde curar # reanudar desde un paso
 python -m ingesta.mercados_series curar --corte 2026-11-20                   # solo una pieza, con otro corte
 ```
 
 Cuando el refresco se da por bueno, se cambia la fecha en `config/corte.yaml` y se hace commit.
+
+Las tablas `seleccion_series.csv`, `seleccion_precios.csv` y `seleccion_resumen.csv` se rehacen desde la lista curada
+vigente, **sin reescribirla**, con `python -m ingesta.mercados_series.seleccion --solo-tablas`
+(`test_seleccion_tablas.py` falla si se desfasan). Sin `--solo-tablas`, `seleccion` reescribe `lista_curada.yaml` desde
+cero y borra las decisiones del saneado: solo dentro de `refrescar --reseleccionar`.
 
 **Mantenimiento mensual (saneado P14): recordatorio, a mano, el primer día hábil de cada mes.** Lo que no se
 recupera si nadie lo descarga a tiempo: la ventana de 3 años de las OAS de ICE en FRED, las ediciones mensuales de
@@ -161,10 +166,38 @@ t = get_serie("fred:DGS10", "2020-03-16", base="trabajo")    # la de trabajo, so
 w = get_proyeccion("fred:UNRATEMD", "2020-03-16")             # SEP; solo de la base curada
 ```
 
+## Limitaciones del dataset (todas en un sitio)
+
+Foto del 2026-11-30 con el corte 2026-11-13: 506 series en la curada, 3 proyecciones del SEP y 1.494 tickers
+curados (2.003 fichas en el catálogo). Es la tabla que cita la memoria del TFM; el detalle de cada una está en la
+sección que se enlaza, en [`registro_descarga.md`](../../../docs/fase2/mercados_series/registro_descarga.md) y en
+[`registro_saneado.md`](../../../docs/fase2/mercados_series/registro_saneado.md). Ninguna tiene arreglo gratis y
+legal hoy; las que dependen de una decisión posterior lo dicen.
+
+| # | Limitación | Qué supone | Medida | Dónde lo ve el agente |
+|---|---|---|---|---|
+| L1 | **Precios solo de Yahoo** (F3; sin EODHD, Tiingo ni WRDS) | Términos de uso personal y `robots.txt` restrictivo: los datos se quedan en local. As-traded reconstruido (se deshace el ajuste por split de yfinance) | 1.492 de 1.494 tickers (2 de Coinbase) | `licencia` del catálogo |
+| L2 | **Sesgo de supervivencia del S&P 500** (sin WRDS/CRSP) | Faltan precios de muchas empresas que salieron del índice: una cartera de acciones rinde de más | Cobertura media del 67,6 % de los días-miembro (38 % en 1996); la equiponderada de supervivientes rinde 5,6 p. p./año más que la de miembros con precio (`tablas/sp500_sesgo_supervivencia.csv`, P05). Es una cota inferior | Regla: la cartera principal usa índices y ETF; las acciones, solo en una prueba aparte (`supervivencia.miembros_con_precio`) |
+| L3 | **S&P 500 sin cambios tras el 2026-08-18** (P27) | KVUE, WBD y PSKY siguen como miembros abiertos | 5 cambios listados en `estado_3b.CAMBIOS_SP500_POSTERIORES` | — |
+| L4 | **Fuera de EE. UU., solo la composición de hoy** de 10 índices (sin Nikkei 225 ni Ibovespa) | Sesgo de supervivencia total en las acciones no estadounidenses | 633 acciones; la pertenencia solo cuenta desde la foto (2026-10-13) | `buscar_series` no las da por «componente del …» antes de esa fecha |
+| L5 | **UCITS con la historia recortada** | Las réplicas europeas empiezan tarde | 48 tickers; como pronto en 2008 (mediana 2013) | `avisos` («historia recortada») |
+| L6 | **USD antes de 1999** | Sin fixing del BCE: los precios en otra divisa no se convierten | Esas sesiones salen `NaN` con aviso; el índice amplio del dólar empieza en 2006 | Aviso de `get_precios` |
+| L7 | **Sin OAS de crédito de ICE BofA** | FRED solo sirve 3 años (desde 2023-10-10): las 8 series salieron de la curada el 2026-11-30 por incompletas | Crédito: `deriv:DBAA-DGS10`, `deriv:DBAA-DAAA` (grado de inversión, desde 1986) y los ETF `HYG` y `JNK` (high yield, desde 2007) y `LQD` (grado de inversión, desde 2002) | — |
+| L8 | **HICP subyacente de la zona euro** solo desde 2026 | Sin historia previa | Primera publicación visible 2026-01-28 | `buscar_series` no la devuelve antes |
+| L9 | **Revisiones sin vintages** (French, Shiller, Goyal-Welch, OFR, Eurostat, BIS, Banco Mundial y lo anterior a ALFRED) | El valor de hoy puede no ser el que se veía entonces | 505.242 filas (4,95 %) en 238 series con nota «posible fuga de revisiones» | Aviso de `get_serie` |
+| L10 | **Fechas por regla, no medidas** | La fecha de publicación es conservadora (casi siempre retrasa) | `lag_fijo` 2,28 % de las filas, «fecha no medible» 11,59 %, tramo conservador 5,49 %; `disponible_utc` vacío (solo se sabe el día) en el 15,2 % | Avisos de `get_serie`; `retraso_tipico_dias` del catálogo es un valor fijo, orientativo |
+| L11 | **Horas de hoy aplicadas hacia atrás** | Una publicación antigua pudo salir a otra hora | 30 mercados con `verificado: false`; H.15 diario antes de 2005 y Ken French, severidad media (ver «Deudas pendientes») | — |
+| L12 | **Fuentes bloqueadas** | Bundesbank (reto anti-robots: desde 2026-10-13 sigue `ecb:YC.AAA.10Y`), www.imf.org (403: 34 ediciones del WEO), BoE IADB (`robots.txt`) y OFR (403: se usa `data/raw`) | — | `avisos` de las series afectadas |
+| L13 | **Cobertura fuera de EE. UU.** | Volatilidad, valoración, factores, condiciones financieras y vivienda solo de EE. UU.; sin VSTOXX, sin el CISS del BCE y sin actividad «dura» de China (solo el CLI de la OCDE); emergentes, 3 series anuales | 289 de 506 series son de EE. UU. | — |
+| L14 | **Volumen provisional** de la última sesión descargada | El volumen puede cambiar al día siguiente | 408 velas descargadas el mismo día | — |
+| L15 | **Metadatos con la foto de hoy** | Nombres de empresa de la SEC (el de hoy, no el de cada fecha) y avisos calculados con toda la historia («historia recortada», «serie sospechosa», «huecos largos») | 644 de 1.278 acciones con nombre de la SEC | `nombre` y `avisos` de `buscar_series` |
+| L16 | **Búsqueda solo por palabras** | Sin semántica: los sinónimos se mantienen a mano en el YAML | — | Los embeddings llegarán con el RAG |
+| L17 | **D10 abierta** (elegibilidad punto en el tiempo) | Ningún ticker sale por fecha de inicio ni volumen | Se fija en la Fase 4 | — |
+
 ## Catálogo para los agentes
 
 Para que un agente sepa **qué hay** antes de pedir un dato: [`catalogo_agentes`](catalogo_agentes.py) deja una
-fila por serie que queda en la base curada (514, `tipo='serie'`), por proyección del SEP (3, `tipo='proyeccion'`,
+fila por serie que queda en la base curada (506, `tipo='serie'`), por proyección del SEP (3, `tipo='proyeccion'`,
 se piden con `get_proyeccion`) y por ticker de `precios_curados` (1.494, `tipo='precio'`, con `get_precios`).
 **Solo metadatos y fechas**, ningún valor:
 
@@ -181,14 +214,15 @@ se piden con `get_proyeccion`) y por ticker de `precios_curados` (1.494, `tipo='
   corte; precios: 0 o 1 según el mercado; es un metadato fijo y orientativo, no se recalcula a la fecha);
 - `agentes` (`|`), `avisos` (limitaciones de la lista curada, del catálogo y del curado de precios; los que solo se
   saben desde una fecha llevan « [visible desde AAAA-MM-DD]»: la retirada de una serie, la serie o el ticker que
-  nombran si aún no existía, una nota con una fecha posterior), `licencia`, `palabras_clave`, `rol` y
-  `descripcion_manual`.
+  nombran si aún no existía, una nota con una fecha posterior), `licencia`, `palabras_clave`, `rol`,
+  `descripcion_manual` e `indices` (tramos `<índice>@<desde>@<hasta>` en que el ticker era componente de un índice,
+  tal como se sabía: S&P 500 punto en el tiempo; los otros 10 índices, solo desde su foto del 2026-10-13).
 
 Todo sale de la curada, del manifiesto, de los YAML del tema y de sus tablas. Lo único escrito a mano está en
 [`config/catalogo_agentes.yaml`](config/catalogo_agentes.yaml): reglas que asignan tema, zona y agentes (por
 grupo, fuente, patrón de id, bucket o mercado; revisables), sinónimos de la búsqueda y las descripciones
-repasadas a mano de 59 series clave y 5 precios (VIX, DGS10, DGS2, pendientes de la curva, FEDFUNDS, IPC y PCE,
-paro, NFCI, spreads HY/IG, S&P 500, EURUSD del BCE, HICP, tipos del BCE, Ken French, CAPE...). El resto lleva una
+repasadas a mano de 57 series clave y 5 precios (VIX, DGS10, DGS2, pendientes de la curva, FEDFUNDS, IPC y PCE,
+paro, NFCI, S&P 500, EURUSD del BCE, HICP, tipos del BCE, Ken French, CAPE...). El resto lleva una
 plantilla. Agentes: macro (tipos, inflación, actividad, empleo, monetario, sector exterior...), risk (volatilidad,
 crédito, condiciones financieras, curva), equity (renta variable, factores, valoración y acciones), portfolio
 (ETF, índices, divisas, tipos cortos, renta fija) y cio (estrés, recesión, pendiente de la curva, proyecciones de
@@ -218,9 +252,11 @@ luego por `id`; `limite` entre 1 y 50. La `fecha` es obligatoria (`timegate.fech
 Por eso, antes de 2026 «inflación eurozona» devuelve `eurostat:HICP_EMP.EA` (la historia previa) y no el HICP
 canónico del BCE, que la curada solo fecha desde 2026-01. El TimeGate alcanza también a los metadatos: los
 `avisos` con etiqueta solo salen (sin ella) desde su fecha y `desde` es `desde_inicial` mientras la historia ampliada
-no se había publicado. Huecos que el catálogo no puede tapar: no hay HICP subyacente de la zona euro antes de
-2026-01-28 (sin historia previa) ni OAS de ICE BofA antes de 2023-10-12 (FRED solo da 3 años; antes, `HYG`, `JNK`
-o `deriv:DBAA-DGS10`).
+no se había publicado. Lo mismo con la pertenencia a un índice: «componente del S&P 500» solo puntúa si el ticker
+era miembro, y se sabía, en `fecha` (antes del 2026-11-30 iba en `palabras_clave` para todo el que lo había sido
+alguna vez, y en 2001 el top-50 traía 18 futuros miembros). Huecos que el catálogo no puede tapar: no hay HICP
+subyacente de la zona euro antes de 2026-01-28 (sin historia previa) ni OAS de ICE BofA (fuera de la curada: ver
+L7; para el crédito, `HYG`, `JNK` o `deriv:DBAA-DGS10`).
 
 Nombres de las acciones: los de EE. UU. salen de la lista pública de la SEC (`company_tickers.json`, guardada en
 `crudo/sec/` del corpus; es la foto de hoy, así que el nombre es el actual), los de otros índices de la foto de su
@@ -468,9 +504,8 @@ revisables cargadas con el último vintage o edición.
 - Fechas antes de la primera vintage de ALFRED de cada serie: valor del primer vintage y fecha de la regla previa
   (puede adelantar la publicación real en periodos anómalos; aviso «anterior a ALFRED»). H.15 diario histórico y
   Ken French (+45 días) sin medición histórica.
-- OAS de ICE BofA: solo desde 2023-10-10 (ventana móvil sin confirmar); para no perder historia basta una
-  descarga dentro de cada ventana de tres años; la diaria solo hace falta para tener el dato al día
-  (`python -m ingesta.mercados_series construir-base`, programable).
+- OAS de ICE BofA: FRED solo da desde 2023-10-10 (ventana móvil de 3 años). Siguen en la base de trabajo, pero
+  salieron de la curada el 2026-11-30 por incompletas (L7); `archivar-oas` ya no va en `refrescar`.
 - `data/raw` acaba el 2026-07-17 en las diarias (descarga del 2026-07-20); desde el bloque 3 solo sirve los
   índices de yfinance y datahub: todo lo de FRED sale de la fuente viva o de ALFRED y llega a octubre de 2026.
 - Retrasos por regla sin calendario oficial (Goyal-Welch, NBER, Hamilton, OFR...): `verificado: false` en
@@ -802,11 +837,9 @@ Macro internacional:
   (todos sus vintages son posteriores al primero de ALFRED, que ve los mismos periodos o más).
 
 Mantenimiento y pruebas:
-- **Archivo periódico de las OAS de ICE** (ventana móvil de 3 años en FRED): el archivo ya existe
-  (`python -m ingesta.mercados_series archivar-oas`, módulo `archivo_oas`; capturas y acumulado en
-  `<corpus>/mercados_series/archivo/ice_oas/`, primera captura 2026-11-19 más las de la caché cruda de 2026-10-12
-  y 2026-10-13). Hay que ejecutarlo cada mes, a mano o con una tarea programada en el PC; su entrada en
-  `construir-base` queda para el paso 4. Ediciones académicas: a mano.
+- **OAS de ICE**: fuera de la curada desde el 2026-11-30 (L7). El módulo `archivo_oas` y la orden
+  `archivar-oas` se conservan, pero ya no van en `refrescar` (ni en `--mensual`); las capturas hechas siguen en
+  `<corpus>/mercados_series/archivo/ice_oas/`. Ediciones académicas: con `refrescar --mensual`.
 - **package-data** de los YAML de config en `pyproject.toml` (PR común; hoy basta `pip install -e`).
 - Comisiones de DEGIRO e IBKR sin verificar; 1/N con la lista estática del núcleo.
 - Sin prueba `live` propia: `bce_curvas` (histórico entero, lento), `boe_curvas`, `jst_macrohistory`,

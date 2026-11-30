@@ -59,7 +59,6 @@ temas_reglas:
   # Condiciones financieras y estrés
   - {si: {id: '~^ofr:|^fred:(NFCI|ANFCI|NFCICREDIT|NFCILEVERAGE|NFCIRISK|STLFSI4|KCFSI|CFSI)$'}, tema: condiciones_financieras, subtema: estres}
   # Crédito y diferenciales
-  - {si: {id: '~^fred:BAML(H|C0A0CMEY$|C0A0CM$|C0A1|C0A4)'}, tema: credito_spreads, subtema: corporativo}
   - {si: {id: '~^fred:(AAA|BAA|DAAA|DBAA|BAAFFM)$|^deriv:DBAA|^gw:M\.corpr$'}, tema: credito_spreads, subtema: corporativo}
   - {si: {id: '~^fred:(TEDRATE|DED3|DCPF3M|LIOR3M)$|^deriv:DCPF3M'}, tema: credito_spreads, subtema: financiacion}
   - {si: {id: '~^bis:WS_(CREDIT_GAP|DSR)\.'}, tema: credito_spreads, subtema: credito_privado}
@@ -301,7 +300,6 @@ agentes_reglas:
 # cumplen; si nombran un id del catálogo publicado después que la fila, llevan su etiqueta de visibilidad.
 # (Las que sí tienen historia previa ya lo dicen: «su historia anterior está en ...».)
 avisos_reglas:
-  - {si: {id: '~^fred:BAML'}, aviso: 'FRED solo da los 3 últimos años de ICE BofA (se ve desde 2023-10-12): para la historia larga del crédito, deriv:DBAA-DGS10, deriv:DBAA-DAAA o los ETF HYG, JNK y LQD'}
   - {si: {id: '~^ofr:FSI'}, aviso: 'publicada desde 2017-10-25: antes, fred:KCFSI o fred:CFSI'}
   - {si: {id: '~^fred:STLFSI4$'}, aviso: 'versión 4 publicada desde 2022-11-10: antes, fred:KCFSI, fred:CFSI o fred:NFCI'}
   - {si: {id: '~^fred:(SOFR|OBFR)$|^deriv:SOFR-EFFR$'}, aviso: 'antes de su primera publicación, el tipo a un día en dólares es fred:EFFR (o fred:DFF)'}
@@ -431,8 +429,6 @@ palabras_por_id:
   fred:PCEPILFE: [core pce, pce subyacente]
   fred:UNRATE: [paro, desempleo, unemployment]
   fred:PAYEMS: [nominas, payrolls, nfp]
-  fred:BAMLH0A0HYM2: [high yield, hy, bono basura, spread hy]
-  fred:BAMLC0A0CM: [investment grade, ig, spread ig]
   yf:^GSPC: [sp500, s&p 500, spx, bolsa eeuu]
   ecb:EXR.D.USD.EUR: [eurusd, eur usd, dolar euro]
   fred:DEXUSEU: [eurusd, eur usd, dolar euro]
@@ -475,9 +471,7 @@ descripciones:
   fred:ICSA: Peticiones iniciales de subsidio de paro en EE. UU., número semanal desestacionalizado. Es el dato de empleo más rápido y una subida sostenida avisa de deterioro.
   fred:NFCI: Índice nacional de condiciones financieras de la Fed de Chicago, en desviaciones típicas (semanal). Por encima de 0 las condiciones son más tensas que la media y por debajo más holgadas.
   fred:STLFSI4: Índice de estrés financiero de la Fed de St. Louis (versión 4), 0 = normal (semanal). Valores positivos indican más estrés que la media.
-  fred:BAMLH0A0HYM2: Diferencial (OAS) de los bonos corporativos high yield de EE. UU. frente al Tesoro, en puntos porcentuales (diario, ICE BofA). Mide la prima por riesgo de impago y se dispara en las crisis.
-  fred:BAMLC0A0CM: Diferencial (OAS) de los bonos corporativos con grado de inversión de EE. UU. frente al Tesoro, en puntos porcentuales (diario, ICE BofA). Es el termómetro del riesgo de crédito de las empresas de más calidad.
-  deriv:DBAA-DGS10: Diferencial entre los bonos corporativos Baa de Moody's y el Tesoro a 10 años, en puntos porcentuales (diario, cálculo propio). Mide el riesgo de crédito corporativo con una historia mucho más larga que las OAS.
+  deriv:DBAA-DGS10: Diferencial entre los bonos corporativos Baa de Moody's y el Tesoro a 10 años, en puntos porcentuales (diario, cálculo propio). Mide el riesgo de crédito corporativo desde 1986 (las OAS de ICE BofA no están en la base curada, porque solo había desde 2023).
   yf:^GSPC: Índice S&P 500 (solo precio, sin dividendos), en puntos (diario). Es la referencia de la bolsa de EE. UU. y de la renta variable mundial.
   yf:^SP500TR: S&P 500 con los dividendos reinvertidos (total return), en puntos (diario). Sirve para medir la rentabilidad total de la bolsa de EE. UU.
   yf:^MOVE: Índice MOVE, volatilidad implícita a un mes de los bonos del Tesoro de EE. UU., en puntos básicos (diario). Es el «VIX de los bonos» y sube cuando hay incertidumbre sobre los tipos.

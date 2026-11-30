@@ -24,7 +24,6 @@ reglas_conservadoras,mercado_diario,ecb_estr,2,7718,7718,100.0,1.0,3.0,5.0,0.0,0
 reglas_conservadoras,mercado_diario,ecb_fx,36,243203,243203,100.0,1.0,3.0,5.0,0.0,0.0,0.0,0.0,False
 reglas_conservadoras,mercado_diario,ecb_tipos_oficiales,2,117,0,0.0,,,,0.0,0.0,0.0,0.0,False
 reglas_conservadoras,mercado_diario,ecb_yc,22,124894,124674,99.82,1.0,3.0,5.0,0.0,0.0,0.0,0.0,False
-reglas_conservadoras,mercado_diario,ice_bofa_fred,8,6510,6510,100.0,1.0,3.0,6.0,0.0,0.0,0.0,0.0,False
 reglas_conservadoras,mercado_diario,mof_jgb,15,165432,158311,95.7,1.0,3.0,3.0,0.0,0.0,0.0,0.0,False
 reglas_conservadoras,mercado_diario,rba_diario,1,8044,8039,99.94,6.0,6.0,6.0,0.0,0.0,0.0,0.0,False
 reglas_conservadoras,mercado_diario,treasury_curva,3,3481,3481,100.0,1.0,3.0,6.0,0.0,0.0,0.0,0.0,False
@@ -92,4 +91,4 @@ h15_diario,capa,,19,153055,153055,100.0,7.0,7.0,7.0,0.0,0.0,0.0,0.0,False
 reconstruidas,capa,,55,280714,280714,100.0,12469.0,26948.0,48102.0,0.0,0.0,0.0,0.0,False
 escalas_por_vintage,valores,,6,49143,0,,,,,,,,,
 proyecciones,tabla_aparte,,3,125,0,,,,,,,,,
-total,verificaciones,,514,10227756,1380933,,,,,0.0,0.0,0.0,94.0,
+total,verificaciones,,506,10221246,1374423,,,,,0.0,0.0,0.0,94.0,

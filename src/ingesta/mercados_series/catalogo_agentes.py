@@ -15,7 +15,8 @@ se piden con ``get_precios``). **Solo metadatos y fechas**: ningún valor de ser
 - ``buscar_series(texto, fecha, *, tema, zona, agente, tipo, limite)``: búsqueda por palabras, determinista y sin
   red. Normaliza (minúsculas, sin acentos, singular/plural simple), expande sinónimos del YAML y pondera
   id/alias exacto > nombre > palabras clave (y trozos del id) > descripción > tema. **TimeGate**: no devuelve
-  filas cuya ``primera_publicacion`` es posterior a ``fecha`` (no revela que una serie existirá).
+  filas cuya ``primera_publicacion`` es posterior a ``fecha`` (no revela que una serie existirá), y la pertenencia
+  a un índice («componente del s&p 500») solo cuenta si ya se sabía en ``fecha`` (columna ``indices``).
 
 Columnas (``COLUMNAS``): ``id`` y ``tipo``; ``alias`` (ids que resuelven a este: tabla de alias de la curada y
 alias de la Fase 1, separados por ``|``); ``nombre`` y ``descripcion``; ``tema`` (vocabulario cerrado del YAML)
@@ -28,7 +29,11 @@ vivo de los últimos ``ANIOS_RETRASO`` años antes del corte, ver ``_fechas_seri
 ``fecha_publicacion`` menos la sesión, 0 o 1 según el mercado; proyecciones: vacío; **metadato fijo**, no se
 recalcula a la fecha de la decisión: orientativo); ``agentes`` (``|``), ``avisos`` (``; ``; los que solo se saben
 desde una fecha llevan « [visible desde AAAA-MM-DD]», ver ``_etiquetar``), ``licencia``, ``palabras_clave`` (``|``),
-``rol`` (de la lista curada) y ``descripcion_manual``.
+``rol`` (de la lista curada), ``descripcion_manual`` e ``indices`` (``|``; ``<índice>@<desde>@<hasta>``: tramos en que el
+ticker era componente del índice TAL COMO SE SABÍA en cada fecha. S&P 500: de ``max(alta, su publicación)`` a
+``max(baja, su publicación)``; los otros 10 índices solo tienen la foto de su ``fecha_publicacion`` (2026-10-13), así
+que antes de esa fecha no cuentan. La búsqueda los usa como palabras clave solo si ``desde <= fecha < hasta``; nunca
+van en ``palabras_clave``, que no depende de la fecha).
 """
 from __future__ import annotations
 
@@ -68,7 +73,7 @@ ANIOS_RETRASO = 5      # ventana (años antes del corte) del retraso típico de 
 COLUMNAS = (
     "id", "tipo", "alias", "tambien_como", "nombre", "descripcion", "tema", "subtema", "zona", "frecuencia", "unidad",
     "divisa", "fuente", "clase", "desde", "desde_inicial", "desde_completo_en", "primera_publicacion", "retraso_tipico_dias",
-    "agentes", "avisos", "licencia", "palabras_clave", "rol", "descripcion_manual",
+    "agentes", "avisos", "licencia", "palabras_clave", "rol", "descripcion_manual", "indices",
 )
 COLUMNAS_BUSQUEDA = (
     "id", "tipo", "tambien_como", "nombre", "descripcion", "tema", "zona", "frecuencia", "unidad", "divisa", "desde",
@@ -318,15 +323,28 @@ def _fechas_precios(carpeta: Path, tickers: Iterable[str]) -> pd.DataFrame:
 
 
 def _componentes_indices(carpeta: Path, cfg: dict[str, Any]) -> dict[str, list[str]]:
-    """``{ticker de Yahoo: [«componente del <índice>», ...]}`` y el nombre de la empresa (foto actual)."""
+    """``{ticker de Yahoo: ["<índice>@<desde>@<hasta>", ...]}`` (tramos punto en el tiempo, ver ``indices`` en el
+    docstring del módulo) y, en ``"_nombres"``, el nombre de la empresa (foto actual).
+
+    Con ``alta``/``baja`` (S&P 500): el tramo se ve desde ``max(alta, fecha_publicacion)`` y deja de verse en
+    ``max(baja, fecha_publicacion_baja)`` (vacío si sigue). Sin ellas (foto actual de los otros índices): desde su
+    ``fecha_publicacion``, sin fin. Así la búsqueda nunca da por componente a quien aún no lo era (o no se sabía).
+    """
     out: dict[str, list[str]] = {}
     nombres: dict[str, str] = {}
+
+    def _f(v: Any) -> pd.Timestamp | None:
+        return None if v is None or pd.isna(v) else pd.Timestamp(v).normalize()
+
     for indice, conf in cfg.get("constituyentes", {}).items():
         ruta = carpeta / f"{indice}.parquet"
         if not ruta.exists():
             continue
-        cols = [c for c in ("ticker", "nombre") if c in pq.read_schema(ruta).names]
+        cols = [c for c in ("ticker", "nombre", "alta", "baja", "fecha_publicacion", "fecha_publicacion_baja")
+                if c in pq.read_schema(ruta).names]
         d = pq.read_table(ruta, columns=cols).to_pandas()
+        if "fecha_publicacion" not in d:
+            raise ValueError(f"{ruta.name}: sin fecha_publicacion no se puede fechar la pertenencia al índice")
         for _, r in d.iterrows():
             tk = str(r["ticker"]).strip()
             if conf.get("ceros"):
@@ -335,11 +353,34 @@ def _componentes_indices(carpeta: Path, cfg: dict[str, Any]) -> dict[str, list[s
                 tk = tk.replace(".", "-")
             if conf.get("sufijo") and not tk.endswith(conf["sufijo"]):
                 tk += conf["sufijo"]
-            out.setdefault(tk, []).append(f"componente del {conf['nombre']}")
+            pub = _f(r["fecha_publicacion"])
+            desde = max(x for x in (_f(r.get("alta")), pub) if x is not None)
+            baja = _f(r.get("baja"))
+            hasta = None if baja is None else max(x for x in (baja, _f(r.get("fecha_publicacion_baja"))) if x is not None)
+            if hasta is not None and hasta <= desde:
+                continue
+            out.setdefault(tk, []).append(f"{conf['nombre']}@{desde.date()}@{'' if hasta is None else hasta.date()}")
             if "nombre" in r and isinstance(r["nombre"], str) and r["nombre"].strip():
                 nombres.setdefault(tk, r["nombre"].strip())
     out["_nombres"] = nombres  # type: ignore[assignment]
     return out
+
+
+def tramos_indices(texto: Any) -> list[tuple[str, pd.Timestamp, pd.Timestamp | None]]:
+    """``"<índice>@<desde>@<hasta>|..."`` (columna ``indices``) -> ``[(índice, desde, hasta o None), ...]``."""
+    out = []
+    for parte in (texto or "").split(SEP):
+        if not parte:
+            continue
+        nombre, desde, hasta = parte.split("@")
+        out.append((nombre, pd.Timestamp(desde), pd.Timestamp(hasta) if hasta else None))
+    return out
+
+
+def indices_en_fecha(texto: Any, fecha: FechaLike) -> list[str]:
+    """Índices de los que el ticker era componente (y se sabía) en ``fecha``."""
+    f = timegate.fecha_decision(fecha)
+    return sorted({n for n, d, h in tramos_indices(texto) if d <= f and (h is None or f < h)})
 
 
 # --- Construcción -----------------------------------------------------------------------------------------
@@ -624,10 +665,10 @@ def _filas_precios(cfg: dict[str, Any], *, carpeta_precios: Path, carpeta_consti
             _clasificar(fila, cfg)
             fila["_avisos"] += _avisos_a_mano(fila, cfg)
             _describir(fila, cfg, manuales)
-            extra = list(comp.get(tk, []))
-            if u:
-                extra += [u.get("indice_referencia"), u.get("capa")]
+            extra = [u.get("indice_referencia"), u.get("capa")] if u else []
             fila["palabras_clave"] = _palabras(fila, cfg, extra)
+            # Pertenencia a índices fechada: fuera de palabras_clave (fijas); la búsqueda la mira en cada fecha.
+            fila["indices"] = SEP.join(sorted(comp.get(tk, []))) or None
             filas.append(fila)
     return filas
 
@@ -755,7 +796,35 @@ def _indice_cache(ruta: str, _firma: tuple, ruta_cfg: str, _firma_cfg: tuple) ->
         "descripcion": _campo(df["descripcion"]),
         "tema": _campo(df["tema"].fillna("") + " " + df["subtema"].fillna("").str.replace("_", " ")),
         "primera_publicacion": pd.to_datetime(df["primera_publicacion"]).to_numpy(),
+        "tramos_indices": _tramos_vector(df["indices"]),
     }
+
+
+def _tramos_vector(indices: pd.Series) -> dict[str, np.ndarray]:
+    """Tramos de la columna ``indices`` en vectores (fila, frase normalizada, desde, hasta; sin fin = máximo)."""
+    filas, frases, desde, hasta = [], [], [], []
+    for i, texto in enumerate(indices):
+        for nombre, d, h in tramos_indices(texto):
+            filas.append(i)
+            frases.append(_frase(f"componente del {nombre}"))
+            desde.append(d)
+            hasta.append(h if h is not None else pd.Timestamp.max)
+    return {"fila": np.array(filas, dtype=int), "frase": np.array(frases, dtype=object),
+            "desde": np.array(desde, dtype="datetime64[ns]"), "hasta": np.array(hasta, dtype="datetime64[ns]")}
+
+
+def _campo_indices(idx: dict[str, Any], n: int, f: pd.Timestamp) -> np.ndarray:
+    """Campo de búsqueda «componente del <índice>» de cada fila, solo con los tramos vigentes y sabidos en ``f``."""
+    t = idx["tramos_indices"]
+    f64 = f.to_datetime64()
+    activo = (t["desde"] <= f64) & (f64 < t["hasta"])
+    partes: dict[int, list[str]] = {}
+    for i, frase in zip(t["fila"][activo], t["frase"][activo], strict=True):
+        partes.setdefault(int(i), []).append(frase)
+    campo = np.full(n, "  ", dtype=object)
+    for i, fr in partes.items():
+        campo[i] = " " + " . ".join(fr) + " "
+    return campo
 
 
 def _sinonimos(cfg: dict[str, Any]) -> list[tuple[tuple[str, ...], list[tuple[str, ...]]]]:
@@ -796,8 +865,8 @@ def _puntuar(idx: dict[str, Any], filas: np.ndarray, texto: str, cfg: dict[str, 
         return np.zeros(n)
     total = np.zeros(n)
     aciertos = np.zeros(n)
-    campos = (("nombre", p["nombre"]), ("palabras", p["palabras_clave"]), ("descripcion", p["descripcion"]),
-              ("tema", p["tema"]))
+    campos = (("nombre", p["nombre"]), ("palabras", p["palabras_clave"]), ("indices", p["palabras_clave"]),
+              ("descripcion", p["descripcion"]), ("tema", p["tema"]))
     for concepto in conceptos:
         mejor = np.zeros(n)
         for alt, w in concepto:
@@ -898,7 +967,8 @@ def buscar_series(texto: str | None = None, fecha: FechaLike | EllipsisType = ..
     filas = np.flatnonzero(mascara)
     sub = df.iloc[filas].copy()
     if texto is not None and texto.strip() and _conceptos(texto, cfg):
-        sub["puntuacion"] = _puntuar(idx, filas, texto, cfg, df)
+        idx_f = {**idx, "indices": _campo_indices(idx, len(df), f)}   # pertenencia a índices sabida en f
+        sub["puntuacion"] = _puntuar(idx_f, filas, texto, cfg, df)
         sub = sub[sub["puntuacion"] > 0].sort_values(["puntuacion", "id"], ascending=[False, True], kind="mergesort")
     else:
         sub["puntuacion"] = 0.0

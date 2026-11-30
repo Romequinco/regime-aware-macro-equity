@@ -9,7 +9,8 @@ que antes se lanzaban a mano (unas 20), cada una en un proceso aparte con ``T1_C
    - ``descargar-fred-vivo`` repetida mientras salga con 2 (quedan series);
    - ``descargar-alfred --refrescar`` de una sola pasada (sin límite de tiempo, ~20 min);
    - ``excepciones-alfred`` (reescribe ``config/excepciones_publicacion.csv``, versionado);
-   - ``archivar-oas`` y las ediciones académicas (``fuentes.academicos --descargar --archivar``);
+   - las ediciones académicas (``fuentes.academicos --descargar --archivar``); ``archivar-oas`` ya no va en la cadena
+     (las OAS de ICE salieron de la curada el 2026-11-30: solo había desde 2023-10-10);
    - las órdenes ``descargar-<fuente>`` de ``__main__.FUENTES_CLI`` con sus argumentos por defecto;
    - precios de Yahoo: los tickers «queda» de ``config/lista_curada.yaml`` que viven en ``precios/yahoo``
      (CSV generado en ``logs/refrescar/``, no a mano).
@@ -25,7 +26,7 @@ que antes se lanzaban a mano (unas 20), cada una en un proceso aparte con ``T1_C
 
 El corte pedido no se escribe en ``config/corte.yaml``: cuando el refresco se da por bueno, se cambia allí y se hace
 commit. ``--plan`` enseña los pasos sin ejecutar nada. ``--mensual`` es el mantenimiento mensual (P14):
-``descargar-fred-vivo``, ``archivar-oas`` y las ediciones académicas, que solo se acumulan si alguien descarga cada mes.
+``descargar-fred-vivo`` y las ediciones académicas, que solo se acumulan si alguien descarga cada mes.
 
 Ejemplos::
 
@@ -85,7 +86,6 @@ def pasos(corte: pd.Timestamp, *, sin_descargas: bool = False, reseleccionar: bo
             Paso("fred-vivo", "descargas", ("descargar-fred-vivo",), repetir_si=(2,), max_intentos=MAX_TANDAS_FRED),
             Paso("alfred", "descargas", ("descargar-alfred", "--refrescar", "--limite-segundos", "1000000000")),
             Paso("excepciones-alfred", "descargas", ("excepciones-alfred",)),
-            Paso("archivar-oas", "descargas", ("archivar-oas",)),
             Paso("academicos", "descargas", ("--descargar", "--archivar"),
                  modulo="ingesta.mercados_series.fuentes.academicos"),
         ]
@@ -126,7 +126,6 @@ def pasos_mensuales() -> list[Paso]:
     """Mantenimiento mensual (P14): lo que solo se acumula si alguien lo descarga cada mes."""
     return [
         Paso("fred-vivo", "mensual", ("descargar-fred-vivo",), repetir_si=(2,), max_intentos=MAX_TANDAS_FRED),
-        Paso("archivar-oas", "mensual", ("archivar-oas",)),
         Paso("academicos", "mensual", ("--descargar", "--archivar"), modulo="ingesta.mercados_series.fuentes.academicos"),
     ]
 

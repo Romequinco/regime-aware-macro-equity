@@ -1341,12 +1341,62 @@ def dudosos(series: pd.DataFrame, n: int = 10) -> pd.DataFrame:
     return d.sort_values(["n_alias", "n_grupo", "id"], ascending=[False, False, True]).head(n)
 
 
+_BOOLEANOS_YAML = frozenset({"canonico_dudoso", "desde_2000", "desde_2007", "desde_2016", "con_volumen", "truncado",
+                              "deslistado"})
+
+
+def alinear_con_lista(df: pd.DataFrame, entradas: Mapping[str, Mapping[str, Any]],
+                      campos: tuple[str, ...]) -> pd.DataFrame:
+    """``df`` (salida de ``calcular``) con las filas y los ``campos`` de la lista curada vigente.
+
+    La lista manda: las decisiones del saneado y las posteriores (motivo «saneado Pxx», «decisión del usuario») solo
+    viven en ``lista_curada.yaml``, así que las tablas ``seleccion_*.csv`` se rehacen desde ella sin tocarla. Las
+    columnas que no están en la lista (fuente, fechas, canónico...) salen de ``calcular``; un id de la lista que
+    ``calcular`` ya no da se queda con ellas vacías. Los campos que la lista no escribe valen ``False`` (booleanos)
+    o vacío.
+    """
+    base = df.set_index("id")
+    ids = sorted(entradas)
+    out = base.reindex(ids)
+    for c in campos:
+        defecto = False if c in _BOOLEANOS_YAML else None
+        out[c] = [entradas[i].get(c, defecto) for i in ids]
+    out.index.name = "id"
+    return out.reset_index()[list(df.columns)]
+
+
+def tablas_desde_lista(tablas: Path, ruta_lista: Path = RUTA_LISTA) -> dict[str, Path]:
+    """Rehace ``seleccion_series.csv``, ``seleccion_precios.csv`` y ``seleccion_resumen.csv`` con las decisiones de
+    la lista curada vigente (``alinear_con_lista``). **No escribe** ``lista_curada.yaml`` ni ``descargas_3b.csv``."""
+    lista = yaml.safe_load(ruta_lista.read_text(encoding="utf-8"))
+    s = calcular(tablas)
+    series = alinear_con_lista(s["series"], lista["series"], CAMPOS_YAML_SERIES)
+    from ingesta.mercados_series import catalogo          # series que entraron en el saneado (P03): sin inventario
+    cat = catalogo.cargar_catalogo()
+    for c in ("fuente", "frecuencia", "estado"):
+        series[c] = series[c].where(series[c].notna(), series["id"].map(lambda i: cat.get(i, {}).get(c)))
+    precios = alinear_con_lista(s["precios"], lista["precios"], CAMPOS_YAML_PRECIOS)
+    rutas = {}
+    for nombre, df in (("seleccion_series.csv", series), ("seleccion_precios.csv", precios),
+                       ("seleccion_resumen.csv", tabla_resumen(series, precios))):
+        rutas[nombre] = tablas / nombre
+        df.to_csv(rutas[nombre], index=False, encoding="utf-8", lineterminator="\n")
+    return rutas
+
+
 def main(argv: list[str] | None = None) -> dict[str, Path]:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--tablas", type=Path, default=None, help="carpeta de las tablas (por defecto results/.../tablas)")
     p.add_argument("--lista", type=Path, default=RUTA_LISTA, help="ruta de lista_curada.yaml")
+    p.add_argument("--solo-tablas", action="store_true",
+                   help="rehace seleccion_*.csv desde la lista curada vigente, SIN reescribirla (tras el saneado)")
     a = p.parse_args(argv)
     tablas = a.tablas or resultados_dir(TEMA) / "tablas"
+    if a.solo_tablas:
+        rutas = tablas_desde_lista(tablas, a.lista)
+        for nombre, ruta in rutas.items():
+            print(f"  {nombre}: {ruta}")
+        return rutas
     s = calcular(tablas)
     rutas = {"lista_curada.yaml": escribir_yaml(s["series"], s["precios"], a.lista)}
     for nombre, clave in (("seleccion_series.csv", "series"), ("seleccion_precios.csv", "precios"),
