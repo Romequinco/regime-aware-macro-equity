@@ -11,7 +11,8 @@ import unicodedata
 import pandas as pd
 
 
-CATALOGO_S3 = "s3://tfm-rag-multiagent/catalogo/documentos.csv"
+PREFIJO_BANCOS = "bancos_literatura"
+CATALOGO_S3 = f"s3://tfm-rag-multiagent/{PREFIJO_BANCOS}/catalogo/documentos.csv"
 ModoLectura = Literal["ninguna", "si_falta", "confirmar"]
 
 _PALABRAS_COMUNES = set("a al de del el en la las los por que se un una y and for in of on the to".split())
@@ -205,6 +206,7 @@ def buscar_publicaciones(
     for fila in filas:
         clave = fila.get("original_key") or fila.get("s3_original") or ""
         ruta = clave.removeprefix("s3://").split("/", 1)[-1] if clave.startswith("s3://") else clave
+        ruta = ruta.removeprefix(f"{PREFIJO_BANCOS}/")
         directorio = ruta.rpartition("/")[0] or fila.get("tipo_dato") or ""
         emisor = _terminos(fila.get("entidad") or "")
         if entidad_busqueda and not entidad_busqueda <= emisor:

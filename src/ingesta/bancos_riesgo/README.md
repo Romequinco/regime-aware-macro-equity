@@ -113,7 +113,7 @@ La revisión para el agente de carteras está en
 [revisión de utilidad, catálogo y control temporal](../../../docs/fase2/bancos_riesgo/revision_cartera_s3.md).
 La última sección del notebook prepara originales por tema, TXT UTF-8, JSON,
 fragmentos con referencias y `catalogo/documentos.csv`, con snapshots por ejecución.
-Respeta las carpetas del bucket `tfm-rag-multiagent`: `politica_monetaria`,
+Usa el prefijo `bancos_literatura/` del bucket `tfm-rag-multiagent`, con las carpetas `politica_monetaria`,
 `estabilidad_financiera`, `informes_macro`, `mercados_internacionales`,
 `literatura`, `procesados` y `catalogo`.
 
