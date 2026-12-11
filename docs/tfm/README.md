@@ -69,7 +69,7 @@ contrato; `22_pseudolive` lo valida sobre datos no usados. Contrato provisional 
 | [cliente_y_carteras.md](cliente_y_carteras.md) | Cliente minorista, formulario de perfil, dos carteras, memoria de cartera, botón de cataclismo; preguntas abiertas |
 | [lineas_abiertas.md](lineas_abiertas.md) | System One decision agents, Briefly, elementos de la propuesta pendientes de análisis, ubicación del código de las fases 3–5 |
 | [PendientesOscar.md](PendientesOscar.md) | Notas de tutoría (17-10-2026) sobre los huecos de los detectores y plan acordado (§6) del que salen los ADR-008 a ADR-011 |
-| [`fuentes/`](fuentes/) | Documentos de origen: [`propuesta_v2.pdf`](fuentes/propuesta_v2.pdf) (propuesta original, parcialmente superada por ADR-005) y [`reunion_tutor.pdf`](fuentes/reunion_tutor.pdf) (presentación al tutor, octubre de 2026) |
+| [`fuentes/`](fuentes/) | Documentos de origen: [`propuesta_v2.pdf`](fuentes/propuesta_v2.pdf) (propuesta original, parcialmente superada por ADR-005) , [`reunion_tutor.pdf`](fuentes/reunion_tutor.pdf) (presentación al tutor, octubre de 2026) y [`presentacion_avances_2026-12-12.pdf`](fuentes/presentacion_avances_2026-12-12.pdf) (presentación de avances, 12 de diciembre de 2026) |
 | `internos/` | Solo local, no versionado: presentaciones, plan de datos en LaTeX, PDF del plan de pendientes y material de trabajo del estado del arte (ver [`docs/README.md`](../README.md#solo-local)) |
 
 Los datos alternativos candidatos (Pelosi tracker, Polymarket, EWS…) están en [`docs/fase2/datos_alternativos.md`](../fase2/datos_alternativos.md).
