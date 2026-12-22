@@ -9481,7 +9481,8 @@ series:
     notas:
     - 'tasa interanual calculada dentro de cada vintage del RTD (base.derivar_pib_ea_vintages con fuentes.bce_rtd.interanual_por_vintage): nivel(t)/nivel(t-4) de la misma instantánea, así el cambio de año base no afecta'
     - 'sustituye a eurostat:namq_10_gdp.Q.CLV_PCH_SM.SCA.B1GQ.EA como PIB_EA: aquella lleva el valor revisado de hoy (88,5 % de los trimestres de 2007→ distintos del primero publicado)'
-    - 'frescura: el RTD guarda niveles y su primera vintage del trimestre es la estimación t+65 (no el flash de la tasa, t+30/t+45): llega más tarde que la de Eurostat a cambio de valores correctos'
+    - 'frescura: el RTD guarda niveles y su primera vintage del trimestre es la estimación t+65 (no el flash de la tasa, t+30/t+45): llega más tarde que la de Eurostat a cambio de valores correctos (mediana de 2007→: 67 días tras el fin del trimestre frente a 42)'
+    - 'hueco del RTD en 2022: sin vintages del 2022-04-14 al 2022-07-20 (2022T1 visible el 2022-07-21, 168 días sin trimestres nuevos)'
   ecbrtd:M.S0.N.P_C_OV.A:
     alias: [HICP_EA]
     nombre: HICP general de la zona euro (composición cambiante), tasa anual, por vintage (RTD del BCE)
@@ -9523,6 +9524,7 @@ series:
     - macro
     notas:
     - 'vintages del RTD del BCE (copia de LFSI.M.I10.S.UNEHRT.TOTAL0.15_74.T en cada instantánea); sustituye a ecb:LFSI.M.U2.S.UNEHRT.TOTAL0.15_74.T como PARO_EA'
+    - 'HUECO del RTD (medido el 2026-12-22): no hay vintages del paro entre el 2024-03-06 y el 2025-07-23; en ese tramo el último mes visible es 2024-01 (504 días sin meses nuevos). get_serie avisa «datos atrasados»; la alternativa más fresca (ecb:LFSI, valor revisado) queda en la base de trabajo'
   ecb:MRO:
     alias: null
     nombre: Tipo de las operaciones principales de financiación del BCE (fecha de efecto)

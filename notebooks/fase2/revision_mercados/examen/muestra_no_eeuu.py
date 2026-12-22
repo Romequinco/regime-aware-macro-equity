@@ -2,7 +2,13 @@
 
 Variables: ``eurostat:HICP_EMP.EA`` (HICP de la zona euro, tasa anual, empalme v1/v2),
 ``eurostat:namq_10_gdp.Q.CLV_PCH_SM.SCA.B1GQ.EA`` (PIB real de la zona euro, interanual) y ``oecd:LI_AA.DEU``
-(CLI de la OCDE, Alemania).
+(CLI de la OCDE, Alemania). Desde el 2026-12-22, los canónicos del pipeline para HICP_EA y PIB_EA son las series POR
+VINTAGE de la Real-Time Database del BCE (``ID_HICP_RTD = ecbrtd:M.S0.N.P_C_OV.A`` y ``ID_PIB_RTD =
+deriv:PIB_EA_VINTAGES``): ``cargar`` también las carga, con el cargador nuevo del pipeline
+(``ingesta.mercados_series.fuentes.bce_rtd``: crudo del corpus si hay ``INGESTA_CORPUS_DIR``; si no, su descarga
+reanudable en la caché de la revisión). Las de Eurostat se quedan como «antes» para medir la fuga que se evita.
+La REFERENCIA de vintages (``rtd_versiones``) sigue siendo el parseo propio de esta revisión (independiente del
+cargador), pero lee los CSV crudos ya descargados si están (mismas peticiones, no se repite la descarga).
 
 **Cómo se fecha** (``cargar``): con el código del repositorio, no con una copia.
 
@@ -73,6 +79,11 @@ ID_HICP = "eurostat:HICP_EMP.EA"
 ID_PIB = "eurostat:namq_10_gdp.Q.CLV_PCH_SM.SCA.B1GQ.EA"
 ID_CLI = "oecd:LI_AA.DEU"
 IDS = (ID_HICP, ID_PIB, ID_CLI)
+#: canónicos por vintage del pipeline (RTD del BCE) y la serie de Eurostat del mismo concepto (la «de antes»)
+ID_HICP_RTD = "ecbrtd:M.S0.N.P_C_OV.A"
+ID_PIB_RTD = "deriv:PIB_EA_VINTAGES"
+EQUIVALENTE = {ID_HICP_RTD: ID_HICP, ID_PIB_RTD: ID_PIB}
+IDS_RTD = tuple(EQUIVALENTE)
 
 #: día de la descarga pública (nombre de la caché de Eurostat: se reutiliza mientras exista).
 FECHA_DESCARGA = pd.Timestamp("2026-12-21")
@@ -98,7 +109,8 @@ NOTA_CURADA = "fecha de la curada: regla conservadora de preprocesado.yaml ({reg
 _ultima: dict[str, float] = {}
 REGISTRO: dict[str, int] = {"red": 0, "cache": 0}
 
-__all__ = ["IDS", "ID_HICP", "ID_PIB", "ID_CLI", "cargar", "vintages_referencia", "primera_publicacion",
+__all__ = ["IDS", "ID_HICP", "ID_PIB", "ID_CLI", "ID_HICP_RTD", "ID_PIB_RTD", "IDS_RTD", "EQUIVALENTE", "ref_id",
+           "cargar", "vintages_referencia", "primera_publicacion",
            "fechas_publicacion_real", "rtd_versiones", "base_eurostat", "REGISTRO"]
 
 
@@ -212,6 +224,67 @@ def _oecd() -> pd.DataFrame:
     return oecd.tabla_oecd("DEU", "LI_AA", crudo_oecd())
 
 
+# --- RTD del BCE con el cargador del pipeline -------------------------------------------------------
+def ref_id(id_: str) -> str:
+    """Id de Eurostat del mismo concepto (las referencias RTD/ALFRED y lags.yaml se indexan por él)."""
+    return EQUIVALENTE.get(id_, id_)
+
+
+def _carpetas_crudo_rtd() -> list[Path]:
+    """Carpetas raíz con descargas del RTD: la del corpus (si hay ``INGESTA_CORPUS_DIR``) y la de esta revisión."""
+    import os
+    out = []
+    if os.environ.get("INGESTA_CORPUS_DIR"):
+        out.append(Path(os.environ["INGESTA_CORPUS_DIR"]) / "mercados_series" / "crudo" / "bce_rtd")
+    out.append(carpeta() / "bce_rtd")
+    return out
+
+
+@lru_cache(maxsize=1)
+def crudo_rtd_pipeline() -> dict[str, pd.DataFrame]:
+    """Crudo del RTD leído con ``fuentes.bce_rtd.leer_descarga`` (la última descarga completa); si no hay ninguna,
+    ``fuentes.bce_rtd.descargar`` (reanudable, ~1 h) en la caché de la revisión."""
+    from ingesta.mercados_series.fuentes import bce_rtd
+    for raiz in _carpetas_crudo_rtd():
+        try:
+            return bce_rtd.leer_descarga(raiz)
+        except FileNotFoundError:
+            continue
+    raiz = carpeta() / "bce_rtd"
+    bce_rtd.descargar(raiz=raiz)
+    return bce_rtd.leer_descarga(raiz)
+
+
+@lru_cache(maxsize=2)
+def _rtd_pipeline(id_: str) -> pd.DataFrame:
+    """Tabla del pipeline (``fuentes.bce_rtd``) de ``ID_HICP_RTD`` o ``ID_PIB_RTD`` (tasa interanual dentro de cada
+    vintage, como ``base.derivar_pib_ea_vintages``). ``vintage_exacto``: la curada no la toca (capa = base)."""
+    from ingesta.mercados_series.fuentes import bce_rtd
+    crudos = crudo_rtd_pipeline()
+    if id_ == ID_PIB_RTD:
+        nivel = bce_rtd.tabla_rtd({bce_rtd.ID_PIB_NIVEL: crudos[bce_rtd.ID_PIB_NIVEL]})
+        return bce_rtd.interanual_por_vintage(nivel)
+    return bce_rtd.tabla_rtd({id_: crudos[id_]})
+
+
+def _crudo_local_rtd(clave: str) -> list[pd.DataFrame] | None:
+    """CSV crudos ya descargados de ``clave`` (última descarga completa), parseados con ``fuentes.bce.parsear_csv``."""
+    import json
+    from ingesta.mercados_series.fuentes.bce import parsear_csv
+    for raiz in _carpetas_crudo_rtd():
+        if not raiz.exists():
+            continue
+        for d in sorted(raiz.glob("[0-9]" * 8), reverse=True):
+            m = d / "manifiesto.json"
+            if not m.exists():
+                continue
+            man = json.loads(m.read_text(encoding="utf-8"))
+            for s in man.get("series", {}).values():
+                if s.get("clave") == clave and s.get("completa"):
+                    return [parsear_csv((d / f).read_text(encoding="utf-8")) for f in s["ficheros"]]
+    return None
+
+
 # --- API pública: muestra ------------------------------------------------------------------------
 def cargar(id_: str, corte: pd.Timestamp = contrato.CORTE_MUESTRA, capa: str = "curada") -> pd.DataFrame:
     """Muestra pública de ``id_`` en el contrato de la revisión, ``origen='muestra_publica'``, solo lo visible en
@@ -223,8 +296,10 @@ def cargar(id_: str, corte: pd.Timestamp = contrato.CORTE_MUESTRA, capa: str = "
         df = _oecd()
     elif id_ in (ID_HICP, ID_PIB):
         df = _eurostat(id_, capa)
+    elif id_ in IDS_RTD:
+        df = _rtd_pipeline(id_).copy()
     else:
-        raise KeyError(f"{id_} no es de este módulo (fuera de EE. UU.: {IDS})")
+        raise KeyError(f"{id_} no es de este módulo (fuera de EE. UU.: {IDS + IDS_RTD})")
     df = df[df["fecha_publicacion"] <= pd.Timestamp(corte)].copy()
     df["origen"] = ORIGEN
     return contrato.validar(df)
@@ -236,7 +311,7 @@ def rtd_versiones(id_: str, corte: pd.Timestamp = contrato.CORTE_MUESTRA) -> pd.
     tasa del HICP o NIVEL del PIB). Solo las cargadas hasta ``corte`` (incluido)."""
     from ingesta.mercados_series.fuentes.bce import fecha_periodo, parsear_csv
 
-    e = RTD[id_]
+    e = RTD[ref_id(id_)]
     trimestral = e["clave"].startswith("Q")
     fin_anio = pd.Timestamp(corte).year
 
@@ -256,12 +331,14 @@ def rtd_versiones(id_: str, corte: pd.Timestamp = contrato.CORTE_MUESTRA) -> pd.
         d = parsear_csv(txt)
         return [d] if len(d) else []
 
-    partes = []
-    f = "Q" if trimestral else "M"
-    for a in range(RTD_DESDE, fin_anio + 1, e["tramo_anios"]):
-        b = min(a + e["tramo_anios"] - 1, fin_anio)
-        partes += pedir(pd.Period(f"{a}-01", f), pd.Period(f"{b}-12", f))
-    d = pd.concat(partes, ignore_index=True)
+    partes = _crudo_local_rtd(e["clave"])          # mismas peticiones ya descargadas (corpus o caché): no se repiten
+    if partes is None:
+        partes = []
+        f = "Q" if trimestral else "M"
+        for a in range(RTD_DESDE, fin_anio + 1, e["tramo_anios"]):
+            b = min(a + e["tramo_anios"] - 1, fin_anio)
+            partes += pedir(pd.Period(f"{a}-01", f), pd.Period(f"{b}-12", f))
+    d = pd.concat([x for x in partes if len(x)], ignore_index=True).drop_duplicates()
     d = d[(d["ACTION"].fillna("Replace") != "Delete") & d["OBS_VALUE"].notna()]
     out = pd.DataFrame({"fecha_referencia": fecha_periodo(d["TIME_PERIOD"]).to_numpy(),
                         "valid_from": d["VALID_FROM"].to_numpy(), "valor": d["OBS_VALUE"].to_numpy()})
@@ -320,26 +397,27 @@ def vintages_referencia(id_: str, fuente: str = "rtd", corte: pd.Timestamp = con
     2016, CLI desde 2018) u ``'oecd'`` (solo el CLI: sus ediciones). HICP y PIB en tasa interanual (%) como la
     serie del repo; el PIB del RTD y de ALFRED y el índice HICP de ALFRED se pasan a tasa dentro de cada vintage.
     """
+    ref = ref_id(id_)
     if fuente == "rtd":
-        if id_ not in RTD:
+        if ref not in RTD:
             raise KeyError(f"el RTD no tiene {id_}")
-        v = rtd_versiones(id_, corte)
+        v = rtd_versiones(ref, corte)
         v = v.assign(fecha_vintage=v["valid_from"].dt.tz_convert("Europe/Berlin").dt.tz_localize(None).dt.normalize())
         v = v.sort_values("valid_from").drop_duplicates(["fecha_referencia", "fecha_vintage"], keep="last")
         v = v[["fecha_referencia", "fecha_vintage", "valor"]]
-        if RTD[id_]["valor"] == "nivel":
+        if RTD[ref]["valor"] == "nivel":
             v = _tasa_por_vintage(v, 4)
-        etiqueta = f"BCE RTD {RTD[id_]['clave']}"
+        etiqueta = f"BCE RTD {RTD[ref]['clave']}"
     elif fuente == "alfred":
-        e = ALFRED[id_]
+        e = ALFRED[ref]
         tr = _alfred_tiempo_real(e["id"], corte)
         tr = tr[~tr["ausente"]]
         v = pd.DataFrame({"fecha_referencia": tr["date"], "fecha_vintage": tr["realtime_start"], "valor": tr["value"]})
         if e["valor"] in ("nivel", "indice"):
-            v = _tasa_por_vintage(v, 4 if id_ == ID_PIB else 12)
+            v = _tasa_por_vintage(v, 4 if ref == ID_PIB else 12)
         etiqueta = f"ALFRED {e['id']} ({e['zona']})"
     elif fuente == "oecd":
-        if id_ != ID_CLI:
+        if ref != ID_CLI:
             raise KeyError("la referencia 'oecd' solo es para el CLI")
         t = _oecd()
         t = t[t["fecha_publicacion"] <= pd.Timestamp(corte)]
@@ -370,7 +448,7 @@ def primera_publicacion(id_: str, fuente: str = "rtd", corte: pd.Timestamp = con
 def _muestras_lags(id_: str) -> pd.DataFrame:
     """Publicaciones reales anotadas en ``lags.yaml`` (``tramos[].muestras``) de la clave de la serie."""
     from ingesta.mercados_series import catalogo
-    clave = {ID_PIB: "EUROSTAT_PIB", ID_HICP: "CPIAUCSL"}.get(id_)
+    clave = {ID_PIB: "EUROSTAT_PIB", ID_HICP: "CPIAUCSL"}.get(ref_id(id_))
     if clave is None:
         return pd.DataFrame(columns=["fecha_referencia", "fecha_real", "fuente"])
     filas = [{"fecha_referencia": pd.Timestamp(str(m["periodo"])), "fecha_real": pd.Timestamp(str(m["publicado"])),
@@ -395,7 +473,8 @@ def fechas_publicacion_real(id_: str, corte: pd.Timestamp = contrato.CORTE_MUEST
     - ``muestra_lags``: notas de prensa anotadas en ``lags.yaml`` (exactas, pocas).
     """
     partes = []
-    if id_ in RTD:
+    ref = ref_id(id_)
+    if ref in RTD:
         p = primera_publicacion(id_, "rtd", corte)
         partes.append(pd.DataFrame({"fecha_referencia": p["fecha_referencia"], "metodo": "rtd",
                                     "fecha_real": p["fecha_vintage"], "carga_inicial": p["carga_inicial"],
@@ -403,7 +482,7 @@ def fechas_publicacion_real(id_: str, corte: pd.Timestamp = contrato.CORTE_MUEST
     try:
         p = primera_publicacion(id_, "alfred", corte)
         tipo = {ID_HICP: "HICP definitivo (FRED no carga el flash)", ID_PIB: "primera estimación con nivel en FRED",
-                ID_CLI: "edición de la OCDE cargada en FRED"}[id_]
+                ID_CLI: "edición de la OCDE cargada en FRED"}[ref]
         partes.append(pd.DataFrame({"fecha_referencia": p["fecha_referencia"], "metodo": "alfred",
                                     "fecha_real": p["fecha_vintage"], "carga_inicial": p["carga_inicial"],
                                     "tipo": tipo, "fuente": p["fuente_ref"]}))

@@ -21,6 +21,10 @@ Qué comprueba, en la ventana del backtest (periodos de 2007 en adelante) y con 
 2. **Frescura** (``frescura``): días desde el fin del periodo hasta que se ve por primera vez, antes (la canónica
    anterior en la curada: regla de ``lags.yaml`` + la conservadora de ``preprocesado.yaml``) y después (RTD).
 
+2b. **Huecos** (``huecos``): el tramo más largo sin ningún periodo nuevo visible (días entre dos primeras
+   publicaciones consecutivas de periodos nuevos). Medido: el paro no recibe meses nuevos entre las vintages del
+   2024-03-06 y el 2025-07-23 (el RTD no tiene vintages del paro en ese tramo; el HICP y el PIB sí).
+
 3. **Fuga de valor evitada** (``fuga_valor``): % de periodos cuyo valor de HOY (el que servía la canónica
    anterior, con la historia revisada; se aproxima con la última vintage del RTD) difiere del primero publicado
    (primera versión del RTD que no es la carga inicial de 2001), redondeando a un decimal (umbral 0,05).
@@ -71,7 +75,7 @@ COTA_INFERIOR_DIAS = {
     "PARO_EA": [("2100-01-01", 27)],
 }
 
-__all__ = ["SERIES", "fechas", "frescura", "fuga_valor", "verificar", "fechas_alfred", "main"]
+__all__ = ["SERIES", "fechas", "frescura", "huecos", "fuga_valor", "verificar", "fechas_alfred", "main"]
 
 
 # --- ALFRED (formulario público) ---------------------------------------------------------------------
@@ -256,6 +260,24 @@ def frescura(tabla: pd.DataFrame) -> list[dict[str, Any]]:
     return filas
 
 
+def huecos(tabla: pd.DataFrame) -> list[dict[str, Any]]:
+    """Tramo más largo (2007→) sin ningún periodo nuevo visible, por serie: ``max_dias``, ``desde`` y ``hasta``."""
+    filas = []
+    for sid, e in SERIES.items():
+        p = _primera_visible(tabla, sid)
+        p = p[p["fecha_referencia"] >= INICIO]
+        llegadas = pd.Series(sorted(p["fecha_publicacion"].unique()))
+        salto = llegadas.diff().dt.days
+        k = int(salto.idxmax()) if len(salto.dropna()) else None
+        filas.append({"serie": sid, "corto": e["corto"], "medida": "hueco", "metodo": "sin periodos nuevos",
+                      "ventana": "2007→", "n_periodos": int(len(p)), "max_dias": float(salto.max()) if k is not None else None,
+                      "desde": str(llegadas[k - 1].date()) if k else None, "hasta": str(llegadas[k].date()) if k else None,
+                      "n_saltos_mas_de_100_dias": int((salto > 100).sum()),
+                      "notas": "días entre dos llegadas consecutivas de periodos nuevos (fecha_publicacion de la primera "
+                               "versión); get_serie avisa «datos atrasados» en esos tramos"})
+    return filas
+
+
 def fuga_valor(tabla: pd.DataFrame) -> list[dict[str, Any]]:
     filas = []
     r1 = lambda s: np.round(s.astype(float) + 1e-9, 1)  # noqa: E731 — redondeo a un decimal
@@ -286,7 +308,7 @@ def verificar(tabla: pd.DataFrame | None = None, *, con_alfred: bool = True,
         t = rtd.tabla_rtd()
         tabla = pd.concat([t, rtd.interanual_por_vintage(t[t["serie"] == rtd.ID_PIB_NIVEL])], ignore_index=True)
     f, detalle = fechas(tabla, con_alfred=con_alfred)
-    filas = f + frescura(tabla) + fuga_valor(tabla)
+    filas = f + frescura(tabla) + huecos(tabla) + fuga_valor(tabla)
     v = tabla.groupby("serie").agg(n_vintages=("vintage", "nunique"), primera_vintage=("vintage", "min"),
                                    ultima_vintage=("vintage", "max"))
     for sid, x in v.iterrows():

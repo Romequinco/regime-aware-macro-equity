@@ -36,7 +36,9 @@ observación (``includeHistory=true`` → ``ACTION, VALID_FROM, VALID_TO``). Ser
   publicación (el flash del HICP sale, como pronto, el último hábil del mes). Medido: una, HICP 2007-01 con
   ``VALID_FROM`` 2007-01-10 (parece el flash de 2006-12 mal etiquetado). Se descarta y se cuenta.
 - ``Delete`` seguido de ``Replace`` en menos de un día es una recarga (el RTD borra y repone con un segundo de
-  diferencia): se ignora. Un ``Delete`` sin reposición deja una fila nula con ``NOTA_BORRADA``.
+  diferencia): se ignora. Un ``Delete`` sin reposición, o un ``Replace`` con el valor vacío, deja una fila nula con
+  ``NOTA_BORRADA`` (medido: PIB de 1991-1994 retirado de 2005-11-30 a 2006-02-01 y HICP de 1991-1996 en 2016-2017 y
+  desde 2024-04-10; nada del backtest).
 - Periodos de la PRIMERA vintage (2001-01-03, trae toda la historia de golpe): valor de esa vintage, visibles
   desde ella, con ``NOTA_ANTERIOR_RTD``. Sin fuga: en 2001 esos periodos ya estaban publicados.
 
@@ -103,7 +105,7 @@ UNIDAD_PIB_INTERANUAL = "% interanual"
 
 NOTA_ANTERIOR_RTD = ("anterior al RTD: valor de la primera vintage del RTD ({v}), visible desde ella (en {v} ya estaba "
                      "publicado: sin fuga de revisiones posteriores)")
-NOTA_BORRADA = "observación borrada en el RTD sin reposición: sin valor desde esta vintage"
+NOTA_BORRADA = "observación borrada o vacía en el RTD (sin reposición): sin valor desde esta vintage"
 NOTA_INTERANUAL = ("tasa interanual calculada dentro de cada vintage del RTD del BCE (nivel(t)/nivel(t-4) de la misma "
                    "instantánea de ecbrtd:Q.S0.S.G_GDPM_TO_C.E)")
 NOTA_INTERANUAL_RETIRADA = "sin nivel de t o t-4 en esta vintage del RTD: la tasa interanual deja de estar disponible"
@@ -304,16 +306,18 @@ def versiones(crudo: pd.DataFrame, frecuencia: str) -> tuple[pd.DataFrame, dict[
     revisado. Devuelve también los recuentos (anomalías descartadas, recargas, borrados sin reposición...)."""
     cols = ["fecha_referencia", "valid_from", "vintage", "valor", "borrada"]
     info = {"filas_crudo": int(len(crudo)), "anomalias_descartadas": 0, "recargas_ignoradas": 0,
-            "borradas_sin_reposicion": 0, "mismo_dia": 0, "sin_cambio": 0}
+            "borradas_sin_reposicion": 0, "vacias": 0, "mismo_dia": 0, "sin_cambio": 0}
     if crudo.empty or "VALID_FROM" not in crudo:
         return pd.DataFrame(columns=cols), info
     d = crudo.drop_duplicates(subset=[c for c in ("TIME_PERIOD", "OBS_VALUE", "ACTION", "VALID_FROM", "VALID_TO")
                                       if c in crudo]).copy()
     d["ref"] = fecha_periodo(d["TIME_PERIOD"])
     accion = d["ACTION"].fillna("Replace") if "ACTION" in d else pd.Series("Replace", index=d.index)
-    rep = d[(accion == "Replace") & d["OBS_VALUE"].notna() & d["VALID_FROM"].notna()]
+    rep = d[(accion == "Replace") & d["VALID_FROM"].notna()]
+    # Replace con el valor vacío (medido: HICP de 1991-1996 desde 2024-04-10): la observación deja de tener valor
+    info["vacias"] = int(rep["OBS_VALUE"].isna().sum())
     rep = pd.DataFrame({"fecha_referencia": rep["ref"].to_numpy(), "valid_from": rep["VALID_FROM"].to_numpy(),
-                        "valor": rep["OBS_VALUE"].astype(float).to_numpy(), "borrada": False})
+                        "valor": rep["OBS_VALUE"].astype(float).to_numpy(), "borrada": rep["OBS_VALUE"].isna().to_numpy()})
     # Anomalía: cargada más de DIAS_ANOMALIA días antes del fin de su periodo (no puede ser una publicación).
     fin = _fin_periodo(rep["fecha_referencia"], frecuencia)
     vf_local = pd.to_datetime(rep["valid_from"], utc=True).dt.tz_convert(HUSO_BCE).dt.tz_localize(None)

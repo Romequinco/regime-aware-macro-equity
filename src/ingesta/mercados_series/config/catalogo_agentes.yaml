@@ -433,7 +433,6 @@ palabras_por_id:
   yf:^GSPC: [sp500, s&p 500, spx, bolsa eeuu]
   ecb:EXR.D.USD.EUR: [eurusd, eur usd, dolar euro]
   fred:DEXUSEU: [eurusd, eur usd, dolar euro]
-  ecb:HICP.M.U2.N.000000.4D0.ANR: [ipc zona euro, inflacion zona euro, hicp]
   ecbrtd:M.S0.N.P_C_OV.A: [ipc zona euro, inflacion zona euro, hicp]
   ecbrtd:M.S0.S.L_UNETO.F: [paro zona euro, desempleo zona euro]
   deriv:PIB_EA_VINTAGES: [pib zona euro, crecimiento zona euro, pib real zona euro]
@@ -443,7 +442,6 @@ palabras_por_id:
   shiller:CAPE: [per de shiller, per ajustado al ciclo]
   yf:^MOVE: [vix de los bonos]
   yf:DX-Y.NYB: [dxy, indice dolar]
-  ecb:LFSI.M.U2.S.UNEHRT.TOTAL0.15_74.T: [paro zona euro, desempleo zona euro]
   fred:UMCSENT: [sentimiento del consumidor, confianza del consumidor, consumer sentiment, michigan]
   bbk:BBSIS.D.I.ZST.ZI.EUR.S1311.B.A604.R10XX.R.A.A._Z._Z.A: [bund, bono aleman, bund 10 anos]
   HYG: [spread high yield, credito high yield, bono basura]
@@ -483,18 +481,15 @@ descripciones:
   fred:DEXUSEU: Dólares por euro al mediodía de Nueva York (H.10 de la Fed), diario. Es la alternativa americana al EURUSD del BCE.
   fred:DTWEXBGS: Índice nominal amplio del dólar frente a las divisas de sus socios comerciales (Fed, enero de 2006 = 100, diario). Sube cuando el dólar se aprecia.
   yf:DX-Y.NYB: Índice dólar DXY de ICE, el dólar frente a una cesta de seis divisas dominada por el euro, en puntos (diario). Es la medida rápida y más seguida de la fuerza del dólar.
-  ecb:HICP.M.U2.N.000000.4D0.ANR: Inflación general de la zona euro (HICP), tasa interanual en % (mensual, con la composición de cada fecha). El BCE fija su objetivo del 2 % sobre esta medida.
   ecb:HICP.M.U2.N.XEF000.4D0.ANR: Inflación subyacente de la zona euro (HICP sin energía, alimentos, alcohol ni tabaco), tasa interanual en % (mensual). Muestra la tendencia de fondo de los precios en el euro.
   ecb:DFR: Tipo de la facilidad de depósito del BCE, en % anual (con su fecha de efecto). Con exceso de liquidez en el sistema es el tipo oficial que guía el corto plazo del euro.
   ecb:MRO: Tipo de las operaciones principales de financiación del BCE, en % anual (con su fecha de efecto). Fue el tipo de referencia del euro cuando no sobraba liquidez.
   ecb:ESTR: €STR, tipo a un día sin garantía del mercado monetario del euro, en % anual (diario, desde 2019). Sustituye al EONIA como referencia del corto plazo en euros.
   ecb:YC.AAA.10Y: Tipo al contado a 10 años de la curva de bonos AAA de la zona euro (BCE, modelo Svensson), en % anual (diario). Es la referencia del tipo largo sin riesgo en euros, cercana al Bund alemán.
-  ecb:LFSI.M.U2.S.UNEHRT.TOTAL0.15_74.T: Tasa de paro de la zona euro (15-74 años), en % de la población activa (mensual, desestacionalizada, composición de cada fecha). Es el indicador clave del mercado laboral del euro.
   ecbrtd:M.S0.N.P_C_OV.A: Inflación general de la zona euro (HICP), tasa interanual en % (mensual, con la composición de cada fecha), tal como se publicó en cada fecha (vintages del RTD del BCE). El BCE fija su objetivo del 2 % sobre esta medida.
   ecbrtd:M.S0.S.L_UNETO.F: Tasa de paro de la zona euro, en % de la población activa (mensual, desestacionalizada, composición de cada fecha), tal como se publicó en cada fecha (vintages del RTD del BCE). Es el indicador clave del mercado laboral del euro.
   deriv:PIB_EA_VINTAGES: Crecimiento interanual del PIB real de la zona euro, en % (trimestral, desestacionalizado, composición de cada fecha), tal como se conocía en cada fecha (calculado dentro de cada vintage del RTD del BCE). Mide el ciclo económico del área del euro.
   ecbrtd:Q.S0.S.G_GDPM_TO_C.E: PIB real de la zona euro en volumen encadenado (millones de euros del año base de cada vintage), trimestral, por vintage del RTD del BCE. Para el crecimiento, usar deriv:PIB_EA_VINTAGES (PIB_EA).
-  eurostat:namq_10_gdp.Q.CLV_PCH_SM.SCA.B1GQ.EA: Crecimiento interanual del PIB real de la zona euro (Eurostat), en % (trimestral, desestacionalizado). Mide el ciclo económico del área del euro.
   ff:F3D.Mkt-RF: Factor mercado de Fama-French, rentabilidad diaria de la bolsa de EE. UU. menos el tipo libre de riesgo, en %. Es la prima de riesgo de la renta variable día a día.
   ff:F3D.SMB: Factor tamaño (SMB) de Fama-French, rentabilidad diaria de las empresas pequeñas menos las grandes, en %. Indica si las de baja capitalización lo hacen mejor que las grandes.
   ff:F3D.HML: Factor valor (HML) de Fama-French, rentabilidad diaria de las empresas baratas (valor contable alto) menos las caras, en %. Mide si el estilo valor gana al de crecimiento.

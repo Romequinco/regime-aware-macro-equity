@@ -77,6 +77,14 @@ _FUENTES = [
          vintages_desde="2026-10-13 (primera descarga)",
          look_ahead="Fuga de revisiones en todo lo anterior a 2026-10-13 (b); fechas por regla, prudentes (c); "
          "agregado EA visible desde 1996-1997 aunque la zona euro no existía (c)"),
+    dict(fuente="bce_rtd", historia="Real-Time Database del BCE: las instantáneas que el BCE tomó de cada serie desde "
+         "2001-01-03 (versiones SDMX con VALID_FROM): PIB (nivel), HICP general y paro de la zona euro",
+         pipeline="vintage_exacto con el día de VALID_FROM y un hábil TARGET de margen (publicador ecb_rtd); PIB "
+         "interanual dentro de cada vintage (deriv:PIB_EA_VINTAGES); fuera del solo-añadir. Canónicos de PIB_EA, "
+         "HICP_EA y PARO_EA desde el 2026-12-22",
+         vintages_desde="2001-01-03",
+         look_ahead="Sin fuga de revisiones desde 2001; fecha: 0 periodos antes de la publicación real en 2007→ "
+         "(tablas/bce_rtd_verificacion.csv); el PIB llega más tarde (nivel t+65, no el flash de la tasa)"),
     dict(fuente="oecd", historia="DF_STES_REVISIONS: una edición mensual real (EDITION AAAAMM) desde 2001-01 en el CLI y "
          "1999 en IPC y paro. No da el día de publicación",
          pipeline="vintage_exacto por edición; fecha = fin del mes de la edición, 23:59 París (conservadora); fuera "
@@ -161,8 +169,14 @@ def fuga_revisiones(id_: str, fuente: str = "rtd", capa: str = "curada") -> pd.D
     publicación en la referencia. ``valor_ref_en_fecha`` = valor de la referencia vigente el día
     ``fecha_publicacion`` de la base (lo que un agente habría podido saber ese día de verdad).
     ``carga_inicial``: el periodo ya venía en la primera vintage de la referencia (no es primera publicación).
+
+    Series POR VINTAGE (las del RTD del pipeline, ``mu.IDS_RTD``): el agente ve en cada fecha la versión de esa
+    fecha, así que ``valor_base`` es la PRIMERA versión de cada periodo (la que ve cuando aparece), no la de hoy.
     """
-    base = _ultimo_por_periodo(mu.cargar(id_, capa=capa))[["fecha_referencia", "fecha_publicacion", "valor"]]
+    tabla = mu.cargar(id_, capa=capa)
+    por_vintage = id_ in mu.IDS_RTD
+    base = (_primera_por_periodo(tabla) if por_vintage else _ultimo_por_periodo(tabla))[
+        ["fecha_referencia", "fecha_publicacion", "valor"]]
     base = base.rename(columns={"valor": "valor_base"})
     ref = mu.vintages_referencia(id_, fuente)
     pri = mu.primera_publicacion(id_, fuente).rename(columns={"valor": "valor_primera", "fecha_vintage": "fecha_primera"})
@@ -401,7 +415,7 @@ def metadatos(corte_catalogo: pd.Timestamp = pd.Timestamp("2026-11-13")) -> pd.D
     cat = pd.read_csv(RUTA_CATALOGO_AGENTES).set_index("id") if RUTA_CATALOGO_AGENTES.exists() else pd.DataFrame()
     filas = []
     linea = _linea_aviso_alfred()
-    for sid in mu.IDS:
+    for sid in (mu.ID_HICP_RTD, mu.ID_PIB_RTD, mu.ID_CLI):
         d = mu.cargar(sid)
         med = _retraso_tipico(d, corte_catalogo)
         en_cat = float(cat.loc[sid, "retraso_tipico_dias"]) if sid in cat.index else np.nan
@@ -411,6 +425,10 @@ def metadatos(corte_catalogo: pd.Timestamp = pd.Timestamp("2026-11-13")) -> pd.D
         real_txt = "; ".join(f"{m}: mediana {((g['fecha_real'] - g['fecha_referencia']).dt.days).median():.0f} días"
                              for m, g in reales.groupby("metodo"))
         explicacion = {
+            mu.ID_HICP_RTD: "se cuenta desde el DÍA 1 del mes de referencia: ~31 días del propio mes + la primera vintage "
+                            "del RTD que trae el mes (flash o definitivo) + un hábil TARGET de margen",
+            mu.ID_PIB_RTD: "se cuenta desde el día 1 del trimestre: ~91 días del trimestre + la primera vintage del RTD con "
+                           "el NIVEL del trimestre (estimación t+65, no el flash de la tasa) + un hábil TARGET de margen",
             mu.ID_HICP: "se cuenta desde el DÍA 1 del mes de referencia: ~31 días del propio mes + la regla de la curada "
                         "1M8D (día 8 de M+2) ≈ 68. El HICP sale de verdad con el flash a fin de M (~30 días) y el "
                         "definitivo hacia el día 17 de M+1 (~47 días)",
@@ -421,14 +439,15 @@ def metadatos(corte_catalogo: pd.Timestamp = pd.Timestamp("2026-11-13")) -> pd.D
                        "mitad de M+1 (~45 días)",
         }[sid]
         filas.append({"serie": sid, "comprobacion": "retraso_tipico_dias", "catalogo": en_cat, "medido": med,
-                      "veredicto": "reproducido" if np.isclose(en_cat, med) else "distinto",
+                      "veredicto": ("pendiente: catalogo_agentes.csv sin regenerar (serie nueva)" if np.isnan(en_cat)
+                                    else "reproducido" if np.isclose(en_cat, med) else "distinto"),
                       "evidencia": f"catalogo_agentes.py _fechas_series (ANIOS_RETRASO = 5) sobre la muestra "
                                    f"(capa curada); {explicacion}; publicación real medida: {real_txt}"})
         if sid in cat.index:
             aviso = str(cat.loc[sid, "avisos"])
             tiene = "vintages exactos de ALFRED" in aviso
-            fuente_real = {"oecd": "ediciones de la OCDE (DF_STES_REVISIONS)", "eurostat": "Eurostat (sin vintages)"}.get(
-                str(cat.loc[sid, "fuente"]), str(cat.loc[sid, "fuente"]))
+            fuente_real = {"oecd": "ediciones de la OCDE (DF_STES_REVISIONS)", "eurostat": "Eurostat (sin vintages)",
+                           "bce_rtd": "vintages del RTD del BCE"}.get(str(cat.loc[sid, "fuente"]), str(cat.loc[sid, "fuente"]))
             filas.append({"serie": sid, "comprobacion": "aviso «vintages exactos de ALFRED»",
                           "catalogo": "sí" if tiene else "no", "medido": f"fuente real: {fuente_real}",
                           "veredicto": "ERRÓNEO" if tiene and not sid.startswith("fred:") else "correcto",
@@ -439,7 +458,7 @@ def metadatos(corte_catalogo: pd.Timestamp = pd.Timestamp("2026-11-13")) -> pd.D
         filas.append({"serie": "(todas)", "comprobacion": "series no-FRED con el aviso de ALFRED",
                       "catalogo": int(len(mal)), "medido": ", ".join(f"{k}: {v}" for k, v in
                                                                       mal["fuente"].value_counts().items()),
-                      "veredicto": "ERRÓNEO", "evidencia": linea})
+                      "veredicto": "ERRÓNEO" if len(mal) else "correcto", "evidencia": linea})
     return pd.DataFrame(filas)
 
 
@@ -452,6 +471,11 @@ def _linea_aviso_alfred() -> str:
         return "catalogo_agentes.py no encontrado"
     n = next((i + 1 for i, t in enumerate(lineas) if 'poner("vintages exactos de ALFRED"' in t), None)
     m = next((i + 1 for i, t in enumerate(lineas) if 'e.get("metodo") == "vintage_exacto"' in t), None)
+    if n is None:      # corregido el 2026-12-22: el aviso depende de la fuente (catalogo_agentes.AVISO_VINTAGES)
+        k = next((i + 1 for i, t in enumerate(lineas) if t.startswith("AVISO_VINTAGES")), None)
+        return (f"src/ingesta/mercados_series/catalogo_agentes.py:{k}: desde el 2026-12-22 el aviso de las vintage_exacto "
+                f"depende de la fuente (RTD del BCE, OCDE, Data Portal del BCE o ALFRED); el catalogo_agentes.csv del "
+                f"repo es anterior y lo corrige la próxima regeneración (catalogo-agentes)")
     return (f"src/ingesta/mercados_series/catalogo_agentes.py:{m}-{n}: si metodo == 'vintage_exacto' escribe «vintages "
             f"exactos de ALFRED» sin mirar la fuente (OCDE y BCE también son vintage_exacto) y, por el elif, esas series "
             f"no reciben «revisable sin vintages: posible fuga de revisiones»")
@@ -488,7 +512,13 @@ def contraste_corpus(id_: str) -> pd.DataFrame | None:
 def resumen(id_: str) -> dict[str, pd.DataFrame]:
     """Todas las tablas de una variable (las que aplican)."""
     out: dict[str, pd.DataFrame] = {}
-    if id_ in mu.RTD:
+    if id_ in mu.IDS_RTD:
+        # contraste: la canónica de ANTES (Eurostat, valor revisado de hoy) con la misma referencia
+        try:
+            out["fuga_rtd_antes"] = resumen_fuga(mu.ref_id(id_), "rtd")
+        except Exception as e:  # noqa: BLE001
+            out["fuga_rtd_antes"] = pd.DataFrame({"error": [repr(e)[:200]]})
+    if mu.ref_id(id_) in mu.RTD:
         for f in ("rtd", "alfred"):
             try:
                 out[f"fuga_{f}"] = resumen_fuga(id_, f)
@@ -515,7 +545,7 @@ if __name__ == "__main__":
     print("== a) fuentes")
     print(tabla_fuentes()[["fuente", "n_series", "n_aviso_sin_vintages", "n_aviso_alfred", "retraso_tipico_mediana",
                            "vintages_desde"]].to_string(index=False))
-    for sid in mu.IDS:
+    for sid in (*mu.IDS_RTD, *mu.IDS):
         print(f"\n######## {sid}")
         for k, t in resumen(sid).items():
             if k.endswith("por_anio") or k == "episodios":

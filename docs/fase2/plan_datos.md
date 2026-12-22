@@ -514,6 +514,13 @@ resuelto por un tema no se repite aquí; las deudas propias del Tema 1 están en
 - Universo de emergentes: el top 200 por capitalización de la propuesta o índices nacionales.
 - Fechas de vintage aproximadas (OCDE: fin de mes de la edición; RTDSM: día 15): ¿bastan para el backtest o se
   cruzan con calendarios oficiales?
+- **Zona euro por vintage (resuelto el 2026-12-22):** PIB_EA, HICP_EA y PARO_EA de la curada salen de la Real-Time
+  Database del BCE (`fuentes.bce_rtd`, vintages desde 2001-01-03), fechadas en el hábil TARGET siguiente a cada
+  `VALID_FROM`. La revisión externa midió que el PIB de Eurostat llevaba el valor revisado de hoy en el 88,5 % de los
+  trimestres de 2007→; con el RTD, el agente ve la primera publicación. Lo que queda abierto: el PIB llega más tarde
+  (el RTD guarda el nivel de t+65, no el flash de la tasa), el HICP subyacente sigue sin vintages (el RTD no tiene la
+  misma definición) y el resto de Eurostat, BIS y Banco Mundial siguen con solo-añadir desde 2026-10-13. Detalle y
+  verificación en el [README del tema](../../src/ingesta/mercados_series/README.md#real-time-database-del-bce-zona-euro-por-vintage).
 - Previsiones (WEO, Economic Outlook de la OCDE, SEP): el TimeGate filtra por edición, no por año de referencia; falta
   decidir si van a una tabla de proyecciones aparte.
 - Cobertura de China y emergentes: la NBS no tiene API automatizable; FMI, OCDE y BIS (abiertos) o CEIC (de pago).

@@ -50,7 +50,7 @@ def test_csv_columnas_y_sin_valores(cat):
 
 def test_csv_cuadra_con_la_lista_curada(cat, lista):
     series, proyecciones, precios = lista
-    assert len(series) == 506 and len(precios) == 1494 and len(proyecciones) == 3
+    assert len(series) == 505 and len(precios) == 1494 and len(proyecciones) == 3
     por_tipo = cat.groupby("tipo")["id"].apply(set)
     assert por_tipo["serie"] == series
     assert por_tipo["proyeccion"] == proyecciones
@@ -129,8 +129,9 @@ def test_buscar_columnas_y_orden():
 
 
 @pytest.mark.parametrize(("texto", "fecha", "esperado", "n"), [
-    ("inflación eurozona", "2026-11-20", "ecb:HICP.M.U2.N.000000.4D0.ANR", 3),
-    ("inflación eurozona", "2024-06-28", "eurostat:HICP_EMP.EA", 3),     # el canónico aún no se publicaba
+    # Desde el 2026-12-22, HICP_EA es la serie por vintage del RTD del BCE (visible desde 2001)
+    ("inflación eurozona", "2026-11-20", "ecbrtd:M.S0.N.P_C_OV.A", 3),
+    ("inflación eurozona", "2024-06-28", "ecbrtd:M.S0.N.P_C_OV.A", 3),
     ("bono 10 años", "2024-06-28", "fred:DGS10", 1),
     ("volatilidad", "2024-06-28", "fred:VIXCLS", 3),
     ("paro", "2024-06-28", "fred:UNRATE", 1),
@@ -155,7 +156,7 @@ def test_buscar_sinonimos(texto, fecha, esperado, n):
 
 def test_buscar_paro_por_zona():
     r = buscar_series("paro", "2024-06-28", zona="ea", limite=10)
-    assert (r["zona"] == "EA").all() and r["id"].iloc[0] == "ecb:LFSI.M.U2.S.UNEHRT.TOTAL0.15_74.T"
+    assert (r["zona"] == "EA").all() and r["id"].iloc[0] == "ecbrtd:M.S0.S.L_UNETO.F"
     pd.testing.assert_frame_equal(r, buscar_series("paro", "2024-06-28", zona="zona euro", limite=10))
     assert (buscar_series(None, "2024-06-28", zona="de", limite=50)["zona"] == "DE").all()
     assert (buscar_series(None, "2024-06-28", zona="EE. UU.", limite=50)["zona"] == "US").all()
@@ -294,7 +295,7 @@ def test_csv_cuadra_con_la_curada_real(cat, corpus):
     proy = set(pc.unique(pq.read_table(corpus / "series" / almacen.FICHERO_PROYECCIONES,
                                        columns=["serie"])["serie"]).to_pylist())
     manifiesto = json.loads((corpus / "series" / "curada_manifiesto.json").read_text(encoding="utf-8"))
-    assert manifiesto["resumen"]["series_curada"] == len(series) == 506
+    assert manifiesto["resumen"]["series_curada"] == len(series) == 505
     tickers = {t for prov in ("yahoo", "coinbase")
                for t in almacen.tickers_guardados(prov, corpus / almacen.CARPETA_PRECIOS_CURADOS / prov)}
     assert len(tickers) == 1494

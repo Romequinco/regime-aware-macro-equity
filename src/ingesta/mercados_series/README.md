@@ -69,6 +69,7 @@ Datos solo en `<corpus>/mercados_series/` (por defecto `D:/tfm_corpus/mercados_s
 python -m ingesta.mercados_series descargar-alfred            # vintages de ALFRED (tandas de 8 min)
 python -m ingesta.mercados_series descargar-fred-vivo
 python -m ingesta.mercados_series descargar-bce     # ídem: eurostat, bis, imf, worldbank, oecd, philly, bancos, curvas, cripto
+python -m ingesta.mercados_series descargar-bce-rtd # Real-Time Database del BCE (PIB, HICP y paro de la zona euro por vintage; reanudable)
 python -m ingesta.mercados_series.fuentes.academicos --descargar   # French, Shiller, Goyal-Welch, OFR, JST
 python -m ingesta.mercados_series descargar-precios --nivel nucleo         # 92 tickers del universo
 python -m ingesta.mercados_series descargar-precios --nivel ampliado   # lista: <corpus>/mercados_series/logs/tickers_ampliado.csv (fuera del repo; otra con --fichero)
@@ -183,12 +184,12 @@ legal hoy; las que dependen de una decisión posterior lo dicen.
 | L5 | **UCITS con la historia recortada** | Las réplicas europeas empiezan tarde | 48 tickers; como pronto en 2008 (mediana 2013) | `avisos` («historia recortada») |
 | L6 | **USD antes de 1999** | Sin fixing del BCE: los precios en otra divisa no se convierten | Esas sesiones salen `NaN` con aviso; el índice amplio del dólar empieza en 2006 | Aviso de `get_precios` |
 | L7 | **Sin OAS de crédito de ICE BofA** | FRED solo sirve 3 años (desde 2023-10-10): las 8 series salieron de la curada el 2026-11-30 por incompletas | Crédito: `deriv:DBAA-DGS10`, `deriv:DBAA-DAAA` (grado de inversión, desde 1986) y los ETF `HYG` y `JNK` (high yield, desde 2007) y `LQD` (grado de inversión, desde 2002) | — |
-| L8 | **HICP subyacente de la zona euro** solo desde 2026 | Sin historia previa | Primera publicación visible 2026-01-28 | `buscar_series` no la devuelve antes |
-| L9 | **Revisiones sin vintages** (French, Shiller, Goyal-Welch, OFR, Eurostat, BIS, Banco Mundial y lo anterior a ALFRED) | El valor de hoy puede no ser el que se veía entonces | 505.242 filas (4,95 %) en 238 series con nota «posible fuga de revisiones» | Aviso de `get_serie` |
+| L8 | **HICP subyacente de la zona euro** solo desde 2026 | Sin historia previa. El RTD del BCE no la tiene: su `P_C_XEFUN` excluye energía y alimentos NO elaborados, otro concepto (no se sustituye) | Primera publicación visible 2026-01-28 | `buscar_series` no la devuelve antes |
+| L9 | **Revisiones sin vintages** (French, Shiller, Goyal-Welch, OFR, Eurostat, BIS, Banco Mundial y lo anterior a ALFRED) | El valor de hoy puede no ser el que se veía entonces. **Desde el 2026-12-22, PIB, HICP y paro de la zona euro ya no**: van por vintage del RTD del BCE ([sección](#real-time-database-del-bce-zona-euro-por-vintage)); el resto de Eurostat sigue igual | 505.242 filas (4,95 %) en 238 series con nota «posible fuga de revisiones» (foto del 2026-11-30, antes del RTD: la regeneración de la curada lo baja) | Aviso de `get_serie` |
 | L10 | **Fechas por regla, no medidas** | La fecha de publicación es conservadora (casi siempre retrasa) | `lag_fijo` 2,28 % de las filas, «fecha no medible» 11,59 %, tramo conservador 5,49 %; `disponible_utc` vacío (solo se sabe el día) en el 15,2 % | Avisos de `get_serie`; `retraso_tipico_dias` del catálogo es un valor fijo, orientativo |
 | L11 | **Horas de hoy aplicadas hacia atrás** | Una publicación antigua pudo salir a otra hora | 30 mercados con `verificado: false`; H.15 diario antes de 2005 y Ken French, severidad media (ver «Deudas pendientes») | — |
 | L12 | **Fuentes bloqueadas** | Bundesbank (reto anti-robots: desde 2026-10-13 sigue `ecb:YC.AAA.10Y`), www.imf.org (403: 34 ediciones del WEO), BoE IADB (`robots.txt`) y OFR (403: se usa `data/raw`) | — | `avisos` de las series afectadas |
-| L13 | **Cobertura fuera de EE. UU.** | Volatilidad, valoración, factores, condiciones financieras y vivienda solo de EE. UU.; sin VSTOXX, sin el CISS del BCE y sin actividad «dura» de China (solo el CLI de la OCDE); emergentes, 3 series anuales | 289 de 506 series son de EE. UU. | — |
+| L13 | **Cobertura fuera de EE. UU.** | Volatilidad, valoración, factores, condiciones financieras y vivienda solo de EE. UU.; sin VSTOXX, sin el CISS del BCE y sin actividad «dura» de China (solo el CLI de la OCDE); emergentes, 3 series anuales. La macro de la zona euro con vintages reales se limita a PIB, HICP general y paro (RTD del BCE, desde 2001); el PIB por vintage llega unos 25 días más tarde que la regla de Eurostat | 289 de 506 series son de EE. UU. (505 desde el 2026-12-22: 4 del RTD entran y 5 de Eurostat y el BCE pasan a alias) | — |
 | L14 | **Volumen provisional** de la última sesión descargada | El volumen puede cambiar al día siguiente | 408 velas descargadas el mismo día | — |
 | L15 | **Metadatos con la foto de hoy** | Nombres de empresa de la SEC (el de hoy, no el de cada fecha) y avisos calculados con toda la historia («historia recortada», «serie sospechosa», «huecos largos») | 644 de 1.278 acciones con nombre de la SEC | `nombre` y `avisos` de `buscar_series` |
 | L16 | **Búsqueda solo por palabras** | Sin semántica: los sinónimos se mantienen a mano en el YAML | — | Los embeddings llegarán con el RAG |
@@ -605,9 +606,14 @@ IT, UK, JP, CA) y China; el resto del mundo, anual (Banco Mundial). Prefijos: `e
 - **Eurostat** ([`fuentes.eurostat`](fuentes/eurostat.py)): HICP en `prc_hicp_minr` (ECOICOP v2) y `prc_hicp_manr`
   (v1, retirada en 2025-12; ruptura medida: en EA, 24 de 348 meses distintos, máximo 0,1 puntos), paro, ESI y PIB a
   las 11:00 de Luxemburgo. `une_rt_m` y ESI no traen `EA` de composición cambiante (solo EA20/EA21). Serie
-  empalmada `eurostat:HICP_EMP.<geo>` (v1 en los periodos publicados con v1, v2 después; nota y tramo por fila) y
-  alias por defecto de la zona euro cambiante: `HICP_EA`, `PIB_EA` (`namq_10_gdp` `EA`) y `PARO_EA` (BCE `LFSI` `U2`).
+  empalmada `eurostat:HICP_EMP.<geo>` (v1 en los periodos publicados con v1, v2 después; nota y tramo por fila). Los
+  alias de la zona euro cambiante (`HICP_EA`, `PIB_EA`, `PARO_EA`) eran `eurostat:HICP_EMP.EA`, `namq_10_gdp` `EA` y
+  BCE `LFSI` `U2`; **desde el 2026-12-22 son las series por vintage del RTD del BCE** (siguiente punto) y estas quedan
+  en la base de trabajo, como alias en la curada.
   Paro y PIB con **tramos por época** en `lags.yaml` (`tramos`, con muestras de notas de prensa y test de no fuga).
+- **RTD del BCE** ([`fuentes.bce_rtd`](fuentes/bce_rtd.py), 2026-12-22): PIB, HICP general y paro de la zona euro
+  **por vintage** desde 2001 (`ecbrtd:`; PIB interanual `deriv:PIB_EA_VINTAGES`). Canónicos de `PIB_EA`, `HICP_EA` y
+  `PARO_EA`. Detalle en [su sección](#real-time-database-del-bce-zona-euro-por-vintage).
 - **BIS** ([`fuentes.bis`](fuentes/bis.py)): tipos oficiales, brecha de crédito, servicio de la deuda y tipos de cambio
   efectivos; lag fijo conservador. **Banco Mundial** ([`fuentes.worldbank`](fuentes/worldbank.py)): PIB, IPC y paro de
   217 países y de los agregados de D3 (`WLD` mundo, `LMY` renta baja y media, `EMU` zona euro; 3b-2), anual, fin de
@@ -633,6 +639,99 @@ IT, UK, JP, CA) y China; el resto del mundo, anual (Banco Mundial). Prefijos: `e
   a fin de mes desde 1996), BoJ (desde 1998), Bundesbank (Svensson a 10 años, desde 1997) y RBA (desde 1990 con los
   históricos oficiales; 3b-2). BoE (IADB) vetado por `robots.txt`; sus curvas
   salen de los ficheros publicados (bloque 6).
+
+## Real-Time Database del BCE: zona euro por vintage
+
+**Por qué (2026-12-22).** Eurostat y el Data Portal del BCE solo dan el valor de hoy: la base guardaba PIB, HICP y paro
+de la zona euro con solo-añadir desde la primera descarga (2026-10-13), y todo lo anterior llevaba el valor revisado
+(«posible fuga de revisiones»). La revisión externa (`notebooks/fase2/revision_mercados/`) lo midió: en el PIB de la
+zona euro de Eurostat (`PIB_EA`), el **88,5 %** de los trimestres de 2007→ tenía hoy un valor distinto del primero
+publicado (0,43 puntos de media, máximo 1,6, sesgo +0,27). Es look-ahead de valor. El saneado (P23,
+`registro_saneado.md`) había decidido no hacer nada; esto lo revisa. La fuente es la **Real-Time Database (RTD)** del
+BCE: las instantáneas que el BCE tomó de cada serie desde 2001, en la misma API que `fuentes.bce` (gratuita, sin clave).
+
+**Series** ([`fuentes.bce_rtd`](fuentes/bce_rtd.py); canónicas de la curada desde el 2026-12-22):
+
+| id | alias | qué es | vintages |
+|---|---|---|---|
+| `deriv:PIB_EA_VINTAGES` | `PIB_EA` | PIB real, tasa interanual calculada DENTRO de cada vintage (nivel(t)/nivel(t−4) de la misma instantánea: el cambio de año base no afecta). La construye `base.derivar_pib_ea_vintages`, como el empalme del PIB de EE. UU. | 209 |
+| `ecbrtd:Q.S0.S.G_GDPM_TO_C.E` | — | El nivel (volumen encadenado, año base de cada vintage), del que sale la anterior; en la curada como validación | 209 |
+| `ecbrtd:M.S0.N.P_C_OV.A` | `HICP_EA` | HICP general, tasa anual | 260 |
+| `ecbrtd:M.S0.S.L_UNETO.F` | `PARO_EA` | Paro estandarizado, % de la población activa | 238 |
+
+`S0` es la zona euro de composición cambiante. Las de antes (`eurostat:namq_10_gdp.Q.CLV_PCH_SM.SCA.B1GQ.EA`,
+`eurostat:HICP_EMP.EA`, `ecb:HICP.M.U2.N.000000.4D0.ANR`, `ecb:LFSI.M.U2.S.UNEHRT.TOTAL0.15_74.T`, `ecb:MNA...GY` y sus
+versiones EA20/EA21) siguen en la base de trabajo para auditar y son **alias** en la curada (regla `saneado_rtd_bce`):
+no se sirve su historia revisada. El HICP subyacente NO tiene equivalente en el RTD (su `P_C_XEFUN` excluye energía y
+alimentos no elaborados; el de la curada, energía, alimentos, alcohol y tabaco): no se sustituye (L8).
+
+**Cómo se fecha.** `vintage_exacto`, una fila por valor nuevo o revisado:
+
+- `vintage` = día de `VALID_FROM` en Fráncfort. `VALID_FROM` es la hora de CARGA del BCE, casi siempre posterior a la
+  nota de prensa de Eurostat, pero no siempre: PIB 2020T1 y HICP 2020-04 y 2026-04 se cargaron el día 29, con la nota
+  el 30. Por eso hay **un hábil de margen**: publicador `ecb_rtd` (`config/publicaciones.yaml`, 00:00 de Fráncfort del
+  hábil TARGET siguiente al día de `VALID_FROM`) → `disponible_utc`, y `fecha_publicacion` = la decisión de ese día
+  (16:30 NY). `disponible_utc` es ese instante y no `VALID_FROM` porque el contrato exige que la fecha salga de él.
+- Una versión cargada más de 3 días antes del fin de su periodo se descarta (medido: una, HICP 2007-01 con
+  `VALID_FROM` 2007-01-10). Un `Delete` repuesto en menos de un día es una recarga y se ignora; un borrado sin
+  reposición o un valor vacío deja una fila nula con nota (PIB de 1991-1994 en 2005-2006; HICP de 1991-1996).
+- Lo de la PRIMERA vintage (2001-01-03, toda la historia de golpe) se ve desde ella con la nota «anterior al RTD»: en
+  2001 ya estaba publicado, así que no hay fuga.
+- Es la única fuente oficial de la zona euro con su propia historia de vintages: no va en el solo-añadir.
+
+**Verificación** (`fuentes/bce_rtd_verificacion.py` → [`tablas/bce_rtd_verificacion.csv`](../../../results/ingesta/mercados_series/tablas/bce_rtd_verificacion.csv),
+solo recuentos, fechas y %; descarga real del 2026-12-22, periodos de 2007→):
+
+| | PIB_EA | HICP_EA | PARO_EA |
+|---|---|---|---|
+| Notas de prensa exactas de `lags.yaml`: visibles antes | 0 de 5 (de 20 a 37 días después) | — (no hay) | 0 de 8 (de 1 a 41 días después) |
+| ALFRED (cota superior: FRED carga el día de la nota o después) | 4 de 42 antes, todas después del flash | 60 de 140 antes, todas después del flash (FRED solo carga el definitivo) | 67 de 118 antes (la copia de la OCDE llega tarde) |
+| Cota inferior de calendario (lo más pronto que publica Eurostat) | 0 de 78 antes | 0 de 237 antes | 0 de 236 antes |
+| **Periodos visibles antes de su publicación real** | **0** | **0** | **0** |
+| Frescura, mediana de días tras el fin del periodo: antes (curada) → RTD | 42 → 67 | 39 → 10 | 48 → 42 |
+| Fuga de valor evitada: % de periodos con el valor de hoy distinto del primero publicado | 91,0 % (71 de 78) | 23,6 % (56 de 237) | 74,2 % (175 de 236) |
+| Hueco más largo sin periodos nuevos | 168 días (2022-02 → 2022-07) | 98 días (2022-04 → 2022-07) | **504 días (2024-03-07 → 2025-07-24)** |
+
+Cómo leerla: las fechas de ALFRED son cotas superiores (el HICP de FRED es el definitivo, no el flash; el paro de FRED
+es la copia de la OCDE), así que «antes que ALFRED» no es fuga si cae después del flash; los casos se revisaron uno a
+uno (todos caen después del flash; p. ej., PIB 2020T1: cargado el 2020-04-29, flash preliminar el 2020-04-30, visible
+el 2020-04-30). La cota inferior (PIB t+42 hasta 2015 y t+28 desde 2016;
+HICP fin de mes − 1; paro t+27) es lo más pronto que Eurostat ha publicado nunca: nada cae antes.
+
+**Lo que no cuadra y queda declarado:**
+
+- **Paro: hueco del RTD de 2024-03 a 2025-07.** El RTD no tiene ninguna vintage del paro entre el 2024-03-06 y el
+  2025-07-23: en ese tramo el agente ve el paro solo hasta 2024-01. No es fuga (ve menos, no más), pero es un hueco
+  grande dentro del backtest. `get_serie` avisa «datos atrasados» y la serie lleva la nota en la lista curada. Si
+  hiciera falta, la alternativa es rellenar ese tramo con `ecb:LFSI` (más fresca, pero con el valor revisado de hoy).
+- **PIB más tarde.** El RTD guarda niveles y su primera vintage de cada trimestre es la estimación t+65, no el flash
+  de la tasa (t+30 desde 2016): la mediana pasa de 42 a 67 días. Se acepta a cambio de valores correctos.
+- En 2022 el RTD no cargó nada de abril a julio (PIB y HICP).
+
+**Órdenes.** `python -m ingesta.mercados_series descargar-bce-rtd` (reanudable; también es un paso de `refrescar`,
+antes de `construir-base`) y `construir-base`, que lee la última descarga completa. Ritmo: tramos de 4 años de
+periodos (sin `startPeriod`/`endPeriod` la API da HTTP 500 tras más de 2 minutos; un 500/504 parte el tramo), al
+menos 1,5 s entre peticiones, User-Agent genérico y `robots.txt` respetado. Medido aquí: 31 peticiones, 48 minutos.
+
+### Qué hacer en el PC con el corpus (en este orden)
+
+Con `INGESTA_CORPUS_DIR` apuntando al corpus (`D:/tfm_corpus`) y el entorno instalado
+(`python -m pip install -e ".[dev,ingesta-mercados]" -c constraints.txt`):
+
+```bash
+python -m ingesta.mercados_series descargar-bce-rtd          # ~50 min (medido: 48 min, 31 peticiones); reanudable
+python -m ingesta.mercados_series construir-base --sin-red   # añade las 4 series del RTD; si se queja de pérdidas: --reemplazar
+python -m ingesta.mercados_series curar                      # curada con PIB_EA, HICP_EA y PARO_EA por vintage
+python -m ingesta.mercados_series.seleccion --solo-tablas    # NUNCA sin --solo-tablas (reescribiría la lista curada)
+python -m ingesta.mercados_series catalogo-agentes           # el catálogo de los agentes, ahora desde la curada real
+python -m ingesta.mercados_series.fuentes.bce_rtd_verificacion   # opcional: repite la verificación con el corpus
+cd notebooks/fase2/revision_mercados && jupyter nbconvert --to notebook --execute --inplace 01_boceto_10_variables.ipynb
+```
+
+Tiempo estimado: **unas 2-3 horas**, casi todo desatendido (la descarga ~50 min, la base y la curada en torno a una
+hora, el examen 15-30 min). `catalogo_agentes.csv` de este commit se regeneró en parte en una sesión sin corpus (las
+4 series nuevas con sus fechas reales del RTD y el resto con las del CSV anterior; lo no afectado sale idéntico):
+`catalogo-agentes` lo rehace entero desde la curada.
 
 ## Universo (bloque 5)
 
@@ -749,6 +848,7 @@ entera, **parcial** si falta una parte documentada en la ficha y **bloqueada** s
 | `fase1_raw` | ok | 1854 – 2026-08 | solo lo que no está en FRED |
 | `ken_french`, `shiller`, `goyal_welch`, `ofr_fsi`, `jst_macrohistory` | ok | 1870 – 2026-08 | ediciones archivadas desde 2026; JST solo validación |
 | `bce`, `eurostat`, `bis`, `worldbank` | ok | 1945 – 2026-10 | sin vintages salvo la versión vigente |
+| `bce_rtd` (Real-Time Database del BCE) | ok | 1991 – 2026-10 (vintages 2001-01-03 – 2026-10-28) | PIB, HICP y paro de la zona euro por vintage (2026-12-22); ficha pendiente: la verificación está en `tablas/bce_rtd_verificacion.csv` |
 | `oecd` | parcial | 1949 – 2026-09 | sin CLI de la zona euro ni paro de China |
 | `imf_weo` | parcial | 1980 – 2026 | ediciones 2025-04 a 2026-10 (API del FMI); 2008-2024, limitación (G3) |
 | `philly_rtdsm` | ok | 1939 – 2026-08 | solo aporta ROUTPUT anterior a ALFRED |

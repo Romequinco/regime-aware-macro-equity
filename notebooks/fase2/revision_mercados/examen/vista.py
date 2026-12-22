@@ -76,6 +76,8 @@ def fuera(ex: ficha.Examen, r: dict):
     for clave, titulo in [
         ("fuga_rtd", "Fuga de revisiones MEDIDA con la Real-Time Database del BCE (base de hoy frente a la primera "
                      "publicación)"),
+        ("fuga_rtd_antes", "ANTES (la serie de Eurostat que era la canónica): su valor de hoy frente a la primera "
+                           "publicación, con la misma referencia"),
         ("fuga_alfred", "La misma medida con ALFRED como segunda referencia (doble cálculo)"),
         ("referencias_rtd_vs_alfred", "¿Coinciden las dos referencias?"),
         ("episodios", "Episodios: 2008-2009 y 2020"),
