@@ -750,6 +750,65 @@ def horas_publicador(ids: list[str] | None = None) -> pd.DataFrame:
 
 
 # --------------------------------------------------------------------------- #
+# Diarias del H.15: ¿quién tiene razón, la regla o ALFRED? (publicación oficial semanal)
+# --------------------------------------------------------------------------- #
+URL_FECHAS_H15 = "https://alfred.stlouisfed.org/release/downloaddates?rid=18&ff=txt"
+
+
+def fechas_oficiales_h15() -> pd.DatetimeIndex:
+    """Fechas de publicación del H.15 que guarda ALFRED («Release Dates»: la fecha que da la fuente). Hasta
+    2014-03 el H.15 oficial era SEMANAL (lunes, o martes tras festivo) y traía los datos diarios de la semana
+    anterior; desde 2014-03-31, diario."""
+    f = muestra_eeuu.carpeta("oficial") / "h15_release_dates.txt"
+    if not f.exists():
+        f.write_bytes(muestra_eeuu._peticion(URL_FECHAS_H15))
+    return pd.DatetimeIndex(sorted(set(pd.to_datetime(re.findall(r"\d{4}-\d{2}-\d{2}", f.read_text())))))
+
+
+def hora_publicacion_es_h15(id_: str) -> bool:
+    return _entrada(id_).get("publicador") == "fed_h15"
+
+
+def contraste_publicacion_oficial_h15(id_: str) -> pd.DataFrame:
+    """Prueba de quién acierta en las diarias del H.15 (DGS10, DTB3...): regla del repo o vintage de ALFRED.
+
+    Los VIERNES cuya publicación oficial semanal cae el hábil siguiente (el lunes) son un caso limpio: ese lunes
+    el H.15 oficial ya traía el dato, así que la regla del repo («hábil siguiente») es la publicación. Si ALFRED lo
+    registra el martes, ALFRED va un día por detrás de la publicación (su ayuda dice que añade los datos
+    «typically within one business day»), no la regla por delante. Una fila por tramo: ``n_viernes``,
+    ``alfred_igual``, ``alfred_1_dia_despues``, ``alfred_2_o_mas_despues``, ``alfred_antes`` (ALFRED antes que la
+    publicación oficial: sería imposible) y ``veredicto``.
+    """
+    from pandas.tseries.holiday import USFederalHolidayCalendar
+    from pandas.tseries.offsets import CustomBusinessDay
+    bd = CustomBusinessDay(calendar=USFederalHolidayCalendar())
+    rel = fechas_oficiales_h15()
+    tr = _tr(id_)
+    tr = tr[tr["value"].notna() & ~tr["ausente"].astype(bool)]
+    p = pd.to_datetime(tr.groupby("date")["realtime_start"].min())
+    p.index = pd.to_datetime(p.index)
+    p = p[p.index >= p.min() + pd.Timedelta(days=10)]          # fuera la carga inicial
+    regla = pd.Series(p.index + bd, index=p.index)
+    oficial = pd.Series(rel[rel.searchsorted(p.index, side="right").clip(max=len(rel) - 1)], index=p.index)
+    filas = []
+    for tramo, a, b in [("2005-07 → 2012-03 (patrón de ALFRED + 1 día)", "2005-07-01", "2012-03-07"),
+                        ("2012-07 → 2014-03 (ALFRED al día)", "2012-07-01", "2014-03-28")]:
+        m = (p.index >= a) & (p.index <= b) & (p.index.dayofweek == 4) & (oficial.values == regla.values)
+        d = (p[m] - oficial[m]).dt.days
+        n = int(m.sum())
+        filas.append({"serie": id_, "tramo": tramo, "n_viernes": n, "alfred_igual": int((d == 0).sum()),
+                      "alfred_1_dia_despues": int((d == 1).sum()), "alfred_2_o_mas_despues": int((d >= 2).sum()),
+                      "alfred_antes": int((d < 0).sum()),
+                      "pct_alfred_despues": round(100 * (d >= 1).mean(), 1) if n else None})
+    out = pd.DataFrame(filas)
+    lento = out.iloc[0]
+    out["veredicto"] = ("ALFRED va un día por detrás de la publicación oficial: la regla del repo es la correcta"
+                        if lento["n_viernes"] and lento["pct_alfred_despues"] >= 90 and lento["alfred_antes"] == 0
+                        else "sin veredicto: revisar")
+    return out
+
+
+# --------------------------------------------------------------------------- #
 # Diarias: regla del repo frente a ALFRED (doble cálculo de las excepciones)
 # --------------------------------------------------------------------------- #
 def contraste_excepciones(id_: str) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -914,6 +973,8 @@ def medir(id_: str, red: bool = True) -> dict[str, Any]:
     }
     if _entrada(id_)["metodo"] == "calendario":
         res["excepciones_diarias"] = contraste_excepciones(id_)[0]
+        if hora_publicacion_es_h15(id_):
+            res["h15_oficial"] = contraste_publicacion_oficial_h15(id_)
     if red:
         res["caminos"] = contraste_caminos(id_)
         if id_ == "INDPRO":

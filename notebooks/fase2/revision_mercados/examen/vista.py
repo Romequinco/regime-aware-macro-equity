@@ -52,6 +52,9 @@ def alfred(ex: ficha.Examen, r: dict):
         _t("Contraste con el calendario OFICIAL de la Fed (G.17)", r["g17"])
     if "excepciones" in r:
         _t("Fecha de la regla frente a la primera vintage de ALFRED, día a día (diarias)", r["excepciones"])
+    if "h15_oficial" in r:
+        _t("¿Quién tiene razón? Viernes cuya publicación OFICIAL del H.15 (semanal, el lunes) cae el hábil siguiente: "
+           "día en que ALFRED registra el dato frente a ese lunes", r["h15_oficial"])
     _t("Revisiones: primera publicación frente a +1 mes, +1 año y hoy",
        _cols(r["revisiones"], ["ventana", "horizonte", "n", "pct_revisados", "mediana_abs", "p90_abs",
                                "ratio_mediana_sd_robusta", "pct_cambio_signo", "unidad"]))

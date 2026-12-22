@@ -6,7 +6,8 @@
 Criterio del semáforo (lo que añade esta capa):
 
 - **rojo**: el dato se ve antes de lo que respalda la fuente de fechas de referencia (ALFRED o la RTD del BCE)
-  dentro de la ventana, en más del 1 % de los periodos;
+  dentro de la ventana, en más del 1 % de los periodos, salvo que la publicación oficial demuestre que la
+  referencia va tarde (diarias del H.15 en 2005-2012: ``alfred.contraste_publicacion_oficial_h15``);
 - **ámbar**: valores revisados servidos con fecha antigua (lo «anterior a ALFRED» o la fuga de revisiones medida),
   vintages con cambio de base no marcado, fechas de vintage imposibles, o un exceso de prudencia que deja al agente
   más de 30 días por detrás de la publicación real.
@@ -49,6 +50,8 @@ def eeuu(id_: str) -> dict[str, Any]:
         r["abanico"] = pd.concat([a.abanico(c, p) for p in r["casos"]], ignore_index=True)
     else:
         r["excepciones"], r["excepciones_detalle"] = a.contraste_excepciones(c)
+        if a.hora_publicacion_es_h15(c):
+            r["h15_oficial"] = a.contraste_publicacion_oficial_h15(c)
     if c == "INDPRO":
         r["g17"], _ = a.contraste_oficial_g17(c)
     r["corpus"] = a.contraste_corpus(c)
@@ -80,10 +83,13 @@ def semaforo_eeuu(id_: str, r: dict[str, Any]) -> dict[str, tuple[list[str], lis
         if not diaria and dec is not None and dec.get("n_antes_que_alfred_real", 0) > 0:
             rojo.append(f"{int(dec['n_antes_que_alfred_real'])} periodos visibles antes que en ALFRED")
         exc = _fila(r.get("excepciones"), v)
-        if exc is not None and exc["n_repo_antes_que_alfred"] > 0:
+        h15 = r.get("h15_oficial")
+        alfred_tarde = h15 is not None and h15["veredicto"].iloc[0].startswith("ALFRED va un día por detrás")
+        if exc is not None and exc["n_repo_antes_que_alfred"] > 0 and not alfred_tarde:
             pct = 100 * exc["n_repo_antes_que_alfred"] / max(exc["n"], 1)
             (rojo if pct > 1 else ambar).append(
                 f"{int(exc['n_repo_antes_que_alfred'])} días visibles antes que en ALFRED ({pct:.1f} %)")
+        # si la publicación oficial del H.15 da la razón a la regla, esos días no son fuga (ALFRED cargaba tarde)
         un = _fila(r.get("unidad"), v)
         if un is not None and un["n_cambio_base"] > 0 and not bool(un["marcada_en_catalogo"]):
             ambar.append(f"{int(un['n_cambio_base'])} cambios de base sin marcar en el catálogo")
