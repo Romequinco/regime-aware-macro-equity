@@ -96,7 +96,11 @@ URL_OECD = ("https://sdmx.oecd.org/public/rest/data/OECD.SDD.STES,DSD_STES_REVIS
             "DEU.M.LI_AA...")
 #: clave del RTD del BCE, frecuencia, tramo de años por petición y qué es el valor.
 RTD = {ID_HICP: {"clave": "M.S0.N.P_C_OV.A", "tramo_anios": 4, "valor": "tasa"},
-       ID_PIB: {"clave": "Q.S0.S.G_GDPM_TO_C.E", "tramo_anios": 4, "valor": "nivel"}}
+       ID_PIB: {"clave": "Q.S0.S.G_GDPM_TO_C.E", "tramo_anios": 4, "valor": "nivel"},
+       # examen completo (familia 3): el paro y el nivel del PIB, con su propio id (``rtd_versiones``; el nivel
+       # se compara en nivel, sin pasarlo a tasa)
+       "ecbrtd:M.S0.S.L_UNETO.F": {"clave": "M.S0.S.L_UNETO.F", "tramo_anios": 4, "valor": "tasa"},
+       "ecbrtd:Q.S0.S.G_GDPM_TO_C.E": {"clave": "Q.S0.S.G_GDPM_TO_C.E", "tramo_anios": 4, "valor": "nivel_sin_tasa"}}
 RTD_DESDE = 1995
 #: series de FRED/ALFRED que copian la misma fuente (segunda referencia y fechas).
 ALFRED = {ID_HICP: {"id": "CP0000EZ19M086NEST", "valor": "indice", "zona": "EA19 (composición fija)"},

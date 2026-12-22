@@ -67,6 +67,14 @@ _ultima_peticion = [0.0]
 _peticiones = [0]
 
 
+class Bloqueada(RuntimeError):
+    """El servidor rechaza al cliente (403, 429 o reto anti-robots): se declara, no se esquiva ni se reintenta."""
+
+
+class SinSerie(RuntimeError):
+    """ALFRED no tiene la serie (404 o página sin vintages)."""
+
+
 # --- Red y caché -------------------------------------------------------------------------------
 def carpeta(alfred_id: str) -> Path:
     p = contrato.carpeta_cache() / "alfred" / alfred_id
@@ -88,6 +96,13 @@ def _peticion(url: str, datos: list[tuple[str, str]] | None = None, *, intentos:
                 b = r.read()
             _peticiones[0] += 1
             return b
+        except urllib.error.HTTPError as e:
+            if e.code in (403, 429):
+                raise Bloqueada(f"HTTP {e.code} en {url[:120]}") from e
+            if e.code == 404:
+                raise SinSerie(f"HTTP 404 en {url[:120]}") from e
+            ultimo_error = e
+            time.sleep(5 * (k + 1))
         except (urllib.error.URLError, ConnectionError, TimeoutError) as e:
             ultimo_error = e
             time.sleep(5 * (k + 1))
@@ -322,8 +337,9 @@ def tabla_repo(id_: str, corte: pd.Timestamp | None = contrato.CORTE_MUESTRA) ->
     """Tabla del contrato del Tema 1 (``COLUMNAS_SERIES``) fechada con el código del repo, e informe.
 
     ``vintage_exacto``: ``fuentes.alfred.tabla_serie_alfred`` (su informe: vintages, primer vintage, filas
-    anteriores a ALFRED, ``'.'``, retiradas...). ``calendario``: ``fuentes.fred.tabla_serie`` con los valores
-    vigentes en el corte + ``catalogo.aplicar_excepciones`` (informe: ``excepciones_aplicadas``).
+    anteriores a ALFRED, ``'.'``, retiradas...). ``calendario``, ``cierre_mercado`` y ``lag_fijo`` (la fuente viva
+    del pipeline): ``fuentes.fred.tabla_serie`` con los valores vigentes en el corte + ``catalogo.aplicar_excepciones``
+    (informe: ``excepciones_aplicadas``).
     """
     from ingesta.mercados_series import catalogo
     from ingesta.mercados_series.fuentes import alfred as falfred
@@ -335,7 +351,8 @@ def tabla_repo(id_: str, corte: pd.Timestamp | None = contrato.CORTE_MUESTRA) ->
         t, info = falfred.tabla_serie_alfred(sid, obs, e)
         info = {k: v for k, v in info.items()} | {"reutiliza": "fuentes.alfred.tabla_serie_alfred"}
         return t, info
-    if e["metodo"] == "calendario":
+    if e["metodo"] in ("calendario", "cierre_mercado", "lag_fijo"):
+        # las tres van por la fuente viva en el pipeline (``fuentes.fred.tabla_fred_vivo``): valores vigentes
         vig = obs[obs["realtime_end"].isna()].drop_duplicates("fecha_referencia", keep="last").reset_index(drop=True)
         t = ffred.tabla_serie(sid, vig, e)
         t, n = catalogo.aplicar_excepciones(t)
