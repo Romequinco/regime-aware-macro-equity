@@ -70,11 +70,11 @@ FUENTES_VIVAS = ("fred",)
 # Orígenes (cargadores) de una serie por prioridad (bloque 3): vintages de ALFRED > ediciones académicas >
 # derivadas recalculadas > FRED vivo > data/raw de la Fase 1. Una serie solo tiene algunos (``origenes``).
 PRIORIDAD_ORIGENES = ("alfred", "academicos", "derivadas", "fred", "bce", "eurostat", "bis", "imf", "worldbank",
-                      "oecd", "bancos_centrales", "curvas", "philly_rtdsm", "fase1")
+                      "oecd", "bancos_centrales", "curvas", "philly_rtdsm", "bce_rtd", "fase1")
 # Bloques 4 y 6: cargador de cada fuente oficial (``fuente`` del catálogo → cargador de ``base``). Philly
 # (vintages anteriores a ALFRED) va detrás de las fuentes vivas y antes de la Fase 1.
 CARGADOR_POR_FUENTE = {
-    "bce": "bce", "eurostat": "eurostat", "bis": "bis", "imf_weo": "imf", "worldbank": "worldbank",
+    "bce": "bce", "bce_rtd": "bce_rtd", "eurostat": "eurostat", "bis": "bis", "imf_weo": "imf", "worldbank": "worldbank",
     "oecd": "oecd", "philly_rtdsm": "philly_rtdsm", "boc": "bancos_centrales", "boj": "bancos_centrales",
     "bundesbank": "bancos_centrales", "rba": "bancos_centrales", "ust_curva": "curvas", "bce_curvas": "curvas",
     "mof_jgb": "curvas", "boc_curva": "curvas", "boe_curvas": "curvas"}
@@ -89,7 +89,7 @@ FRECUENCIAS = ("diaria", "semanal", "mensual", "trimestral", "anual")
 FINES_PERIODO = ("fecha", "mes", "trimestre", "anio")
 PREFIJOS = ("fred", "yf", "ff", "gw", "shiller", "datahub", "ofr", "deriv",
             # Bloques 4 y 6: organismos, bancos centrales y curvas oficiales.
-            "ecb", "eurostat", "bis", "imf", "wb", "oecd", "philly", "boc", "boj", "bbk", "rba", "ust", "mof", "boe")
+            "ecb", "ecbrtd", "eurostat", "bis", "imf", "wb", "oecd", "philly", "boc", "boj", "bbk", "rba", "ust", "mof", "boe")
 ROLES_FASE1 = ("spine", "core", "enricher", "fallback", "validation")
 METODOS_CON_LAG = ("lag_fijo", "fichero")
 

@@ -7,14 +7,14 @@
 - ``descargar-fred-vivo [--ids ...] [--max-minutos N] [--completa]``: ídem con la fuente viva de FRED
   (``fuentes.fred.descargar_fred_vivo``: completa la primera vez, incremental después).
 - ``descargar-<fuente> [argumentos del módulo]`` (bloques 4 a 6): delega en la CLI de cada extractor
-  (``FUENTES_CLI``: bce, eurostat, bis, imf, worldbank, oecd, philly, bancos, curvas, cripto). Sin
+  (``FUENTES_CLI``: bce, bce-rtd, eurostat, bis, imf, worldbank, oecd, philly, bancos, curvas, cripto). Sin
   argumentos usa los de ``FUENTES_CLI`` (descarga del día + fichas); los argumentos van tal cual.
 - ``descargar-precios --nivel nucleo|ampliado [--fichero CSV] [--etiqueta E]``: precios as-traded de
   Yahoo (``proveedores.yahoo``; reanudable, <= 0,5 tickers/s).
 - ``construir-base [--sin-red] [--desde-cero] [--respaldo F] [--reemplazar] [--errores-propios ID ...] [--purgar]
   [--sin-escribir]``:
   une ALFRED > académicos > FRED vivo > fuentes oficiales (BCE, Eurostat, BIS, FMI, Banco Mundial, OCDE,
-  bancos centrales, curvas) > Philadelphia Fed (antes de ALFRED) > fase1 (``base.construir_base``), escribe
+  bancos centrales, curvas, RTD del BCE) > Philadelphia Fed (antes de ALFRED) > fase1 (``base.construir_base``), escribe
   ``<corpus>/mercados_series/series/base_series.parquet`` y
   ``results/ingesta/mercados_series/tablas/cobertura_series.csv``. ``--sin-red``: solo crudos ya
   descargados y ``data/raw``. ``--desde-cero``: copia la base guardada a
@@ -300,6 +300,8 @@ def _excepciones(a: argparse.Namespace) -> int:
 FUENTES_CLI = {
     "bce": ("ingesta.mercados_series.fuentes.bce", ["--fichas"]),
     "eurostat": ("ingesta.mercados_series.fuentes.eurostat", ["--fichas"]),
+    # Real-Time Database del BCE (PIB, HICP y paro de la zona euro por vintage): reanudable, ~1-2 h la primera vez.
+    "bce-rtd": ("ingesta.mercados_series.fuentes.bce_rtd", []),
     "bis": ("ingesta.mercados_series.fuentes.bis", []),
     "imf": ("ingesta.mercados_series.fuentes.imf", []),
     "worldbank": ("ingesta.mercados_series.fuentes.worldbank", []),

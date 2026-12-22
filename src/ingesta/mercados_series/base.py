@@ -28,6 +28,11 @@ publicación y los periodos que solo tenía el PNB se retiran con una fila nula)
 ``NOTA_EMPALME_PIB_USA`` y el tramo (PNB o PIB). Unidad: dólares
 constantes de la base de CADA vintage (``unidad_por_vintage``): comparar tasas, no niveles.
 
+PIB de la zona euro por vintage (``derivar_pib_ea_vintages``, id ``PIB_EA_VINTAGES``, alias ``PIB_EA``): tasa
+interanual calculada dentro de cada vintage del nivel del RTD del BCE (``ecbrtd:Q.S0.S.G_GDPM_TO_C.E``, cargador
+``bce_rtd``), con la fecha de las filas del nivel de esa vintage. El RTD trae su propia historia de vintages (como
+ALFRED): ``bce_rtd`` no está en el solo-añadir.
+
 Antes de derivar: ``catalogo.aplicar_excepciones`` (fecha = max(regla, primera vintage de ALFRED),
 ``config/excepciones_publicacion.csv``; solo filas ``unico``, idempotente), así las derivadas heredan
 las fechas medidas. Después: ``catalogo.anotar_reconstruidas`` (índices publicados desde
@@ -54,7 +59,7 @@ antes que ella (``NOTA_MISMO_VALOR``); una clave que vuelve con otro valor (vint
 sitio) conserva el guardado. Así la vista as-of de cada fecha es la de entonces y la base no pierde filas.
 Se aplica siempre: también desde cero, con ``permitir_perdidas`` y en los ``errores_propios`` declarados
 (en esos, además, una fila guardada puede retrasar su fecha: corrección de un fechado propio). Desglose por serie en ``tablas/solo_anadir_ultima.csv``.
-OCDE y RTDSM traen todas sus ediciones o vintages (como ALFRED) y no entran.
+OCDE, RTDSM y el RTD del BCE traen todas sus ediciones o vintages (como ALFRED) y no entran.
 This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis.
 """
 from __future__ import annotations
@@ -85,18 +90,18 @@ from ingesta.mercados_series.contrato import (
 )
 
 TEMA = "mercados_series"
-CARGADORES = ("fase1", "philly_rtdsm", "curvas", "bancos_centrales", "oecd", "worldbank", "imf", "bis", "eurostat",
+CARGADORES = ("fase1", "bce_rtd", "philly_rtdsm", "curvas", "bancos_centrales", "oecd", "worldbank", "imf", "bis", "eurostat",
               "bce", "fred", "academicos", "alfred")
 # Bloques 4 y 6: cargadores de fuentes oficiales (``catalogo.CARGADOR_POR_FUENTE``). Leen los crudos o las
 # tablas ya descargadas en el corpus; las descargas van por la CLI (``descargar-<fuente>``).
 CARGADORES_OFICIALES = ("bce", "eurostat", "bis", "imf", "worldbank", "oecd", "bancos_centrales", "curvas",
-                        "philly_rtdsm")
+                        "philly_rtdsm", "bce_rtd")
 # Paso 3b: oficiales SIN historia de revisiones (solo-añadir, ``conservar_revisiones``). Cada descarga trae
 # solo los valores de hoy (el BCE, con ``includeHistory``, una versión por observación; el FMI, solo las
 # ediciones vigentes del WEO, medido: una en la base; el resto, vintage ``unico``): lo guardado es lo único
 # que queda de lo que se sabía antes. Fuera: ``oecd`` (todas las ediciones de ``DF_STES_REVISIONS``, medido:
 # 35-331 por serie) y ``philly_rtdsm`` (matrices con todos los vintages del RTDSM), que traen su historia de
-# vintages, como ALFRED.
+# vintages, como ALFRED. Tampoco ``bce_rtd`` (Real-Time Database del BCE: todas las vintages desde 2001).
 CARGADORES_SOLO_ANADIR = ("bce", "eurostat", "bis", "imf", "worldbank", "bancos_centrales", "curvas")
 NOTA_VALOR_ANTERIOR = "valor anterior a una revisión observada el"
 NOTA_REVISION_OBSERVADA = ("revisión de un valor ya guardado (fuente sin historia de revisiones): visible desde "
@@ -110,6 +115,8 @@ CARGADOR_DERIVADAS = "derivadas"
 EMPALME_PIB_USA = "deriv:PIB_REAL_USA_VINTAGES"
 NOTA_EMPALME_PIB_USA = ("empalme por vintage: RTDSM (philly:ROUTPUT) antes del primer vintage de ALFRED de fred:GDPC1 "
                         "y ALFRED desde él; nivel en dólares constantes de la base de cada vintage (comparar tasas)")
+# PIB de la zona euro por vintage (RTD del BCE): tasa interanual dentro de cada vintage (derivar_pib_ea_vintages).
+PIB_EA_VINTAGES = "deriv:PIB_EA_VINTAGES"
 TRAMO_PNB = "tramo PNB real (GNP, vintages RTDSM anteriores a 1991-12)"
 TRAMO_PIB = "tramo PIB real (GDP, vintages de ALFRED)"
 NOTA_RETIRADA_EMPALME = ("sin valor en el primer vintage de ALFRED: el periodo solo existía como PNB del RTDSM y "
@@ -141,7 +148,7 @@ __all__ = [
     "CARGADORES", "CARGADORES_OFICIALES", "CARGADORES_SOLO_ANADIR", "NOTA_VALOR_ANTERIOR",
     "NOTA_REVISION_OBSERVADA", "NOTA_MISMO_VALOR", "conservar_revisiones", "escribir_solo_anadir",
     "SUFIJO_PREVIA", "SUFIJO_PREVIA_2", "EMPALME_PIB_USA", "empalmar_pib_real_usa", "tabla_oficial", "PRIORIDAD", "RESPALDO", "ResumenBase", "tablas_fuentes", "unir", "fechas_solo_respaldo",
-    "derivar_diferencias",
+    "derivar_diferencias", "PIB_EA_VINTAGES", "derivar_pib_ea_vintages",
     "catalogo_efectivo", "construir_base", "cobertura", "escribir_cobertura", "resumen_base",
     "anotar_anomalias", "NOTA_PICO", "NOTA_FIN_DE_SEMANA", "NOTA_RACHA",
 ]
@@ -309,6 +316,14 @@ def tabla_oficial(nombre: str, *, sin_red: bool = True, registro: Callable[[str]
         else:
             from ingesta.mercados_series.fuentes import curvas
             partes.append(curvas.tabla_curvas(registro=log))
+    elif nombre == "bce_rtd":
+        # RTD del BCE: trae su propia historia de vintages (no va en el solo-añadir). Solo lee la última descarga
+        # completa del crudo: la descarga (larga, reanudable) va por la CLI (descargar-bce-rtd), como ALFRED.
+        from ingesta.mercados_series.fuentes import bce_rtd
+        try:
+            partes.append(bce_rtd.tabla_rtd())
+        except FileNotFoundError as e:
+            log(f"  aviso: bce_rtd: {e}")
     elif nombre == "philly_rtdsm":
         from ingesta.mercados_series.fuentes import philly_rtdsm as ph
         for v in ph.MAPEO:
@@ -521,6 +536,25 @@ def empalmar_pib_real_usa(base: pd.DataFrame, catalogo: dict[str, dict]) -> tupl
     emp = emp.drop(columns="_tramo").assign(serie=EMPALME_PIB_USA, unidad=e["unidad"], divisa=e["divisa"],
                                             fuente=e["fuente"])
     return pd.concat([base, emp[list(COLUMNAS_SERIES)]], ignore_index=True), int(len(emp))
+
+
+def derivar_pib_ea_vintages(base: pd.DataFrame, catalogo: dict[str, dict]) -> tuple[pd.DataFrame, int]:
+    """Añade ``PIB_EA_VINTAGES`` (tasa interanual del PIB de la zona euro por vintage) si está en el catálogo y el
+    nivel del RTD (``ecbrtd:Q.S0.S.G_GDPM_TO_C.E``) está en la base. Mismo patrón que ``empalmar_pib_real_usa``:
+    una serie propia por vintage construida tras unir. La tasa se calcula DENTRO de cada vintage
+    (``fuentes.bce_rtd.interanual_por_vintage``): nivel(t)/nivel(t−4) de la misma instantánea, con la fecha de
+    las filas del nivel de esa vintage. Devuelve ``(base, filas)``."""
+    from ingesta.mercados_series.fuentes import bce_rtd
+
+    e = catalogo.get(PIB_EA_VINTAGES)
+    if e is None:
+        return base, 0
+    base = base[base["serie"] != PIB_EA_VINTAGES]
+    nivel = base[(base["serie"] == bce_rtd.ID_PIB_NIVEL) & (base["metodo_publicacion"] == "vintage_exacto")]
+    if nivel.empty:
+        return base, 0
+    tasa = bce_rtd.interanual_por_vintage(nivel, PIB_EA_VINTAGES, unidad=e["unidad"], fuente=e["fuente"])
+    return pd.concat([base, tasa[list(COLUMNAS_SERIES)]], ignore_index=True), int(len(tasa))
 
 
 def anotar_anomalias(base: pd.DataFrame, catalogo: dict[str, dict]) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -952,6 +986,10 @@ def construir_base(*, sin_red: bool = False, escribir: bool = True, ruta: Path |
     if n_emp:
         log(f"empalme del PIB real de EE. UU. por vintage: {n_emp} filas")
         elegido[EMPALME_PIB_USA] = CARGADOR_DERIVADAS  # sin esto, el resumen falla tras escribir la base
+    union, n_pib_ea = derivar_pib_ea_vintages(union, cat)
+    if n_pib_ea:
+        log(f"PIB de la zona euro por vintage (RTD del BCE): {n_pib_ea} filas")
+        elegido[PIB_EA_VINTAGES] = CARGADOR_DERIVADAS
     union = cat_mod.anotar_reconstruidas(union, cat)
     union, anomalias = anotar_anomalias(union, cat)
     for sid, d in derivadas.items():

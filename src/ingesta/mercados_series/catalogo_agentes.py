@@ -451,6 +451,20 @@ def _avisos_a_mano(fila: dict[str, Any], cfg: dict[str, Any]) -> list[Aviso]:
     return [(str(r["aviso"]), None, True) for r in cfg.get("avisos_reglas", []) if _cumple(fila, r.get("si"))]
 
 
+# Aviso de las vintage_exacto según la fuente de sus vintages (la revisión externa encontró «de ALFRED» en series de
+# la OCDE y del BCE, que no vienen de ALFRED). Las que no están aquí (fred_alfred, calculo_propio) son de ALFRED.
+AVISO_VINTAGES = {
+    "bce_rtd": ("vintages del RTD del BCE (Real-Time Database, desde 2001-01-03; lo anterior, valor de la primera "
+                "vintage, ya publicado entonces: sin fuga)"),
+    "oecd": "ediciones de la OCDE (DF_STES_REVISIONS; fecha = fin del mes de la edición)",
+    "bce": "versiones del Data Portal del BCE (VALID_FROM)",
+}
+
+
+def _aviso_vintages(fuente: Any) -> str:
+    return AVISO_VINTAGES.get(str(fuente), "vintages exactos de ALFRED")
+
+
 def _avisos_serie(sid: str, e: dict[str, Any], lc: dict[str, Any], historia_de: dict[str, list[str]],
                   homogeneizadas: set[str], fechas: pd.Series) -> list[Aviso]:
     av: list[Aviso] = []
@@ -483,8 +497,8 @@ def _avisos_serie(sid: str, e: dict[str, Any], lc: dict[str, Any], historia_de: 
               else f"tramo conservador antes de {tramo}")
     if e.get("metodo") == "vintage_exacto":
         previa = (e.get("regla_previa_alfred") or {}).get("primer_vintage")
-        poner("vintages exactos de ALFRED" + (f" (antes de {previa}, valor del primer vintage: posible fuga de "
-                                              "revisiones)" if previa else ""))
+        poner(_aviso_vintages(e.get("fuente")) + (f" (antes de {previa}, valor del primer vintage: posible fuga de "
+                                                  "revisiones)" if previa else ""))
     elif e.get("revisable"):
         poner("revisable sin vintages: posible fuga de revisiones")
     if sid in homogeneizadas:

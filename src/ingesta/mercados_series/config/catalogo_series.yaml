@@ -9367,6 +9367,8 @@ series:
     regla_previa_alfred:
       lag_clave: CPIAUCSL
       primer_vintage: '2026-02-04'
+    notas:
+    - 'RTD (2026-12-22): ya no es la canónica de la curada: su historia lleva el valor revisado de hoy (posible fuga de revisiones); la canónica es ecbrtd:M.S0.N.P_C_OV.A (HICP_EA), por vintage del RTD del BCE. Se queda en la base de trabajo para auditar'
   ecb:HICP.M.U2.N.XEF000.4D0.ANR:
     alias: null
     nombre: HICP zona euro (composición cambiante) sin energía, alimentos, alcohol ni tabaco, tasa anual
@@ -9387,7 +9389,7 @@ series:
       lag_clave: CPILFESL
       primer_vintage: '2026-01-28'
   ecb:LFSI.M.U2.S.UNEHRT.TOTAL0.15_74.T:
-    alias: [PARO_EA]
+    alias: null
     nombre: Tasa de paro de la zona euro (composición cambiante), 15-74 años, desestacionalizada
     fuente: bce
     id_origen: LFSI/M.U2.S.UNEHRT.TOTAL0.15_74.T
@@ -9405,6 +9407,8 @@ series:
     regla_previa_alfred:
       lag_clave: EUROSTAT_PARO
       primer_vintage: '2026-09-01'
+    notas:
+    - 'RTD (2026-12-22): ya no es la canónica de la curada: su historia lleva el valor revisado de hoy (posible fuga de revisiones); la canónica es ecbrtd:M.S0.S.L_UNETO.F (PARO_EA), por vintage del RTD del BCE. Se queda en la base de trabajo para auditar'
   ecb:MNA.Q.Y.I10.W2.S1.S1.B.B1GQ._Z._Z._Z.EUR.LR.GY:
     alias: null
     nombre: PIB real de la zona euro 21 (composición fija), tasa interanual
@@ -9425,7 +9429,100 @@ series:
       lag_clave: EUROSTAT_PIB
       primer_vintage: '2026-09-07'
     notas:
+    - 'RTD (2026-12-22): ya no es la canónica de la curada: su historia lleva el valor revisado de hoy (posible fuga de revisiones); la canónica es deriv:PIB_EA_VINTAGES (PIB_EA), por vintage del RTD del BCE. Se queda en la base de trabajo para auditar'
     - 'MNA no tiene la zona euro de composición cambiante (U2): se usa I10 (EA21 fija desde 2026)'
+  # --- Real-Time Database del BCE: zona euro por vintage (fuentes.bce_rtd; 2026-12-22) ---
+  # Por qué: Eurostat y el BCE (Data Portal) solo dan el valor de hoy y la base las guardaba con solo-añadir desde
+  # 2026-10-13. Medido (revisión externa, notebooks/fase2/revision_mercados/): en el PIB_EA de Eurostat el 88,5 % de los
+  # trimestres de 2007→ tiene hoy un valor distinto del primero publicado (0,43 puntos de media, máximo 1,6, sesgo
+  # +0,27; 2008T4 publicado −1,3 %, hoy −2,1 %). Fecha: hábil TARGET siguiente al VALID_FROM (publicador ecb_rtd).
+  ecbrtd:Q.S0.S.G_GDPM_TO_C.E:
+    alias: null
+    nombre: PIB real de la zona euro (composición cambiante), volumen encadenado, nivel por vintage (RTD del BCE)
+    fuente: bce_rtd
+    id_origen: RTD/Q.S0.S.G_GDPM_TO_C.E
+    frecuencia: trimestral
+    unidad: millones de euros, volumen encadenado (año base del vintage)
+    divisa: null
+    metodo: vintage_exacto
+    publicador: ecb_rtd
+    revisable: true
+    rol_fase1: null
+    licencia: 'BCE: reutilización libre con cita de la fuente (ecb.europa.eu, «Reuse of ECB statistics»)'
+    estado: activa
+    verificado: true
+    grupo: pib
+    agentes:
+    - macro
+    unidad_por_vintage: true
+    notas:
+    - 'vintages del RTD del BCE (versiones SDMX, VALID_FROM) desde 2001-01-03; la primera trae toda la historia (nota «anterior al RTD»: ya publicada en 2001, sin fuga)'
+    - 'NIVEL en el año base de cada vintage: comparar tasas dentro de un mismo vintage (deriv:PIB_EA_VINTAGES), no niveles entre vintages'
+  deriv:PIB_EA_VINTAGES:
+    alias: [PIB_EA]
+    nombre: PIB real de la zona euro (composición cambiante), tasa interanual por vintage (RTD del BCE)
+    fuente: bce_rtd
+    id_origen: 'interanual dentro de cada vintage de ecbrtd:Q.S0.S.G_GDPM_TO_C.E'
+    frecuencia: trimestral
+    unidad: '% interanual'
+    divisa: null
+    metodo: vintage_exacto
+    publicador: ecb_rtd
+    revisable: true
+    rol_fase1: null
+    licencia: 'BCE: reutilización libre con cita de la fuente (ecb.europa.eu, «Reuse of ECB statistics»)'
+    estado: activa
+    verificado: true
+    grupo: pib
+    agentes:
+    - macro
+    coherente_con:
+    - ecbrtd:Q.S0.S.G_GDPM_TO_C.E
+    notas:
+    - 'tasa interanual calculada dentro de cada vintage del RTD (base.derivar_pib_ea_vintages con fuentes.bce_rtd.interanual_por_vintage): nivel(t)/nivel(t-4) de la misma instantánea, así el cambio de año base no afecta'
+    - 'sustituye a eurostat:namq_10_gdp.Q.CLV_PCH_SM.SCA.B1GQ.EA como PIB_EA: aquella lleva el valor revisado de hoy (88,5 % de los trimestres de 2007→ distintos del primero publicado)'
+    - 'frescura: el RTD guarda niveles y su primera vintage del trimestre es la estimación t+65 (no el flash de la tasa, t+30/t+45): llega más tarde que la de Eurostat a cambio de valores correctos'
+  ecbrtd:M.S0.N.P_C_OV.A:
+    alias: [HICP_EA]
+    nombre: HICP general de la zona euro (composición cambiante), tasa anual, por vintage (RTD del BCE)
+    fuente: bce_rtd
+    id_origen: RTD/M.S0.N.P_C_OV.A
+    frecuencia: mensual
+    unidad: '% interanual'
+    divisa: null
+    metodo: vintage_exacto
+    publicador: ecb_rtd
+    revisable: true
+    rol_fase1: null
+    licencia: 'BCE: reutilización libre con cita de la fuente (ecb.europa.eu, «Reuse of ECB statistics»)'
+    estado: activa
+    verificado: true
+    grupo: precios
+    agentes:
+    - macro
+    notas:
+    - 'vintages del RTD del BCE desde 2001-01-03 (recoge el flash del HICP en muchos meses); sustituye a eurostat:HICP_EMP.EA y ecb:HICP.M.U2.N.000000.4D0.ANR como HICP_EA'
+    - 'el HICP subyacente de la curada (sin energía, alimentos, alcohol ni tabaco, ecb:HICP.M.U2.N.XEF000.4D0.ANR) NO está en el RTD: el RTD tiene P_C_XEFUN (sin energía ni alimentos no elaborados), otro concepto; no se sustituye'
+  ecbrtd:M.S0.S.L_UNETO.F:
+    alias: [PARO_EA]
+    nombre: Tasa de paro estandarizada de la zona euro (composición cambiante), por vintage (RTD del BCE)
+    fuente: bce_rtd
+    id_origen: RTD/M.S0.S.L_UNETO.F
+    frecuencia: mensual
+    unidad: '% población activa'
+    divisa: null
+    metodo: vintage_exacto
+    publicador: ecb_rtd
+    revisable: true
+    rol_fase1: null
+    licencia: 'BCE: reutilización libre con cita de la fuente (ecb.europa.eu, «Reuse of ECB statistics»)'
+    estado: activa
+    verificado: true
+    grupo: empleo
+    agentes:
+    - macro
+    notas:
+    - 'vintages del RTD del BCE (copia de LFSI.M.I10.S.UNEHRT.TOTAL0.15_74.T en cada instantánea); sustituye a ecb:LFSI.M.U2.S.UNEHRT.TOTAL0.15_74.T como PARO_EA'
   ecb:MRO:
     alias: null
     nombre: Tipo de las operaciones principales de financiación del BCE (fecha de efecto)
@@ -9570,7 +9667,7 @@ series:
     - 'valores de la última edición del fichero: posible fuga de revisiones (archivo de ediciones propio desde 2026-10-12; ALFRED
       no tiene esta fuente)'
   eurostat:namq_10_gdp.Q.CLV_PCH_SM.SCA.B1GQ.EA:
-    alias: [PIB_EA]
+    alias: null
     nombre: PIB real, tasa interanual (desestacionalizado) (EA)
     fuente: eurostat
     id_origen: namq_10_gdp/Q.CLV_PCH_SM.SCA.B1GQ.EA
@@ -9585,6 +9682,7 @@ series:
     verificado: false
     lag_clave: EUROSTAT_PIB
     notas:
+    - 'RTD (2026-12-22): ya no es la canónica de la curada: su historia lleva el valor revisado de hoy (posible fuga de revisiones); la canónica es deriv:PIB_EA_VINTAGES (PIB_EA), por vintage del RTD del BCE. Se queda en la base de trabajo para auditar'
     - 'valores de la última edición del fichero: posible fuga de revisiones (archivo de ediciones propio desde 2026-10-12; ALFRED
       no tiene esta fuente)'
   eurostat:namq_10_gdp.Q.CLV_PCH_SM.SCA.B1GQ.EA20:
@@ -21434,8 +21532,7 @@ series:
     agentes:
     - macro
   eurostat:HICP_EMP.EA:
-    alias:
-    - HICP_EA
+    alias: null
     nombre: HICP general empalmado v1→v2 por fecha de publicación (EA)
     fuente: eurostat
     id_origen: HICP_EMP/EA
@@ -21450,6 +21547,7 @@ series:
     verificado: false
     lag_clave: CPIAUCSL
     notas:
+    - 'RTD (2026-12-22): ya no es la canónica de la curada: su historia lleva el valor revisado de hoy (posible fuga de revisiones); la canónica es ecbrtd:M.S0.N.P_C_OV.A (HICP_EA), por vintage del RTD del BCE. Se queda en la base de trabajo para auditar'
     - 'valores de la última edición del fichero: posible fuga de revisiones (archivo de ediciones propio desde 2026-10-12;
       ALFRED no tiene esta fuente)'
     - 'HICP empalmado por fecha de publicación: ECOICOP v1 (prc_hicp_manr) en los periodos publicados antes de la primera

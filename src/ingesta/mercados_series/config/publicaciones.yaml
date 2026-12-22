@@ -273,6 +273,18 @@ publicadores:
     notas:
       - "Indicadores del euro (Euro indicators) a las 11:00 CET"
 
+  ecb_rtd:
+    hora: "00:00"
+    huso: Europe/Berlin
+    dia: siguiente_habil
+    habiles: target
+    fuente: https://data.ecb.europa.eu/methodology/real-time-database
+    verificado: true
+    notas:
+      - "Real-Time Database del BCE (fuentes.bce_rtd): la fecha dada es el día de VALID_FROM (carga de la vintage en el BCE, en Fráncfort); el dato se ve a las 00:00 de Fráncfort del hábil TARGET SIGUIENTE (decisión de ese día a las 16:30 NY): un hábil de margen"
+      - "Por qué el margen: VALID_FROM es casi siempre posterior a la nota de prensa de Eurostat, pero hay cargas un día ANTES (PIB 2020T1 y HICP 2020-04 y 2026-04 el día 29, con la nota el 30: datos que el BCE recibe antes de su reunión). Con VALID_FROM a secas se verían antes de su publicación"
+      - "Verificado (2026-12-22) contra las notas de prensa de lags.yaml y ALFRED (HICP EA19 desde 2015, PIB EA19 desde 2016): 0 periodos visibles antes de su publicación real en 2007→ (results/ingesta/mercados_series/tablas/bce_rtd_verificacion.csv)"
+
   umich:
     hora: "10:00"
     huso: America/New_York

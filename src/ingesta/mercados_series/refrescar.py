@@ -11,7 +11,9 @@ que antes se lanzaban a mano (unas 20), cada una en un proceso aparte con ``T1_C
    - ``excepciones-alfred`` (reescribe ``config/excepciones_publicacion.csv``, versionado);
    - las ediciones académicas (``fuentes.academicos --descargar --archivar``); ``archivar-oas`` ya no va en la cadena
      (las OAS de ICE salieron de la curada el 2026-11-30: solo había desde 2023-10-10);
-   - las órdenes ``descargar-<fuente>`` de ``__main__.FUENTES_CLI`` con sus argumentos por defecto;
+   - las órdenes ``descargar-<fuente>`` de ``__main__.FUENTES_CLI`` con sus argumentos por defecto (entre ellas
+     ``descargar-bce-rtd``: la Real-Time Database del BCE, PIB, HICP y paro de la zona euro por vintage, antes de
+     ``construir-base``, que solo lee su última descarga completa);
    - precios de Yahoo: los tickers «queda» de ``config/lista_curada.yaml`` que viven en ``precios/yahoo``
      (CSV generado en ``logs/refrescar/``, no a mano).
 2. **Base**: ``construir-base`` (``--sin-red`` si se saltan las descargas) e ``informe-alfred``.

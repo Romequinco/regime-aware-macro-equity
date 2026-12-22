@@ -91,7 +91,7 @@ temas_reglas:
   - {si: {id: '~^fred:(PPI\w+|WPU\w+|WPSFD\w+)$'}, tema: inflacion, subtema: produccion}
   - {si: {id: '~^fred:(IQ|IR)$'}, tema: inflacion, subtema: comercio_exterior}
   - {si: {id: '~^fred:GDPDEF$'}, tema: inflacion, subtema: deflactor}
-  - {si: {id: '~^fred:(CPI|CUSR)|^ecb:HICP\.|^eurostat:HICP|^oecd:CP\.|FP\.CPI|^gw:M\.infl$|^shiller:CPI$'}, tema: inflacion, subtema: ipc}
+  - {si: {id: '~^fred:(CPI|CUSR)|^ecb:HICP\.|^ecbrtd:M\.S0\.N\.P_C_|^eurostat:HICP|^oecd:CP\.|FP\.CPI|^gw:M\.infl$|^shiller:CPI$'}, tema: inflacion, subtema: ipc}
   - {si: {grupo: precios}, tema: inflacion, subtema: ipc}
   # Materias primas
   - {si: {id: '~^fred:WTISPLC$|^(yf:)?(GC=F|\^BCOM|\^SPGSCI)$'}, tema: materias_primas, subtema: precios}
@@ -108,7 +108,7 @@ temas_reglas:
   - {si: {tipo: serie, fuente: yfinance}, tema: renta_variable, subtema: indices}
   # Empleo
   - {si: {id: '~^fred:(ICSA|CCSA)$'}, tema: empleo, subtema: peticiones_subsidio}
-  - {si: {id: '~^fred:(UNRATE|U6RATE|NROU|UEMP27OV|UNRATEMD)$|UNEMP|une_rt|UNEHRT|SL\.UEM'}, tema: empleo, subtema: paro}
+  - {si: {id: '~^fred:(UNRATE|U6RATE|NROU|UEMP27OV|UNRATEMD)$|UNEMP|une_rt|UNEHRT|L_UNETO|SL\.UEM'}, tema: empleo, subtema: paro}
   - {si: {id: '~^fred:JTS'}, tema: empleo, subtema: vacantes_y_rotacion}
   - {si: {id: '~^fred:(AHETPI|CES0500000003|ECIALLCIV|ULCNFB)$'}, tema: empleo, subtema: salarios}
   - {si: {id: '~^fred:(PAYEMS|USPRIV|MANEMP|USCONS|TEMPHELPS|CE16OV|CLF16OV)$'}, tema: empleo, subtema: empleo}
@@ -123,7 +123,7 @@ temas_reglas:
   - {si: {id: '~BS-ESI|^fred:UMCSENT$'}, tema: actividad, subtema: encuestas}
   - {si: {grupo: encuestas}, tema: actividad, subtema: encuestas}
   - {si: {id: '~^oecd:LI_|^fred:(USALOLITOAASTSAM|BBKMLEIX|CFNAI|CFNAIMA3|USPHCI|WEI)$'}, tema: actividad, subtema: indicadores_ciclicos}
-  - {si: {id: '~namq_10_gdp|^ecb:MNA\.|NY\.GDP|^fred:(GDPNOW|BBKMGDP)$'}, tema: actividad, subtema: pib}
+  - {si: {id: '~namq_10_gdp|^ecb:MNA\.|^ecbrtd:Q\.S0\.S\.G_GDPM|^deriv:PIB_EA_VINTAGES$|NY\.GDP|^fred:(GDPNOW|BBKMGDP)$'}, tema: actividad, subtema: pib}
   - {si: {grupo: pib}, tema: actividad, subtema: pib}
   - {si: {grupo: consumo}, tema: actividad, subtema: consumo}
   - {si: {id: '~^fred:TNWBSHNO$'}, tema: actividad, subtema: hogares}
@@ -306,7 +306,7 @@ avisos_reglas:
   - {si: {id: '~^fred:IORB$'}, aviso: 'antes de 2021-07-29 la Fed remuneraba las reservas con IOER (no está en la base): fred:EFFR o fred:DFF'}
   - {si: {id: '~^fred:SAHM'}, aviso: 'reconstruida desde 2019: para fechas anteriores, calcularla con fred:UNRATE'}
   - {si: {id: '~^eurostat:ei_bssi_m_r2\.M\.BS-ESI-I\.SA\.EA2[01]$'}, aviso: 'el ESI de la zona euro solo se ve desde 2023: antes, eurostat:ei_bssi_m_r2.M.BS-ESI-I.SA.EU27_2020 o los de DE, FR e IT'}
-  - {si: {id: '~^ecb:HICP\.M\.U2\.N\.XEF000'}, aviso: 'sin historia previa en la base: antes de 2026-01-28 no hay inflación subyacente de la zona euro (solo la general, eurostat:HICP_EMP.EA)'}
+  - {si: {id: '~^ecb:HICP\.M\.U2\.N\.XEF000'}, aviso: 'sin historia previa en la base: antes de 2026-01-28 no hay inflación subyacente de la zona euro (solo la general, ecbrtd:M.S0.N.P_C_OV.A, HICP_EA); el RTD del BCE no la tiene (su P_C_XEFUN excluye energía y alimentos NO elaborados: otro concepto)'}
   - {si: {id: '~^ust:PAR\.(6W|2M|4M)$'}, aviso: 'plazo nuevo del Tesoro: antes, fred:DTB3 o fred:DGS1MO'}
 
 # --- Descripciones --------------------------------------------------------------------------------------------
@@ -320,6 +320,7 @@ plantillas:
 nombres_fuente:
   fred_alfred: FRED/ALFRED
   bce: BCE
+  bce_rtd: BCE (Real-Time Database)
   bce_curvas: curvas del BCE
   bis: BIS
   worldbank: Banco Mundial
@@ -433,6 +434,9 @@ palabras_por_id:
   ecb:EXR.D.USD.EUR: [eurusd, eur usd, dolar euro]
   fred:DEXUSEU: [eurusd, eur usd, dolar euro]
   ecb:HICP.M.U2.N.000000.4D0.ANR: [ipc zona euro, inflacion zona euro, hicp]
+  ecbrtd:M.S0.N.P_C_OV.A: [ipc zona euro, inflacion zona euro, hicp]
+  ecbrtd:M.S0.S.L_UNETO.F: [paro zona euro, desempleo zona euro]
+  deriv:PIB_EA_VINTAGES: [pib zona euro, crecimiento zona euro, pib real zona euro]
   ecb:HICP.M.U2.N.XEF000.4D0.ANR: [inflacion subyacente zona euro, core hicp]
   ecb:DFR: [tipo de deposito, tipo oficial bce]
   ecb:MRO: [tipo oficial bce, tipo de intervencion]
@@ -486,6 +490,10 @@ descripciones:
   ecb:ESTR: €STR, tipo a un día sin garantía del mercado monetario del euro, en % anual (diario, desde 2019). Sustituye al EONIA como referencia del corto plazo en euros.
   ecb:YC.AAA.10Y: Tipo al contado a 10 años de la curva de bonos AAA de la zona euro (BCE, modelo Svensson), en % anual (diario). Es la referencia del tipo largo sin riesgo en euros, cercana al Bund alemán.
   ecb:LFSI.M.U2.S.UNEHRT.TOTAL0.15_74.T: Tasa de paro de la zona euro (15-74 años), en % de la población activa (mensual, desestacionalizada, composición de cada fecha). Es el indicador clave del mercado laboral del euro.
+  ecbrtd:M.S0.N.P_C_OV.A: Inflación general de la zona euro (HICP), tasa interanual en % (mensual, con la composición de cada fecha), tal como se publicó en cada fecha (vintages del RTD del BCE). El BCE fija su objetivo del 2 % sobre esta medida.
+  ecbrtd:M.S0.S.L_UNETO.F: Tasa de paro de la zona euro, en % de la población activa (mensual, desestacionalizada, composición de cada fecha), tal como se publicó en cada fecha (vintages del RTD del BCE). Es el indicador clave del mercado laboral del euro.
+  deriv:PIB_EA_VINTAGES: Crecimiento interanual del PIB real de la zona euro, en % (trimestral, desestacionalizado, composición de cada fecha), tal como se conocía en cada fecha (calculado dentro de cada vintage del RTD del BCE). Mide el ciclo económico del área del euro.
+  ecbrtd:Q.S0.S.G_GDPM_TO_C.E: PIB real de la zona euro en volumen encadenado (millones de euros del año base de cada vintage), trimestral, por vintage del RTD del BCE. Para el crecimiento, usar deriv:PIB_EA_VINTAGES (PIB_EA).
   eurostat:namq_10_gdp.Q.CLV_PCH_SM.SCA.B1GQ.EA: Crecimiento interanual del PIB real de la zona euro (Eurostat), en % (trimestral, desestacionalizado). Mide el ciclo económico del área del euro.
   ff:F3D.Mkt-RF: Factor mercado de Fama-French, rentabilidad diaria de la bolsa de EE. UU. menos el tipo libre de riesgo, en %. Es la prima de riesgo de la renta variable día a día.
   ff:F3D.SMB: Factor tamaño (SMB) de Fama-French, rentabilidad diaria de las empresas pequeñas menos las grandes, en %. Indica si las de baja capitalización lo hacen mejor que las grandes.

@@ -160,6 +160,10 @@ reglas_conservadoras:
       de margen (el mismo margen que el tramo no fiable)'
     notas:
       - 'Valores del último vintage (revisiones del PIB y del paro): la fecha no arregla la fuga de revisiones'
+      - 'Desde el 2026-12-22 (fuentes.bce_rtd), PIB_EA, HICP_EA y PARO_EA de la curada son las series POR VINTAGE de la
+        Real-Time Database del BCE (deriv:PIB_EA_VINTAGES, ecbrtd:M.S0.N.P_C_OV.A, ecbrtd:M.S0.S.L_UNETO.F;
+        vintage_exacto, hábil TARGET siguiente al VALID_FROM): estas reglas ya no les tocan. Las de Eurostat y el BCE
+        (eurostat:namq_10_gdp...EA, eurostat:HICP_EMP.EA, ecb:HICP...4D0.ANR, ecb:LFSI...T) son alias: fuera de la curada'
     reglas:
       EUROSTAT_PARO:
         actual:
@@ -488,9 +492,8 @@ tramo_no_fiable:
     fred_tesoro_calculadas: {tipo: publicador, actual: {publicador: fred_tesoro_calculadas}}
     moodys: {tipo: publicador, actual: {publicador: moodys}}
   series:
-    ecb:HICP.M.U2.N.000000.4D0.ANR: {regla: CPIAUCSL, veredicto: no fiable, corte: '2026-02-03',
-                                     adelanto_dias: 17.0, medida: regla, n: 2484, dias_extra: 24,
-                                     conservadora: {lag: "1M25D", fin_periodo: mes}}
+    # ecb:HICP.M.U2.N.000000.4D0.ANR salió el 2026-12-22: es alias de ecbrtd:M.S0.N.P_C_OV.A (RTD del BCE, por vintage)
+    # y ya no está en la curada (antes: regla CPIAUCSL, no fiable, corte 2026-02-03, conservadora 1M25D)
     fred:A191RL1Q225SBEA: {regla: GDP_GROWTH_QOQ, veredicto: no fiable, corte: '2014-09-26',
                            adelanto_dias: 52.0, medida: alfred_previa, n: 48, dias_extra: 59,
                            conservadora: {lag: "1M60D", fin_periodo: trimestre}}
