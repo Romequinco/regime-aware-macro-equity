@@ -23,7 +23,8 @@ Qué comprueba, en la ventana del backtest (periodos de 2007 en adelante) y con 
 
 2b. **Huecos** (``huecos``): el tramo más largo sin ningún periodo nuevo visible (días entre dos primeras
    publicaciones consecutivas de periodos nuevos). Medido: el paro no recibe meses nuevos entre las vintages del
-   2024-03-06 y el 2025-07-23 (el RTD no tiene vintages del paro en ese tramo; el HICP y el PIB sí).
+   2024-03-06 y el 2025-07-23 (el RTD no tiene vintages del paro en ese tramo; el HICP y el PIB sí): sin el relleno de
+   Eurostat (``bce_rtd.rellenar_huecos``), 504 días; con él, 71.
 
 3. **Fuga de valor evitada** (``fuga_valor``): % de periodos cuyo valor de HOY (el que servía la canónica
    anterior, con la historia revisada; se aproxima con la última vintage del RTD) difiere del primero publicado

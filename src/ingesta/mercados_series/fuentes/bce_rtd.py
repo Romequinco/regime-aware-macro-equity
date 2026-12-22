@@ -39,6 +39,9 @@ observación (``includeHistory=true`` → ``ACTION, VALID_FROM, VALID_TO``). Ser
   diferencia): se ignora. Un ``Delete`` sin reposición, o un ``Replace`` con el valor vacío, deja una fila nula con
   ``NOTA_BORRADA`` (medido: PIB de 1991-1994 retirado de 2005-11-30 a 2006-02-01 y HICP de 1991-1996 en 2016-2017 y
   desde 2024-04-10; nada del backtest).
+- Paro: los huecos del RTD (más de ``HUECO_DIAS`` días entre vintages: 2022, 2024-25 y 2026) se rellenan con las
+  vintages de la base de vintages de Eurostat (``ei_lm_m_vtg``, ``EA``), cada una fechada el día de su publicación
+  (``revdate``, publicador ``eurostat``) y con ``NOTA_RELLENO`` (``rellenar_huecos``). Se descarga con el RTD.
 - Periodos de la PRIMERA vintage (2001-01-03, trae toda la historia de golpe): valor de esa vintage, visibles
   desde ella, con ``NOTA_ANTERIOR_RTD``. Sin fuga: en 2001 esos periodos ya estaban publicados.
 
@@ -108,6 +111,23 @@ NOTA_ANTERIOR_RTD = ("anterior al RTD: valor de la primera vintage del RTD ({v})
 NOTA_BORRADA = "observación borrada o vacía en el RTD (sin reposición): sin valor desde esta vintage"
 NOTA_INTERANUAL = ("tasa interanual calculada dentro de cada vintage del RTD del BCE (nivel(t)/nivel(t-4) de la misma "
                    "instantánea de ecbrtd:Q.S0.S.G_GDPM_TO_C.E)")
+# Relleno de los huecos del RTD en el paro con las vintages de Eurostat (base de vintages de los «euro indicators»,
+# ``ei_lm_m_vtg``: cada vintage guardada con su fecha de publicación, ``revdate``). Medido el 2026-12-22: el RTD no tiene
+# vintages del paro del 2024-03-06 al 2025-07-23 (504 días), del 2022-04-13 al 2022-07-20 y del 2026-06-10 al
+# 2026-09-09; su cadencia normal es de 3 a 9 semanas. Eurostat sí publicó esos meses. Evidencia de que ``revdate`` es la
+# fecha de publicación: coincide con las notas de prensa de lags.yaml en 2023-09 (2023-11-03) y 2026-01 (2026-03-04) y
+# es posterior en 2023-11 (2024-01-18 frente a la nota del 2024-01-09: lado seguro); y fuera de los huecos nunca es
+# posterior a la carga del RTD (mediana: 27 días antes).
+ID_PARO = "ecbrtd:M.S0.S.L_UNETO.F"
+API_EUROSTAT = "https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data"
+RELLENO_PARO = {"flujo": "EI_LM_M_VTG", "clave": "M.PC_ACT.SA.T.TOTAL.EA.", "desde": "2000-01",
+                "fichero": "eurostat_EI_LM_M_VTG_EA.csv"}
+CLAVE_RELLENO = "eurostat:EI_LM_M_VTG.EA"      # clave del crudo del relleno en el diccionario de crudos
+HUECO_DIAS = 75                                # más días entre dos vintages del RTD = hueco que se rellena
+MESES_REVISION_RELLENO = 12                    # el relleno toca también los 12 meses anteriores al último del RTD
+PUBLICADOR_RELLENO = "eurostat"                # 11:00 de Luxemburgo del día de publicación (revdate)
+NOTA_RELLENO = ("hueco del RTD del BCE: vintage de Eurostat (ei_lm_m_vtg, EA, publicada el {v}), fechada con su "
+                "publicación; el RTD vuelve en su vintage siguiente")
 NOTA_INTERANUAL_RETIRADA = "sin nivel de t o t-4 en esta vintage del RTD: la tasa interanual deja de estar disponible"
 
 Transporte = Callable[[str, dict[str, Any]], str]
@@ -157,18 +177,22 @@ class ClienteRtd:
 
     def tramo(self, clave: str, ini: str, fin: str) -> str:
         """CSV de las versiones de ``clave`` con periodos de ``ini`` a ``fin`` (``AAAA-MM`` o ``AAAA-Qn``)."""
-        destino = self.carpeta / self.nombre(clave, ini, fin)
+        params = {"format": "csvdata", "includeHistory": "true", "startPeriod": ini, "endPeriod": fin}
+        return self.fichero(f"{API_BCE}/{FLUJO}/{clave}", params, self.nombre(clave, ini, fin))
+
+    def fichero(self, url: str, params: dict[str, Any], nombre: str) -> str:
+        """GET de ``url`` con caché en ``<carpeta>/<nombre>`` (pausa, reintentos y User-Agent genérico)."""
+        destino = self.carpeta / nombre
         if destino.exists():
             self.cache += 1
             return destino.read_text(encoding="utf-8")
-        params = {"format": "csvdata", "includeHistory": "true", "startPeriod": ini, "endPeriod": fin}
         error: Exception | None = None
         for k in range(self.intentos):
             falta = self._ultima + self.pausa - time.monotonic()
             if falta > 0:
                 self._dormir(falta)
             try:
-                texto = self._transporte(f"{API_BCE}/{FLUJO}/{clave}", params)
+                texto = self._transporte(url, params)
                 self._ultima = time.monotonic()
                 break
             except Exception as e:  # noqa: BLE001 — red o HTTP: se reintenta y, si no, se parte el tramo
@@ -177,7 +201,7 @@ class ClienteRtd:
                 if k + 1 < self.intentos:
                     self._dormir(3.0 * (k + 1))
         else:
-            raise ErrorRtd(f"sin respuesta del RTD para {clave} {ini}..{fin}: {error!r}")
+            raise ErrorRtd(f"sin respuesta para {nombre}: {error!r}")
         self.peticiones += 1
         self.carpeta.mkdir(parents=True, exist_ok=True)
         tmp = destino.with_suffix(".csv.tmp")
@@ -269,7 +293,15 @@ def descargar(*, raiz: Path | None = None, series: list[str] | None = None, tran
         m["series"][sid] = {"clave": e["clave"], "ficheros": ficheros, "completa": True}
         _guardar_manifiesto(carpeta, m)
         log(f"{sid}: {len(ficheros)} tramos ({cli.peticiones} peticiones a la red, {cli.cache} de la caché)")
-    m["completa"] = all((m["series"].get(s) or {}).get("completa") for s in SERIES_RTD)
+    if (series is None or ID_PARO in series) and not (m.get("relleno_paro") or {}).get("completa"):
+        r = RELLENO_PARO
+        cli.fichero(f"{API_EUROSTAT}/{r['flujo']}/{r['clave']}/", {"format": "SDMX-CSV", "startPeriod": r["desde"]},
+                    r["fichero"])
+        m["relleno_paro"] = {"flujo": r["flujo"], "clave": r["clave"], "fichero": r["fichero"], "completa": True}
+        _guardar_manifiesto(carpeta, m)
+        log(f"relleno del paro (Eurostat {r['flujo']}): descargado")
+    m["completa"] = (all((m["series"].get(s) or {}).get("completa") for s in SERIES_RTD)
+                     and bool((m.get("relleno_paro") or {}).get("completa")))
     m["fin"] = pd.Timestamp.now(tz="UTC").isoformat()
     _guardar_manifiesto(carpeta, m)
     return carpeta
@@ -292,7 +324,85 @@ def leer_descarga(raiz: Path | None = None, carpeta: Path | None = None) -> dict
         partes = [parsear_csv((carpeta / f).read_text(encoding="utf-8")) for f in s["ficheros"]]
         partes = [p for p in partes if len(p)]
         out[sid] = pd.concat(partes, ignore_index=True) if partes else parsear_csv("")
+    r = m.get("relleno_paro") or {}
+    if r.get("completa") and (carpeta / r["fichero"]).exists():
+        out[CLAVE_RELLENO] = parsear_relleno((carpeta / r["fichero"]).read_text(encoding="utf-8"))
     return out
+
+
+def parsear_relleno(texto: str) -> pd.DataFrame:
+    """SDMX-CSV de ``ei_lm_m_vtg`` → ``fecha_referencia, vintage (revdate, AAAA-MM-DD), valor``."""
+    import io
+    cols = ["fecha_referencia", "vintage", "valor"]
+    if not texto.strip():
+        return pd.DataFrame(columns=cols)
+    d = pd.read_csv(io.StringIO(texto), dtype=str, keep_default_na=False, na_values=[""])
+    d = d[d["OBS_VALUE"].notna()]
+    return pd.DataFrame({"fecha_referencia": pd.to_datetime(d["TIME_PERIOD"], format="%Y-%m").to_numpy(),
+                         "vintage": pd.to_datetime(d["revdate"]).dt.strftime("%Y-%m-%d").to_numpy(),
+                         "valor": pd.to_numeric(d["OBS_VALUE"]).astype(float).to_numpy()})[cols]
+
+
+def huecos_rtd(vintages: Any, dias: int = HUECO_DIAS) -> list[tuple[pd.Timestamp, pd.Timestamp]]:
+    """Tramos ``(vintage anterior, vintage siguiente)`` del RTD separados por más de ``dias`` días."""
+    v = pd.Series(sorted(pd.to_datetime(pd.unique(pd.Series(vintages)))))
+    salto = v.diff().dt.days
+    return [(v[i - 1], v[i]) for i in salto.index[salto > dias]]
+
+
+def rellenar_huecos(vers: pd.DataFrame, relleno: pd.DataFrame, dias: int = HUECO_DIAS,
+                    meses_revision: int = MESES_REVISION_RELLENO) -> tuple[pd.DataFrame, dict[str, int]]:
+    """Versiones del RTD (``versiones``) + vintages de Eurostat publicadas DENTRO de los huecos del RTD.
+
+    Se reconstruye la instantánea de cada fecha (las del RTD y las de Eurostat del hueco): en una vintage de Eurostat,
+    sus valores (solo los periodos posteriores al último del RTD menos ``meses_revision`` meses) sobre la instantánea
+    del RTD vigente; en una del RTD, la del RTD. Después se compacta otra vez (una fila cuando el valor cambia), así
+    que en la vintage del RTD que cierra el hueco vuelven los valores del RTD aunque el RTD no los hubiera cambiado.
+    Columna ``origen``: ``rtd`` o ``eurostat``."""
+    info = {"huecos": 0, "vintages_relleno": 0, "filas_relleno": 0}
+    v = vers.assign(origen="rtd")
+    if vers.empty or relleno is None or relleno.empty:
+        return v, info
+    tramos_h = huecos_rtd(vers["vintage"], dias)
+    info["huecos"] = len(tramos_h)
+    rv = pd.to_datetime(relleno["vintage"])
+    dentro = pd.Series(False, index=relleno.index)
+    for a, b in tramos_h:
+        dentro |= (rv > a) & (rv < b)
+    r = relleno[dentro]
+    if r.empty:
+        return v, info
+    marca = -np.inf
+    rtd = vers.assign(valor=vers["valor"].where(~vers["borrada"].astype(bool), marca))
+    ancho = rtd.pivot_table(index="vintage", columns="fecha_referencia", values="valor", aggfunc="last", dropna=False)
+    eu = r.pivot_table(index="vintage", columns="fecha_referencia", values="valor", aggfunc="last")
+    fechas = sorted(set(ancho.index) | set(eu.index))
+    columnas = sorted(set(ancho.columns) | set(eu.columns))
+    estado = ancho.reindex(index=fechas, columns=columnas).ffill()
+    de_eurostat = [f for f in eu.index if f not in ancho.index]
+    for f in de_eurostat:
+        ultimo = estado.loc[f].replace(marca, np.nan).dropna().index.max()
+        desde = ultimo - pd.DateOffset(months=meses_revision) if pd.notna(ultimo) else None
+        fila = eu.loc[f]
+        fila = fila[fila.notna() & ((fila.index > desde) if desde is not None else True)]
+        estado.loc[f, fila.index] = fila.to_numpy()
+    # (las filas de las vintages del RTD son su propia instantánea: el ffill se hizo antes de poner las de Eurostat)
+    largo = estado.stack(future_stack=True).rename("valor").reset_index()
+    largo.columns = ["vintage", "fecha_referencia", "valor"]
+    largo = largo[largo["valor"].notna()].sort_values(["fecha_referencia", "vintage"], kind="mergesort")
+    previo = largo.groupby("fecha_referencia")["valor"].shift()
+    primera = ~largo.duplicated("fecha_referencia", keep="first")
+    cambia = primera | ~(np.isclose(largo["valor"], previo, rtol=0, atol=1e-9) | ((largo["valor"] == marca) & (previo == marca)))
+    largo = largo[cambia.to_numpy()].copy()
+    largo["borrada"] = largo["valor"] == marca
+    largo["valor"] = largo["valor"].where(~largo["borrada"], np.nan)
+    largo["origen"] = np.where(largo["vintage"].isin(de_eurostat), "eurostat", "rtd")
+    vf = vers.drop_duplicates(["fecha_referencia", "vintage"]).set_index(["fecha_referencia", "vintage"])["valid_from"]
+    largo["valid_from"] = [vf.get((p, x), pd.NaT) for p, x in zip(largo["fecha_referencia"], largo["vintage"])]
+    info["vintages_relleno"] = int(largo.loc[largo["origen"] == "eurostat", "vintage"].nunique())
+    info["filas_relleno"] = int((largo["origen"] == "eurostat").sum())
+    cols = ["fecha_referencia", "valid_from", "vintage", "valor", "borrada", "origen"]
+    return largo[cols].reset_index(drop=True), info
 
 
 # --- Parseo y tabla del contrato -----------------------------------------------------------------------
@@ -355,12 +465,17 @@ def versiones(crudo: pd.DataFrame, frecuencia: str) -> tuple[pd.DataFrame, dict[
     return rep[cols].reset_index(drop=True), info
 
 
-def _fechar(vintages: pd.Series, publicaciones: dict[str, Any] | None = None) -> tuple[pd.Series, pd.Series]:
+def _fechar(vintages: pd.Series, publicaciones: dict[str, Any] | None = None,
+            origen: pd.Series | None = None) -> tuple[pd.Series, pd.Series]:
     """Vintage (día de ``VALID_FROM``) → ``(disponible_utc, fecha_publicacion)`` con el publicador ``ecb_rtd``
-    (margen de un hábil TARGET)."""
+    (margen de un hábil TARGET); las filas de ``origen == 'eurostat'`` (relleno de huecos), con ``PUBLICADOR_RELLENO``
+    el día de su publicación."""
     pubs = publicaciones if publicaciones is not None else visibilidad.cargar_publicaciones()
-    unicos = {v: visibilidad.disponible_publicador(PUBLICADOR, pd.Timestamp(v), pubs) for v in pd.unique(vintages)}
-    disp = pd.Series([unicos[v] for v in vintages], index=vintages.index, dtype=UTC)
+    origen = origen if origen is not None else pd.Series("rtd", index=vintages.index)
+    pares = set(zip(vintages, origen))
+    unicos = {(v, o): visibilidad.disponible_publicador(PUBLICADOR_RELLENO if o == "eurostat" else PUBLICADOR,
+                                                        pd.Timestamp(v), pubs) for v, o in pares}
+    disp = pd.Series([unicos[(v, o)] for v, o in zip(vintages, origen)], index=vintages.index, dtype=UTC)
     return disp, primera_decision_vec(disp)
 
 
@@ -370,12 +485,15 @@ def tabla_serie(sid: str, vers: pd.DataFrame, *, unidad: str | None = None, nota
     if vers.empty:
         return vacio_series()
     v = vers.reset_index(drop=True)
-    disp, pub = _fechar(v["vintage"], publicaciones)
+    origen = v["origen"] if "origen" in v else pd.Series("rtd", index=v.index)
+    disp, pub = _fechar(v["vintage"], publicaciones, origen)
     primera_v = v["vintage"].min()
     inicial = (v["vintage"] == primera_v) & ~v.duplicated("fecha_referencia", keep="first")
     notas = []
-    for ini, borr in zip(inicial, v["borrada"].astype(bool)):
+    for ini, borr, o, vin in zip(inicial, v["borrada"].astype(bool), origen, v["vintage"]):
         partes = [nota_extra] if nota_extra else []
+        if o == "eurostat":
+            partes.append(NOTA_RELLENO.format(v=vin))
         if ini:
             partes.append(NOTA_ANTERIOR_RTD.format(v=primera_v))
         if borr:
@@ -395,11 +513,15 @@ def tabla_rtd(crudos: dict[str, pd.DataFrame] | None = None, *, raiz: Path | Non
               informe: dict[str, Any] | None = None) -> pd.DataFrame:
     """Tabla validada (contrato de series) de las series del RTD. ``crudos``: ``{id: crudo}`` (por defecto, la
     última descarga completa del corpus). ``informe`` se rellena con los recuentos por serie (sin valores)."""
-    crudos = crudos if crudos is not None else leer_descarga(raiz)
+    crudos = dict(crudos if crudos is not None else leer_descarga(raiz))
+    relleno = crudos.pop(CLAVE_RELLENO, None)
     partes = []
     for sid, crudo in crudos.items():
         e = SERIES_RTD[sid]
         v, info = versiones(crudo, e["frecuencia"])
+        if sid == ID_PARO and relleno is not None:
+            v, info_r = rellenar_huecos(v, relleno)
+            info = {**info, **info_r}
         t = tabla_serie(sid, v, publicaciones=publicaciones)
         if informe is not None:
             informe[sid] = {**info, "n_filas": int(len(t)), "n_vintages": int(v["vintage"].nunique()) if len(v) else 0,

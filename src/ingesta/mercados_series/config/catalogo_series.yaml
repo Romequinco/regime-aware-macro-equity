@@ -9524,7 +9524,7 @@ series:
     - macro
     notas:
     - 'vintages del RTD del BCE (copia de LFSI.M.I10.S.UNEHRT.TOTAL0.15_74.T en cada instantánea); sustituye a ecb:LFSI.M.U2.S.UNEHRT.TOTAL0.15_74.T como PARO_EA'
-    - 'HUECO del RTD (medido el 2026-12-22): no hay vintages del paro entre el 2024-03-06 y el 2025-07-23; en ese tramo el último mes visible es 2024-01 (504 días sin meses nuevos). get_serie avisa «datos atrasados»; la alternativa más fresca (ecb:LFSI, valor revisado) queda en la base de trabajo'
+    - 'huecos del RTD rellenados con vintages de Eurostat (fuentes.bce_rtd.rellenar_huecos): el RTD no tiene vintages del paro del 2024-03-06 al 2025-07-23 (504 días), del 2022-04-13 al 2022-07-20 ni del 2026-06-10 al 2026-09-09; en esos tramos (más de 75 días entre vintages) entran las vintages de la base de vintages de Eurostat (ei_lm_m_vtg, EA), cada una fechada el día de su publicación (revdate, 11:00 de Luxemburgo). Hueco más largo que queda: 71 días'
   ecb:MRO:
     alias: null
     nombre: Tipo de las operaciones principales de financiación del BCE (fecha de efecto)

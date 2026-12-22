@@ -299,3 +299,64 @@ def test_live_rtd_un_tramo(tmp_path):
     t = r.tabla_rtd({HICP: crudo})
     assert t["fecha_publicacion"].min() > pd.Timestamp("2008-09-30")
     assert io.StringIO(texto).readline().startswith("KEY,")
+
+
+# --- Relleno de los huecos del paro con las vintages de Eurostat -----------------------------------------
+PARO = r.ID_PARO
+
+
+def _paro_con_hueco():
+    """RTD con vintages el 2024-01-24 y el 2024-03-06 y, tras un hueco, el 2025-07-23; Eurostat publica cada mes."""
+    filas = [("2023-11", 6.5, "Replace", "2024-01-24T13:30:00Z", ""), ("2023-12", 6.4, "Replace", "2024-01-24T13:30:00Z", ""),
+             ("2024-01", 6.4, "Replace", "2024-03-06T13:30:00Z", ""),
+             ("2024-01", 6.5, "Replace", "2025-07-23T13:30:00Z", ""), ("2024-02", 6.5, "Replace", "2025-07-23T13:30:00Z", ""),
+             ("2024-03", 6.4, "Replace", "2025-07-23T13:30:00Z", "")]
+    crudo = parsear_csv(_csv("M.S0.S.L_UNETO.F", filas))
+    relleno = pd.DataFrame({
+        "fecha_referencia": pd.to_datetime(["2024-01-01", "2024-02-01", "2024-01-01", "2024-02-01", "2024-03-01",
+                                            "2023-11-01"]),
+        "vintage": ["2024-03-01", "2024-04-03", "2024-04-03", "2024-04-03", "2024-05-03", "2024-01-09"],
+        "valor": [6.4, 6.5, 6.4, 6.5, 6.5, 6.5]})
+    return crudo, relleno
+
+
+def test_relleno_solo_dentro_de_los_huecos():
+    crudo, relleno = _paro_con_hueco()
+    t = r.tabla_rtd({PARO: crudo, r.CLAVE_RELLENO: relleno})
+    eu = t[t["nota"].fillna("").str.contains("vintage de Eurostat")]
+    # solo las vintages publicadas DENTRO del hueco (2024-03-06, 2025-07-23): 2024-04-03 y 2024-05-03
+    assert set(eu["vintage"]) == {"2024-04-03", "2024-05-03"}
+    # fechadas con su publicación: 11:00 de Luxemburgo del mismo día (decisión de ese día)
+    f = eu.set_index(["fecha_referencia", "vintage"])["fecha_publicacion"]
+    assert f[(pd.Timestamp("2024-02-01"), "2024-04-03")] == pd.Timestamp("2024-04-03")
+    assert (eu["metodo_publicacion"] == "vintage_exacto").all() and (eu["fuente"] == "bce_rtd").all()
+    validar_series(t)
+
+
+def test_relleno_timegate_y_vuelta_al_rtd():
+    crudo, relleno = _paro_con_hueco()
+    t = r.tabla_rtd({PARO: crudo, r.CLAVE_RELLENO: relleno})
+    d = lambda f: tools.get_serie(PARO, f, base=t).datos.set_index("fecha_referencia")["valor"]  # noqa: E731
+    assert d("2024-04-02").index.max() == pd.Timestamp("2024-01-01")      # antes de la nota de Eurostat, nada nuevo
+    assert d("2024-04-03")[pd.Timestamp("2024-02-01")] == 6.5             # el día de la nota, febrero
+    assert d("2024-05-03")[pd.Timestamp("2024-03-01")] == 6.5
+    # al cerrar el hueco manda el RTD, también donde el RTD no cambió respecto a su vintage anterior
+    despues = d("2025-07-24")
+    assert despues[pd.Timestamp("2024-03-01")] == 6.4 and despues[pd.Timestamp("2024-01-01")] == 6.5
+
+
+def test_sin_relleno_la_tabla_no_cambia():
+    crudo, _ = _paro_con_hueco()
+    a = r.tabla_rtd({PARO: crudo})
+    b = r.tabla_rtd({PARO: crudo, r.CLAVE_RELLENO: pd.DataFrame(columns=["fecha_referencia", "vintage", "valor"])})
+    pd.testing.assert_frame_equal(a, b)
+    assert r.huecos_rtd(["2024-01-24", "2024-03-06", "2025-07-23"]) == [(pd.Timestamp("2024-03-06"),
+                                                                         pd.Timestamp("2025-07-23"))]
+
+
+def test_parsear_relleno():
+    texto = ("DATAFLOW,LAST UPDATE,freq,unit,s_adj,sex,age,geo,revdate,TIME_PERIOD,OBS_VALUE,OBS_FLAG,CONF_STATUS\n"
+             "ESTAT:EI_LM_M_VTG(1.0),x,M,PC_ACT,SA,T,TOTAL,EA,2024-03-01,2024-01,6.4,,\n"
+             "ESTAT:EI_LM_M_VTG(1.0),x,M,PC_ACT,SA,T,TOTAL,EA,2024-03-01,2024-02,,,\n")
+    p = r.parsear_relleno(texto)
+    assert len(p) == 1 and p["vintage"].iloc[0] == "2024-03-01" and p["fecha_referencia"].iloc[0] == pd.Timestamp("2024-01-01")

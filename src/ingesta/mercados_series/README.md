@@ -657,7 +657,7 @@ BCE: las instantáneas que el BCE tomó de cada serie desde 2001, en la misma AP
 | `deriv:PIB_EA_VINTAGES` | `PIB_EA` | PIB real, tasa interanual calculada DENTRO de cada vintage (nivel(t)/nivel(t−4) de la misma instantánea: el cambio de año base no afecta). La construye `base.derivar_pib_ea_vintages`, como el empalme del PIB de EE. UU. | 209 |
 | `ecbrtd:Q.S0.S.G_GDPM_TO_C.E` | — | El nivel (volumen encadenado, año base de cada vintage), del que sale la anterior; en la curada como validación | 209 |
 | `ecbrtd:M.S0.N.P_C_OV.A` | `HICP_EA` | HICP general, tasa anual | 260 |
-| `ecbrtd:M.S0.S.L_UNETO.F` | `PARO_EA` | Paro estandarizado, % de la población activa | 238 |
+| `ecbrtd:M.S0.S.L_UNETO.F` | `PARO_EA` | Paro estandarizado, % de la población activa; los huecos del RTD, con las vintages de Eurostat (`ei_lm_m_vtg`) | 238 del RTD + 22 de Eurostat |
 
 `S0` es la zona euro de composición cambiante. Las de antes (`eurostat:namq_10_gdp.Q.CLV_PCH_SM.SCA.B1GQ.EA`,
 `eurostat:HICP_EMP.EA`, `ecb:HICP.M.U2.N.000000.4D0.ANR`, `ecb:LFSI.M.U2.S.UNEHRT.TOTAL0.15_74.T`, `ecb:MNA...GY` y sus
@@ -688,9 +688,9 @@ solo recuentos, fechas y %; descarga real del 2026-12-22, periodos de 2007→):
 | ALFRED (cota superior: FRED carga el día de la nota o después) | 4 de 42 antes, todas después del flash | 60 de 140 antes, todas después del flash (FRED solo carga el definitivo) | 67 de 118 antes (la copia de la OCDE llega tarde) |
 | Cota inferior de calendario (lo más pronto que publica Eurostat) | 0 de 78 antes | 0 de 237 antes | 0 de 236 antes |
 | **Periodos visibles antes de su publicación real** | **0** | **0** | **0** |
-| Frescura, mediana de días tras el fin del periodo: antes (curada) → RTD | 42 → 67 | 39 → 10 | 48 → 42 |
-| Fuga de valor evitada: % de periodos con el valor de hoy distinto del primero publicado | 91,0 % (71 de 78) | 23,6 % (56 de 237) | 74,2 % (175 de 236) |
-| Hueco más largo sin periodos nuevos | 168 días (2022-02 → 2022-07) | 98 días (2022-04 → 2022-07) | **504 días (2024-03-07 → 2025-07-24)** |
+| Frescura, mediana de días tras el fin del periodo: antes (curada) → RTD | 42 → 67 | 39 → 10 | 48 → 39 |
+| Fuga de valor evitada: % de periodos con el valor de hoy distinto del primero publicado | 91,0 % (71 de 78) | 23,6 % (56 de 237) | 76,3 % (180 de 236) |
+| Hueco más largo sin periodos nuevos | 168 días (2022-02 → 2022-07) | 98 días (2022-04 → 2022-07) | 71 días (2025-07 → 2025-09), con el relleno de Eurostat (sin él: 504 días, 2024-03 → 2025-07) |
 
 Cómo leerla: las fechas de ALFRED son cotas superiores (el HICP de FRED es el definitivo, no el flash; el paro de FRED
 es la copia de la OCDE), así que «antes que ALFRED» no es fuga si cae después del flash; los casos se revisaron uno a
@@ -700,10 +700,18 @@ HICP fin de mes − 1; paro t+27) es lo más pronto que Eurostat ha publicado nu
 
 **Lo que no cuadra y queda declarado:**
 
-- **Paro: hueco del RTD de 2024-03 a 2025-07.** El RTD no tiene ninguna vintage del paro entre el 2024-03-06 y el
-  2025-07-23: en ese tramo el agente ve el paro solo hasta 2024-01. No es fuga (ve menos, no más), pero es un hueco
-  grande dentro del backtest. `get_serie` avisa «datos atrasados» y la serie lleva la nota en la lista curada. Si
-  hiciera falta, la alternativa es rellenar ese tramo con `ecb:LFSI` (más fresca, pero con el valor revisado de hoy).
+- **Paro: huecos del RTD, rellenados con las vintages de Eurostat.** El RTD no tiene ninguna vintage del paro (ni de
+  ninguna serie de paro de la zona euro: total, por sexo y juvenil) entre el 2024-03-06 y el 2025-07-23, ni del
+  2022-04-13 al 2022-07-20 ni del 2026-06-10 al 2026-09-09; el HICP y el PIB sí tienen vintages en esos tramos. La serie
+  de origen es la misma antes y después (`LFSI.M.I10...`): el BCE dejó de tomar instantáneas de ese bloque. El motivo no
+  está documentado (la nota metodológica del RTD, en `sdw.ecb.europa.eu`, ya no se sirve, y la página del RTD en el
+  Data Portal respondía 503). En esos tramos (más de `HUECO_DIAS` = 75 días entre vintages; la cadencia normal es de 3 a
+  9 semanas) entran las vintages de la **base de vintages de Eurostat** (`ei_lm_m_vtg`, zona euro `EA`, desde 2021):
+  cada una con su fecha de publicación (`revdate`), visible a las 11:00 de Luxemburgo de ese día (publicador
+  `eurostat`). Evidencia: `revdate` coincide con las notas de prensa de `lags.yaml` (2023-11-03, 2026-03-04) o es
+  posterior (2024-01-18 frente a la nota del 2024-01-09: lado seguro), y fuera de los huecos nunca es posterior a la
+  carga del RTD (mediana: 27 días antes). La vintage del RTD que cierra cada hueco vuelve a mandar. `ecb:LFSI` no
+  sirve de relleno: el Data Portal solo guarda la versión vigente de cada dato, no sus vintages.
 - **PIB más tarde.** El RTD guarda niveles y su primera vintage de cada trimestre es la estimación t+65, no el flash
   de la tasa (t+30 desde 2016): la mediana pasa de 42 a 67 días. Se acepta a cambio de valores correctos.
 - En 2022 el RTD no cargó nada de abril a julio (PIB y HICP).
@@ -711,7 +719,8 @@ HICP fin de mes − 1; paro t+27) es lo más pronto que Eurostat ha publicado nu
 **Órdenes.** `python -m ingesta.mercados_series descargar-bce-rtd` (reanudable; también es un paso de `refrescar`,
 antes de `construir-base`) y `construir-base`, que lee la última descarga completa. Ritmo: tramos de 4 años de
 periodos (sin `startPeriod`/`endPeriod` la API da HTTP 500 tras más de 2 minutos; un 500/504 parte el tramo), al
-menos 1,5 s entre peticiones, User-Agent genérico y `robots.txt` respetado. Medido aquí: 31 peticiones, 48 minutos.
+menos 1,5 s entre peticiones, User-Agent genérico y `robots.txt` respetado. Medido aquí: 31 peticiones, 48 minutos,
+más una petición a Eurostat (`ei_lm_m_vtg`, unos 2 MB) para el relleno del paro.
 
 ### Qué hacer en el PC con el corpus (en este orden)
 
