@@ -58,6 +58,17 @@ todos de nulos de años antiguos con la nota de la fuente (pendiente de decisió
 subyacente del BCE), las correcciones puntuales de las diarias de FRED, los nulos de la historia completa y los precios
 del informe A11. Los cambios del pipeline se aplican en el PC con la pasada definitiva (abajo).
 
+**Tercera pasada (2026-12-23):** 497 series (494 de la curada y 3 del SEP), 452 examinadas y 45 pendientes. **Ningún
+rojo en ninguna ventana.** En 2007 → corte: 52 ámbar, 213 ámbar conocido y 187 verdes; sin FUGA_VALOR ni CAMBIO_BASE.
+Quedan en ámbar LA_REF_ANTES (31) y PICO_AISLADO (29). Cambios:
+
+| Decisión | Arreglo |
+|---|---|
+| A3 (b) | Las 55 series de FRED con regla toman de ALFRED la primera versión y las correcciones como filas nuevas (`fuentes.alfred.aplicar_revisiones`); derivadas por versión (`base.diferencia_por_versiones`); la curada no deja una corrección antes del dato |
+| A4 | El examen separa el cambio de base (la misma razón en toda la historia) de la revisión integral y lee las escalas de la curada; RRSFS, RSAFS y GDP con `unidad_por_vintage` |
+| A9 (C + A) | El HICP subyacente del BCE, fuera (494); `fuentes.bce` avisa si `includeHistory` vuelve sin `VALID_FROM` |
+| R8 | Los nulos que la fuente marca con su nota (`'.'`, retiradas, ediciones) no cuentan como motivo |
+
 ## De dónde salen los datos
 
 1. **En el PC con el corpus** (`INGESTA_CORPUS_DIR` apunta a `D:/tfm_corpus`): `--corpus` examina la **base curada**

@@ -53,7 +53,7 @@ HALLAZGOS: list[dict] = [
          opciones="a) Aviso «posible fuga» (L9). b) `vintage_exacto` con ALFRED desde 2019-02-04, `revisable: true` y la "
                   "nota de posible fuga antes de esa fecha",
          recomendacion="b): ALFRED es fiable aquí (cargas semanales, como la H.10) y ya está descargado", seccion="§5"),
-    dict(id="E04", estado="APLICADO (2026-12-23): DCPF3M, deriv:DCPF3M-DFF y su alias CPFF fuera; AAA por vintage de ALFRED (desde 1996-12-03). Las correcciones puntuales de las diarias con calendario (A3), pendientes de decisión", gravedad="Media", familia="2 y 7",
+    dict(id="E04", estado="APLICADO (2026-12-23): DCPF3M, deriv:DCPF3M-DFF y su alias CPFF fuera; AAA por vintage de ALFRED (desde 1996-12-03). Segunda tanda (A3): las 55 series de FRED con regla toman de ALFRED la primera versión y cada corrección como fila nueva (fuentes.alfred.aplicar_revisiones; revisiones_alfred en el catálogo): FUGA_VALOR 0 en las familias 2 y 7", gravedad="Media", familia="2 y 7",
          series="fred:DCPF3M y deriv:DCPF3M-DFF; correcciones puntuales en ~40 diarias de FRED con calendario",
          que_pasa="DCPF3M (papel comercial a 3 meses): el 1,6 % de los días con un valor que ALFRED aún no tenía "
                   "(revisiones de la Fed de 2016-02 y 2018-08, de 0,01 a 0,09 puntos) y un 14,5 % de huecos de la "
@@ -73,7 +73,7 @@ HALLAZGOS: list[dict] = [
                   "hueco más largo es de 71 días y la fuga de valor, 0",
          opciones="a) Nada. b) Aplicar al paro la cota inferior por periodo (t+27) que ya se usa en el HICP",
          recomendacion="b): descartar 2006-12 de esa vintage (se verá desde el 2007-03-07)", seccion="§4"),
-    dict(id="E06", estado="PENDIENTE de decisión (A9)", gravedad="Importante", familia="5",
+    dict(id="E06", estado="APLICADO (2026-12-23, A9 opción C): el HICP subyacente del BCE fuera de la curada (494 series); las otras tres del BCE por versiones (HICP general, paro y PIB) son alias de la RTD; si includeHistory vuelve sin VALID_FROM, fuentes.bce avisa (aviso en el registro y warning) en vez de dejar de actualizar en silencio (opción A)", gravedad="Importante", familia="5",
          series="ecb:HICP.M.U2.N.XEF000.4D0.ANR (HICP subyacente de la zona euro) y cualquier serie con versiones del "
                 "Data Portal",
          que_pasa="El Data Portal del BCE ya no devuelve `ACTION`/`VALID_FROM` con `includeHistory=true` (comprobado el "
@@ -91,7 +91,7 @@ HALLAZGOS: list[dict] = [
          opciones="a) Nada. b) Rama en `catalogo_agentes.py` para las series de `wdi_archivo`: «vintages por edición del "
                   "archivo del WDI; fecha por regla»",
          recomendacion="b) y regenerar el catálogo", seccion="§3"),
-    dict(id="E08", estado="APLICADO (2026-12-23): CPIAUCSL con unidad_por_vintage. Las otras 6 ya las homogeneiza la curada (escalas_por_vintage): en la muestra eran un falso positivo", gravedad="Baja", familia="1",
+    dict(id="E08", estado="APLICADO (2026-12-23): CPIAUCSL con unidad_por_vintage. Las otras 6 ya las homogeneiza la curada (escalas_por_vintage): en la muestra eran un falso positivo. Segunda tanda (A4): el examen distingue el cambio de base (misma razón en toda la historia) de la revisión integral, y RRSFS, RSAFS y GDP pasan a unidad_por_vintage: 0 CAMBIO_BASE", gravedad="Baja", familia="1",
          series="fred:CPIAUCSL (1988), TOTALSL y REVOLSL (2025), CMDEBT, BCNSDODNS y TNWBSHNO (2026), BOGMBASE (2024)",
          que_pasa="Cambio de base (CPIAUCSL: 1967 → 1982-84) o de unidad (×1.000 o ×0,001) entre vintages, sin marcar "
                   "como `unidad_por_vintage`. `get_serie` sirve la vintage vigente en cada fecha, coherente por dentro: "

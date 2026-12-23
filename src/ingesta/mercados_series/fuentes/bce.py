@@ -47,6 +47,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+import warnings
+
 import pandas as pd
 import yaml
 
@@ -313,6 +315,10 @@ def tabla_calendario(sid: str, obs: pd.DataFrame, espec: dict[str, Any], *,
     return _filas(sid, ref, primera_decision_vec(disp), disp, "unico", df["OBS_VALUE"], espec, "calendario", None)
 
 
+AVISO_SIN_VALID_FROM = ("includeHistory=true respondió sin VALID_FROM: la serie no se actualiza (sus filas guardadas "
+                        "siguen como estaban)")
+
+
 def tabla_versiones(sid: str, hist: pd.DataFrame, espec: dict[str, Any]) -> pd.DataFrame:
     """Historial de versiones (``includeHistory=true``) → filas ``vintage_exacto``.
 
@@ -409,6 +415,9 @@ def tabla_bce(cliente: ClienteBce | None = None, *, sin_red: bool = False,
             hist = cli.datos(e["clave"], detail="dataonly", includeHistory="true")
             t = tabla_versiones(sid, hist, e)
             med[sid] = {"include_history": _resumen_historial(hist)}
+            if len(hist) and "VALID_FROM" not in hist:   # revisión externa A9: no se deja de actualizar en silencio
+                med[sid]["aviso"] = AVISO_SIN_VALID_FROM
+                warnings.warn(f"{sid}: {AVISO_SIN_VALID_FROM}", stacklevel=2)
         partes.append(t)
         med.setdefault(sid, {}).update(_resumen_tabla(t))
     df = validar_series(pd.concat([p for p in partes if len(p)], ignore_index=True))

@@ -76,6 +76,7 @@ def examinar_una(id_: str, corpus: bool, corte: pd.Timestamp, n_fechas: int) -> 
         if tabla is None or len(tabla) == 0:
             raise Pendiente("sin filas en la muestra")
         tabla = tabla[tabla["fecha_publicacion"] <= corte]
+        tabla_ref = tabla   # la referencia mide la tabla de la fuente (sin las correcciones deliberadas de la curada)
         if not corpus:   # como la curada: los errores de dato de un día corregidos (curada.ERRORES_DATO, E12)
             from ingesta.mercados_series import curada as _curada
             if id_ in _curada.ERRORES_DATO:
@@ -95,7 +96,7 @@ def examinar_una(id_: str, corpus: bool, corte: pd.Timestamp, n_fechas: int) -> 
     ex = examen_serie.examinar(id_, tabla, meta, corte, n_fechas=n_fechas)
     t_gen = time.monotonic() - t0
     try:
-        ref = mod.referencia(id_, tabla, corte)
+        ref = mod.referencia(id_, tabla_ref, corte)
         ref_error = ""
     except Exception as e:  # noqa: BLE001
         from .familias import Referencia

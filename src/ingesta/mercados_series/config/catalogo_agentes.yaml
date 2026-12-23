@@ -436,7 +436,6 @@ palabras_por_id:
   ecbrtd:M.S0.N.P_C_OV.A: [ipc zona euro, inflacion zona euro, hicp]
   ecbrtd:M.S0.S.L_UNETO.F: [paro zona euro, desempleo zona euro]
   deriv:PIB_EA_VINTAGES: [pib zona euro, crecimiento zona euro, pib real zona euro]
-  ecb:HICP.M.U2.N.XEF000.4D0.ANR: [inflacion subyacente zona euro, core hicp]
   ecb:DFR: [tipo de deposito, tipo oficial bce]
   ecb:MRO: [tipo oficial bce, tipo de intervencion]
   shiller:CAPE: [per de shiller, per ajustado al ciclo]
@@ -480,7 +479,6 @@ descripciones:
   ecb:EXR.D.USD.EUR: Tipo de cambio de referencia del BCE, dólares por euro (EURUSD), diario. Es la referencia para convertir entre euros y dólares.
   fred:DEXUSEU: Dólares por euro al mediodía de Nueva York (H.10 de la Fed), diario. Es la alternativa americana al EURUSD del BCE.
   yf:DX-Y.NYB: Índice dólar DXY de ICE, el dólar frente a una cesta de seis divisas dominada por el euro, en puntos (diario). Es la medida rápida y más seguida de la fuerza del dólar.
-  ecb:HICP.M.U2.N.XEF000.4D0.ANR: Inflación subyacente de la zona euro (HICP sin energía, alimentos, alcohol ni tabaco), tasa interanual en % (mensual). Muestra la tendencia de fondo de los precios en el euro.
   ecb:DFR: Tipo de la facilidad de depósito del BCE, en % anual (con su fecha de efecto). Con exceso de liquidez en el sistema es el tipo oficial que guía el corto plazo del euro.
   ecb:MRO: Tipo de las operaciones principales de financiación del BCE, en % anual (con su fecha de efecto). Fue el tipo de referencia del euro cuando no sobraba liquidez.
   ecb:ESTR: €STR, tipo a un día sin garantía del mercado monetario del euro, en % anual (diario, desde 2019). Sustituye al EONIA como referencia del corto plazo en euros.

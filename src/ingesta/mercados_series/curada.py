@@ -605,7 +605,14 @@ def construir(base: pd.DataFrame, plan: dict[str, Any] | None = None, lista: dic
     incompleta = solo["serie"].isin(list(fase1.VOL_REALIZADA)).to_numpy() & (
         solo["fecha_referencia"].to_numpy() < solo["serie"].map(primera).to_numpy(dtype="datetime64[ns]"))
     ventana_incompleta = {str(k): int(v) for k, v in solo.loc[incompleta, "serie"].value_counts().items()}
-    solo_antes = int((~incompleta).sum())
+    # Versiones de una derivada con componentes por versión (A3): si la curada retrasa la primera publicación de un
+    # componente hasta el día de una corrección, esa primera versión de la derivada ya no se ve nunca (manda la
+    # corregida). No es una pérdida si el periodo sigue en la curada: solo cuenta un periodo que desaparece.
+    periodos_cur = set(zip(dv["serie"].astype(str), dv["fecha_referencia"]))
+    fundida = np.array([(str(a), f) in periodos_cur for a, f in zip(solo["serie"], solo["fecha_referencia"])],
+                       dtype=bool) & (solo["vintage"].astype(str) != "unico").to_numpy()
+    versiones_fundidas = int(fundida.sum())
+    solo_antes = int((~incompleta & ~fundida).sum())
     cruce = cruce[cruce["_merge"] != "right_only"].reset_index(drop=True)
     fp_d, fp_da = cruce["fecha_publicacion"], cruce["fecha_publicacion_antes"]
     dp_d, dp_da = cruce["disponible_utc"], cruce["disponible_utc_antes"]
@@ -640,6 +647,18 @@ def construir(base: pd.DataFrame, plan: dict[str, Any] | None = None, lista: dic
                                 index=cc["fecha_referencia"].to_numpy(), dtype=float).rolling(n + 1).max()
             esperada = pd.to_datetime(ventana.reindex(d.index).to_numpy(), unit="D")
             mal = int((d["fecha_publicacion"].to_numpy(dtype="datetime64[ns]") != esperada.to_numpy()).sum())
+        elif (comp_cur.loc[comp_cur["serie"].isin(cat[sid]["componentes"]), "vintage"] != "unico").any():
+            # componentes con versiones (A3): misma regla que base.diferencia_por_versiones, fila a fila por vintage
+            a, bb = cat[sid]["componentes"]
+            cc = comp_cur[comp_cur["valor"].notna()]
+            esp = base_mod.diferencia_por_versiones(cc, a, bb).set_index(["fecha_referencia", "vintage"])
+            dd = d.reset_index().set_index(["fecha_referencia", "vintage"])
+            com = dd.index.intersection(esp.index)
+            mal = int(len(dd) + len(esp) - 2 * len(com))
+            mal += int((dd.loc[com, "fecha_publicacion"].to_numpy(dtype="datetime64[ns]")
+                        != esp.loc[com, "fecha_publicacion"].to_numpy(dtype="datetime64[ns]")).sum())
+            mal += int((~np.isclose(dd.loc[com, "valor"].to_numpy(float), esp.loc[com, "valor"].to_numpy(float),
+                                    rtol=0, atol=TOLERANCIA_DERIVADA)).sum())
         else:
             a, bb = cat[sid]["componentes"]
             pa_ = comp_cur[comp_cur["serie"] == a].drop_duplicates("fecha_referencia").set_index("fecha_referencia")
@@ -654,7 +673,8 @@ def construir(base: pd.DataFrame, plan: dict[str, Any] | None = None, lista: dic
             det_deriv.append(f"{sid}: {mal} filas")
     if solo_nuevas or solo_antes:
         fallan_deriv += solo_nuevas + solo_antes
-        det_deriv.append(f"claves distintas de la base de trabajo: {solo_nuevas} solo en el cálculo, {solo_antes} solo "
+        det_deriv.append(f"claves distintas de la base de trabajo ({versiones_fundidas} versiones fundidas por la curada, "
+                         f"que no cuentan): {solo_nuevas} solo en el cálculo, {solo_antes} solo "
                          "en la base")
     adel_deriv = int((fp_d < fp_da).sum())
     ambos = cruce["_merge"] == "both"

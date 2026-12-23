@@ -100,7 +100,7 @@ CAMPOS_OPCIONALES = frozenset({
     "fichero_fase1", "fase1_utilizable", "sucesor", "duplicado_de", "notas", "lag_clave",
     "publicador", "mercado", "componentes", "hora_local", "huso", "margen_min", "calendario",
     "publicado_desde", "grupo", "agentes", "release", "regla_previa_alfred", "proyecciones", "fuente_viva",
-    "reestimada", "cobertura_variable", "unidad_por_vintage", "coherente_con"})
+    "reestimada", "cobertura_variable", "unidad_por_vintage", "coherente_con", "revisiones_alfred"})
 _CLAVES_PREVIA = {"lag_clave", "primer_vintage"}
 # Claves que pasan a la sección 'series' de publicaciones (el resto son metadatos del catálogo).
 CLAVES_PUBLICACION = frozenset(visibilidad._CLAVES_SERIE | visibilidad._CLAVES_SERIE_OPC)
@@ -661,6 +661,16 @@ def _validar_bloque3(sid: str, e: dict[str, Any], out: dict[str, Any], lags: dic
         out[campo] = bool(e.get(campo, False))
     out["coherente_con"] = _lista(e.get("coherente_con"), donde, "coherente_con")
 
+    # revisiones_alfred (revisión externa A3): correcciones de ALFRED en una serie de FRED fechada por regla.
+    if "revisiones_alfred" in e:
+        if not isinstance(e["revisiones_alfred"], bool):
+            raise ValueError(f"{donde}: 'revisiones_alfred' debe ser true o false")
+        if e["revisiones_alfred"] and (e.get("fuente") != "fred_alfred"
+                                       or metodo not in ("calendario", "cierre_mercado", "lag_fijo")):
+            raise ValueError(f"{donde}: 'revisiones_alfred' solo vale en series fred_alfred con metodo calendario, "
+                             "cierre_mercado o lag_fijo")
+    out["revisiones_alfred"] = bool(e.get("revisiones_alfred", False))
+
     # vintage_exacto: hora del publicador en cada vintage; regla previa y proyecciones solo aquí.
     if metodo == "vintage_exacto" and not e.get("publicador"):
         raise ValueError(f"{donde}: vintage_exacto necesita 'publicador' (hora de cada vintage)")
@@ -796,7 +806,8 @@ def origenes(entrada: dict[str, Any]) -> tuple[str, ...]:
 def metodos_admitidos(entrada: dict[str, Any]) -> frozenset[str]:
     """``metodo_publicacion`` válidos en las filas de la serie: el suyo y el de ``regla_previa_alfred``."""
     previa = entrada.get("regla_previa_alfred")
-    return frozenset({entrada["metodo"], *([previa["metodo"]] if previa else [])})
+    revis = ["vintage_exacto"] if entrada.get("revisiones_alfred") else []   # correcciones de ALFRED (A3)
+    return frozenset({entrada["metodo"], *([previa["metodo"]] if previa else []), *revis})
 
 
 def entrada_previa(entrada: dict[str, Any]) -> dict[str, Any]:

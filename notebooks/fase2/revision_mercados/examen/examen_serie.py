@@ -12,6 +12,7 @@ Es ``ficha.examinar`` del boceto generalizado a las 508 series: misma medida, mi
 - en las diarias, los picos del último o primer hábil del mes (efecto fin de mes de los tipos a un día) no cuentan;
 - en las diarias, un pico aislado cuenta como motivo desde |z| ≥ 15 (``Z_PICO_DIARIA``);
 - «parada» se mide contra la cadencia real de publicación de los últimos 6 años (ediciones anuales);
+- los nulos al corte que la fuente marca con su nota ('.', retiradas, ediciones, borrados) no cuentan (R8);
 - una diaria «escalonada» (menos del 10 % de los hábiles: solo guarda los cambios, como los tipos oficiales del BCE)
   no tiene huecos ni se da por parada;
 - en las diarias de fuera de EE. UU., el calendario esperado (hábiles de EE. UU.) no es el suyo: el umbral de huecos
@@ -203,6 +204,12 @@ def examinar(id_: str, tabla: pd.DataFrame, meta: dict, corte: pd.Timestamp, *, 
         for k, val in mar.items():
             m["pct_" + k.replace(" ", "_").replace("metodo_", "metodo_")] = val
         ex.metricas[nombre] = m
+        # nulos al corte que la FUENTE marca con su nota ('.' de FRED, años retirados por ALFRED, edición del WDI que ya
+        # no da el año, borrado del RTD): son lo que publicó la fuente, no un defecto del dato (revisión externa R8)
+        nv = contrato.recortar(vista, v)
+        nv = nv[nv["valor"].isna()]
+        m["pct_nulos_con_nota_fuente"] = round(100 * float(nv["nota"].map(generico.tipo_nulo).str.startswith(
+            ("hueco de la fuente", "retirado", "otro:")).mean()), 1) if len(nv) else None
         ex.motivos[nombre] = motivos_genericos(m, la_fallos, fr, zona, corte, v)
 
     ex.cobertura_anual = cobertura_anual(vista, fr)
@@ -227,6 +234,8 @@ def motivos_genericos(m: dict, la_fallos: pd.DataFrame, fr: str, zona: str, cort
     for k, cod, nombre in (("pct_huecos", "HUECOS", "huecos de calendario"),
                            ("pct_nulos_vista", "NULOS", "nulos al corte")):
         if cod == "HUECOS" and m.get("escalonada"):
+            continue
+        if cod == "NULOS" and (m.get("pct_nulos_con_nota_fuente") or 0) >= 95:
             continue
         x = m.get(k) or 0
         if x > rojo_h:

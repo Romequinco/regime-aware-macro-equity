@@ -101,3 +101,105 @@ def test_bajas_de_la_revision_externa():
     assert p["NGAS.L"]["decision"] == p["ITPS.L"]["decision"] == "fuera"
     queda = {k for k, v in s.items() if v["decision"] == "queda"}
     assert not [k for k, v in s.items() if v["decision"] == "alias" and v.get("alias_de") not in queda]
+
+
+# --- A3: correcciones de ALFRED en las series de FRED fechadas por regla ---------------------------------------------
+def _obs(filas):
+    from ingesta.mercados_series.contrato import FECHA
+    df = pd.DataFrame(filas, columns=["fecha_referencia", "valor", "realtime_start", "realtime_end"])
+    df["ausente"] = df["valor"].isna()
+    for c in ("fecha_referencia", "realtime_start", "realtime_end"):
+        df[c] = pd.to_datetime(df[c]).astype(FECHA)
+    return df
+
+
+def _regla(sid="fred:DGS10"):
+    from ingesta.mercados_series import catalogo
+    from ingesta.mercados_series.fuentes import fred
+    e = catalogo.cargar_catalogo()[sid]
+    vig = _obs([("2016-02-01", 1.95, "2016-02-02", None), ("2016-02-02", 1.87, "2016-02-03", None)])
+    return e, fred.tabla_serie(sid, vig, e)
+
+
+def test_aplicar_revisiones_primera_con_fecha_de_regla_y_correccion_despues():
+    from ingesta.mercados_series.fuentes import alfred
+    e, t = _regla()
+    assert e["revisiones_alfred"]
+    obs = _obs([("2016-02-01", 1.94, "2016-02-02", "2016-02-24"), ("2016-02-01", 1.95, "2016-02-25", None),
+                ("2016-02-02", 1.87, "2016-02-03", None)])
+    out, info = alfred.aplicar_revisiones(t, "fred:DGS10", obs, e)
+    d1 = out[out["fecha_referencia"] == pd.Timestamp("2016-02-01")].sort_values("fecha_publicacion")
+    assert list(d1["valor"]) == [1.94, 1.95]                                   # primero, el valor publicado entonces
+    assert d1["fecha_publicacion"].iloc[0] == t.loc[t["fecha_referencia"] == pd.Timestamp("2016-02-01"),
+                                                    "fecha_publicacion"].iloc[0]   # con la fecha de la regla
+    assert d1["fecha_publicacion"].iloc[1] >= pd.Timestamp("2016-02-25")       # la corrección, cuando se publicó
+    assert list(d1["metodo_publicacion"]) == ["calendario", "vintage_exacto"]
+    assert (out["vintage"] != "unico").all() and info["correcciones"] == 1 and info["valores_primera_distintos"] == 1
+    from ingesta.mercados_series.contrato import validar_series
+    validar_series(out)
+
+
+def test_diferencia_por_versiones_ve_lo_de_cada_dia():
+    from ingesta.mercados_series import base
+    ts = pd.Timestamp
+    comp = pd.DataFrame({
+        "serie": ["A", "A", "B"], "fecha_referencia": [ts("2020-01-01")] * 3,
+        "fecha_publicacion": [ts("2020-01-02"), ts("2020-01-10"), ts("2020-01-05")],
+        "disponible_utc": pd.to_datetime([None, None, None], utc=True), "valor": [3.0, 3.5, 1.0],
+        "vintage": ["2020-01-02", "2020-01-10", "2020-01-05"]})
+    v = base.diferencia_por_versiones(comp, "A", "B")
+    assert list(v["fecha_publicacion"]) == [ts("2020-01-05"), ts("2020-01-10")]   # nunca antes de tener los dos
+    assert list(v["valor"]) == [2.0, 2.5] and list(v["vintage"]) == ["2020-01-05", "2020-01-10"]
+
+
+def test_fechas_curadas_no_dejan_una_correccion_antes_del_dato():
+    import numpy as np
+    from ingesta.mercados_series import preprocesado as pp
+    base = pd.DataFrame({"serie": ["fred:DGS10"] * 2, "fecha_referencia": pd.to_datetime(["2004-01-05"] * 2),
+                         "fecha_publicacion": pd.to_datetime(["2004-01-06", "2004-01-08"]),
+                         "metodo_publicacion": ["calendario", "vintage_exacto"], "nota": [None, None],
+                         "disponible_utc": pd.to_datetime([None, None], utc=True)})
+    cur = pp.fechas_curadas(base, pp.cargar_plan(), pd.DataFrame(columns=["id", "seccion", "grupo", "regla", "corte"]))
+    f = cur["fecha_publicacion_curada"].to_numpy(dtype="datetime64[ns]")
+    assert f[0] > np.datetime64("2004-01-08")          # el H.15 antes de 2006-03-02 lleva + 7 días
+    assert f[1] >= f[0]                                 # y la corrección no se ve antes que el dato
+
+
+def test_catalogo_revisiones_alfred_solo_en_fred_con_regla():
+    from ingesta.mercados_series import catalogo
+    cat = catalogo.cargar_catalogo()
+    marcadas = [s for s, e in cat.items() if e.get("revisiones_alfred")]
+    assert len(marcadas) >= 50
+    assert all(cat[s]["fuente"] == "fred_alfred" and cat[s]["metodo"] in ("calendario", "cierre_mercado", "lag_fijo")
+               for s in marcadas)
+    assert "vintage_exacto" in catalogo.metodos_admitidos(cat["fred:DGS10"])
+
+
+def test_aplicar_revisiones_primera_en_punto_y_sin_version():
+    """Revisión adversarial de A3: si ALFRED tenía '.', el valor no se ve en la fecha de la regla; los periodos sin
+    versión en ALFRED no se sirven (llegan con la siguiente descarga); las correcciones, a las 23:59 de Nueva York."""
+    from ingesta.mercados_series.fuentes import alfred
+    e, t = _regla()
+    obs = _obs([("2016-02-01", None, "2016-02-02", "2020-07-20"), ("2016-02-01", 1.95, "2020-07-21", None)])
+    out, info = alfred.aplicar_revisiones(t, "fred:DGS10", obs, e)
+    d1 = out[out["fecha_referencia"] == pd.Timestamp("2016-02-01")].sort_values("fecha_publicacion")
+    assert d1["valor"].isna().iloc[0] and alfred.NOTA_PUNTO_ALFRED in d1["nota"].iloc[0]
+    assert d1["valor"].iloc[1] == 1.95 and d1["fecha_publicacion"].iloc[1] == pd.Timestamp("2020-07-22")
+    assert not (out["fecha_referencia"] == pd.Timestamp("2016-02-02")).any() and info["sin_version"] == 1
+
+
+def test_aplicar_revisiones_base_quita_la_serie_sin_archivo():
+    from ingesta.mercados_series.fuentes import alfred
+    from ingesta.mercados_series import catalogo
+    _e, t = _regla()
+
+    class SinArchivo:
+        pass
+    import ingesta.mercados_series.fuentes.alfred as a
+    viejo = a.observaciones_alfred
+    a.observaciones_alfred = lambda *_x, **_k: None
+    try:
+        out, info = alfred.aplicar_revisiones_base(t, catalogo.cargar_catalogo(), SinArchivo())
+    finally:
+        a.observaciones_alfred = viejo
+    assert out.empty and info["fred:DGS10"]["quitada"]

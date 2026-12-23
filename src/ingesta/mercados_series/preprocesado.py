@@ -778,6 +778,15 @@ def fechas_curadas(base: pd.DataFrame, plan: dict[str, Any], asignacion: pd.Data
         reconstruida[ix[m]] = True
         nueva[ix[m]] = d
 
+    # Orden de las versiones (revisión externa A3): dentro de una serie y una fecha de referencia, ordenadas por la
+    # fecha original, la curada no baja. Las capas retrasan la primera publicación (regla) pero no las correcciones de
+    # ALFRED (vintage_exacto): una corrección no puede verse antes que el dato que corrige.
+    if len(base) and len(np.unique(refs)) < n:
+        orden = pd.DataFrame({"s": serie_txt.to_numpy(), "r": refs, "a": actual, "n": nueva, "i": np.arange(n)})
+        orden = orden.sort_values(["s", "r", "a", "i"], kind="mergesort")
+        tope = orden.groupby(["s", "r"], sort=False)["n"].cummax().to_numpy()
+        nueva[orden["i"].to_numpy()] = np.maximum(orden["n"].to_numpy(), tope)
+
     if "disponible_utc" in base:
         disp = pd.Series(base["disponible_utc"].to_numpy(), index=base.index)
         disp_cur = disp.where(pd.Series(nueva == actual, index=base.index) | disp.isna(), pd.NaT)

@@ -95,6 +95,8 @@ UN_DIA = pd.Timedelta(days=1)
 NOTA_PUNTO_ALFRED = "ALFRED sin valor ('.') en este vintage: dato no publicado (hueco de la fuente)"
 NOTA_RETIRADA = "observación ausente de ALFRED desde este vintage (retirada o fuera de la cobertura del vintage)"
 NOTA_PROYECCION = "proyección publicada el {vintage}: visible desde su fecha de referencia"
+NOTA_REVISION = ("corrección publicada en ALFRED el {vintage}: la primera publicación de este periodo lleva la fecha de "
+                 "su regla y el valor que tenía entonces (revisión externa A3)")
 NOTA_REESTIMADA = "índice re-estimado entero en cada vintage: los valores pasados cambian en cada publicación"
 NOTA_UNIDAD_VINTAGE = ("unidad del vintage vigente: los vintages antiguos pueden estar en otra base "
                        "(año base o dólares encadenados)")
@@ -196,7 +198,8 @@ def descargar_vintages(ids: Iterable[str] | None = None, *, cliente: ClienteFred
                        cat: dict[str, dict] | None = None, refrescar: bool = False,
                        limite_segundos: float | None = None,
                        registro: Callable[[str], None] | None = None) -> pd.DataFrame:
-    """Descarga (reanudable) todas las vintages de ALFRED de ``ids`` (por defecto ``ids_alfred()``).
+    """Descarga (reanudable) todas las vintages de ALFRED de ``ids`` (por defecto ``ids_alfred()`` y
+    ``ids_revisiones()``).
 
     Una serie con descarga completa archivada se salta (``estado`` ``archivo``) salvo con
     ``refrescar``. ``limite_segundos``: no empieza otra serie pasado ese tiempo (``pendiente``).
@@ -204,7 +207,7 @@ def descargar_vintages(ids: Iterable[str] | None = None, *, cliente: ClienteFred
     ``serie, origen, estado, dia, filas, peticiones, segundos, error``. Sin valores.
     """
     cat = cat if cat is not None else catalogo.cargar_catalogo()
-    lista = list(ids) if ids is not None else ids_alfred(cat)
+    lista = list(ids) if ids is not None else ids_alfred(cat) + ids_revisiones(cat)
     cliente = cliente or cliente_alfred()
     log = registro or (lambda _m: None)
     t0 = time.monotonic()
@@ -245,6 +248,152 @@ def observaciones_alfred(cliente: ClienteFred, origen: str, *, descargar: bool =
     if previo is None and descargar:
         return parsear_vintages(cliente.observaciones(origen, **PARAMS_ALFRED))
     return None if previo is None else parsear_vintages(previo[1])
+
+
+# --- Revisiones de ALFRED en las series de FRED con regla (revisión externa A3, 2026-12-23) -----------------------
+def ids_revisiones(cat: dict[str, dict] | None = None) -> list[str]:
+    """Series de FRED con fecha por regla (``calendario``, ``cierre_mercado``, ``lag_fijo``) cuyas correcciones se
+    toman de ALFRED (``revisiones_alfred: true`` del catálogo): también se descargan con ``descargar_vintages``."""
+    cat = cat if cat is not None else catalogo.cargar_catalogo()
+    return sorted(sid for sid, e in cat.items()
+                  if e.get("revisiones_alfred") and e["fuente"] == FUENTE and e["estado"] in catalogo.ESTADOS_CARGABLES)
+
+
+def _disponible_revision(entrada: dict[str, Any], dias: pd.Series,
+                         publicaciones: dict[str, Any] | None) -> pd.Series:
+    """Instante en que se ve una corrección o un valor que llega tarde: el día de su vintage de ALFRED a las 23:59 de
+    Nueva York (decisión del día siguiente). No a la hora del publicador: ALFRED solo da el día, y nada prueba que FRED
+    lo tuviera a esa hora (revisión adversarial de A3)."""
+    dias = pd.Series(dias).reset_index(drop=True)
+    # ALFRED solo da el día y FRED suele cargar después de la hora de la fuente: siempre 23:59 de Nueva York
+    from datetime import time as _hora
+    hora, huso, margen = _hora(23, 59), "America/New_York", pd.Timedelta(0)
+    codigos, unicos = pd.factorize(dias)
+    horas = pd.array([visibilidad.disponible_publicacion(d, hora, huso, margen) for d in unicos], dtype=UTC)
+    return pd.Series(horas.take(codigos, allow_fill=True), index=dias.index, dtype=UTC)
+
+
+def _anadir_nota(notas: pd.Series, texto: str) -> list:
+    return [texto if (n is None or (isinstance(n, float) and np.isnan(n)) or not str(n)) else
+            (str(n) if texto in str(n) else f"{n}; {texto}") for n in notas]
+
+
+def aplicar_revisiones(tabla: pd.DataFrame, sid: str, obs: pd.DataFrame, entrada: dict[str, Any], *,
+                       publicaciones: dict[str, Any] | None = None) -> tuple[pd.DataFrame, dict[str, int]]:
+    """Las filas de ``sid`` en ``tabla`` (fecha por regla, ``vintage`` ``unico``, valor de hoy) con las versiones de
+    ALFRED (``obs``: ``parsear_vintages``). Sin fuga de valor y sin retrasar nada:
+
+    - la primera publicación de cada periodo conserva su fecha (la regla, con las excepciones y las fechas oficiales
+      ya aplicadas) y su hora, pero toma el valor de la PRIMERA versión de ALFRED; su ``vintage`` pasa a ser el día
+      de esa versión (``realtime_start``);
+    - cada corrección posterior (valor distinto del anterior del mismo periodo) es una fila nueva: ``vintage`` = el día
+      de su versión, ``metodo_publicacion = 'vintage_exacto'``, hora del publicador ese día (23:59 sin publicador) y
+      nunca antes que la primera publicación del periodo; con ``NOTA_REVISION``;
+    - si la primera versión de ALFRED de un periodo es ``'.'``, la fila de la regla queda nula (``NOTA_PUNTO_ALFRED``)
+      y el primer valor real entra como una versión más, en su vintage;
+    - los periodos anteriores a la primera vintage de ALFRED llevan ``NOTA_PREVIA_ALFRED`` (valor ya revisado);
+    - los periodos sin versión en ALFRED (más nuevos que la descarga) se quitan hasta la próxima descarga.
+    Los ``'.'`` posteriores (valor que desaparece) no se cargan como corrección. Devuelve ``(tabla, recuentos)``.
+    """
+    es = (tabla["serie"] == sid).to_numpy()
+    info = {"filas": int(es.sum()), "valores_primera_distintos": 0, "correcciones": 0, "sin_version": 0}
+    if not es.any():
+        return tabla, info
+    g = tabla[es].copy()
+    todas = obs.sort_values(["fecha_referencia", "realtime_start"], kind="mergesort")
+    # Periodos sin versión en ALFRED (más nuevos que la descarga): fuera hasta la próxima descarga. Con el valor de hoy
+    # y la fecha de la regla serían la misma fuga, y su vintage cambiaría al llegar ALFRED (base solo-añadir).
+    fuera = ~g["fecha_referencia"].isin(set(todas["fecha_referencia"])).to_numpy()
+    info["sin_version"] = int(fuera.sum())
+    g = g[~fuera]
+    # Periodos cuya PRIMERA versión de ALFRED es '.': el primer valor real no existía en la fecha de la regla; se
+    # fecha en su vintage (como una corrección) y la fila de la regla queda nula con la nota del '.'.
+    prim_todas = todas.drop_duplicates("fecha_referencia", keep="first").set_index("fecha_referencia")
+    punto = prim_todas.index[prim_todas["ausente"].to_numpy()]
+    v = todas[~todas["ausente"]]
+    cambia = ~(v["fecha_referencia"].eq(v["fecha_referencia"].shift()) & np.isclose(
+        v["valor"].to_numpy(float), v["valor"].shift().to_numpy(float), rtol=0, atol=1e-12))
+    v = v[cambia.to_numpy()]
+    primera = v.groupby("fecha_referencia", sort=False).head(1).set_index("fecha_referencia")
+    revis = v[v.duplicated("fecha_referencia", keep="first").to_numpy()]
+    # el primer valor de un periodo que empezó en '.' es una versión tardía, no la primera publicación
+    tarde = v[v["fecha_referencia"].isin(punto).to_numpy()].groupby("fecha_referencia", sort=False).head(1)
+    revis = pd.concat([tarde, revis]).sort_values(["fecha_referencia", "realtime_start"], kind="mergesort")
+    primera = primera.drop(index=primera.index.intersection(punto))
+    es_punto = g["fecha_referencia"].isin(punto).to_numpy()
+    if es_punto.any():
+        g.loc[es_punto, "valor"] = np.nan
+        g.loc[es_punto, "vintage"] = _iso(pd.Series(prim_todas["realtime_start"].reindex(
+            g.loc[es_punto, "fecha_referencia"]).to_numpy())).to_numpy()
+        g.loc[es_punto, "nota"] = _anadir_nota(g.loc[es_punto, "nota"], NOTA_PUNTO_ALFRED)
+    info["primera_punto"] = int(es_punto.sum())
+    ref = g["fecha_referencia"]
+    con = ref.isin(primera.index).to_numpy() & (g["vintage"] == "unico").to_numpy()
+    nuevo = primera["valor"].reindex(ref[con]).to_numpy(float)
+    previo = g.loc[con, "valor"].to_numpy(float)
+    distinto = g["valor"].notna().to_numpy()[con] & ~np.isclose(previo, nuevo, rtol=0, atol=1e-12, equal_nan=True)
+    info["valores_primera_distintos"] = int(distinto.sum())
+    g.loc[con, "valor"] = np.where(g["valor"].notna().to_numpy()[con], nuevo, previo)
+    g.loc[con, "vintage"] = _iso(pd.Series(primera["realtime_start"].reindex(ref[con]).to_numpy())).to_numpy()
+    # anteriores a la primera vintage de ALFRED: valor de esa vintage, ya revisado (la curada lo marca: NOTA_FUGA_PREVIA)
+    v0 = obs["realtime_start"].min()
+    previa = con & (pd.to_datetime(g["fecha_publicacion"]) < v0).to_numpy()
+    g.loc[previa, "nota"] = _anadir_nota(g.loc[previa, "nota"], f"{catalogo.NOTA_PREVIA_ALFRED} ({v0.date().isoformat()})")
+    info["previas_alfred"] = int(previa.sum())
+    assert not (g["vintage"] == "unico").any(), f"{sid}: filas sin versión de ALFRED"
+    revis = revis[revis["fecha_referencia"].isin(set(ref))]
+    nuevas = []
+    if len(revis):
+        base_f = g.drop_duplicates("fecha_referencia").set_index("fecha_referencia")
+        disp = _disponible_revision(entrada, revis["realtime_start"], publicaciones)
+        fpub = pd.Series(primera_decision_vec(disp).to_numpy(), dtype=FECHA)
+        primera_f = pd.Series(base_f["fecha_publicacion"].reindex(revis["fecha_referencia"]).to_numpy(), dtype=FECHA)
+        sube = (fpub < primera_f).to_numpy()
+        fpub = fpub.where(~sube, primera_f)
+        disp = disp.where(~sube, pd.NaT)
+        plantilla = base_f.reindex(revis["fecha_referencia"]).reset_index()
+        nota = [NOTA_REVISION.format(vintage=x) for x in _iso(pd.Series(revis["realtime_start"].to_numpy()))]
+        nuevas = pd.DataFrame({
+            "serie": sid, "fecha_referencia": revis["fecha_referencia"].to_numpy(),
+            "fecha_publicacion": fpub.to_numpy(), "disponible_utc": disp.to_numpy(),
+            "vintage": _iso(pd.Series(revis["realtime_start"].to_numpy())).to_numpy(),
+            "valor": revis["valor"].to_numpy(float), "unidad": plantilla["unidad"].to_numpy(),
+            "divisa": plantilla["divisa"].to_numpy(), "fuente": plantilla["fuente"].to_numpy(),
+            "metodo_publicacion": "vintage_exacto", "nota": nota})[list(COLUMNAS_SERIES)]
+        nuevas["disponible_utc"] = pd.to_datetime(nuevas["disponible_utc"], utc=True)
+        info["correcciones"] = int(len(nuevas))
+    out = tabla[~es]
+    partes = [out, g] + ([nuevas] if len(nuevas) else [])
+    return pd.concat(partes, ignore_index=True), info
+
+
+def aplicar_revisiones_base(tabla: pd.DataFrame, cat: dict[str, dict], cliente: ClienteFred | None = None, *,
+                            descargar: bool = False, publicaciones: dict[str, Any] | None = None,
+                            registro: Callable[[str], None] | None = None) -> tuple[pd.DataFrame, dict[str, dict]]:
+    """``aplicar_revisiones`` en todas las ``ids_revisiones`` con descarga de ALFRED archivada (sin red por defecto).
+    Una serie sin archivo (o sin clave) sale de la tabla y se avisa: nunca se sirve con el valor de hoy."""
+    log = registro or (lambda _m: None)
+    informe: dict[str, dict] = {}
+    ids = [sid for sid in ids_revisiones(cat) if (tabla["serie"] == sid).any()]
+    if not ids:
+        return tabla, informe
+    for sid in ids:
+        try:
+            cliente = cliente or cliente_alfred()
+            obs = observaciones_alfred(cliente, _id_origen(sid, cat[sid]), descargar=descargar)
+        except ErrorFred as err:
+            obs, motivo = None, f"sin ALFRED: {str(err)[:120]}"
+        else:
+            motivo = AVISO_SIN_ARCHIVO
+        if obs is None:
+            # sin las versiones, la serie tendría el valor de hoy con fechas antiguas (fuga): no se sirve. Si ya está
+            # guardada, la escritura falla («filas guardadas desaparecerían»): descargar-alfred antes de construir.
+            tabla = tabla[tabla["serie"] != sid]
+            informe[sid] = {"aviso": motivo, "quitada": True}
+            log(f"  revisiones de ALFRED: {sid} QUITADA ({motivo[:80]}); descargar-alfred y volver a construir")
+            continue
+        tabla, informe[sid] = aplicar_revisiones(tabla, sid, obs, cat[sid], publicaciones=publicaciones)
+    return tabla, informe
 
 
 # --- Hora de publicación por release ------------------------------------------------------------

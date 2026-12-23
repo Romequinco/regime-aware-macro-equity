@@ -64,6 +64,7 @@ series:
     metodo: calendario
     publicador: fed_h15
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: enricher
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -83,6 +84,7 @@ series:
     metodo: calendario
     publicador: fed_h15
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: core
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -102,6 +104,7 @@ series:
     metodo: calendario
     publicador: fed_h15
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: enricher
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -121,6 +124,7 @@ series:
     metodo: calendario
     publicador: fed_h15
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: enricher
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -140,6 +144,7 @@ series:
     metodo: calendario
     publicador: fed_h15
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: core
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -159,6 +164,7 @@ series:
     metodo: calendario
     publicador: fed_h15
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: enricher
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -178,6 +184,7 @@ series:
     metodo: calendario
     publicador: fed_h15
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: core
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -197,6 +204,7 @@ series:
     metodo: calendario
     publicador: fed_h15
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: enricher
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -216,6 +224,7 @@ series:
     metodo: calendario
     publicador: fed_h15
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: spine
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -255,6 +264,7 @@ series:
     metodo: calendario
     publicador: fed_h15
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: core
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -274,6 +284,7 @@ series:
     metodo: calendario
     publicador: fed_h15
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: spine
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -293,6 +304,7 @@ series:
     metodo: calendario
     publicador: fed_h15
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: enricher
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -333,6 +345,7 @@ series:
     metodo: calendario
     publicador: fed_h15
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: enricher
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -352,6 +365,7 @@ series:
     metodo: calendario
     publicador: fed_h15
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: core
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -371,6 +385,7 @@ series:
     metodo: calendario
     publicador: fed_h15
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: fallback
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -390,6 +405,7 @@ series:
     metodo: calendario
     publicador: fed_h15
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: spine
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -410,6 +426,7 @@ series:
     metodo: calendario
     publicador: fed_h15
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: fallback
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -429,6 +446,7 @@ series:
     metodo: calendario
     publicador: fed_h15
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: fallback
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -472,6 +490,7 @@ series:
     metodo: calendario
     publicador: nyfed_effr
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: core
     licencia: 'Bancos de la Reserva Federal (uso libre con cita); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -493,6 +512,7 @@ series:
     metodo: calendario
     publicador: nyfed_effr
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: enricher
     licencia: 'Bancos de la Reserva Federal (uso libre con cita); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -511,6 +531,7 @@ series:
     metodo: calendario
     publicador: nyfed_sofr
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: core
     licencia: 'Bancos de la Reserva Federal (uso libre con cita); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -529,6 +550,7 @@ series:
     metodo: calendario
     publicador: fred_tesoro_calculadas
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: core
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -548,6 +570,7 @@ series:
     metodo: calendario
     publicador: fred_tesoro_calculadas
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: core
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -567,6 +590,7 @@ series:
     metodo: calendario
     publicador: fred_tesoro_calculadas
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: core
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -585,6 +609,7 @@ series:
     metodo: calendario
     publicador: fred_tesoro_calculadas
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: enricher
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -603,6 +628,7 @@ series:
     metodo: calendario
     publicador: fred_tesoro_calculadas
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: enricher
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -687,6 +713,7 @@ series:
     metodo: calendario
     publicador: moodys
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: null
     licencia: 'copyright Moody''s; vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -705,6 +732,7 @@ series:
     metodo: calendario
     publicador: moodys
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: null
     licencia: 'copyright Moody''s; vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -724,6 +752,7 @@ series:
     metodo: calendario
     publicador: fed_h10
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: core
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -743,6 +772,7 @@ series:
     metodo: calendario
     publicador: fed_h10
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: null
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -762,6 +792,7 @@ series:
     metodo: calendario
     publicador: fed_h10
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: null
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -782,6 +813,7 @@ series:
     metodo: calendario
     publicador: fed_h10
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: core
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -802,6 +834,7 @@ series:
     metodo: calendario
     publicador: fed_h10
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: core
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -822,6 +855,7 @@ series:
     metodo: calendario
     publicador: fed_h10
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: null
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -903,6 +937,7 @@ series:
     metodo: calendario
     publicador: fred_calculadas_dia_siguiente
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: null
     licencia: 'copyright ICE Benchmark Administration (LIBOR); vía FRED: solo local, sin redistribuir'
     estado: retirada
@@ -1164,6 +1199,7 @@ series:
     metodo: cierre_mercado
     mercado: CBOE_IDX
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: core
     licencia: 'copyright Cboe Global Markets; vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -1203,6 +1239,7 @@ series:
     metodo: cierre_mercado
     mercado: CBOE_IDX
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: enricher
     licencia: 'copyright Cboe Global Markets; vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -1221,6 +1258,7 @@ series:
     metodo: cierre_mercado
     mercado: CBOE_IDX
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: enricher
     licencia: 'copyright Cboe Global Markets; vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -1239,6 +1277,7 @@ series:
     metodo: cierre_mercado
     mercado: CBOE_IDX
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: enricher
     licencia: 'copyright Cboe Global Markets; vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -1257,6 +1296,7 @@ series:
     metodo: cierre_mercado
     mercado: CBOE_IDX
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: enricher
     licencia: 'copyright Cboe Global Markets; vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -1275,6 +1315,7 @@ series:
     metodo: cierre_mercado
     mercado: CBOE_IDX
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: enricher
     licencia: 'copyright Cboe Global Markets; vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -1293,6 +1334,7 @@ series:
     metodo: cierre_mercado
     mercado: CBOE_IDX
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: enricher
     licencia: 'copyright Cboe Global Markets; vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -1311,6 +1353,7 @@ series:
     metodo: cierre_mercado
     mercado: CBOE_IDX
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: fallback
     licencia: 'copyright Cboe Global Markets; vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -1329,6 +1372,7 @@ series:
     metodo: cierre_mercado
     mercado: CBOE_IDX
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: enricher
     licencia: 'copyright Cboe Global Markets; vía FRED: solo local, sin redistribuir'
     estado: retirada
@@ -1349,6 +1393,7 @@ series:
     metodo: cierre_mercado
     mercado: CBOE_IDX
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: fallback
     licencia: 'copyright Cboe Global Markets; vía FRED: solo local, sin redistribuir'
     estado: retirada
@@ -1388,6 +1433,7 @@ series:
     metodo: lag_fijo
     lag_clave: GS10
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: spine
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -1407,6 +1453,7 @@ series:
     metodo: lag_fijo
     lag_clave: GS5
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: enricher
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -1426,6 +1473,7 @@ series:
     metodo: lag_fijo
     lag_clave: GS1
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: enricher
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -1445,6 +1493,7 @@ series:
     metodo: lag_fijo
     lag_clave: TB3MS
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: spine
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -1464,6 +1513,7 @@ series:
     metodo: lag_fijo
     lag_clave: FEDFUNDS
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: enricher
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -1482,6 +1532,7 @@ series:
     metodo: lag_fijo
     lag_clave: TBILL3M_MINUS_FEDFUNDS
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: enricher
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -1501,6 +1552,7 @@ series:
     metodo: lag_fijo
     lag_clave: MOODYS_BAA
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: spine
     licencia: 'copyright Moody''s; vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -1545,6 +1597,7 @@ series:
     metodo: lag_fijo
     lag_clave: BAAFFM
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: enricher
     licencia: 'copyright Moody''s; vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -1564,6 +1617,7 @@ series:
     metodo: lag_fijo
     lag_clave: WTI_SPOT_MONTHLY
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: spine
     licencia: 'FRB St. Louis con datos de EIA/Dow Jones; vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -2345,6 +2399,7 @@ series:
     metodo: lag_fijo
     lag_clave: LIBOR_3M_QUARTERLY
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: fallback
     licencia: 'copyright ICE Benchmark Administration (LIBOR); vía FRED: solo local, sin redistribuir'
     estado: retirada
@@ -5448,6 +5503,7 @@ series:
       lag_clave: CENSUS_VENTAS_MINORISTAS
       primer_vintage: '2001-06-15'
     revisable: true
+    unidad_por_vintage: true   # revisión externa A4 (2026-12-23): la vintage del 2025-04-25 reescala toda la historia un 2,1 % (revisión de referencia del Census)
     rol_fase1: null
     licencia: 'dominio público (Gobierno de EE. UU.: Census y BLS; cálculo de FRED); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -5476,6 +5532,7 @@ series:
       lag_clave: CENSUS_VENTAS_MINORISTAS
       primer_vintage: '2001-06-13'
     revisable: true
+    unidad_por_vintage: true   # revisión externa A4 (2026-12-23): la vintage del 2025-04-25 reescala toda la historia un 2,1 % (revisión de referencia del Census)
     rol_fase1: null
     licencia: 'dominio público (Gobierno de EE. UU.: Census); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -7324,6 +7381,7 @@ series:
       lag_clave: GDPC1
       primer_vintage: '1991-12-04'
     revisable: true
+    unidad_por_vintage: true   # revisión externa A4 (2026-12-23): la revisión integral del 2013-07-31 reescala toda la historia un 3,2 %
     rol_fase1: null
     licencia: 'dominio público (Gobierno de EE. UU.: BEA); vía FRED: solo local, sin redistribuir'
     estado: activa

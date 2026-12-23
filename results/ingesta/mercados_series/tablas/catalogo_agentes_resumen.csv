@@ -1,7 +1,7 @@
 dimension,categoria,n,n_serie,n_proyeccion,n_precio
 tipo,precio,1492,0,0,1492
 tipo,proyeccion,3,0,3,0
-tipo,serie,495,495,0,0
+tipo,serie,494,494,0,0
 tema,actividad,82,82,0,0
 tema,condiciones_financieras,13,13,0,0
 tema,credito_spreads,41,41,0,0
@@ -11,7 +11,7 @@ tema,divisas,59,52,0,7
 tema,empleo,53,52,1,0
 tema,factores,12,12,0,0
 tema,fiscal,2,2,0,0
-tema,inflacion,60,59,1,0
+tema,inflacion,59,58,1,0
 tema,materias_primas,28,4,0,24
 tema,monetario,4,4,0,0
 tema,renta_fija,38,0,0,38
@@ -21,9 +21,9 @@ tema,tipos_interes,30,28,1,1
 tema,valoracion,8,8,0,0
 tema,vivienda,9,9,0,0
 tema,volatilidad,27,18,0,9
-agente,cio,91,83,3,5
+agente,cio,90,82,3,5
 agente,equity,1440,36,0,1404
-agente,macro,448,420,3,25
+agente,macro,447,419,3,25
 agente,portfolio,295,80,1,214
 agente,risk,189,160,0,29
 zona,APAC,1,0,0,1
@@ -38,7 +38,7 @@ zona,CZ,1,1,0,0
 zona,DE,55,14,0,41
 zona,DK,1,1,0,0
 zona,DZ,1,1,0,0
-zona,EA,44,43,0,1
+zona,EA,43,42,0,1
 zona,EM,9,3,0,6
 zona,ES,37,0,0,37
 zona,EU,10,5,0,5

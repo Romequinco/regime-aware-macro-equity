@@ -356,6 +356,10 @@ def fuga(tr: pd.DataFrame, tabla: pd.DataFrame, tipo: str) -> pd.DataFrame:
 # --------------------------------------------------------------------------- #
 # Cambios de base entre vintages (sin matriz vintage × periodo)
 # --------------------------------------------------------------------------- #
+#: un cambio de base o de unidad: la razón nueva/anterior es casi la misma en toda la historia (p90 − p10 < 1 %)
+DISPERSION_CAMBIO_BASE = 0.01
+
+
 def cambios_base(tr: pd.DataFrame, umbral: float = 0.02) -> pd.DataFrame:
     """Por vintage (salvo la primera): ``vintage, n_comunes, n_revisados, pct_revisados, mediana_razon`` (nuevo /
     anterior en los comunes, contando los no revisados como 1) y ``cambio_base`` (> 90 % revisados y la razón mediana
@@ -386,13 +390,19 @@ def cambios_base(tr: pd.DataFrame, umbral: float = 0.02) -> pd.DataFrame:
     out = pd.DataFrame({"vintage": vd, "n_comunes": comunes.astype(int), "n_revisados": n_rev.astype(int)}).iloc[1:]
     out["pct_revisados"] = 100 * out["n_revisados"] / out["n_comunes"].where(out["n_comunes"] > 0)
     cand = out[out["pct_revisados"] > 90]
-    med = {}
+    med, dis = {}, {}
     for v in cand["vintage"]:
         x = por_v.get_group(v).to_numpy()
         n1 = max(int(out.loc[out["vintage"] == v, "n_comunes"].iloc[0]) - len(x), 0)
-        med[v] = float(np.median(np.r_[x, np.ones(n1)]))
+        todo = np.r_[x, np.ones(n1)]
+        med[v] = float(np.median(todo))
+        # dispersión de la razón: un cambio de base o de unidad multiplica TODA la historia por el mismo factor; una
+        # revisión integral (benchmark, SIC → NAICS, metodología) cambia cada periodo de forma distinta
+        dis[v] = float((np.quantile(todo, .9) - np.quantile(todo, .1)) / abs(med[v])) if med[v] else np.nan
     out["mediana_razon"] = out["vintage"].map(med)
-    out["cambio_base"] = (out["pct_revisados"] > 90) & ((out["mediana_razon"] - 1).abs() > umbral)
+    out["dispersion_razon"] = out["vintage"].map(dis)
+    out["cambio_base"] = ((out["pct_revisados"] > 90) & ((out["mediana_razon"] - 1).abs() > umbral)
+                          & (out["dispersion_razon"] < DISPERSION_CAMBIO_BASE))
     return out.reset_index(drop=True)
 
 

@@ -150,6 +150,16 @@ def _motivo_prudencia(m: dict[str, Any]) -> list[Motivo]:
 # --------------------------------------------------------------------------- #
 # Familias 1 y 2
 # --------------------------------------------------------------------------- #
+from functools import lru_cache as _lru_esc  # noqa: E402
+
+
+@_lru_esc(maxsize=1)
+def _escaladas_curada() -> frozenset:
+    """Series cuyos vintages antiguos reescala la curada a la unidad vigente (``escalas_por_vintage``)."""
+    from ingesta.mercados_series import preprocesado
+    return frozenset(e["serie"] for e in preprocesado.cargar_plan()["escalas_por_vintage"]["series"] or [])
+
+
 SERIE_RELEASE = {18: "fred:DGS10"}   # serie de referencia de cada release para el tramo «ALFRED tarde»
 
 
@@ -221,7 +231,9 @@ def referencia_fred(id_: str, tabla: pd.DataFrame, corte: pd.Timestamp) -> Refer
     nivel = (not u.startswith("%") and not any(k in u for k in ("puntos", "desviaciones", "difusión", "0/1"))
              and bool((tr["value"].dropna() > 0).all()))
     cb = M.cambios_base(tr) if fam == 1 and not e.get("proyecciones") and nivel else None
-    marcada = bool(e.get("unidad_por_vintage") or e.get("reestimada"))
+    # marcada: unidad por vintage, índice re-estimado, escalada en la curada o proyección (cada vintage es otra previsión)
+    marcada = bool(e.get("unidad_por_vintage") or e.get("reestimada") or e.get("proyecciones")
+                   or id_ in _escaladas_curada())
     for nombre, ven in _ventanas(corte).items():
         sdr = M.sd_robusta(rv.loc[M.en_ventana(rv["fecha_referencia"], ven), "var_ultima"])
         m: dict[str, Any] = {"ref_fuente": FUENTE_ALFRED + (f" + {por}" if por else "")}
@@ -314,8 +326,17 @@ def referencia_derivada(id_: str, tabla: pd.DataFrame, corte: pd.Timestamp) -> R
     rec = _recalculo(comp)
     t = tabla[tabla["valor"].notna()].sort_values(["fecha_referencia", "fecha_publicacion"]).drop_duplicates(
         "fecha_referencia", keep="first")[["fecha_referencia", "valor", "fecha_publicacion"]]
+    # con versiones (correcciones de ALFRED, A3) el VALOR se compara al corte: la última versión de la derivada frente
+    # a la diferencia de las últimas versiones de sus componentes (y frente a la serie de FRED de hoy); la FECHA, con
+    # la primera publicación
+    ult = tabla[tabla["valor"].notna()].sort_values(["fecha_referencia", "fecha_publicacion", "vintage"]).drop_duplicates(
+        "fecha_referencia", keep="last").set_index("fecha_referencia")["valor"]
+    rec_ult = _recalculo({c: x.sort_values(["fecha_referencia", "fecha_publicacion", "vintage"]).drop_duplicates(
+        "fecha_referencia", keep="last") for c, x in comp.items()}).set_index("fecha_referencia")["valor"]
+    t_ult = t.assign(valor=t["fecha_referencia"].map(ult).to_numpy())          # solo para comparar valores al corte
+    rec = rec.assign(valor=rec["fecha_referencia"].map(rec_ult).to_numpy())
     tope = min(t["fecha_publicacion"].max(), rec["fecha_publicacion"].max())
-    x = t.merge(rec, on="fecha_referencia", how="outer", suffixes=("", "_rec"), indicator=True)
+    x = t_ult.merge(rec, on="fecha_referencia", how="outer", suffixes=("", "_rec"), indicator=True)
     x = x[(x["fecha_publicacion"].fillna(x["fecha_publicacion_rec"]) <= tope)]
     ambos = x["_merge"] == "both"
     x["valor_distinto"] = ambos & ~np.isclose(x["valor"], x["valor_rec"], rtol=0, atol=1e-6)
@@ -411,7 +432,7 @@ def referencia_derivada(id_: str, tabla: pd.DataFrame, corte: pd.Timestamp) -> R
             mot.append(Motivo("DISTINTO_REF", "ámbar", f"fechas solo en el repo: {m['x_rec_solo_repo']}; solo en el "
                                                        f"recálculo: {m['x_rec_solo_recalculo']}"))
         if fred_eq is not None:
-            y = t.merge(fred_eq, on="fecha_referencia", how="inner")
+            y = t_ult.merge(fred_eq, on="fecha_referencia", how="inner")
             y = y[M.en_ventana(y["fecha_referencia"], ven)]
             dist = ~np.isclose(y["valor"], y["valor_fred"], rtol=0, atol=1e-6)
             real_f = y["primera_vintage_fred"] > y["v0_fred"]

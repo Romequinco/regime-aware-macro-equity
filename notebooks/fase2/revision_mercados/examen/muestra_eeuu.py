@@ -356,8 +356,12 @@ def tabla_repo(id_: str, corte: pd.Timestamp | None = contrato.CORTE_MUESTRA) ->
         vig = obs[obs["realtime_end"].isna()].drop_duplicates("fecha_referencia", keep="last").reset_index(drop=True)
         t = ffred.tabla_serie(sid, vig, e)
         t, n = catalogo.aplicar_excepciones(t)
-        return t, {"serie": sid, "filas": int(len(t)), "excepciones_aplicadas": int(n),
-                   "reutiliza": "fuentes.fred.tabla_serie + catalogo.aplicar_excepciones",
+        rev = {}
+        if e.get("revisiones_alfred"):   # revisión externa A3: el pipeline toma de ALFRED la 1.ª versión y las correcciones
+            t, rev = falfred.aplicar_revisiones(t, sid, obs, e)
+        return t, {"serie": sid, "filas": int(len(t)), "excepciones_aplicadas": int(n), **rev,
+                   "reutiliza": "fuentes.fred.tabla_serie + catalogo.aplicar_excepciones"
+                                + (" + fuentes.alfred.aplicar_revisiones" if rev else ""),
                    "primer_vintage": obs["realtime_start"].min().date().isoformat(),
                    "n_vintages": int(len(vintage_dates(corto)))}
     raise ValueError(f"{sid}: método {e['metodo']!r} no previsto en la muestra")

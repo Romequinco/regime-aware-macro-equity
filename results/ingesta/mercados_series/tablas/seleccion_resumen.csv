@@ -23,7 +23,7 @@ series,fuente,alias,ken_french,4
 series,fuente,alias,oecd,2
 series,fuente,alias,ust_curva,10
 series,fuente,alias,worldbank,2
-series,fuente,fuera,bce,9
+series,fuente,fuera,bce,10
 series,fuente,fuera,bis,4
 series,fuente,fuera,calculo_propio,2
 series,fuente,fuera,eurostat,3
@@ -33,7 +33,7 @@ series,fuente,fuera,imf_weo,357
 series,fuente,fuera,philly_rtdsm,1
 series,fuente,fuera,worldbank,570
 series,fuente,proyecciones,fred_alfred,3
-series,fuente,queda,bce,40
+series,fuente,queda,bce,39
 series,fuente,queda,bce_curvas,22
 series,fuente,queda,bce_rtd,4
 series,fuente,queda,bis,30
@@ -62,7 +62,7 @@ series,regla,alias,catalogo_duplicada,10
 series,regla,alias,concepto_confirmado,1
 series,regla,alias,saneado_rtd_bce,14
 series,regla,fuera,D9_fuera_alcance,570
-series,regla,fuera,revision_externa_2026_12,13
+series,regla,fuera,revision_externa_2026_12,14
 series,regla,fuera,saneado_P10_parada_antes_de_2016,14
 series,regla,fuera,saneado_P10_parada_con_sustituto,6
 series,regla,fuera,saneado_P16_fuente_sin_historia,357
@@ -80,9 +80,9 @@ series,regla,queda,saneado_P20,1
 series,regla,queda,saneado_P22_historia_previa,1
 series,regla,queda,saneado_P24_historia_previa,26
 series,regla,queda,saneado_rtd_bce,4
-series,regla,queda,unica,363
+series,regla,queda,unica,362
 series,regla,queda,validacion,22
 series,total,alias,total,61
-series,total,fuera,total,968
+series,total,fuera,total,969
 series,total,proyecciones,total,3
-series,total,queda,total,495
+series,total,queda,total,494

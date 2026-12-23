@@ -77,10 +77,12 @@ import pandas as pd
 
 from ingesta.comun.rutas import resultados_dir
 from ingesta.mercados_series import almacen
+from ingesta.mercados_series.fuentes import alfred as alfred_mod
 from ingesta.mercados_series import catalogo as cat_mod
 from ingesta.mercados_series.contrato import (
     CLAVE_SERIES,
     COLUMNAS_SERIES,
+    FECHA,
     HUSO_DECISION,
     ErrorContrato,
     fecha_publicacion_derivada,
@@ -393,6 +395,50 @@ def _es_diferencia(sid: str, entrada: dict[str, Any]) -> bool:
             and str(entrada.get("id_origen", "")).replace(" ", "") == f"{comp[0]}-{comp[1]}")
 
 
+def diferencia_por_versiones(comp: pd.DataFrame, a: str, b: str) -> pd.DataFrame:
+    """``A − B`` por versiones: para cada ``fecha_referencia`` con las dos, una fila por cada día en que se publica
+    una versión de alguno (desde que existen los dos), con la última versión de cada uno visible ese día; los días
+    en que el resultado no cambia no dan fila. ``fecha_publicacion`` = ese día; ``disponible_utc`` = la máxima de las
+    dos versiones vigentes (nula si alguna lo es), coherente con la regla de ``contrato.fecha_publicacion_derivada``;
+    ``vintage`` = la mayor de las etiquetas de vintage de las dos versiones vigentes (no depende de las fechas: la
+    curada las retrasa y la clave tiene que seguir siendo la misma). Columnas: ``fecha_referencia, fecha_publicacion, disponible_utc, vintage,
+    valor``. Sin componentes con versiones, el resultado es el mismo que el cálculo de siempre (una fila por periodo).
+    """
+    cols = ["fecha_referencia", "fecha_publicacion", "disponible_utc", "valor", "vintage"]
+    ca = comp[comp["serie"] == a][cols].sort_values(["fecha_publicacion"], kind="mergesort")
+    cb = comp[comp["serie"] == b][cols].sort_values(["fecha_publicacion"], kind="mergesort")
+    comunes = pd.Index(ca["fecha_referencia"].unique()).intersection(pd.Index(cb["fecha_referencia"].unique()))
+    ca, cb = ca[ca["fecha_referencia"].isin(comunes)], cb[cb["fecha_referencia"].isin(comunes)]
+    ev = pd.concat([ca[["fecha_referencia", "fecha_publicacion"]], cb[["fecha_referencia", "fecha_publicacion"]]])
+    ev = ev.drop_duplicates().sort_values(["fecha_publicacion"], kind="mergesort").reset_index(drop=True)
+    def _vigente(c: pd.DataFrame, suf: str) -> pd.DataFrame:
+        c = c.rename(columns={"fecha_publicacion": "pub" + suf, "disponible_utc": "disp" + suf, "valor": "val" + suf,
+                              "vintage": "vin" + suf})
+        # empate de fecha: la última fila (la corrección) manda
+        c = c.drop_duplicates(["fecha_referencia", "pub" + suf], keep="last")
+        return pd.merge_asof(ev, c, left_on="fecha_publicacion", right_on="pub" + suf, by="fecha_referencia",
+                             direction="backward")
+    m = _vigente(ca, "_a")
+    m = m.merge(_vigente(cb, "_b")[["fecha_referencia", "fecha_publicacion", "pub_b", "disp_b", "val_b", "vin_b"]],
+                on=["fecha_referencia", "fecha_publicacion"])
+    m = m[m["val_a"].notna() & m["val_b"].notna()].copy()
+    m["valor"] = m["val_a"].to_numpy(float) - m["val_b"].to_numpy(float)
+    m = m.sort_values(["fecha_referencia", "fecha_publicacion"], kind="mergesort").reset_index(drop=True)
+    igual = m["fecha_referencia"].eq(m["fecha_referencia"].shift()) & np.isclose(
+        m["valor"].to_numpy(float), m["valor"].shift().to_numpy(float), rtol=0, atol=TOLERANCIA_DERIVADA)
+    m = m[~igual.to_numpy()].reset_index(drop=True)
+    da, db = pd.to_datetime(m["disp_a"], utc=True), pd.to_datetime(m["disp_b"], utc=True)
+    disp = da.where(da >= db, db).where(da.notna() & db.notna())
+    # un componente sin versiones ('unico', p. ej. DCPF3M): su única versión se etiqueta con su fecha de publicación
+    va = m["vin_a"].astype(str).where(m["vin_a"].astype(str) != "unico", pd.to_datetime(m["pub_a"]).dt.strftime("%Y-%m-%d"))
+    vb = m["vin_b"].astype(str).where(m["vin_b"].astype(str) != "unico", pd.to_datetime(m["pub_b"]).dt.strftime("%Y-%m-%d"))
+    out = pd.DataFrame({"fecha_referencia": m["fecha_referencia"].astype(FECHA).to_numpy(),
+                        "fecha_publicacion": m["fecha_publicacion"].astype(FECHA).to_numpy(),
+                        "disponible_utc": disp.to_numpy(), "vintage": va.where(va >= vb, vb).to_numpy(),
+                        "valor": m["valor"].to_numpy(float)})
+    return out.drop_duplicates(["fecha_referencia", "vintage"], keep="last").reset_index(drop=True)
+
+
 def derivar_diferencias(base: pd.DataFrame, catalogo: dict[str, dict]) -> tuple[pd.DataFrame, dict[str, dict]]:
     """Recalcula las derivadas ``A − B`` del catálogo cuyos componentes están en ``base``.
 
@@ -413,22 +459,31 @@ def derivar_diferencias(base: pd.DataFrame, catalogo: dict[str, dict]) -> tuple[
         a, b = e["componentes"]
         comp = base[base["serie"].isin([a, b]) & base["valor"].notna()]
         presentes = set(comp["serie"])
-        if presentes != {a, b} or (comp["vintage"] != "unico").any():
-            motivo = ("componentes sin datos: " + ", ".join(sorted({a, b} - presentes)) if presentes != {a, b}
-                      else "componentes con vintages")
-            info[sid] = {"recalculada": False, "motivo": motivo}
+        if presentes != {a, b}:
+            info[sid] = {"recalculada": False, "motivo": "componentes sin datos: " + ", ".join(sorted({a, b} - presentes))}
             continue
-        fechado = fecha_publicacion_derivada(comp, [a, b]).set_index("fecha_referencia")
-        va = comp[comp["serie"] == a].set_index("fecha_referencia")["valor"]
-        vb = comp[comp["serie"] == b].set_index("fecha_referencia")["valor"]
-        valor = (va.reindex(fechado.index) - vb.reindex(fechado.index)).to_numpy()
         nota = cat_mod.NOTA_REVISABLE if e["revisable"] else None
-        filas = pd.DataFrame({
-            "serie": sid, "fecha_referencia": fechado.index, "fecha_publicacion": fechado["fecha_publicacion"].to_numpy(),
-            "disponible_utc": fechado["disponible_utc"].to_numpy(), "vintage": "unico", "valor": valor,
-            "unidad": e["unidad"], "divisa": e["divisa"], "fuente": e["fuente"], "metodo_publicacion": e["metodo"],
-            "nota": nota,
-        })[list(COLUMNAS_SERIES)]
+        if (comp["vintage"] != "unico").any():
+            # componentes con versiones (correcciones de ALFRED, revisión externa A3): una versión de la derivada por
+            # cada día en que cambia alguno de los dos, con lo que se veía ese día (``diferencia_por_versiones``)
+            ver = diferencia_por_versiones(comp, a, b)
+            filas = pd.DataFrame({
+                "serie": sid, "fecha_referencia": ver["fecha_referencia"].to_numpy(),
+                "fecha_publicacion": ver["fecha_publicacion"].to_numpy(), "disponible_utc": ver["disponible_utc"].to_numpy(),
+                "vintage": ver["vintage"].to_numpy(), "valor": ver["valor"].to_numpy(), "unidad": e["unidad"],
+                "divisa": e["divisa"], "fuente": e["fuente"], "metodo_publicacion": e["metodo"], "nota": nota,
+            })[list(COLUMNAS_SERIES)]
+        else:
+            fechado = fecha_publicacion_derivada(comp, [a, b]).set_index("fecha_referencia")
+            va = comp[comp["serie"] == a].set_index("fecha_referencia")["valor"]
+            vb = comp[comp["serie"] == b].set_index("fecha_referencia")["valor"]
+            valor = (va.reindex(fechado.index) - vb.reindex(fechado.index)).to_numpy()
+            filas = pd.DataFrame({
+                "serie": sid, "fecha_referencia": fechado.index, "fecha_publicacion": fechado["fecha_publicacion"].to_numpy(),
+                "disponible_utc": fechado["disponible_utc"].to_numpy(), "vintage": "unico", "valor": valor,
+                "unidad": e["unidad"], "divisa": e["divisa"], "fuente": e["fuente"], "metodo_publicacion": e["metodo"],
+                "nota": nota,
+            })[list(COLUMNAS_SERIES)]
         medida: dict[str, Any] = {"recalculada": True, "componentes": [a, b], "n_filas": int(len(filas)),
                                   "inicio": _iso(filas["fecha_referencia"].min()),
                                   "fin": _iso(filas["fecha_referencia"].max())}
@@ -981,6 +1036,11 @@ def construir_base(*, sin_red: bool = False, escribir: bool = True, ruta: Path |
     respaldo_fechas = fechas_solo_respaldo(tablas, elegido)
     union, n_exc = cat_mod.aplicar_excepciones(union, excepciones, catalogo=cat)
     log(f"excepciones de publicación (ALFRED) aplicadas: {n_exc} filas")
+    # Revisión externa A3: el valor de la primera publicación y las correcciones de ALFRED en las series con regla
+    union, info_rev = alfred_mod.aplicar_revisiones_base(union, cat, cliente_alfred, descargar=not sin_red,
+                                                         registro=log)
+    log(f"correcciones de ALFRED (revisiones_alfred): {sum(v.get('correcciones', 0) for v in info_rev.values())} "
+        f"filas nuevas en {len(info_rev)} series")
     union, derivadas = derivar_diferencias(union, cat)
     union, n_emp = empalmar_pib_real_usa(union, cat)
     if n_emp:
