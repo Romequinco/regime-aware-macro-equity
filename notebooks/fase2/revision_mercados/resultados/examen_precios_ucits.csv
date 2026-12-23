@@ -1,4 +1,5 @@
 id,nombre,mercado,divisa,desde,ucits_lanzamiento,ucits_dias_recorte,ucits_verificado,aviso_lista,semaforo
+IBTM.L,iShares $ Treasury Bond 7-10yr UCITS ETF,XLON,GBP,2013-01-02,2006-12-08,2217.0,True,"historia recortada por Yahoo: faltan 390 días desde el lanzamiento; alias UCITS con correlación semanal baja con IEF (0,254 < 0,90)",ámbar conocido
 IUAA.L,iShares US Aggregate Bond UCITS ETF (Dist),XLON,USD,2017-04-13,2011-09-13,2039.0,True,historia recortada por Yahoo: faltan 2039 días desde el lanzamiento,ámbar conocido
 LQDE.L,iShares $ Corp Bond UCITS ETF,XLON,USD,2008-01-02,2003-05-16,1692.0,True,"historia recortada por Yahoo: faltan 1692 días desde el lanzamiento; alias UCITS con correlación semanal baja con LQD (0,896 < 0,90)",ámbar conocido
 FXC.L,iShares China Large Cap UCITS ETF,XLON,GBp,2009-01-02,2004-10-21,1534.0,True,historia recortada por Yahoo: faltan 1534 días desde el lanzamiento,ámbar conocido
@@ -7,9 +8,8 @@ IWDP.L,iShares Developed Markets Property Yield UCITS ETF,XLON,GBp,2009-01-02,20
 IUSP.L,iShares US Property Yield UCITS ETF,XLON,GBp,2009-01-02,2006-11-03,791.0,True,"historia recortada por Yahoo: faltan 791 días desde el lanzamiento; alias UCITS con correlación semanal baja con VNQ (0,638 < 0,90)",ámbar conocido
 IBTS.L,iShares $ Treasury Bond 1-3yr UCITS ETF,XLON,GBP,2008-01-02,2006-06-02,579.0,True,"serie sospechosa; limitación declarada (F3); historia recortada por Yahoo: faltan 579 días desde el lanzamiento; alias UCITS con correlación semanal baja con SHY (-0,033 < 0,90)",ámbar conocido
 XCS6.DE,Xtrackers MSCI China UCITS ETF 1C,XETR,EUR,2011-10-04,2010-06-24,467.0,True,historia recortada por Yahoo: faltan 467 días desde el lanzamiento,ámbar conocido
-COPA.L,WisdomTree Copper,XLON,USD,2008-01-02,2006-09-27,462.0,True,"historia recortada por Yahoo: faltan 462 días desde el lanzamiento; alias UCITS con correlación semanal baja con CPER (0,888 < 0,90)",ámbar conocido
 CRUD.L,WisdomTree WTI Crude Oil,XLON,USD,2008-01-02,2006-09-27,462.0,True,historia recortada por Yahoo: faltan 462 días desde el lanzamiento,ámbar conocido
-IBTM.L,iShares $ Treasury Bond 7-10yr UCITS ETF,XLON,GBP,2008-01-02,2006-12-08,390.0,True,"historia recortada por Yahoo: faltan 390 días desde el lanzamiento; alias UCITS con correlación semanal baja con IEF (0,254 < 0,90)",ámbar
+COPA.L,WisdomTree Copper,XLON,USD,2008-01-02,2006-09-27,462.0,True,"historia recortada por Yahoo: faltan 462 días desde el lanzamiento; alias UCITS con correlación semanal baja con CPER (0,888 < 0,90)",ámbar conocido
 CPXJ.L,iShares Core MSCI Pacific ex Japan UCITS ETF,XLON,USD,2010-09-28,2010-01-12,259.0,True,"historia recortada por Yahoo: faltan 259 días desde el lanzamiento; alias UCITS con correlación semanal baja con VPL (0,821 < 0,90)",ámbar conocido
 CNDX.L,iShares Nasdaq 100 UCITS ETF (Acc),XLON,USD,2010-09-15,2010-01-26,232.0,True,historia recortada por Yahoo: faltan 232 días desde el lanzamiento,ámbar conocido
 ZPRR.DE,SPDR Russell 2000 US Small Cap UCITS ETF,XETR,EUR,2014-11-10,2014-06-30,133.0,True,"historia recortada por Yahoo: faltan 133 días desde el lanzamiento; alias UCITS con correlación semanal baja con IWM (0,880 < 0,90)",ámbar conocido

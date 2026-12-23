@@ -210,7 +210,7 @@ def fechas_oficiales(rid: int) -> pd.DatetimeIndex | None:
     f = ruta_fechas_oficiales(rid)
     if not f.exists():
         return None
-    return pd.DatetimeIndex(sorted(set(pd.to_datetime(re.findall(r"\d{4}-\d{2}-\d{2}", f.read_text())))))
+    return pd.DatetimeIndex(sorted(set(pd.to_datetime(re.findall(r"\d{4}-\d{2}-\d{2}", f.read_text(encoding="utf-8"))))))
 
 
 H15_DIARIO_DESDE = pd.Timestamp("2014-03-31")   # antes, la edición oficial del H.15 era semanal

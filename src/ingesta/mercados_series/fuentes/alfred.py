@@ -56,6 +56,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import time
 from collections.abc import Callable, Iterable, Sequence
@@ -80,6 +81,7 @@ from ingesta.mercados_series.fuentes.fred import (
     AVISO_FRED,
     FIN_ALFRED,
     INICIO_ALFRED,
+    MAX_VINTAGES,
     ClienteFred,
     ErrorFred,
 )
@@ -91,6 +93,9 @@ ENDPOINT = "series/observations"
 # Petición de una serie: todas las vintages, una fila por periodo de validez (solo cambios).
 PARAMS_ALFRED = {"realtime_start": INICIO_ALFRED, "realtime_end": FIN_ALFRED, "output_type": 1}
 UN_DIA = pd.Timedelta(days=1)
+# FRED responde 400 si el periodo pedido abarca más de 2000 vintages (las diarias: DGS10 tiene más de 5000 el 2026-12-23):
+# esas series se piden por tramos de tiempo real y se unen (``observaciones_por_tramos``).
+VINTAGES_POR_TRAMO = 1900
 
 NOTA_PUNTO_ALFRED = "ALFRED sin valor ('.') en este vintage: dato no publicado (hueco de la fuente)"
 NOTA_RETIRADA = "observación ausente de ALFRED desde este vintage (retirada o fuera de la cobertura del vintage)"
@@ -194,6 +199,72 @@ def archivo_completo(cliente: ClienteFred, origen: str) -> tuple[str, list[dict[
     return None
 
 
+def _unir_tramos(partes: Sequence[Sequence[dict[str, Any]]]) -> list[dict[str, Any]]:
+    """Une las observaciones de tramos de tiempo real CONTIGUOS. ALFRED recorta ``realtime_start``/``realtime_end`` al
+    tramo pedido: la fila que termina en un borde y sigue con el mismo valor al día siguiente es una sola."""
+    out: list[dict[str, Any]] = []
+    abiertas: dict[str, dict[str, Any]] = {}   # fecha -> fila que llega hasta el final del tramo anterior
+    fin_previo: str | None = None
+    for obs in partes:
+        inicio = None if fin_previo is None else str((pd.Timestamp(fin_previo) + UN_DIA).date())
+        for o in sorted(obs, key=lambda x: (x["date"], x["realtime_start"])):
+            previa = abiertas.get(o["date"])
+            if (previa is not None and o["realtime_start"] == inicio and previa["realtime_end"] == fin_previo
+                    and previa["value"] == o["value"]):
+                previa["realtime_end"] = o["realtime_end"]
+                abiertas[o["date"]] = previa
+            else:
+                nueva = dict(o)
+                out.append(nueva)
+                abiertas[o["date"]] = nueva
+        fin_previo = max((o["realtime_end"] for o in obs), default=fin_previo)
+    return sorted(out, key=lambda x: (x["date"], x["realtime_start"]))
+
+
+def observaciones_por_tramos(cliente: ClienteFred, origen: str, *, por_tramo: int = VINTAGES_POR_TRAMO,
+                             archivar: bool = True) -> list[dict[str, Any]]:
+    """Todas las vintages de ``origen`` en peticiones de ``por_tramo`` vintages como mucho, unidas: lo mismo que
+    daría la petición única (``PARAMS_ALFRED``). Con ``archivar`` guarda la unión con los parámetros de la petición
+    única (y sus ``tramos``), así ``archivo_completo`` la lee igual; los tramos crudos quedan al lado."""
+    fechas = sorted(set(cliente.vintages(origen)))
+    if not fechas:
+        raise ErrorFred(f"FRED {ENDPOINT} {origen}: sin vintages")
+    cortes = fechas[por_tramo::por_tramo]
+    inicios = [INICIO_ALFRED, *cortes]
+    fines = [str((pd.Timestamp(c) - UN_DIA).date()) for c in cortes] + [FIN_ALFRED]
+    partes = []
+    for ini, fin in zip(inicios, fines, strict=True):
+        parte = cliente.observaciones(origen, realtime_start=ini, realtime_end=fin,
+                                      output_type=PARAMS_ALFRED["output_type"])
+        malas = [o for o in parte if o["realtime_start"] < ini or o["realtime_end"] > fin]
+        if malas:   # si ALFRED no recortara al tramo, la unión duplicaría filas
+            raise ErrorFred(f"FRED {ENDPOINT} {origen}: {len(malas)} filas fuera del tramo {ini} a {fin}")
+        partes.append(parte)
+    obs = _unir_tramos(partes)
+    if archivar:
+        params = {"series_id": origen, **PARAMS_ALFRED, "limit": max(len(obs), 1), "offset": 0}
+        ruta = cliente.ruta_cache(ENDPOINT, params)
+        ruta.parent.mkdir(parents=True, exist_ok=True)
+        tmp = ruta.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps({"endpoint": ENDPOINT, "params": cliente._limpios(params),
+                                   "descargado_utc": pd.Timestamp.now(tz="UTC").isoformat(),
+                                   "tramos": [list(x) for x in zip(inicios, fines, strict=True)],
+                                   "respuesta": {"count": len(obs), "observations": obs}}, ensure_ascii=False),
+                       encoding="utf-8")
+        os.replace(tmp, ruta)
+    return obs
+
+
+def _observaciones(cliente: ClienteFred, origen: str) -> list[dict[str, Any]]:
+    """La petición única o, si FRED la rechaza (400) por pasar de ``MAX_VINTAGES`` vintages, por tramos."""
+    try:
+        return cliente.observaciones(origen, **PARAMS_ALFRED)
+    except ErrorFred as e:
+        if not re.search(r"\b400\b", str(e)) or len(cliente.vintages(origen)) <= MAX_VINTAGES:
+            raise
+    return observaciones_por_tramos(cliente, origen)
+
+
 def descargar_vintages(ids: Iterable[str] | None = None, *, cliente: ClienteFred | None = None,
                        cat: dict[str, dict] | None = None, refrescar: bool = False,
                        limite_segundos: float | None = None,
@@ -228,7 +299,7 @@ def descargar_vintages(ids: Iterable[str] | None = None, *, cliente: ClienteFred
             continue
         p0, t1 = cliente.peticiones, time.monotonic()
         try:
-            obs = cliente.observaciones(origen, **PARAMS_ALFRED)
+            obs = _observaciones(cliente, origen)
         except ErrorFred as e:
             filas.append(fila | {"estado": "error", "error": str(e)[:200], "peticiones": cliente.peticiones - p0})
             log(f"  {sid}: error {str(e)[:120]}")
@@ -246,7 +317,7 @@ def observaciones_alfred(cliente: ClienteFred, origen: str, *, descargar: bool =
     ``origen``; con ``descargar`` la pide si no hay ninguna. None si no hay archivo (sin red)."""
     previo = archivo_completo(cliente, origen)
     if previo is None and descargar:
-        return parsear_vintages(cliente.observaciones(origen, **PARAMS_ALFRED))
+        return parsear_vintages(_observaciones(cliente, origen))
     return None if previo is None else parsear_vintages(previo[1])
 
 

@@ -6,28 +6,30 @@ close_intacto,ok,0,el close de las sesiones que quedan no cambia,precios
 resto_intacto,ok,0,"mercado, volumen, dividendo, split, divisa, fuente y descargado no cambian",precios
 anulaciones_solo_en_relleno,ok,0,open/high/low solo cambian a nulo y solo en sesiones con open == close y high == low,precios
 esquema_valido,ok,0,cada fichero pasa contrato.validar_precios y el parquet escrito se relee igual,precios
-recuento_tickers,ok,0,tickers escritos = tickers «queda» de la lista curada (1494 de 1494),precios
-cabecera_lista,ok,0,las entradas «queda» de la lista curada = las de su cabecera (1494),precios
+recuento_tickers,ok,0,tickers escritos = tickers «queda» de la lista curada (1491 de 1491),precios
+cabecera_lista,ok,0,las entradas «queda» de la lista curada = las de su cabecera (1491),precios
 queda_sin_fichero,ok,0,ningún ticker «queda» sin fichero en precios/,precios
 ficheros_sin_decision,ok,0,ningún fichero de precios/ sin entrada en la lista curada,precios
 ticker_en_dos_proveedores,ok,0,ningún ticker con fichero en dos proveedores,precios
 origen_intacto,ok,0,precios/ sin cambios: mismo tamaño y fecha de cada fichero leído,precios
 negativo_en_nivel,no aplica,0,tipo de series: el EDA no lo emite en precios; los cierres <= 0 van como salto_sin_split con nota y el contrato admite precios negativos: no se cambian,precios
-rellenos_ffill_validos,ok,0,"las sesiones añadidas (P28) rellenan huecos de calendario de hasta 5 sesiones con la última vela: cierre anterior, open/high/low nulos, volumen y dividendo 0, split 1 y publicación de su sesión (nunca antes que la vela anterior)",precios
+rellenos_ffill_validos,ok,0,"las sesiones añadidas (P28) rellenan huecos de calendario de hasta 5 sesiones con la última vela: cierre anterior, open/high/low nulos, volumen y dividendo 0, split 1 y publicación de la primera vela real tras el hueco (nunca antes que ella)",precios
 saltos_corregidos_validos,ok,0,cada cambio de P11 está registrado y sigue su regla: pico = cierre de la vela buena anterior y open/high/low nulos; split = razón limpia; publicación solo más tarde,precios
 mercado_corregido_sin_adelanto,ok,0,el mercado corregido (P21) no adelanta ningún disponible_utc,precios
 reutilizados_fuera,ok,0,ningún ticker «queda» con aviso de ticker reutilizado (P02),precios
 sin_huecos_largos,ok,0,"ningún ticker «queda» con un hueco de calendario de más de 5 sesiones (P28; salvo las excepciones del usuario, saneado_precios.EXCEPCIONES_HUECO)",precios
+correcciones_dividendo_validas,ok,0,"el dividendo solo cambia donde lo pide CORRECCIONES_DIVIDENDO, al valor exacto (original × factor) y, en las anulaciones, en el número de dividendos del informe A11 (n_esperado)",precios
+recortes_validos,ok,0,ninguna sesión curada anterior a la fecha de RECORTES_HISTORIA y solo faltan por recorte las sesiones anteriores a esa fecha,precios
 no_adelanta,ok,0,ninguna fecha_publicacion curada anterior a la original (antes de y después del corte) → ninguna fila adelanta,series
 disponible_coherente,ok,0,disponible_utc nulo o con primera decisión igual a la fecha curada → coherente,series
 orden_vintages,ok,0,"en cada serie y fecha_referencia, ordenadas por la fecha original, la curada no baja → orden mantenido",series
 truncado,ok,0,"fecha_publicacion >= fecha_referencia, nada posterior al corte G2 y TimeGate en una muestra (lo visible en una fecha no cambia al quitar lo publicado después) → 125 consultas TimeGate (25 series × 5 fechas)",series
-recuentos_lista,ok,0,series de la base curada = las «queda» de lista_curada.yaml (con historia_previa); sin alias ni proyecciones dentro → 506 series = 506 «queda» (35 de historia_previa),series
-recuentos_alias,ok,0,filas de la tabla de alias = alias de lista_curada.yaml; cada canónico en la base curada → 59 alias; 53 con correlación,series
+recuentos_lista,ok,0,series de la base curada = las «queda» de lista_curada.yaml (con historia_previa); sin alias ni proyecciones dentro → 410 series = 410 «queda» (20 de historia_previa),series
+recuentos_alias,ok,0,filas de la tabla de alias = alias de lista_curada.yaml; cada canónico en la base curada → 46 alias; 26 con correlación,series
 recuentos_proyecciones,ok,0,"series de proyecciones = proyecciones.esperadas de preprocesado.yaml → 3 series, 116 filas (9 quitadas por el corte)",series
 exactas_sin_cambio,ok,0,las filas vintage_exacto y cierre_mercado no cambian por las capas 1 y 2 → sin cambios en las capas 1 y 2,series
 posteriores_sin_cambio,ok,0,las filas publicadas después del corte del tramo (capa 1) o de H.15 (capa 2) no cambian → sin cambios tras el corte del tramo ni tras H.15,series
-unidades_homogeneizadas,ok,0,"homogeneizacion de preprocesado.yaml: escalas a su unidad_nueva, unidades equivalentes con su nombre canónico y sin_escalar sin tocar → 29 series homogeneizadas (35289 filas escaladas ×100 en 9 series); ninguna unidad no canónica",series
-derivadas,ok,0,"derivadas recalculadas con sus componentes curados: fecha = la máxima de los componentes, valor del cálculo y las mismas claves que en la base de trabajo → 7 derivadas recalculadas; 38173 filas con fecha nueva; valores distintos de la base de trabajo: ninguno; quitadas por ventana incompleta: {'deriv:VOLREAL21_GSPC': 11}",series
+unidades_homogeneizadas,ok,0,"homogeneizacion de preprocesado.yaml: escalas a su unidad_nueva, unidades equivalentes con su nombre canónico y sin_escalar sin tocar → 4 series homogeneizadas (24815 filas escaladas ×100 en 1 series); ninguna unidad no canónica",series
+derivadas,ok,0,"derivadas recalculadas con sus componentes curados: fecha = la máxima de los componentes, valor del cálculo y las mismas claves que en la base de trabajo → 6 derivadas recalculadas; 38068 filas con fecha nueva; valores distintos de la base de trabajo: ninguno; quitadas por ventana incompleta: {'deriv:VOLREAL21_GSPC': 11}",series
 simulacion,ok,0,registro de cambios y simulación del paso 3 (tablas/preprocesado_simulacion.csv): mismos recuentos → mismos recuentos,series
 contrato,ok,0,la base curada pasa contrato.validar_series (sin errores) → válida,series

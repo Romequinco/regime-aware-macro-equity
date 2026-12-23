@@ -86,7 +86,7 @@ def _clave_backtest() -> set[str]:
     ids: set[str] = set()
     carpeta = REPO / "src" / "ingesta" / "mercados_series" / "cartera"
     for f in carpeta.glob("*.py"):
-        ids |= set(re.findall(r"[\"']((?:fred|deriv|ecb|bce|ff|gw|shiller|yf):[A-Za-z0-9_.^=\-]+)[\"']", f.read_text()))
+        ids |= set(re.findall(r"[\"']((?:fred|deriv|ecb|bce|ff|gw|shiller|yf):[A-Za-z0-9_.^=\-]+)[\"']", f.read_text(encoding="utf-8")))
     return ids
 
 

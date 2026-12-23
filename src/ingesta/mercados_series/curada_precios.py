@@ -378,8 +378,12 @@ def curar_ticker(original: pd.DataFrame, corte: pd.Timestamp = CORTE_G2,
     saneado = sp.Saneado()
     if sanear and len(cur):
         cur, saneado = sp.sanear(cur.reset_index(drop=True), mercado, sesiones_cal, clase)
+        # Un salto de las últimas sesiones se publica después del corte (P11, ``_retrasar_saltos``): al corte no se veía
+        tarde = (cur["fecha_publicacion"] > corte).to_numpy()
+        saneado.tras_corte = {pd.Timestamp(x) for x in cur.loc[tarde, "sesion"]}
+        cur = cur[~tarde].reset_index(drop=True)
     return Curado(curado=validar_precios(cur), hasta_corte=hasta, quitada=quitada, anulada=anulada,
-                  relleno_con_evento=relleno & evento, fuera_corte=int(len(base) - len(hasta)),
+                  relleno_con_evento=relleno & evento, fuera_corte=int(len(base) - len(hasta)) + len(saneado.tras_corte),
                   saneado=saneado, referencia=referencia, ajustes=ajustes)
 
 
@@ -467,6 +471,12 @@ def verificar_ticker(original: pd.DataFrame, curado: pd.DataFrame, corte: pd.Tim
     falta = ~hasta["sesion"].isin(c.index).to_numpy()
     if recorte is not None:                          # las recortadas (A11) pueden faltar; solo esas
         falta &= ~(hasta["sesion"] < recorte[0]).to_numpy()
+    # Las que P11 publica después del corte: solo las últimas, y como mucho las sesiones que espera la regla
+    tras = falta & hasta["sesion"].isin(list(s.tras_corte & s.retrasadas)).to_numpy()
+    if len(c):
+        tras &= (hasta["sesion"] > c.index.max()).to_numpy()
+    if tras.sum() <= max(sp.VENTANA_PICO, sp.VENTANA_CONFIRMACION):
+        falta &= ~tras
     if falta.any():
         mercado = hasta["mercado"].iloc[0]
         # el calendario, solo con las sesiones con cierre (como eda.velas_fuera_calendario)

@@ -28,6 +28,7 @@ from pathlib import Path
 import pandas as pd
 
 from ingesta.comun.rutas import ROOT as RAIZ
+from ingesta.comun.rutas import env
 from ingesta.mercados_series import corte as corte_mod
 from ingesta.mercados_series import refrescar
 from ingesta.mercados_series.refrescar import Paso
@@ -326,6 +327,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap.add_argument("--accion", help=argparse.SUPPRESS)
     ap.add_argument("resto", nargs="*", help=argparse.SUPPRESS)
     a, otros = ap.parse_known_args(argv)
+    # Los pasos son procesos aparte: heredan el corpus de .env y UTF-8 (en Windows, cp1252 rompe «→» y los .py/.csv)
+    os.environ.setdefault("PYTHONUTF8", "1")
+    if not os.environ.get("INGESTA_CORPUS_DIR") and env("INGESTA_CORPUS_DIR"):
+        os.environ["INGESTA_CORPUS_DIR"] = str(env("INGESTA_CORPUS_DIR"))
     if a.comprobar:
         return COMPROBACIONES[a.comprobar]()
     if a.accion:

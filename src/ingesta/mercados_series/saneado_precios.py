@@ -124,6 +124,7 @@ class Saneado:
     rellenas: set = field(default_factory=set)          # P28: sesiones añadidas
     huecos_largos: list = field(default_factory=list)   # P28: (desde, hasta, n) de más de MAX_HUECO
     saltos: list = field(default_factory=list)          # filas del registro (sin ticker ni proveedor)
+    tras_corte: set = field(default_factory=set)        # retrasadas por P11 más allá del corte: fuera de la curada
 
 
 # --- P21 -------------------------------------------------------------------------------------------------------

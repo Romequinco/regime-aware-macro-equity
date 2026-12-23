@@ -762,7 +762,7 @@ def fechas_oficiales_h15() -> pd.DatetimeIndex:
     f = muestra_eeuu.carpeta("oficial") / "h15_release_dates.txt"
     if not f.exists():
         f.write_bytes(muestra_eeuu._peticion(URL_FECHAS_H15))
-    return pd.DatetimeIndex(sorted(set(pd.to_datetime(re.findall(r"\d{4}-\d{2}-\d{2}", f.read_text())))))
+    return pd.DatetimeIndex(sorted(set(pd.to_datetime(re.findall(r"\d{4}-\d{2}-\d{2}", f.read_text(encoding="utf-8"))))))
 
 
 def hora_publicacion_es_h15(id_: str) -> bool:

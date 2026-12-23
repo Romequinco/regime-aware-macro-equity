@@ -282,3 +282,35 @@ def test_pasada_definitiva_plan_completo_y_en_orden():
         assert "--reemplazar" in ps[i["construir-base"]].argv
     r = [p.nombre for p in refrescar.pasos(pd.Timestamp("2026-11-13"), reemplazar=True)]
     assert r.index("preprocesado") < r.index("curar") and "archivo-french" in r and "archivo-wdi" in r
+
+
+# --- ALFRED por tramos (más de 2000 vintages por petición: FRED responde 400) -------------------------------------
+def test_alfred_por_tramos_da_lo_mismo_que_la_peticion_unica(tmp_path):
+    from ingesta.mercados_series.fuentes import alfred
+    from ingesta.mercados_series.fuentes.fred import ClienteFred, ErrorFred
+    dias = [str(d.date()) for d in pd.date_range("2020-01-01", periods=9)]
+    fila = lambda d, v, i, f: {"date": d, "value": v, "realtime_start": i, "realtime_end": f}  # noqa: E731
+    fin = "9999-12-31"
+    todo = [fila("2019-12-01", "1.0", dias[0], fin),                                     # cruza todos los bordes
+            fila("2019-12-02", "2.0", dias[1], dias[2]), fila("2019-12-02", "2.5", dias[3], fin),  # cambia en el borde
+            fila("2019-12-03", ".", dias[2], dias[3]), fila("2019-12-03", "3.0", dias[4], fin),
+            fila("2019-12-04", "4.0", dias[8], fin)]                                     # solo en el último tramo
+    unicas = []
+
+    def transporte(url, p):
+        ini, hasta = p["realtime_start"], p["realtime_end"]
+        if url.endswith("vintagedates"):
+            return {"count": len(dias), "vintage_dates": dias}
+        if ini == alfred.INICIO_ALFRED and hasta == fin:
+            unicas.append(1)
+            raise RuntimeError("400 Client Error: Bad Request")
+        obs = [o | {"realtime_start": max(o["realtime_start"], ini), "realtime_end": min(o["realtime_end"], hasta)}
+               for o in todo if o["realtime_start"] <= hasta and o["realtime_end"] >= ini]
+        return {"count": len(obs), "observations": obs}
+
+    cli = ClienteFred("clave", transporte=transporte, carpeta=tmp_path)
+    assert alfred.observaciones_por_tramos(cli, "X", por_tramo=3) == todo
+    assert alfred.archivo_completo(cli, "X")[1] == todo     # la unión se lee como la descarga única
+    with pytest.raises(ErrorFred):                          # un 400 con pocas vintages es otro error: no se tapa
+        alfred._observaciones(cli, "Y")
+    assert unicas == [1]

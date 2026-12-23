@@ -495,79 +495,79 @@ tramo_no_fiable:
     # ecb:HICP.M.U2.N.000000.4D0.ANR salió el 2026-12-22: es alias de ecbrtd:M.S0.N.P_C_OV.A (RTD del BCE, por vintage)
     # y ya no está en la curada (antes: regla CPIAUCSL, no fiable, corte 2026-02-03, conservadora 1M25D)
     fred:A191RL1Q225SBEA: {regla: GDP_GROWTH_QOQ, veredicto: no fiable, corte: '2014-09-26',
-                           adelanto_dias: 52.0, medida: alfred_previa, n: 48, dias_extra: 59,
+                           adelanto_dias: 52.0, medida: alfred_previa, n: 49, dias_extra: 59,
                            conservadora: {lag: "1M60D", fin_periodo: trimestre}}
     fred:A261RX1Q020SBEA: {regla: BEA_PIB_SEGUNDA, veredicto: no fiable, corte: '2013-03-28',
                            adelanto_dias: 8.0, medida: alfred_previa, n: 55, dias_extra: 15,
                            conservadora: {lag: "3M16D", fin_periodo: trimestre}}
     fred:AMTMNO: {regla: CENSUS_M3, veredicto: no fiable, corte: '2011-06-24',
-                  adelanto_dias: 17.0, medida: alfred_previa, n: 184, dias_extra: 24,
+                  adelanto_dias: 17.0, medida: alfred_previa, n: 185, dias_extra: 24,
                   conservadora: {lag: "2M25D", fin_periodo: mes}}
     fred:ANFCI: {regla: ANFCI, veredicto: no fiable, corte: '2011-05-25',
-                 adelanto_dias: 15.0, medida: alfred_previa, n: 802, dias_extra: 22,
+                 adelanto_dias: 15.0, medida: alfred_previa, n: 808, dias_extra: 22,
                  conservadora: {lag: "27D", fin_periodo: fecha, habiles: us_federal, n_habiles: 3}}
     fred:AWHAETP: {regla: UNRATE, veredicto: no fiable, corte: '2010-06-04',
-                   adelanto_dias: 19.0, medida: alfred_previa, n: 196, dias_extra: 26,
+                   adelanto_dias: 19.0, medida: alfred_previa, n: 197, dias_extra: 26,
                    conservadora: {lag: "1M27D", fin_periodo: mes}}
     fred:BAAFFM: {regla: BAAFFM, veredicto: no fiable, corte: '2014-05-16',
                   adelanto_dias: 18.0, medida: excepciones, n: 149, dias_extra: 25,
                   conservadora: {lag: "26D", fin_periodo: mes, habiles: us_federal}}
     fred:BACTSAMFRBDAL: {regla: DALLAS_TMOS, veredicto: no fiable, corte: '2016-01-25',
-                         adelanto_dias: 30.0, medida: alfred_previa, n: 128, dias_extra: 37,
+                         adelanto_dias: 30.0, medida: alfred_previa, n: 129, dias_extra: 37,
                          conservadora: {lag: "38D", fin_periodo: mes}}
     fred:BBKMGDP: {regla: CHICAGO_BBK, veredicto: no fiable, corte: '2021-05-04',
-                   adelanto_dias: 96.0, medida: alfred_previa, n: 66, dias_extra: 103,
+                   adelanto_dias: 96.0, medida: alfred_previa, n: 69, dias_extra: 103,
                    conservadora: {lag: "2M104D", fin_periodo: mes}}
     fred:BBKMLEIX: {regla: CHICAGO_BBK, veredicto: no fiable, corte: '2021-04-01',
-                    adelanto_dias: 35.0, medida: alfred_previa, n: 66, dias_extra: 42,
+                    adelanto_dias: 35.0, medida: alfred_previa, n: 67, dias_extra: 42,
                     conservadora: {lag: "2M43D", fin_periodo: mes}}
     fred:BCNSDODNS: {regla: FED_Z1, veredicto: no fiable, corte: '2010-06-10',
                      adelanto_dias: 8.0, medida: alfred_previa, n: 65, dias_extra: 15,
                      conservadora: {lag: "3M16D", fin_periodo: trimestre}}
     fred:BOGMBASE: {regla: FED_H6, veredicto: no fiable, corte: '2013-07-12',
-                    adelanto_dias: 20.0, medida: alfred_previa, n: 158, dias_extra: 27,
-                    conservadora: {lag: "1M28D", fin_periodo: mes}}
+                    adelanto_dias: 21.0, medida: alfred_previa, n: 159, dias_extra: 28,
+                    conservadora: {lag: "1M29D", fin_periodo: mes}}
     fred:BOPTEXP: {regla: COMERCIO_EXTERIOR, veredicto: no fiable, corte: '2010-04-13',
-                   adelanto_dias: 18.0, medida: alfred_previa, n: 198, dias_extra: 25,
+                   adelanto_dias: 18.0, medida: alfred_previa, n: 199, dias_extra: 25,
                    conservadora: {lag: "2M26D", fin_periodo: mes}}
     fred:BOPTIMP: {regla: COMERCIO_EXTERIOR, veredicto: no fiable, corte: '2010-04-13',
-                   adelanto_dias: 18.0, medida: alfred_previa, n: 198, dias_extra: 25,
+                   adelanto_dias: 18.0, medida: alfred_previa, n: 199, dias_extra: 25,
                    conservadora: {lag: "2M26D", fin_periodo: mes}}
     fred:CES0500000003: {regla: UNRATE, veredicto: no fiable, corte: '2011-03-04',
-                         adelanto_dias: 19.0, medida: alfred_previa, n: 187, dias_extra: 26,
+                         adelanto_dias: 19.0, medida: alfred_previa, n: 188, dias_extra: 26,
                          conservadora: {lag: "1M27D", fin_periodo: mes}}
     fred:CFNAI: {regla: CFNAI, veredicto: no fiable, corte: '2011-05-23',
-                 adelanto_dias: 56.0, medida: alfred_previa, n: 184, dias_extra: 63,
+                 adelanto_dias: 56.0, medida: alfred_previa, n: 185, dias_extra: 63,
                  conservadora: {lag: "1M64D", fin_periodo: mes}}
     fred:CFNAIMA3: {regla: CFNAIMA3, veredicto: no fiable, corte: '2011-05-23',
-                    adelanto_dias: 56.0, medida: alfred_previa, n: 184, dias_extra: 63,
+                    adelanto_dias: 56.0, medida: alfred_previa, n: 185, dias_extra: 63,
                     conservadora: {lag: "1M64D", fin_periodo: mes}}
     fred:CFSI: {regla: CFSI, veredicto: fiable con margen, corte: '2014-02-17',
                 adelanto_dias: 2.0, medida: alfred_previa, n: 811, dias_extra: 2,
                 conservadora: {lag: "7D", fin_periodo: fecha}}
     fred:CMRMTSPL: {regla: BEA_MTIS_REAL, veredicto: no fiable, corte: '2013-06-24',
-                    adelanto_dias: 22.0, medida: alfred_previa, n: 161, dias_extra: 29,
+                    adelanto_dias: 22.0, medida: alfred_previa, n: 162, dias_extra: 29,
                     conservadora: {lag: "3M30D", fin_periodo: mes}}
     fred:CORESTICKM159SFRBATL: {regla: IPC_DERIVADOS, veredicto: no fiable, corte: '2014-03-18',
-                                adelanto_dias: 17.0, medida: alfred_previa, n: 151, dias_extra: 24,
+                                adelanto_dias: 17.0, medida: alfred_previa, n: 153, dias_extra: 24,
                                 conservadora: {lag: "1M25D", fin_periodo: mes}}
     fred:CUSR0000SACL1E: {regla: CPIAUCSL, veredicto: no fiable, corte: '2011-04-15',
-                          adelanto_dias: 0.0, medida: alfred_previa, n: 184, dias_extra: 7,
+                          adelanto_dias: 0.0, medida: alfred_previa, n: 186, dias_extra: 7,
                           conservadora: {lag: "1M8D", fin_periodo: mes}}
     fred:CUSR0000SAH1: {regla: CPIAUCSL, veredicto: no fiable, corte: '2011-04-15',
-                        adelanto_dias: 0.0, medida: alfred_previa, n: 184, dias_extra: 7,
+                        adelanto_dias: 0.0, medida: alfred_previa, n: 186, dias_extra: 7,
                         conservadora: {lag: "1M8D", fin_periodo: mes}}
     fred:CUSR0000SASLE: {regla: CPIAUCSL, veredicto: no fiable, corte: '2011-04-15',
-                         adelanto_dias: 0.0, medida: alfred_previa, n: 184, dias_extra: 7,
+                         adelanto_dias: 0.0, medida: alfred_previa, n: 186, dias_extra: 7,
                          conservadora: {lag: "1M8D", fin_periodo: mes}}
     fred:CUSR0000SEHA: {regla: CPIAUCSL, veredicto: no fiable, corte: '2011-04-15',
-                        adelanto_dias: 0.0, medida: alfred_previa, n: 184, dias_extra: 7,
+                        adelanto_dias: 0.0, medida: alfred_previa, n: 186, dias_extra: 7,
                         conservadora: {lag: "1M8D", fin_periodo: mes}}
     fred:CUSR0000SEHC: {regla: CPIAUCSL, veredicto: no fiable, corte: '2011-04-15',
-                        adelanto_dias: 0.0, medida: alfred_previa, n: 184, dias_extra: 7,
+                        adelanto_dias: 0.0, medida: alfred_previa, n: 186, dias_extra: 7,
                         conservadora: {lag: "1M8D", fin_periodo: mes}}
     fred:CUSR0000SETA02: {regla: CPIAUCSL, veredicto: no fiable, corte: '2011-04-15',
-                          adelanto_dias: 17.0, medida: alfred_previa, n: 185, dias_extra: 24,
+                          adelanto_dias: 17.0, medida: alfred_previa, n: 187, dias_extra: 24,
                           conservadora: {lag: "1M25D", fin_periodo: mes}}
     fred:DAAA: {regla: moodys, veredicto: no fiable, corte: '2014-04-02',
                 adelanto_dias: 5.0, medida: excepciones, n: 3130, dias_extra: 12,
@@ -576,127 +576,127 @@ tramo_no_fiable:
                 adelanto_dias: 5.0, medida: excepciones, n: 3130, dias_extra: 12,
                 conservadora: {publicador: moodys, lag: "12D"}}
     fred:DPSACBW027SBOG: {regla: FED_H8_SEMANAL, veredicto: fiable con margen, corte: '2012-08-18',
-                          adelanto_dias: 4.0, medida: alfred_previa, n: 738, dias_extra: 4,
+                          adelanto_dias: 4.0, medida: alfred_previa, n: 743, dias_extra: 4,
                           conservadora: {lag: "17D", fin_periodo: fecha, habiles: us_federal}}
     fred:ECIALLCIV: {regla: ECI, veredicto: no fiable, corte: '2013-07-31',
-                     adelanto_dias: 9.0, medida: alfred_previa, n: 52, dias_extra: 16,
+                     adelanto_dias: 9.0, medida: alfred_previa, n: 53, dias_extra: 16,
                      conservadora: {lag: "2M17D", fin_periodo: trimestre}}
     fred:EXPINF10YR: {regla: CLEVELAND_EXPINF, veredicto: no fiable, corte: '2021-10-14',
-                      adelanto_dias: 71.0, medida: alfred_previa, n: 59, dias_extra: 78,
+                      adelanto_dias: 71.0, medida: alfred_previa, n: 61, dias_extra: 78,
                       conservadora: {lag: "79D", fin_periodo: mes}}
     fred:EXPINF1YR: {regla: CLEVELAND_EXPINF, veredicto: no fiable, corte: '2021-10-14',
-                     adelanto_dias: 71.0, medida: alfred_previa, n: 59, dias_extra: 78,
+                     adelanto_dias: 71.0, medida: alfred_previa, n: 61, dias_extra: 78,
                      conservadora: {lag: "79D", fin_periodo: mes}}
     fred:FRBKCLMCILA: {regla: KC_LMCI, veredicto: no fiable, corte: '2014-11-14',
-                       adelanto_dias: 73.0, medida: alfred_previa, n: 142, dias_extra: 80,
+                       adelanto_dias: 73.0, medida: alfred_previa, n: 143, dias_extra: 80,
                        conservadora: {lag: "1M81D", fin_periodo: mes}}
     fred:FRBKCLMCIM: {regla: KC_LMCI, veredicto: no fiable, corte: '2014-11-14',
-                      adelanto_dias: 73.0, medida: alfred_previa, n: 142, dias_extra: 80,
+                      adelanto_dias: 73.0, medida: alfred_previa, n: 143, dias_extra: 80,
                       conservadora: {lag: "1M81D", fin_periodo: mes}}
     fred:GACDFSA066MSFRBPHI: {regla: PMI_PROXY_PHILLY, veredicto: no fiable, corte: '2015-04-16',
-                              adelanto_dias: 17.0, medida: alfred_previa, n: 137, dias_extra: 24,
+                              adelanto_dias: 17.0, medida: alfred_previa, n: 138, dias_extra: 24,
                               conservadora: {lag: "25D", fin_periodo: mes}}
     fred:GAFDFSA066MSFRBPHI: {regla: PMI_PROXY_PHILLY, veredicto: no fiable, corte: '2015-04-16',
-                              adelanto_dias: 17.0, medida: alfred_previa, n: 137, dias_extra: 24,
+                              adelanto_dias: 17.0, medida: alfred_previa, n: 138, dias_extra: 24,
                               conservadora: {lag: "25D", fin_periodo: mes}}
     fred:HPIPONM226S: {regla: FHFA_HPI, veredicto: no fiable, corte: '2012-05-23',
-                       adelanto_dias: 29.0, medida: alfred_previa, n: 172, dias_extra: 36,
+                       adelanto_dias: 29.0, medida: alfred_previa, n: 173, dias_extra: 36,
                        conservadora: {lag: "2M37D", fin_periodo: mes}}
     fred:IEABC: {regla: TRANSACCIONES_INTERNACIONALES, veredicto: no fiable, corte: '2014-06-18',
                  adelanto_dias: 13.0, medida: alfred_previa, n: 49, dias_extra: 20,
                  conservadora: {lag: "3M21D", fin_periodo: trimestre}}
     fred:IPMAN: {regla: INDPRO, veredicto: no fiable, corte: '2007-12-14',
-                 adelanto_dias: 32.0, medida: alfred_previa, n: 225, dias_extra: 39,
+                 adelanto_dias: 32.0, medida: alfred_previa, n: 227, dias_extra: 39,
                  conservadora: {lag: "1M40D", fin_periodo: mes}}
     fred:IQ: {regla: PRECIOS_IMPORTACION, veredicto: no fiable, corte: '2010-03-16',
-              adelanto_dias: 32.0, medida: alfred_previa, n: 197, dias_extra: 39,
+              adelanto_dias: 32.0, medida: alfred_previa, n: 199, dias_extra: 39,
               conservadora: {lag: "1M40D", fin_periodo: mes}}
     fred:IR: {regla: PRECIOS_IMPORTACION, veredicto: no fiable, corte: '2010-03-16',
-              adelanto_dias: 32.0, medida: alfred_previa, n: 197, dias_extra: 39,
+              adelanto_dias: 32.0, medida: alfred_previa, n: 199, dias_extra: 39,
               conservadora: {lag: "1M40D", fin_periodo: mes}}
     fred:JTSHIR: {regla: JOLTS, veredicto: no fiable, corte: '2010-08-11',
-                  adelanto_dias: 8.0, medida: alfred_previa, n: 194, dias_extra: 15,
+                  adelanto_dias: 8.0, medida: alfred_previa, n: 195, dias_extra: 15,
                   conservadora: {lag: "2M16D", fin_periodo: mes}}
     fred:JTSJOL: {regla: JOLTS, veredicto: no fiable, corte: '2010-08-11',
-                  adelanto_dias: 8.0, medida: alfred_previa, n: 194, dias_extra: 15,
+                  adelanto_dias: 8.0, medida: alfred_previa, n: 195, dias_extra: 15,
                   conservadora: {lag: "2M16D", fin_periodo: mes}}
     fred:JTSLDL: {regla: JOLTS, veredicto: no fiable, corte: '2010-08-11',
-                  adelanto_dias: 8.0, medida: alfred_previa, n: 194, dias_extra: 15,
+                  adelanto_dias: 8.0, medida: alfred_previa, n: 195, dias_extra: 15,
                   conservadora: {lag: "2M16D", fin_periodo: mes}}
     fred:JTSQUR: {regla: JOLTS, veredicto: no fiable, corte: '2010-08-11',
-                  adelanto_dias: 8.0, medida: alfred_previa, n: 194, dias_extra: 15,
+                  adelanto_dias: 8.0, medida: alfred_previa, n: 195, dias_extra: 15,
                   conservadora: {lag: "2M16D", fin_periodo: mes}}
     fred:KCFSI: {regla: KCFSI, veredicto: no fiable, corte: '2010-11-08',
-                 adelanto_dias: 10.0, medida: alfred_previa, n: 191, dias_extra: 17,
+                 adelanto_dias: 10.0, medida: alfred_previa, n: 192, dias_extra: 17,
                  conservadora: {lag: "1M18D", fin_periodo: mes}}
     fred:LNS12300060: {regla: UNRATE, veredicto: no fiable, corte: '2014-12-05',
-                       adelanto_dias: 19.0, medida: alfred_previa, n: 141, dias_extra: 26,
+                       adelanto_dias: 19.0, medida: alfred_previa, n: 142, dias_extra: 26,
                        conservadora: {lag: "1M27D", fin_periodo: mes}}
     fred:MCUMFN: {regla: INDPRO, veredicto: no fiable, corte: '2002-12-17',
-                  adelanto_dias: 32.0, medida: alfred_previa, n: 286, dias_extra: 39,
+                  adelanto_dias: 32.0, medida: alfred_previa, n: 288, dias_extra: 39,
                   conservadora: {lag: "1M40D", fin_periodo: mes}}
     fred:MEDCPIM158SFRBCLE: {regla: IPC_DERIVADOS, veredicto: no fiable, corte: '2014-02-21',
-                             adelanto_dias: 17.0, medida: alfred_previa, n: 152, dias_extra: 24,
+                             adelanto_dias: 17.0, medida: alfred_previa, n: 154, dias_extra: 24,
                              conservadora: {lag: "1M25D", fin_periodo: mes}}
     fred:MSACSR: {regla: CENSUS_VIVIENDA_NUEVA, veredicto: no fiable, corte: '2011-05-24',
-                  adelanto_dias: 73.0, medida: alfred_previa, n: 184, dias_extra: 80,
+                  adelanto_dias: 73.0, medida: alfred_previa, n: 185, dias_extra: 80,
                   conservadora: {lag: "1M81D", fin_periodo: mes}}
     fred:MSPUS: {regla: CENSUS_VIVIENDA_NUEVA_TRIMESTRAL, veredicto: no fiable, corte: '2011-04-25',
-                 adelanto_dias: 144.0, medida: alfred_previa, n: 61, dias_extra: 151,
+                 adelanto_dias: 144.0, medida: alfred_previa, n: 62, dias_extra: 151,
                  conservadora: {lag: "1M152D", fin_periodo: trimestre}}
     fred:MTSDS133FMS: {regla: TESORO_MTS, veredicto: no fiable, corte: '2015-09-11',
-                       adelanto_dias: 12.0, medida: alfred_previa, n: 132, dias_extra: 19,
+                       adelanto_dias: 12.0, medida: alfred_previa, n: 134, dias_extra: 19,
                        conservadora: {lag: "1M20D", fin_periodo: mes}}
     fred:NCBEILQ027S: {regla: FED_Z1, veredicto: no fiable, corte: '2013-06-06',
                        adelanto_dias: 8.0, medida: alfred_previa, n: 53, dias_extra: 15,
                        conservadora: {lag: "3M16D", fin_periodo: trimestre}}
     fred:NFCI: {regla: NFCI, veredicto: no fiable, corte: '2011-05-25',
-                adelanto_dias: 15.0, medida: alfred_previa, n: 802, dias_extra: 22,
+                adelanto_dias: 15.0, medida: alfred_previa, n: 808, dias_extra: 22,
                 conservadora: {lag: "27D", fin_periodo: fecha, habiles: us_federal, n_habiles: 3}}
     fred:NFCICREDIT: {regla: NFCI_CREDIT, veredicto: no fiable, corte: '2012-07-05',
-                      adelanto_dias: 15.0, medida: alfred_previa, n: 744, dias_extra: 22,
+                      adelanto_dias: 15.0, medida: alfred_previa, n: 750, dias_extra: 22,
                       conservadora: {lag: "27D", fin_periodo: fecha, habiles: us_federal, n_habiles: 3}}
     fred:NFCILEVERAGE: {regla: NFCI_LEVERAGE, veredicto: no fiable, corte: '2012-07-05',
-                        adelanto_dias: 15.0, medida: alfred_previa, n: 744, dias_extra: 22,
+                        adelanto_dias: 15.0, medida: alfred_previa, n: 750, dias_extra: 22,
                         conservadora: {lag: "27D", fin_periodo: fecha, habiles: us_federal, n_habiles: 3}}
     fred:NFCIRISK: {regla: NFCI_RISK, veredicto: no fiable, corte: '2012-07-05',
-                    adelanto_dias: 15.0, medida: alfred_previa, n: 744, dias_extra: 22,
+                    adelanto_dias: 15.0, medida: alfred_previa, n: 750, dias_extra: 22,
                     conservadora: {lag: "27D", fin_periodo: fecha, habiles: us_federal, n_habiles: 3}}
     fred:NNUSBIS: {regla: NNUSBIS, veredicto: no fiable, corte: '2014-02-18',
-                   adelanto_dias: 15.0, medida: alfred_previa, n: 150, dias_extra: 22,
-                   conservadora: {lag: "1M23D", fin_periodo: mes}}
+                   adelanto_dias: 21.0, medida: alfred_previa, n: 152, dias_extra: 28,
+                   conservadora: {lag: "1M29D", fin_periodo: mes}}
     fred:NOCDFSA066MSFRBPHI: {regla: PMI_PROXY_PHILLY, veredicto: no fiable, corte: '2015-04-16',
-                              adelanto_dias: 17.0, medida: alfred_previa, n: 137, dias_extra: 24,
+                              adelanto_dias: 17.0, medida: alfred_previa, n: 138, dias_extra: 24,
                               conservadora: {lag: "25D", fin_periodo: mes}}
     fred:NROU: {regla: CBO, veredicto: no fiable, corte: '2011-02-03',
-                adelanto_dias: 0.0, medida: alfred_previa, n: 99, dias_extra: 7,
-                conservadora: {lag: "6M8D", fin_periodo: trimestre}}
+                adelanto_dias: 146.0, medida: alfred_previa, n: 60, dias_extra: 153,
+                conservadora: {lag: "6M154D", fin_periodo: trimestre}}
     fred:PCETRIM12M159SFRBDAL: {regla: BEA_RENTA_GASTO, veredicto: no fiable, corte: '2005-09-01',
-                                adelanto_dias: 59.0, medida: alfred_previa, n: 254, dias_extra: 66,
+                                adelanto_dias: 59.0, medida: alfred_previa, n: 255, dias_extra: 66,
                                 conservadora: {lag: "1M67D", fin_periodo: mes}}
     fred:PPICOR: {regla: PPI_ALL_COMMODITIES, veredicto: no fiable, corte: '2014-02-19',
-                  adelanto_dias: 44.0, medida: alfred_previa, n: 151, dias_extra: 51,
+                  adelanto_dias: 44.0, medida: alfred_previa, n: 153, dias_extra: 51,
                   conservadora: {lag: "1M52D", fin_periodo: mes}}
     fred:PPIFIS: {regla: PPI_ALL_COMMODITIES, veredicto: no fiable, corte: '2014-02-19',
-                  adelanto_dias: 44.0, medida: alfred_previa, n: 151, dias_extra: 51,
+                  adelanto_dias: 44.0, medida: alfred_previa, n: 153, dias_extra: 51,
                   conservadora: {lag: "1M52D", fin_periodo: mes}}
     fred:RECPROUSM156N: {regla: RECESSION_PROB_SMOOTHED, veredicto: no fiable, corte: '2012-09-04',
-                         adelanto_dias: 29.0, medida: alfred_previa, n: 170, dias_extra: 36,
+                         adelanto_dias: 29.0, medida: alfred_previa, n: 171, dias_extra: 36,
                          conservadora: {lag: "2M37D", fin_periodo: mes, habiles: us_federal}}
     fred:RNUSBIS: {regla: RNUSBIS, veredicto: no fiable, corte: '2014-02-18',
-                   adelanto_dias: 15.0, medida: alfred_previa, n: 150, dias_extra: 22,
-                   conservadora: {lag: "1M23D", fin_periodo: mes}}
+                   adelanto_dias: 21.0, medida: alfred_previa, n: 152, dias_extra: 28,
+                   conservadora: {lag: "1M29D", fin_periodo: mes}}
     fred:RRSFS: {regla: CENSUS_VENTAS_MINORISTAS, veredicto: no fiable, corte: '2001-06-16',
-                 adelanto_dias: 25.0, medida: alfred_previa, n: 302, dias_extra: 32,
+                 adelanto_dias: 25.0, medida: alfred_previa, n: 304, dias_extra: 32,
                  conservadora: {lag: "1M33D", fin_periodo: mes}}
     fred:RSAFS: {regla: CENSUS_VENTAS_MINORISTAS, veredicto: no fiable, corte: '2001-06-13',
-                 adelanto_dias: 24.0, medida: alfred_previa, n: 303, dias_extra: 31,
+                 adelanto_dias: 24.0, medida: alfred_previa, n: 305, dias_extra: 31,
                  conservadora: {lag: "1M32D", fin_periodo: mes}}
     fred:SAHMCURRENT: {regla: SAHM_RULE_CURRENT, veredicto: no fiable, corte: '2019-09-06',
-                       adelanto_dias: 20.0, medida: alfred_previa, n: 85, dias_extra: 27,
+                       adelanto_dias: 20.0, medida: alfred_previa, n: 86, dias_extra: 27,
                        conservadora: {lag: "1M28D", fin_periodo: mes}}
     fred:SAHMREALTIME: {regla: SAHM_RULE_REALTIME, veredicto: no fiable, corte: '2019-09-06',
-                        adelanto_dias: 20.0, medida: alfred_previa, n: 84, dias_extra: 27,
+                        adelanto_dias: 20.0, medida: alfred_previa, n: 85, dias_extra: 27,
                         conservadora: {lag: "1M28D", fin_periodo: mes}}
     fred:T10Y2Y: {regla: fred_tesoro_calculadas, veredicto: no fiable, corte: '2014-01-27',
                   adelanto_dias: 5.0, medida: excepciones, n: 3179, dias_extra: 12,
@@ -720,43 +720,43 @@ tramo_no_fiable:
                    adelanto_dias: 7.0, medida: excepciones, n: 1950, dias_extra: 14,
                    conservadora: {publicador: fred_calculadas_dia_siguiente, lag: "14D"}}
     fred:TEMPHELPS: {regla: UNRATE, veredicto: no fiable, corte: '2011-01-07',
-                     adelanto_dias: 19.0, medida: alfred_previa, n: 189, dias_extra: 26,
+                     adelanto_dias: 19.0, medida: alfred_previa, n: 190, dias_extra: 26,
                      conservadora: {lag: "1M27D", fin_periodo: mes}}
     fred:TNWBSHNO: {regla: FED_Z1, veredicto: no fiable, corte: '2010-06-10',
                     adelanto_dias: 8.0, medida: alfred_previa, n: 65, dias_extra: 15,
                     conservadora: {lag: "3M16D", fin_periodo: trimestre}}
     fred:TOTALSA: {regla: BEA_VEHICULOS, veredicto: no fiable, corte: '2013-01-31',
-                   adelanto_dias: 34.0, medida: alfred_previa, n: 165, dias_extra: 41,
+                   adelanto_dias: 34.0, medida: alfred_previa, n: 166, dias_extra: 41,
                    conservadora: {lag: "1M42D", fin_periodo: mes}}
     fred:TRMMEANCPIM158SFRBCLE: {regla: IPC_DERIVADOS, veredicto: no fiable, corte: '2014-02-21',
-                                 adelanto_dias: 17.0, medida: alfred_previa, n: 152, dias_extra: 24,
+                                 adelanto_dias: 17.0, medida: alfred_previa, n: 154, dias_extra: 24,
                                  conservadora: {lag: "1M25D", fin_periodo: mes}}
     fred:TTLCONS: {regla: CENSUS_CONSTRUCCION, veredicto: no fiable, corte: '2011-07-01',
-                   adelanto_dias: 51.0, medida: alfred_previa, n: 183, dias_extra: 58,
+                   adelanto_dias: 51.0, medida: alfred_previa, n: 184, dias_extra: 58,
                    conservadora: {lag: "2M59D", fin_periodo: mes}}
     fred:U6RATE: {regla: UNRATE, veredicto: no fiable, corte: '2011-03-04',
-                  adelanto_dias: 19.0, medida: alfred_previa, n: 186, dias_extra: 26,
+                  adelanto_dias: 19.0, medida: alfred_previa, n: 187, dias_extra: 26,
                   conservadora: {lag: "1M27D", fin_periodo: mes}}
     fred:USALOLITOAASTSAM: {regla: OCDE_CLI, veredicto: no fiable, corte: '2018-07-18',
-                            adelanto_dias: 12.0, medida: alfred_previa, n: 99, dias_extra: 19,
+                            adelanto_dias: 12.0, medida: alfred_previa, n: 101, dias_extra: 19,
                             conservadora: {lag: "2M20D", fin_periodo: mes}}
     fred:USPHCI: {regla: PHILLY_COINCIDENTES, veredicto: no fiable, corte: '2010-10-26',
-                  adelanto_dias: 20.0, medida: alfred_previa, n: 191, dias_extra: 27,
+                  adelanto_dias: 20.0, medida: alfred_previa, n: 192, dias_extra: 27,
                   conservadora: {lag: "2M28D", fin_periodo: mes}}
     fred:W875RX1: {regla: BEA_RENTA_GASTO, veredicto: no fiable, corte: '2010-05-28',
-                   adelanto_dias: 52.0, medida: alfred_previa, n: 196, dias_extra: 59,
+                   adelanto_dias: 52.0, medida: alfred_previa, n: 197, dias_extra: 59,
                    conservadora: {lag: "1M60D", fin_periodo: mes}}
     fred:WALCL: {regla: FED_H41, veredicto: fiable con margen, corte: '2011-07-08',
-                 adelanto_dias: 4.0, medida: alfred_previa, n: 796, dias_extra: 4,
+                 adelanto_dias: 4.0, medida: alfred_previa, n: 801, dias_extra: 4,
                  conservadora: {lag: "7D", fin_periodo: fecha, habiles: us_federal}}
     fred:WPSFD49207: {regla: PPI_ALL_COMMODITIES, veredicto: no fiable, corte: '2015-03-13',
-                      adelanto_dias: 44.0, medida: alfred_previa, n: 138, dias_extra: 51,
+                      adelanto_dias: 44.0, medida: alfred_previa, n: 140, dias_extra: 51,
                       conservadora: {lag: "1M52D", fin_periodo: mes}}
     fred:WPU0561: {regla: PPI_FUELS, veredicto: no fiable, corte: '2015-03-13',
-                   adelanto_dias: 44.0, medida: alfred_previa, n: 138, dias_extra: 51,
+                   adelanto_dias: 44.0, medida: alfred_previa, n: 140, dias_extra: 51,
                    conservadora: {lag: "1M52D", fin_periodo: mes}}
     fred:WPU102301: {regla: PPI_METALS, veredicto: no fiable, corte: '2015-03-13',
-                     adelanto_dias: 44.0, medida: alfred_previa, n: 138, dias_extra: 51,
+                     adelanto_dias: 44.0, medida: alfred_previa, n: 140, dias_extra: 51,
                      conservadora: {lag: "1M52D", fin_periodo: mes}}
     fred:WTISPLC: {regla: WTI_SPOT_MONTHLY, veredicto: no fiable, corte: '2016-10-13',
                    adelanto_dias: 26.0, medida: excepciones, n: 120, dias_extra: 33,

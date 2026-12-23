@@ -439,6 +439,13 @@ def diferencia_por_versiones(comp: pd.DataFrame, a: str, b: str) -> pd.DataFrame
     return out.drop_duplicates(["fecha_referencia", "vintage"], keep="last").reset_index(drop=True)
 
 
+def _primera_y_ultima(t: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Primera y última versión publicada de cada ``fecha_referencia`` (indexadas por ella)."""
+    t = t.sort_values("fecha_publicacion", kind="mergesort")
+    return tuple(t.drop_duplicates("fecha_referencia", keep=k).set_index("fecha_referencia")  # type: ignore[return-value]
+                 for k in ("first", "last"))
+
+
 def derivar_diferencias(base: pd.DataFrame, catalogo: dict[str, dict]) -> tuple[pd.DataFrame, dict[str, dict]]:
     """Recalcula las derivadas ``A − B`` del catálogo cuyos componentes están en ``base``.
 
@@ -489,8 +496,9 @@ def derivar_diferencias(base: pd.DataFrame, catalogo: dict[str, dict]) -> tuple[
                                   "fin": _iso(filas["fecha_referencia"].max())}
         copia = base[base["serie"] == sid]
         if len(copia):
-            c = copia[copia["valor"].notna()].set_index("fecha_referencia")
-            f = filas.set_index("fecha_referencia")
+            # Con versiones hay varias filas por fecha: el valor se compara en la última y la publicación en la primera
+            c1, c = _primera_y_ultima(copia[copia["valor"].notna()])
+            f1, f = _primera_y_ultima(filas)
             comunes = c.index.intersection(f.index)
             dif = (c.loc[comunes, "valor"] - f.loc[comunes, "valor"]).abs()
             medida["copia_fase1"] = {
@@ -499,8 +507,8 @@ def derivar_diferencias(base: pd.DataFrame, catalogo: dict[str, dict]) -> tuple[
                 "dif_max": float(dif.max()) if len(dif) else None,
                 "solo_copia": int(len(c.index.difference(f.index))),
                 "solo_calculo": int(len(f.index.difference(c.index))),
-                "publicacion_distinta": int((c.loc[comunes, "fecha_publicacion"]
-                                             != f.loc[comunes, "fecha_publicacion"]).sum()),
+                "publicacion_distinta": int((c1.loc[comunes, "fecha_publicacion"]
+                                             != f1.loc[comunes, "fecha_publicacion"]).sum()),
             }
             quitar.append(sid)
         info[sid] = medida

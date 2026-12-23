@@ -173,6 +173,24 @@ def test_corte_g2(entorno):
     assert res.loc["AAA", "hasta"] == "2026-11-13" and res.loc["AAA", "hasta_original"] == "2026-11-20"
 
 
+def test_salto_junto_al_corte_queda_fuera_hasta_que_se_puede_ver():
+    """Un salto a 2 sesiones del corte se publica 3 sesiones después (P11, look-ahead): sus velas no están al corte.
+    La verificación lo admite solo porque P11 las retrasó: si faltan sin ese motivo, o se quedan, falla."""
+    o = _precios("AAA")
+    salto = pd.Timestamp("2026-11-12")
+    o.loc[o["sesion"] >= salto, ["open", "high", "low", "close"]] *= 1.8
+    r = curada_precios.curar_ticker(o, CORTE, clase="accion")
+    assert r.curado["sesion"].max() == pd.Timestamp("2026-11-11")
+    assert r.curado["fecha_publicacion"].max() <= CORTE
+    assert r.saneado.tras_corte == {salto, CORTE} and r.fuera_corte == 5 + 2
+    f = curada_precios.verificar_ticker(o, r.curado, CORTE, saneado=r.saneado)
+    assert not any(f.values()), f
+    sin_motivo = curada_precios.verificar_ticker(o, r.curado, CORTE)
+    assert sin_motivo["quitadas_solo_relleno"] == 2
+    de_mas = curada_precios.verificar_ticker(o, r.curado[r.curado["sesion"] != NORMAL], CORTE, saneado=r.saneado)
+    assert de_mas["quitadas_solo_relleno"] == 1
+
+
 def test_ticker_fuera_no_se_copia(entorno):
     r = _curar(entorno)
     assert r["tickers"] == 2 and r["queda"] == 2

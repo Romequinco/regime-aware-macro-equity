@@ -113,12 +113,12 @@ def _peticion(url: str, datos: list[tuple[str, str]] | None = None, *, intentos:
 
 def _meta(alfred_id: str) -> dict[str, Any]:
     f = carpeta(alfred_id) / "meta.json"
-    return json.loads(f.read_text()) if f.exists() else {}
+    return json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
 
 
 def _guardar_meta(alfred_id: str, **kw: Any) -> None:
     m = _meta(alfred_id) | kw
-    (carpeta(alfred_id) / "meta.json").write_text(json.dumps(m, indent=1, default=str))
+    (carpeta(alfred_id) / "meta.json").write_text(json.dumps(m, indent=1, default=str), encoding="utf-8")
 
 
 def _pagina_descarga(alfred_id: str) -> str:
@@ -185,7 +185,7 @@ def _zip_formulario(alfred_id: str, tipo: str) -> list[bytes]:
             raise RuntimeError(f"{alfred_id}: tanda {k} sin zip ({b[:80]!r})")
         (c / f"{base}_{k:03d}.zip").write_bytes(b)
         zips.append(b)
-    (c / f"{base}.ok").write_text(f"{len(zips)} tandas de {tam} vintages")
+    (c / f"{base}.ok").write_text(f"{len(zips)} tandas de {tam} vintages", encoding="utf-8")
     return zips
 
 
