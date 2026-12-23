@@ -196,8 +196,8 @@ def test_lista_saneada():
     cat = catalogo.cargar_catalogo()
     assert not any(e["decision"] in ("queda", "proyecciones") for s, e in lista.items() if s.startswith("imf:"))  # P16
     assert lista["fred:DEXTAUS"]["decision"] == lista["fred:DEXCHUS"]["decision"] == "queda"              # P03
-    assert lista["eurostat:ei_bssi_m_r2.M.BS-ESI-I.SA.EA21"]["rol"] == "canonico"                         # P09
-    assert lista["eurostat:ei_bssi_m_r2.M.BS-ESI-I.SA.EA20"]["completa_a"].endswith("EA21")
+    # P09: el ESI de Eurostat salió en la revisión externa (C1, 2026-12-23): sin vintages
+    assert lista["eurostat:ei_bssi_m_r2.M.BS-ESI-I.SA.EA21"]["decision"] == "fuera"
     assert lista["fred:DFF"]["rol"] == "historia_previa" and lista["fred:DFF"]["completa_a"] == "fred:EFFR"  # P24
     assert lista["philly:ROUTPUT"]["decision"] == "fuera"                                                   # P10
     for s, e in lista.items():                                       # ningún alias ni historia previa sin destino

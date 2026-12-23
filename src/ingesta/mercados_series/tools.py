@@ -333,7 +333,7 @@ MAX_HUECOS_DETALLADOS = 3
 
 # Notas que tienen su propio aviso (no se repiten en el de huecos).
 _NOTAS_CON_AVISO = (NOTA_EXCEPCION, NOTA_RECONSTRUIDA, NOTA_PREVIA_ALFRED, NOTA_REESTIMADA, NOTA_UNIDAD_VINTAGE,
-                    cat_mod.NOTA_FUGA_PREVIA)
+                    cat_mod.NOTA_FUGA_PREVIA, "anterior a su primer vintage (ALFRED)")
 
 
 # Paso 4: notas de la base curada que pasan a ``avisos`` (subcadena de una parte de la nota, sin
@@ -345,6 +345,9 @@ NOTAS_CURADA: dict[str, str] = {
                          "fecha no es fiable: se retrasa con la regla conservadora)",
     "escala corregida": "escala corregida (valores multiplicados para llevarlos a la unidad vigente; el "
                         "significado no cambia)",
+    # Revisión externa C4: historia previa empalmada al principio de la serie.
+    "empalme (revisión externa c4)": "historia previa de otra serie empalmada al principio, tal cual (sin ajustar el "
+                                     "nivel): hay un salto donde empieza la serie propia",
     # Saneado P29: meses que la fuente no publicó (octubre de 2025), rellenados en la curada con el mes anterior.
     "relleno: mes no publicado": "mes no publicado por la fuente, rellenado con el valor del mes anterior (variación "
                                  "0 ese mes; la del mes siguiente mide dos meses)",
@@ -412,9 +415,14 @@ def _avisos_serie(datos: pd.DataFrame, curada: bool = False) -> list[str]:
     if previas.any():
         primera = nota[previas].iloc[0]
         desde = primera[primera.index(NOTA_PREVIA_ALFRED) + len(NOTA_PREVIA_ALFRED):].split(";")[0].strip(" ()")
-        avisos.append(f"{int(previas.sum())} periodos anteriores a ALFRED (primer vintage {desde}): llevan el valor "
-                      f"de ese primer vintage, ya revisado, con la fecha de la regla previa (lag_fijo): posible "
-                      f"fuga de revisiones y fecha de publicación aproximada")
+        if curada:   # revisión externa C2: en la curada se ven desde ese vintage, sin fuga
+            avisos.append(f"{int(previas.sum())} periodos anteriores a ALFRED (primer vintage {desde}): se ven desde "
+                          f"ese vintage, con su valor (llegan todos juntos ese día)")
+        else:
+            avisos.append(f"{int(previas.sum())} periodos anteriores a ALFRED (primer vintage {desde}): llevan el "
+                          f"valor de ese primer vintage, ya revisado, con la fecha de la regla previa (lag_fijo): "
+                          f"posible fuga de revisiones y fecha de publicación aproximada (en la curada, desde ese "
+                          f"vintage)")
     if lag.any():
         avisos.append(f"fecha de publicación por regla en {int(lag.sum())} periodos (método lag_fijo: retraso "
                       f"declarado en lags.yaml, no la fecha real de cada publicación; corregido con la primera "

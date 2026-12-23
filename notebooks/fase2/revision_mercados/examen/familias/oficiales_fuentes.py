@@ -343,6 +343,8 @@ def wdi_versiones_largas(id_: str) -> pd.DataFrame:
     if not filas:
         return pd.DataFrame(columns=["fecha_referencia", "fecha_vintage", "valor"])
     out = pd.concat(filas, ignore_index=True).sort_values(["fecha_referencia", "fecha_vintage"])
+    # un año que la edición da antes de empezar es una proyección (ILO): el pipeline no la carga, la referencia tampoco
+    out = out[out["fecha_referencia"] + pd.DateOffset(years=1) <= out["fecha_vintage"]]
     previo = out.groupby("fecha_referencia")["valor"].shift()
     return out[previo.isna() | ~np.isclose(out["valor"], previo, rtol=0, atol=1e-9)].reset_index(drop=True)
 
@@ -452,6 +454,9 @@ def capa_curada(df: pd.DataFrame) -> pd.DataFrame:
                for b in df.loc[cambia, "fecha_publicacion"]]
         prev = df.loc[cambia, "nota"].fillna("").astype(str)
         df.loc[cambia, "nota"] = [(p + "; " if p else "") + t for p, t in zip(prev, txt)]
+    if "previa_alfred" in cur:   # como curada.construir (revisión externa C2)
+        from ingesta.mercados_series import curada as _cu
+        df["nota"] = _cu.sin_nota_primera_edicion(df["nota"].to_numpy(dtype=object), cur["previa_alfred"].to_numpy())
     df["fecha_publicacion"] = nueva.to_numpy()
     df["disponible_utc"] = pd.Series(cur["disponible_utc_curada"].to_numpy(), dtype="datetime64[ns, UTC]").to_numpy()
     return df

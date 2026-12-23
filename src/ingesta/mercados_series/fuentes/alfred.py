@@ -273,6 +273,10 @@ def _disponible_revision(entrada: dict[str, Any], dias: pd.Series,
     return pd.Series(horas.take(codigos, allow_fill=True), index=dias.index, dtype=UTC)
 
 
+#: más días que esto entre la fecha de la regla y la primera versión de ALFRED = historia cargada en bloque (previa)
+DIAS_CARGA_EN_BLOQUE = 31
+
+
 def _anadir_nota(notas: pd.Series, texto: str) -> list:
     return [texto if (n is None or (isinstance(n, float) and np.isnan(n)) or not str(n)) else
             (str(n) if texto in str(n) else f"{n}; {texto}") for n in notas]
@@ -336,9 +340,15 @@ def aplicar_revisiones(tabla: pd.DataFrame, sid: str, obs: pd.DataFrame, entrada
     g.loc[con, "valor"] = np.where(g["valor"].notna().to_numpy()[con], nuevo, previo)
     g.loc[con, "vintage"] = _iso(pd.Series(primera["realtime_start"].reindex(ref[con]).to_numpy())).to_numpy()
     # anteriores a la primera vintage de ALFRED: valor de esa vintage, ya revisado (la curada lo marca: NOTA_FUGA_PREVIA)
+    # Con el vintage PROPIO del periodo (su primera versión): ALFRED alarga a veces la historia hacia atrás en un vintage
+    # posterior al primero (DGS3MO de 1981 en el del 2020-07-21). Previa = antes del primer vintage de la serie o más
+    # de DIAS_CARGA_EN_BLOQUE antes que su propia versión (carga en bloque, no el retraso normal de ALFRED).
     v0 = obs["realtime_start"].min()
-    previa = con & (pd.to_datetime(g["fecha_publicacion"]) < v0).to_numpy()
-    g.loc[previa, "nota"] = _anadir_nota(g.loc[previa, "nota"], f"{catalogo.NOTA_PREVIA_ALFRED} ({v0.date().isoformat()})")
+    v_fila = pd.to_datetime(pd.Series(primera["realtime_start"].reindex(ref).to_numpy(), index=g.index))
+    pub = pd.to_datetime(g["fecha_publicacion"])
+    previa = con & ((pub < v0) | ((v_fila - pub).dt.days > DIAS_CARGA_EN_BLOQUE)).fillna(False).to_numpy()
+    g.loc[previa, "nota"] = [_anadir_nota(pd.Series([n]), f"{catalogo.NOTA_PREVIA_ALFRED} ({v.date().isoformat()})")[0]
+                             for n, v in zip(g.loc[previa, "nota"], v_fila[previa])]
     info["previas_alfred"] = int(previa.sum())
     assert not (g["vintage"] == "unico").any(), f"{sid}: filas sin versión de ALFRED"
     revis = revis[revis["fecha_referencia"].isin(set(ref))]

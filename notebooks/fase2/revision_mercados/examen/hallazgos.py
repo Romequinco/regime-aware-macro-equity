@@ -163,15 +163,17 @@ LECTURAS: dict[str, str] = {
     "fred:CPIAUCSL": "IPC de EE. UU. **E08, aplicado:** la vintage del 1988-02-26 cambia de base (1967 → 1982-84); la serie "
                      "lleva ahora `unidad_por_vintage` y la nota en cada fila. `get_serie` ya servía cada vintage entera.",
     "wb:DEU.NY.GDP.MKTP.KD.ZG": "Crecimiento del PIB de Alemania (Banco Mundial). **E07, aplicado:** el catálogo ya dice "
-                                "«vintages por edición del archivo del WDI». Fuga 0; la fecha (t+19 meses) es muy prudente "
-                                "(C3).",
+                                "«vintages por edición del archivo del WDI». Fuga 0 y, desde C3, la fecha de cada edición "
+                                "(antes, t+19 meses); un año entra cuando ha terminado. Única serie del PIB de Alemania "
+                                "(el trimestral de Eurostat salió en C1).",
     "ecb:EXR.D.BGN.EUR": "Lev búlgaro (BCE), atado a 1,9558. **E12, aplicado:** los dos días de 2005 fuera de la paridad "
                          "toman el valor del día anterior. Quedan otros picos más pequeños de la misma serie para revisar a "
                          "mano.",
     "oecd:CP.CHN": "IPC de China (OCDE). **E10, aplicado:** nota en la lista curada por los 10 meses de 2009 sin edición; "
                    "el agente ve el dato de 2008 hasta la edición de 2009-11.",
-    "fred:PCEC96": "Consumo real de EE. UU. **R8, pendiente de decisión:** en la historia completa sale en rojo por nulos, "
-                   "pero son años que ALFRED retiró en vintages posteriores, con la nota de la fuente. Nada del backtest.",
+    "fred:PCEC96": "Consumo real de EE. UU. **R8, aplicado:** los nulos son años que ALFRED retiró en vintages "
+                   "posteriores, con la nota de la fuente: ya no cuentan. Lo anterior a su primer vintage se ve "
+                   "desde ese vintage (C2).",
     "fred:DGS10": "Bono a 10 años (H.15). **E01, aplicado:** sin fugas confirmadas. El tramo de 2005-06 a 2006-02, en que "
                   "ALFRED cargaba semanalmente, lleva ahora el margen de 7 días de la curada.",
 }
@@ -190,18 +192,17 @@ def veredicto(R) -> str:
     ex = int((b["estado"] == "examinada").sum())
     g = pd.Series([h["gravedad"] for h in HALLAZGOS]).value_counts()
     return (
-        f"**{ex} de {len(b)} series examinadas con datos** ({len(b) - ex} pendientes del corpus: las 26 de Yahoo y una "
-        f"derivada de Yahoo, 12 curvas del BoE (403), 5 de la OFR (403 al pipeline), el HICP subyacente (E06) y el PIB "
-        f"del Reino Unido de Eurostat). En 2007 → corte: 🔴 {n.get('rojo', 0)} · 🟠 {n.get('ámbar', 0)} · 🟡 "
+        f"**{ex} de {len(b)} series examinadas con datos** ({len(b) - ex} pendientes del corpus: las 26 de Yahoo, una "
+        f"derivada de Yahoo y las 12 curvas del BoE, que da 403). En 2007 → corte: 🔴 {n.get('rojo', 0)} · 🟠 {n.get('ámbar', 0)} · 🟡 "
         f"{n.get('ámbar conocido', 0)} · 🟢 {n.get('verde', 0)} · ⚪ {n.get('pendiente', 0)} (historia completa: 🔴 "
         f"{nc.get('rojo', 0)} · 🟠 {nc.get('ámbar', 0)} · 🟡 {nc.get('ámbar conocido', 0)} · 🟢 {nc.get('verde', 0)}).\n\n"
-        f"**Veredicto (tras los arreglos del 2026-12-23).** Ningún invariante del TimeGate falla en ninguna serie y **en "
-        f"2007 → corte no queda ningún rojo** (eran 14: calendario del H.15, dólar amplio, papel comercial, AAA y huecos "
-        f"de la fuente, arreglados o fuera de la curada). Los rojos de la historia completa son nulos de años antiguos "
-        f"con la nota de la fuente (R8, pendiente de decisión). **{len(HALLAZGOS)} hallazgos**: "
-        f"{g.get('Importante', 0)} importantes, {g.get('Media', 0)} medios y {g.get('Baja', 0)} bajos; su estado, en la "
-        f"tabla. Siguen pendientes de decidir E06 (HICP subyacente del BCE), A3 (correcciones puntuales de las diarias "
-        f"de FRED), R8 y las 33 de precios del informe A11.")
+        f"**Veredicto (tras los arreglos del 2026-12-23).** Ningún invariante del TimeGate falla en ninguna serie, **no "
+        f"queda ningún rojo en ninguna ventana y la fuga de valor es 0 en todas las series examinadas** (eran 14 rojos "
+        f"en 2007 → corte y 74 series con fuga por revisiones: arregladas con versiones de ALFRED, ediciones archivadas "
+        f"y las del WDI, o fuera de la curada, que pasa a 414 series). Lo anterior a ALFRED se ve desde su primer "
+        f"vintage (C2). **{len(HALLAZGOS)} hallazgos**: {g.get('Importante', 0)} importantes, {g.get('Media', 0)} "
+        f"medios y {g.get('Baja', 0)} bajos; su estado, en la tabla. Quedan por decidir las 33 de precios del informe "
+        f"A11, el Bund (E09), las series paradas y LA_REF_ANTES del H.15 de 2007-2014 (aceptado en A2).")
 
 
 def figuras_fecha(R) -> None:

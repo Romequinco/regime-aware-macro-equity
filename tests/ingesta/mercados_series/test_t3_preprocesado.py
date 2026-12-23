@@ -300,12 +300,15 @@ def test_tope_reconstruidas_disponible_y_orden(plan):
                           "corte": pd.Timestamp("2010-06-04")}])
     p["reconstruidas"]["series"] = {}
     cur = pp.fechas_curadas(b, p, asig, catalogo_series={})
-    assert list(cur["fecha_publicacion_curada"]) == [pd.Timestamp(x)] * 3     # la regla (+60) se para en X
+    # la regla (+60) se para en X y, desde la revisión externa C2, lo anterior a ALFRED se ve desde X (decisión siguiente
+    # a las 23:59 de Nueva York del día X, domingo: el lunes); la fila real de X no se adelanta a ellas (orden)
+    assert list(cur["fecha_publicacion_curada"]) == [pd.Timestamp("2009-03-16")] * 3
+    assert cur["previa_alfred"].iloc[[0, 2]].all()
     assert cur["con_tope"].iloc[[0, 2]].all()
     ver = pp.verificar(b, cur)
     assert not ver.any().any()
     assert pd.isna(cur["disponible_utc_curada"].iloc[0])                      # cambia de fecha: disponible nulo
-    assert cur["disponible_utc_curada"].iloc[1] == b["disponible_utc"].iloc[1]
+    assert pd.isna(cur["disponible_utc_curada"].iloc[1])                      # la real también se retrasa (orden)
     p["reconstruidas"]["series"] = {"fred:NF": "2009-06-01"}
     cur = pp.fechas_curadas(b, p, asig, catalogo_series={})
     assert (cur["fecha_publicacion_curada"] == pd.Timestamp("2009-06-01")).all() and cur["reconstruida"].all()

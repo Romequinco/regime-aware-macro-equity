@@ -81,6 +81,15 @@ def examinar_una(id_: str, corpus: bool, corte: pd.Timestamp, n_fechas: int) -> 
             from ingesta.mercados_series import curada as _curada
             if id_ in _curada.ERRORES_DATO:
                 tabla, _ = _curada.corregir_errores_dato(tabla.reset_index(drop=True))
+            # como la curada: la historia previa empalmada delante (C4, empalme: true en lista_curada.yaml)
+            lista = universo.lista_curada()["series"]
+            for p, e in lista.items():
+                if e.get("empalme") and e.get("decision") == "queda" and e.get("completa_a") == id_:
+                    tp = modulo(universo.meta(p)["familia"]).cargar_muestra(p, corte)
+                    tp = tp[tp["fecha_publicacion"] <= corte]
+                    emp = _curada.empalmar_historia_previa(pd.concat([tabla, tp], ignore_index=True), {p: e})
+                    if len(emp):
+                        tabla = pd.concat([tabla, emp[tabla.columns]], ignore_index=True)
     except Pendiente as e:
         for v in ("completa", "backtest"):
             out["filas"].append(base | {"ventana": v, "estado": "pendiente_corpus", "motivo_pendiente": str(e),

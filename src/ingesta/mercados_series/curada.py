@@ -67,7 +67,8 @@ from ingesta.mercados_series.fuentes import fase1
 
 __all__ = [
     "CORTE_G2", "NOTA_CONSERVADORA", "NOTA_TRAMO", "NOTA_TOPE", "NOTA_PENDIENTE", "NOTA_H15", "NOTA_PUBLICADO_DESDE",
-    "NOTA_DERIVADA", "NOTA_ESCALA", "NOTA_FUGA_PREVIA", "NOTA_RELLENO", "MESES_NO_PUBLICADOS", "rellenar_meses_no_publicados", "COLUMNAS_REGISTRO", "COLUMNAS_ALIAS_CURADA", "COLUMNAS_VERIFICACIONES",
+    "NOTA_DERIVADA", "NOTA_ESCALA", "NOTA_FUGA_PREVIA", "NOTA_DESDE_PRIMER_VINTAGE", "NOTA_EMPALME",
+    "empalmar_historia_previa", "NOTA_RELLENO", "MESES_NO_PUBLICADOS", "rellenar_meses_no_publicados", "COLUMNAS_REGISTRO", "COLUMNAS_ALIAS_CURADA", "COLUMNAS_VERIFICACIONES",
     "COLUMNAS_RESUMEN", "VERIFICACIONES", "ErrorCuracion", "Curada", "ids_derivadas", "escalas_vintage",
     "recalcular_derivadas", "tabla_alias", "homogeneizar", "firma", "construir", "escribir", "curar", "main",
 ]
@@ -105,6 +106,8 @@ NOTA_DERIVADA = ("tramo conservador: derivada recalculada con sus componentes cu
 NOTA_ESCALA = "escala corregida"
 # Saneado P31: filas anteriores a ALFRED (valor del primer vintage, ya revisado, con la fecha de la regla previa).
 NOTA_FUGA_PREVIA = catalogo.NOTA_FUGA_PREVIA
+NOTA_DESDE_PRIMER_VINTAGE = ("anterior a su primer vintage (ALFRED) o a su primera edición archivada: se ve desde ese "
+                             "vintage, con su valor (revisión externa C2)")
 # Saneado P29: meses que la fuente no publicó nunca en ninguna vintage (octubre de 2025: cierre del Gobierno de EE. UU.).
 # En las mensuales de FRED/ALFRED que tienen el mes anterior y el siguiente pero no ese, se rellena con el valor del mes
 # anterior visible cuando se publicó el siguiente (cuando se supo que ese mes no saldría), con esa misma fecha.
@@ -331,6 +334,65 @@ def _vol_realizada(sid: str, entrada: dict[str, Any], comp: pd.DataFrame) -> pd.
     d = disp_max.to_numpy()[pos]
     filas["disponible_utc"] = pd.Series(pd.to_datetime(d, unit="s", utc=True)).where(~np.isnan(d)).astype(UTC).array
     return filas
+
+
+def _causas() -> set[str]:
+    from ingesta.mercados_series.fuentes import academicos
+    return set(academicos.NOTA_FUENTE.values())
+
+
+_CAUSAS_PRIMERA_EDICION = _causas()
+NOTA_EMPALME = ("empalme (revisión externa C4): historia previa tomada de {previa}, tal cual (sin ajustar el nivel: "
+                "un ajuste usaría datos posteriores) y visible desde la primera publicación de esta serie; desde "
+                "{desde}, la serie propia")
+
+
+def sin_nota_primera_edicion(nota: np.ndarray, filas: np.ndarray) -> np.ndarray:
+    """Quita «valor de la primera edición archivada: posible fuga…» de las filas que la curada ya ve desde esa edición
+    (``previa_alfred``, revisión externa C2): ya no hay fuga y la nota diría lo contrario."""
+    out = np.asarray(nota, dtype=object).copy()
+    for i in np.flatnonzero(filas):
+        n = out[i]
+        if isinstance(n, str) and catalogo.NOTA_PRIMERA_EDICION in n:
+            partes = [x for x in n.split("; ") if not x.startswith(catalogo.NOTA_PRIMERA_EDICION)
+                      and x not in _CAUSAS_PRIMERA_EDICION]
+            out[i] = "; ".join(partes) or None
+    return out
+
+
+def empalmar_historia_previa(cur: pd.DataFrame, lista: dict[str, dict]) -> pd.DataFrame:
+    """Filas que unen una historia previa con su serie (``empalme: true`` en ``lista_curada.yaml``, revisión externa
+    C4): las de la previa ``P`` (ya curadas: su fecha y su valor) con ``fecha_referencia`` anterior al primer periodo
+    con valor de la serie ``K`` = ``completa_a``, con ``serie = K`` y ``NOTA_EMPALME``. Sin ajuste de nivel: el salto
+    del empalme se ve tal cual. Las filas no se ven antes de la primera publicación propia de ``K`` (la serie no se
+    revela antes de existir) y, si ``K`` no tiene fines de semana, tampoco los de ``P``. ``P`` sigue como serie propia."""
+    partes = []
+    for p, e in lista.items():
+        k = e.get("completa_a")
+        if not (e.get("empalme") and e.get("decision") == "queda" and k):
+            continue
+        dk = cur[(cur["serie"] == k) & cur["valor"].notna()]
+        dp = cur[cur["serie"] == p]
+        if dk.empty or dp.empty:
+            continue
+        desde = dk["fecha_referencia"].min()
+        f = dp[dp["fecha_referencia"] < desde].copy()
+        if not (pd.to_datetime(dk["fecha_referencia"]).dt.dayofweek >= 5).any():   # K sin fines de semana (EFFR)
+            f = f[(pd.to_datetime(f["fecha_referencia"]).dt.dayofweek < 5).to_numpy()]
+        if f.empty:
+            continue
+        # La serie K no se ve antes de existir: las filas empalmadas, desde su primera publicación propia como mínimo
+        visible = pd.Timestamp(dk["fecha_publicacion"].min())
+        tarde = (pd.to_datetime(f["fecha_publicacion"]) < visible).to_numpy()
+        f.loc[tarde, "fecha_publicacion"] = visible
+        f.loc[tarde, "disponible_utc"] = pd.NaT
+        unidad = dk["unidad"].iloc[0]
+        nota = NOTA_EMPALME.format(previa=p, desde=pd.Timestamp(desde).date().isoformat())
+        f["serie"] = k
+        f["unidad"] = unidad
+        f["nota"] = _anadir(_texto_obj(f["nota"]), np.full(len(f), nota, dtype=object))
+        partes.append(f)
+    return pd.concat(partes, ignore_index=True) if partes else cur.iloc[:0].copy()
 
 
 def recalcular_derivadas(comp: pd.DataFrame, ids: Iterable[str],
@@ -577,15 +639,16 @@ def construir(base: pd.DataFrame, plan: dict[str, Any] | None = None, lista: dic
     unidad_a = _texto_obj(b["unidad"])
     fh, unidad_n, nota_h = homogeneizar(s_b, unidad_a, plan)
     extra = _unir(_notas_nuevas(s_b, cur, plan, factor, desde), nota_h)
-    # Saneado P31: «posible fuga de revisiones» también en las filas anteriores a ALFRED.
-    previa = b["nota"].astype(object).fillna("").astype(str).str.contains(catalogo.NOTA_PREVIA_ALFRED, regex=False)
-    extra = _unir(extra, np.where(previa.to_numpy(), NOTA_FUGA_PREVIA, None).astype(object))
+    # Revisión externa C2 (opción b): las filas anteriores a ALFRED (o a la primera edición archivada) se ven desde ese
+    # vintage (preprocesado, capa 4): ya no hay fuga, se dice desde cuándo se ven.
+    extra = _unir(extra, np.where(cur["previa_alfred"].to_numpy(), NOTA_DESDE_PRIMER_VINTAGE, None).astype(object))
     c = pd.DataFrame({
         "serie": _texto_obj(b["serie"]), "fecha_referencia": b["fecha_referencia"].to_numpy(dtype=FECHA),
         "fecha_publicacion": nueva, "disponible_utc": disp_n.array, "vintage": _texto_obj(b["vintage"]),
         "valor": b["valor"].to_numpy(dtype=float) * factor * fh, "unidad": unidad_n,
         "divisa": _texto_obj(b["divisa"]), "fuente": _texto_obj(b["fuente"]),
-        "metodo_publicacion": _texto_obj(b["metodo_publicacion"]), "nota": _anadir(_texto_obj(b["nota"]), extra)})
+        "metodo_publicacion": _texto_obj(b["metodo_publicacion"]),
+        "nota": _anadir(sin_nota_primera_edicion(_texto_obj(b["nota"]), cur["previa_alfred"].to_numpy()), extra)})
     log(f"filas curadas montadas ({time.perf_counter() - t0:.0f} s)")
 
     # Derivadas con los componentes curados
@@ -693,8 +756,10 @@ def construir(base: pd.DataFrame, plan: dict[str, Any] | None = None, lista: dic
     cq, n_errores = corregir_errores_dato(cq)
     log(f"errores de dato corregidos (E12): {n_errores} filas")
     n_rell = int(cq["nota"].fillna("").astype(str).str.contains("relleno: mes no publicado", regex=False).sum())
+    empalme = empalmar_historia_previa(cq, lista)
+    log(f"empalmes de historia previa (C4): {len(empalme)} filas en {empalme['serie'].nunique()} series")
     # Las filas nuevas van al final: las posiciones de las «queda» y las derivadas no cambian (registro de cambios).
-    todo = pd.concat([cq, deriv_filas, relleno], ignore_index=True)
+    todo = pd.concat([cq, deriv_filas, relleno, empalme], ignore_index=True)
     del c, cq   # lo que queda de ellas está en todo (y comp_cur)
     log(f"relleno de meses no publicados (P29): {n_rell} filas vacías rellenadas y {len(relleno)} añadidas")
     en_corte = (todo["fecha_publicacion"] <= corte).to_numpy()

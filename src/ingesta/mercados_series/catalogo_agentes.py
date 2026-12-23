@@ -475,7 +475,7 @@ def _de_archivo_wdi(sid: str) -> bool:
 
 
 def _avisos_serie(sid: str, e: dict[str, Any], lc: dict[str, Any], historia_de: dict[str, list[str]],
-                  homogeneizadas: set[str], fechas: pd.Series) -> list[Aviso]:
+                  homogeneizadas: set[str], fechas: pd.Series, empalmes: set[str] | None = None) -> list[Aviso]:
     av: list[Aviso] = []
 
     def poner(texto: str, desde: pd.Timestamp | None = None, con_fechas: bool = False) -> None:
@@ -484,11 +484,13 @@ def _avisos_serie(sid: str, e: dict[str, Any], lc: dict[str, Any], historia_de: 
     if lc.get("decision") == "proyecciones":
         poner("proyección: se pide con get_proyeccion (última edición visible por año)")
     if lc.get("rol") == "historia_previa" and lc.get("completa_a"):
-        poner(f"historia previa de {lc['completa_a']}")          # visible desde la primera publicación de completa_a
+        poner(f"historia previa de {lc['completa_a']}"           # visible desde la primera publicación de completa_a
+              + (" (empalmada al principio de esa serie)" if lc.get("empalme") else ""))
     elif lc.get("rol") == "validacion":
         poner("serie de validación: hay otra canónica del mismo concepto")
     for previa in historia_de.get(sid, []):
-        poner(f"su historia anterior está en {previa}")
+        poner(f"su historia anterior es la de {previa}, empalmada tal cual (sin ajustar el nivel)"
+              if previa in (empalmes or set()) else f"su historia anterior está en {previa}")
     if lc.get("canonico_dudoso"):
         poner("canónico dudoso")
     if e.get("estado") == "retirada":
@@ -498,7 +500,8 @@ def _avisos_serie(sid: str, e: dict[str, Any], lc: dict[str, Any], historia_de: 
         poner("historia recortada por la fuente")
     if e.get("publicado_desde"):
         poner(f"reconstruida hacia atrás: no se publicaba antes de {e['publicado_desde']}")
-    if lc.get("aviso_fecha") in _AVISO_FECHA:
+    # revisión externa C3: el Banco Mundial del archivo del WDI va con la fecha de cada edición, no con la regla
+    if lc.get("aviso_fecha") in _AVISO_FECHA and not _de_archivo_wdi(sid):
         poner(_AVISO_FECHA[lc["aviso_fecha"]])
     tramo = lc.get("tramo_conservador_antes_de")
     if tramo:
@@ -506,11 +509,19 @@ def _avisos_serie(sid: str, e: dict[str, Any], lc: dict[str, Any], historia_de: 
               else f"tramo conservador antes de {tramo}")
     if e.get("metodo") == "vintage_exacto":
         previa = (e.get("regla_previa_alfred") or {}).get("primer_vintage")
-        poner(_aviso_vintages(e.get("fuente")) + (f" (antes de {previa}, valor del primer vintage: posible fuga de "
-                                                  "revisiones)" if previa else ""))
+        # revisión externa C2: lo anterior al primer vintage se ve desde ese vintage (sin fuga)
+        poner(_aviso_vintages(e.get("fuente")) + (f" (los periodos anteriores a {previa} se ven desde ese primer "
+                                                  "vintage)" if previa else ""))
+    elif e.get("revisiones_alfred"):
+        # revisión externa A3: primera publicación por regla con el valor de ALFRED; correcciones como versiones
+        poner("versiones de ALFRED: el valor publicado entonces y cada corrección desde el día en que salió")
     elif e.get("revisable") and _de_archivo_wdi(sid):
-        # revisión externa A5 (2026-12-23): el Banco Mundial se sirve por ediciones del archivo del WDI (P23)
-        poner("vintages por edición del archivo del WDI (fecha por regla)")
+        # revisión externa A5 y C3: el Banco Mundial por ediciones del archivo del WDI (P23), con su fecha
+        poner("vintages por edición del archivo del WDI (fecha de cada edición)")
+    elif e.get("revisable") and e.get("fuente") == "ken_french":
+        # revisión externa C1: ediciones del archivo oficial de French (una al año) y las del pipeline
+        poner("vintages por edición (archivo oficial de French, una al año desde 2005: los meses nuevos se ven con "
+              "la edición siguiente)")
     elif e.get("revisable"):
         poner("revisable sin vintages: posible fuga de revisiones")
     if sid in homogeneizadas:
@@ -565,7 +576,8 @@ def _filas_series(cfg: dict[str, Any], *, ruta_curada: Path, ruta_proyecciones: 
                 "_pais": inventario.pais_zona(sid, e["fuente"], [inventario.pais_zona(c, cat.get(c, {}).get("fuente"))
                                                                 for c in comp]),
                 **_columnas_fechas(f.loc[sid]),
-                "_avisos": _avisos_serie(sid, e, lc, historia_de, homogeneizadas, f.loc[sid]),
+                "_avisos": _avisos_serie(sid, e, lc, historia_de, homogeneizadas, f.loc[sid],
+                                         {p for p, x in lista.items() if x.get("empalme")}),
             }
             _clasificar(fila, cfg)
             fila["_avisos"] += _avisos_a_mano(fila, cfg)

@@ -36,6 +36,9 @@ from ingesta.mercados_series.fuentes import _organismos as org
 from ingesta.mercados_series.fuentes import worldbank as wb
 
 FUENTE = wb.FUENTE
+#: Revisión externa C3: cada fila del archivo lleva la fecha observada de su edición (vintage), no la de una regla. Así
+#: la curada no le aplica la regla conservadora (t+19 meses), que es solo para filas fechadas por regla.
+METODO_EDICION = "vintage_exacto"
 FUENTE_API = "57"
 URL_VERSIONES = "https://api.worldbank.org/v2/sources/57/version"
 URL_EDICION = "https://api.worldbank.org/v2/sources/57/country/{paises}/series/{series}/version/{version}/time/all"
@@ -169,20 +172,20 @@ def tabla_archivo(ids: Iterable[str], hoy: pd.DataFrame | None = None, *, dia_ho
                 continue
             for anio, valor in actual.items():
                 ref = pd.Timestamp(f"{anio}-01-01")
-                if ref > fecha:
+                if ref + pd.DateOffset(years=1) > fecha:   # año sin terminar (estimación o proyección): aún no
                     continue
                 if anio not in previo or not np.isclose(previo[anio], valor, rtol=0, atol=TOLERANCIA):
                     filas.append((ref, fecha, valor, nota))
             for anio in set(previo) - set(actual):
                 filas.append((pd.Timestamp(f"{anio}-01-01"), fecha, np.nan, nota_ret))
-            if actual:
-                previo = actual
+            if actual:   # solo los años ya visibles (una proyección del año en curso no se cargó: no se retira)
+                previo = {a: v for a, v in actual.items() if pd.Timestamp(f"{a + 1}-01-01") <= fecha}
         if not filas:
             continue
         f = pd.DataFrame(filas, columns=["ref", "pub", "valor", "nota"]).drop_duplicates(["ref", "pub"], keep="last")
         trozos.append(org.filas(sid, f["ref"].to_numpy(), f["pub"].to_numpy(), f["valor"].to_numpy(float),
                                 vintage=f["pub"].dt.strftime("%Y-%m-%d").to_numpy(), unidad=e["unidad"],
-                                divisa=e["divisa"], fuente=FUENTE, metodo=e["metodo"], nota=f["nota"].to_numpy()))
+                                divisa=e["divisa"], fuente=FUENTE, metodo=METODO_EDICION, nota=f["nota"].to_numpy()))
     return org.unir(trozos) if trozos else vacio_series()
 
 

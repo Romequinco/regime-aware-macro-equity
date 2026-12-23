@@ -50,7 +50,7 @@ def test_csv_columnas_y_sin_valores(cat):
 
 def test_csv_cuadra_con_la_lista_curada(cat, lista):
     series, proyecciones, precios = lista
-    assert len(series) == 494 and len(precios) == 1492 and len(proyecciones) == 3
+    assert len(series) == 414 and len(precios) == 1492 and len(proyecciones) == 3
     por_tipo = cat.groupby("tipo")["id"].apply(set)
     assert por_tipo["serie"] == series
     assert por_tipo["proyeccion"] == proyecciones
@@ -78,7 +78,7 @@ def test_reglas_de_agentes(cat):
     d = cat.set_index("id")["agentes"].str.split(ca.SEP)
     assert {"macro", "portfolio"} <= set(d["fred:FEDFUNDS"])
     assert {"risk", "cio"} <= set(d["fred:VIXCLS"])
-    assert "equity" in d["ff:F3D.HML"] and "equity" in d["AAPL"]
+    assert "equity" in d["ff:F3M.Mkt-RF"] and "equity" in d["AAPL"]
     assert "portfolio" in d["SPY"] and "portfolio" in d["ecb:EXR.D.USD.EUR"]
     assert "macro" in d["ecb:EXR.D.USD.EUR"] and "macro" in d["fred:DEXJPUS"]   # bilaterales también para macro
     assert "risk" in d["HYG"] and "risk" in d["fred:NFCI"] and "cio" in d["fred:NFCI"]
@@ -139,7 +139,7 @@ def test_buscar_columnas_y_orden():
     ("EURUSD del BCE", "2024-06-28", "ecb:EXR.D.USD.EUR", 1),
     ("spread high yield", "2024-06-28", "HYG", 2),
     ("curva invertida", "2024-06-28", "fred:T10Y2Y", 2),
-    ("estrés financiero", "2024-06-28", "ofr:FSI", 3),
+    ("estrés financiero", "2024-06-28", "fred:STLFSI4", 3),   # la OFR salió (C1)
     ("DGS10", "2024-06-28", "fred:DGS10", 1),
     ("fred:DGS10", "2024-06-28", "fred:DGS10", 1),
     ("VIX", "2024-06-28", "fred:VIXCLS", 2),
@@ -173,7 +173,7 @@ def test_buscar_timegate(cat):
     assert "fred:SOFR" in _ids("SOFR", "2024-06-28")
     assert "fred:SOFR" not in _ids("SOFR", "2010-01-01", 50)
     assert "cb:BTC-USD" not in _ids("bitcoin", "2012-01-01", 50)
-    assert "ecb:ESTR" not in _ids("€STR", "2019-01-01", 50)
+    assert "ecb:ESTR" not in _ids("€STR", "1998-12-01", 50)   # con la EONIA empalmada delante (C4)
     assert "fred:VIXCLS" not in _ids("vix", "1985-01-01", 50)
     publicada = cat.set_index("id")["primera_publicacion"]
     for fecha in ("1990-01-01", "2000-06-30", "2015-03-02"):

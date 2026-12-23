@@ -545,6 +545,8 @@ def cargar_muestra(id_: str, corte: pd.Timestamp = contrato.CORTE_MUESTRA) -> pd
         regla = a.loc[a["id"] == id_, "regla"]
         txt = f"fecha de la curada ({regla.iloc[0] if len(regla) else 'publicado_desde'})"
         df.loc[cambia, "nota"] = [f"{n}; {txt}" if isinstance(n, str) and n else txt for n in df.loc[cambia, "nota"]]
+    from ingesta.mercados_series import curada as _cu   # como curada.construir (revisión externa C2)
+    df["nota"] = _cu.sin_nota_primera_edicion(df["nota"].to_numpy(dtype=object), cur["previa_alfred"].to_numpy())
     df["fecha_publicacion"] = pd.to_datetime(cur["fecha_publicacion_curada"]).to_numpy()
     df["disponible_utc"] = cur["disponible_utc_curada"].to_numpy()
     df["origen"] = ORIGEN
@@ -596,6 +598,15 @@ def _fin_mes(idx: pd.DatetimeIndex, fin_periodo: str) -> pd.DatetimeIndex:
     return idx + pd.offsets.MonthEnd(0)
 
 
+def _asof_repo(tabla: pd.DataFrame, t: pd.Timestamp, frecuencia: str) -> pd.Series:
+    """Valor de cada periodo que enseña el repositorio el día ``t`` (la última fila con ``fecha_publicacion <= t``),
+    por mes como las ediciones (``_a_mes``)."""
+    v = tabla[(tabla["fecha_publicacion"] <= t) & tabla["valor"].notna()]
+    v = v.sort_values(["fecha_referencia", "fecha_publicacion", "vintage"]).drop_duplicates("fecha_referencia",
+                                                                                            keep="last")
+    return _a_mes(v.set_index("fecha_referencia")["valor"]).dropna()
+
+
 def comparar(id_: str, tabla: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, Any]]:
     """Por periodo, la edición antigua más temprana posterior a la fecha del repositorio frente a hoy.
 
@@ -614,6 +625,11 @@ def comparar(id_: str, tabla: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame,
     repo = _primera_fecha_repo(tabla, mensual=bool(proxy) or e["frecuencia"] == "diaria")
     fin_periodo = "mes" if proxy else e["fin_periodo"]
     filas_ed, por_periodo, valores = [], [], []
+    # Con versiones (vintage por edición, p. ej. el archivo oficial de French): lo que el repositorio enseñaba en la
+    # fecha de cada edición, no el valor de hoy; y hay fuga solo si ese valor no estaba en NINGUNA edición hasta
+    # entonces (ver el de una edición anterior es retraso, no fuga).
+    versionada = (not proxy) and (tabla["vintage"].astype(str) != "unico").any()
+    vistas: list[pd.Series] = []
     for ed in eds:
         if col_ref not in ed["datos"].columns:
             continue
@@ -621,12 +637,18 @@ def comparar(id_: str, tabla: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame,
         t_fuga = ed["fecha_fuga"].tz_convert("America/New_York").tz_localize(None).normalize()
         # solo periodos cerrados a la fecha de la edición (Shiller pone el mes en curso)
         antes = antes[_fin_mes(antes.index, "mes") < t_fuga]
-        comunes = antes.index.intersection(hoy.dropna().index)
+        vistas.append(antes)
+        ref_h = _asof_repo(tabla, t_fuga, e["frecuencia"]) if versionada else hoy
+        comunes = antes.index.intersection(ref_h.dropna().index)
         d = min(_decimales(antes), _decimales(hoy))
-        a, h = antes.loc[comunes].round(d), hoy.loc[comunes].round(d)
+        a, h = antes.loc[comunes].round(d), ref_h.loc[comunes].round(d)
         tol = 0.5 * 10 ** (-d) + 1e-12
         dif = (np.log(h / a) if en_log else (h - a))
         distinto = (h - a).abs() > tol
+        if versionada:   # igual a alguna edición anterior: retraso, no fuga
+            for v in vistas[:-1]:
+                vv = v.reindex(comunes).round(d)
+                distinto &= ~((h - vv).abs() <= tol).fillna(False)
         grande = (h - a).abs() > 3 * tol     # más de una unidad del último decimal: no es solo redondeo
         visible = repo.reindex(comunes)
         en_fecha = visible.notna() & (visible <= t_fuga)

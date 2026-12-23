@@ -69,6 +69,21 @@ Quedan en ámbar LA_REF_ANTES (31) y PICO_AISLADO (29). Cambios:
 | A9 (C + A) | El HICP subyacente del BCE, fuera (494); `fuentes.bce` avisa si `includeHistory` vuelve sin `VALID_FROM` |
 | R8 | Los nulos que la fuente marca con su nota (`'.'`, retiradas, ediciones) no cuentan como motivo |
 
+**Cuarta pasada (2026-12-23, C1 a C4):** 417 series (414 de la curada y 3 del SEP), 379 examinadas y 39 pendientes
+(Yahoo y el BoE). **Ningún rojo y ninguna fuga de valor en ninguna ventana.** En 2007 → corte: 291 verdes, 49 ámbar
+(LA_REF_ANTES 30: el retraso de carga de ALFRED de 2007-2014 en el H.15, aceptado en A2; PICO_AISLADO 27) y 39 ámbar
+conocido (17 series paradas, 17 encuestas y proyecciones que se publican antes de acabar su periodo, 5 tipos oficiales
+del BIS sin vintages con que medir la fecha, LONGRATE de Shiller y 2 con huecos).
+
+| Decisión | Arreglo |
+|---|---|
+| C1 (b) | Fuera 79 revisables sin vintages (BIS, Eurostat, Goyal-Welch, French diario, OFR, Shiller) y 15 alias; `ff:F3M.Mkt-RF` con el archivo oficial de French (21 ediciones): fuga 0 medida |
+| C2 (b) | Lo anterior al primer vintage de ALFRED o a la primera edición, visible desde ese vintage (capa 4 de la curada) |
+| C3 | El Banco Mundial con la fecha de cada edición del WDI (sin la regla de t+19 meses); un año entra al terminar |
+| C4 | EONIA → €STR y DFF → EFFR empalmadas tal cual (sin ajuste de nivel), visibles desde la primera publicación de la serie; LONGRATE fuera (interpolada con el año siguiente antes de 1953) |
+
+Revisión adversarial aplicada (4 defectos: previas de ALFRED con el vintage propio de cada periodo, LONGRATE fuera, el empalme no revela la serie antes de existir, sin fines de semana de DFF). **Coste de C2 para el backtest**: 115 series con datos anteriores a 2006 no se ven hasta después de 2007-03 (VIX desde 2010-11, EUR/USD de FRED desde 2014, subsidios de paro desde 2009...); la lista, en `resultados/examen_c2_visibles_tarde.csv`.
+
 ## De dónde salen los datos
 
 1. **En el PC con el corpus** (`INGESTA_CORPUS_DIR` apunta a `D:/tfm_corpus`): `--corpus` examina la **base curada**

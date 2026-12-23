@@ -796,14 +796,14 @@ reconstruidas:
     fred:SAHMREALTIME: '2019-09-06'
     fred:STLFSI4: '2022-11-10'
   externas:   # F1 y F2: fechas de creación comprobadas en la web (Wayback Machine y páginas oficiales, 2026-11-19)
-    ofr:FSI*:
-      publicado_desde: '2017-10-25'
-      fuente: 'https://www.financialresearch.gov/working-papers/2017/10/25/the-ofr-financial-stability-index/ (y la
-        entrada del director del mismo día)'
     gw:*:
       publicado_desde: '2004-04-13'
       fuente: 'https://web.archive.org/web/20040413082023/http://www.bus.emory.edu:80/AGoyal/ (primer enlace a los datos
         en la web de Emory)'
+    ofr:FSI*:
+      publicado_desde: '2017-10-25'
+      fuente: 'https://www.financialresearch.gov/working-papers/2017/10/25/the-ofr-financial-stability-index/ (y la
+        entrada del director del mismo día)'
     bis:WS_CREDIT_GAP.*:
       publicado_desde: '2016-09-18'
       fuente: 'https://www.bis.org/publ/qtrpdf/r_qt1609c.htm'
@@ -879,20 +879,12 @@ homogeneizacion:
        frente a tasa de ahorro (PSAVERT): conceptos distintos'}
     - {unidades: ['<X> por 1 EUR', 'USD por 1 <X>', '<X> por 1 USD'], motivo: 'cotizaciones de divisas: se guardan tal cual
        y divisas.py convierte a USD al leer (USD base, decisión de la sonda)'}
-  escalas:   # tanto por uno → porcentaje (solo series que se quedan; las de alias no se escalan)
-    - {unidad: 'tanto por uno anual', factor: 100, unidad_nueva: '% anual',
-       series: [gw:M.lty, gw:M.tbl],
-       motivo: 'tipos de Goyal-Welch frente a AAA, BAA, GS10 y TB3MS de FRED en % anual (gw:M.tbl, historia previa de
-         fred:TB3MS desde el saneado P24)'}
-    - {unidad: 'tanto por uno mensual', factor: 100, unidad_nueva: '% mensual',
-       series: [gw:M.CRSP_SPvw, gw:M.CRSP_SPvwx, gw:M.Rfree, gw:M.corpr, gw:M.infl, gw:M.ltr],
-       motivo: 'rentabilidades de Goyal-Welch frente a las de Ken French en %'}
+  escalas:   # tanto por uno → porcentaje (solo series que se quedan; las de alias no se escalan). Las de Goyal-Welch
+    # salieron en la revisión externa (C1, 2026-12-23)
     - {unidad: 'tanto por uno anualizado', factor: 100, unidad_nueva: '% anualizado',
        series: [deriv:VOLREAL21_GSPC],
        motivo: 'volatilidad realizada frente al VIX y demás volatilidades implícitas en %'}
-  sin_escalar:
-    - {unidades: ['tanto por uno', 'tanto por uno al cuadrado (mensual)'], series: ['gw:M.ntis', 'gw:M.svar'],
-       motivo: 'ratios y varianza sin equivalente en %: se dejan como están'}
+  sin_escalar: []
   frecuencias:
     remuestrear: false
     motivo: 'frecuencias nativas (decisión del paso 4 en registro_descarga.md): ni se agregan ni se rellenan'

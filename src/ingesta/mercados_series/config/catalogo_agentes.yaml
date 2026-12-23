@@ -300,12 +300,10 @@ agentes_reglas:
 # cumplen; si nombran un id del catálogo publicado después que la fila, llevan su etiqueta de visibilidad.
 # (Las que sí tienen historia previa ya lo dicen: «su historia anterior está en ...».)
 avisos_reglas:
-  - {si: {id: '~^ofr:FSI'}, aviso: 'publicada desde 2017-10-25: antes, fred:KCFSI o fred:CFSI'}
   - {si: {id: '~^fred:STLFSI4$'}, aviso: 'versión 4 publicada desde 2022-11-10: antes, fred:KCFSI, fred:CFSI o fred:NFCI'}
   - {si: {id: '~^fred:(SOFR|OBFR)$|^deriv:SOFR-EFFR$'}, aviso: 'antes de su primera publicación, el tipo a un día en dólares es fred:EFFR (o fred:DFF)'}
   - {si: {id: '~^fred:IORB$'}, aviso: 'antes de 2021-07-29 la Fed remuneraba las reservas con IOER (no está en la base): fred:EFFR o fred:DFF'}
   - {si: {id: '~^fred:SAHM'}, aviso: 'reconstruida desde 2019: para fechas anteriores, calcularla con fred:UNRATE'}
-  - {si: {id: '~^eurostat:ei_bssi_m_r2\.M\.BS-ESI-I\.SA\.EA2[01]$'}, aviso: 'el ESI de la zona euro solo se ve desde 2023: antes, eurostat:ei_bssi_m_r2.M.BS-ESI-I.SA.EU27_2020 o los de DE, FR e IT'}
   - {si: {id: '~^ecb:HICP\.M\.U2\.N\.XEF000'}, aviso: 'sin historia previa en la base: antes de 2026-01-28 no hay inflación subyacente de la zona euro (solo la general, ecbrtd:M.S0.N.P_C_OV.A, HICP_EA); el RTD del BCE no la tiene (su P_C_XEFUN excluye energía y alimentos NO elaborados: otro concepto)'}
   - {si: {id: '~^ust:PAR\.(6W|2M|4M)$'}, aviso: 'plazo nuevo del Tesoro: antes, fred:DTB3 o fred:DGS1MO'}
 
@@ -438,7 +436,6 @@ palabras_por_id:
   deriv:PIB_EA_VINTAGES: [pib zona euro, crecimiento zona euro, pib real zona euro]
   ecb:DFR: [tipo de deposito, tipo oficial bce]
   ecb:MRO: [tipo oficial bce, tipo de intervencion]
-  shiller:CAPE: [per de shiller, per ajustado al ciclo]
   yf:^MOVE: [vix de los bonos]
   yf:DX-Y.NYB: [dxy, indice dolar]
   fred:UMCSENT: [sentimiento del consumidor, confianza del consumidor, consumer sentiment, michigan]
@@ -487,11 +484,6 @@ descripciones:
   ecbrtd:M.S0.S.L_UNETO.F: Tasa de paro de la zona euro, en % de la población activa (mensual, desestacionalizada, composición de cada fecha), tal como se publicó en cada fecha (vintages del RTD del BCE). Es el indicador clave del mercado laboral del euro.
   deriv:PIB_EA_VINTAGES: Crecimiento interanual del PIB real de la zona euro, en % (trimestral, desestacionalizado, composición de cada fecha), tal como se conocía en cada fecha (calculado dentro de cada vintage del RTD del BCE). Mide el ciclo económico del área del euro.
   ecbrtd:Q.S0.S.G_GDPM_TO_C.E: PIB real de la zona euro en volumen encadenado (millones de euros del año base de cada vintage), trimestral, por vintage del RTD del BCE. Para el crecimiento, usar deriv:PIB_EA_VINTAGES (PIB_EA).
-  ff:F3D.Mkt-RF: Factor mercado de Fama-French, rentabilidad diaria de la bolsa de EE. UU. menos el tipo libre de riesgo, en %. Es la prima de riesgo de la renta variable día a día.
-  ff:F3D.SMB: Factor tamaño (SMB) de Fama-French, rentabilidad diaria de las empresas pequeñas menos las grandes, en %. Indica si las de baja capitalización lo hacen mejor que las grandes.
-  ff:F3D.HML: Factor valor (HML) de Fama-French, rentabilidad diaria de las empresas baratas (valor contable alto) menos las caras, en %. Mide si el estilo valor gana al de crecimiento.
-  ff:MOMD.Mom: Factor momentum de Ken French, rentabilidad diaria de las acciones que más han subido en el último año menos las que más han bajado, en %. Mide la tendencia a seguir lo que ya subió.
-  shiller:CAPE: CAPE de Shiller, precio real del S&P 500 entre la media de 10 años de los beneficios reales (ratio, mensual). Valores altos indican una bolsa cara y rentabilidades a largo plazo más bajas.
   fred:T10YIE: Inflación implícita a 10 años (breakeven), Tesoro nominal a 10 años menos el TIPS a 10 años, en % anual (diario). Es la inflación media que descuenta el mercado.
   fred:T5YIFR: Inflación esperada a 5 años dentro de 5 años (5y5y), en % anual (diario). Sirve para saber si las expectativas de inflación a largo plazo siguen ancladas.
   fred:DFII10: Rendimiento real del bono ligado a la inflación (TIPS) a 10 años, en % anual (diario). Es el tipo de interés real; cuando sube endurece las condiciones financieras.
@@ -501,7 +493,6 @@ descripciones:
   fred:SAHMREALTIME: Regla de Sahm en tiempo real, en puntos porcentuales (mensual). Si la media de 3 meses del paro sube 0,5 puntos sobre su mínimo de 12 meses, suele indicar que ya ha empezado una recesión.
   fred:WTISPLC: Precio al contado del petróleo WTI, media mensual en dólares por barril. Es la referencia del precio de la energía y mueve una parte de la inflación.
   yf:GC=F: Futuro continuo del oro en COMEX, en dólares por onza troy (diario). Activo refugio que suele subir con tipos reales bajos o en momentos de miedo.
-  ofr:FSI: Índice de estrés financiero de la OFR (diario; 0 = estrés medio). Resume crédito, bolsa, financiación, tipos y volatilidad en un solo número.
   fred:UMCSENT: Confianza del consumidor de la Universidad de Michigan (índice, primer trimestre de 1966 = 100, mensual). Anticipa el gasto de los hogares.
   fred:WALCL: Activos totales de la Reserva Federal (H.4.1), en millones de dólares (semanal). Mide el tamaño del balance de la Fed, que sube con las compras de bonos (QE) y baja con su reducción (QT).
   fred:M2SL: Masa monetaria M2 de EE. UU. (H.6), en miles de millones de dólares (mensual, desestacionalizada). Mide el dinero en manos del público (efectivo, depósitos y fondos del mercado monetario).

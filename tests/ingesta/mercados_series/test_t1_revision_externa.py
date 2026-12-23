@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from datetime import date
 
+import numpy as np
 import pandas as pd
 import pytest
 import yaml
@@ -14,6 +15,8 @@ import yaml
 from ingesta.mercados_series import catalogo_agentes as ca
 from ingesta.mercados_series import curada, visibilidad
 from ingesta.mercados_series.fuentes import bce_rtd
+
+RUTA_LISTA = visibilidad.RUTA_PUBLICACIONES.parent / "lista_curada.yaml"
 
 
 # --- E01/E02: fechas oficiales de la Fed ------------------------------------------------------------------------------
@@ -203,3 +206,63 @@ def test_aplicar_revisiones_base_quita_la_serie_sin_archivo():
     finally:
         a.observaciones_alfred = viejo
     assert out.empty and info["fred:DGS10"]["quitada"]
+
+
+# --- C1 a C4 (2026-12-23) ----------------------------------------------------------------------------------------------
+def test_c2_lo_anterior_a_alfred_se_ve_desde_el_primer_vintage():
+    from ingesta.mercados_series import catalogo, preprocesado as pp
+    f = pp.primer_vintage_visible([f"{catalogo.NOTA_PREVIA_ALFRED} (2011-07-07)", None,
+                                   f"{catalogo.NOTA_PRIMERA_EDICION} (2005-09); French"])
+    assert f[0] == np.datetime64("2011-07-08") and np.isnat(f[1]) and f[2] == np.datetime64("2005-10-01")
+
+
+def test_c4_empalme_sin_ajuste_sin_solape_y_sin_revelar_antes():
+    from ingesta.mercados_series import curada
+    ts = pd.Timestamp
+    refs = [ts("2019-08-30"), ts("2019-09-01"), ts("2019-09-02"), ts("2019-10-01"), ts("2019-10-01")]
+    cur = pd.DataFrame({"serie": ["P", "P", "P", "P", "K"], "fecha_referencia": refs,
+                        "fecha_publicacion": [ts("2019-09-02"), ts("2019-09-03"), ts("2019-09-03"), ts("2019-10-02"),
+                                              ts("2019-10-03")],
+                        "disponible_utc": pd.to_datetime([None] * 5, utc=True),
+                        "valor": [0.4, 0.42, 0.45, 0.5, -0.5], "unidad": ["% anual"] * 5, "nota": [None] * 5,
+                        "vintage": ["unico"] * 5})
+    e = curada.empalmar_historia_previa(cur, {"P": {"decision": "queda", "completa_a": "K", "empalme": True}})
+    assert list(e["serie"]) == ["K", "K"] and list(e["valor"]) == [0.4, 0.45]   # tal cual, antes de K, sin domingo
+    assert (e["fecha_publicacion"] == ts("2019-10-03")).all()                   # K no se ve antes de existir
+    assert e["nota"].str.contains("empalme").all()
+    assert curada.empalmar_historia_previa(cur, {"P": {"decision": "queda", "completa_a": "K"}}).empty
+
+
+def test_c1_archivo_oficial_de_french_txt_y_fecha(tmp_path):
+    import io
+    import zipfile
+    from ingesta.mercados_series.fuentes import academicos as ac
+    txt = ("This file was created by CMPT_ME_BEME_RETS using the 200506 CRSP database.\n\n"
+           "        Mkt-RF     SMB     HML      RF\n192607    2.62   -2.16   -2.92    0.22\n"
+           "192608    2.56   -1.49    4.88    0.25\n\n Annual Factors: January-December\n")
+    b = io.BytesIO()
+    with zipfile.ZipFile(b, "w") as z:
+        z.writestr("F-F_Research_Data_Factors.txt", txt)
+    df, info = ac.leer_french(b.getvalue())
+    assert list(df.columns) == ["Mkt-RF", "SMB", "HML", "RF"] and len(df) == 2 and info["crsp"] == "200506"
+    assert ac.fecha_edicion_archivo("2005-08") == pd.Timestamp("2005-09-01 04:00", tz="UTC")   # nunca antes
+    html = ('<a href="Historical_Archives/08 2005 Update/ftp/F-F_Research_Data_Factors_TXT.zip">x</a>'
+            '<a href="Historical_Archives/08 2015 Update/ftp/F-F_Research_Data_Factors_TXT.zip">x</a>'
+            '<a href="Historical_Archives/08 2015 Update/ftp/F-F_Research_Data_Factors_CSV.zip">x</a>')
+    e = ac.enlaces_archivo_french(html)
+    assert [x["etiqueta"] for x in e] == ["2005-08", "2015-08"] and e[1]["formato"] == "CSV"
+
+
+def test_c1_c3_lista_y_wdi():
+    from ingesta.mercados_series import catalogo
+    from ingesta.mercados_series.fuentes import wdi_archivo
+    lista = yaml.safe_load(RUTA_LISTA.read_text(encoding="utf-8"))["series"]
+    cat = catalogo.cargar_catalogo()
+    quedan = [s for s, e in lista.items() if e["decision"] == "queda"]
+    # ninguna revisable sin versiones (salvo Ken French mensual, con su archivo oficial)
+    sin = [s for s in quedan if cat[s].get("revisable") and cat[s]["metodo"] != "vintage_exacto"
+           and cat[s]["fuente"] not in ("worldbank",) and s != "ff:F3M.Mkt-RF"]
+    assert not sin, sin
+    assert wdi_archivo.METODO_EDICION == "vintage_exacto"
+    assert "vintage_exacto" in catalogo.metodos_admitidos(cat["wb:DEU.NY.GDP.MKTP.KD.ZG"])
+    assert {s for s, e in lista.items() if e.get("empalme")} == {"ecb:EONIA", "fred:DFF"}   # LONGRATE fuera (interpolada)

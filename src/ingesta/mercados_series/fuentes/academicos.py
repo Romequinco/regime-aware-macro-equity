@@ -108,6 +108,11 @@ ORIGEN_WAYBACK = "wayback"
 TOLERANCIA_ABS, TOLERANCIA_REL = 1e-9, 1e-12
 
 URL_FRENCH = "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/{}_CSV.zip"
+# Revisión externa C1: archivo oficial de la Data Library (una edición por año, la actualización de agosto, desde 2005)
+URL_FRENCH_ARCHIVO = "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/Data_Library/f-f_factors_archive.html"
+CLAVE_FRENCH_ARCHIVO = "F-F_Research_Data_Factors"
+CARPETA_ARCHIVO_OFICIAL = "archivo_oficial"
+ORIGEN_ARCHIVO_OFICIAL = "archivo_oficial"
 FICHEROS_FRENCH = ("F-F_Research_Data_Factors_daily", "F-F_Research_Data_Factors",
                    "F-F_Research_Data_5_Factors_2x3_daily", "F-F_Momentum_Factor_daily",
                    "5_Industry_Portfolios_daily")
@@ -163,7 +168,7 @@ _PATRON_SHILLER = re.compile(r"\s*(\d{4})\.(\d{1,2})\s*")
 
 __all__ = [
     "FUENTES", "FUENTES_VINTAGE", "FICHEROS", "NOTA_HUECO", "NOTA_PRIMERA_EDICION", "Edicion", "ruta_crudo",
-    "descargar", "crudos", "ediciones", "etiqueta_edicion", "archivar_ediciones", "leer_french",
+    "descargar", "crudos", "ediciones", "descargar_archivo_french", "ediciones_archivo_oficial", "leer_french_txt", "etiqueta_edicion", "archivar_ediciones", "leer_french",
     "fechas_shiller", "leer_shiller", "leer_goyal_welch", "leer_ofr", "leer_jst", "leer_fichero", "localizar",
     "tabla_serie", "tabla_academicos", "resumen_academicos", "cambios_ediciones", "tabla_jst",
     "fichas_academicos",
@@ -348,10 +353,125 @@ def ediciones(fuente: str, clave: str, raiz: Path | None = None) -> list[Edicion
                 e.extra["crsp"] = leer_french(e.ruta)[1]["crsp"]
             except (ValueError, zipfile.BadZipFile, OSError):
                 e.extra["crsp"] = None
+        if clave == CLAVE_FRENCH_ARCHIVO:   # revisión externa C1: las ediciones anuales del archivo oficial
+            for e in ediciones_archivo_oficial(raiz):
+                por_sha.setdefault(e.sha256, e)
     return sorted(por_sha.values(), key=lambda e: e.fecha_edicion)
 
 
 # --- Parsers --------------------------------------------------------------------------------------
+_FILA_TXT_FRENCH = re.compile(r"^\s*(\d{6})\s+(-?\d.*)$")
+
+
+def leer_french_txt(fuente: Path | bytes) -> tuple[pd.DataFrame, dict[str, Any]]:
+    """Primer bloque (mensual) de un ``F-F_Research_Data_Factors_TXT.zip`` antiguo del archivo oficial (columnas
+    separadas por espacios; las ediciones de 2005 a 2014 no tienen CSV). Mismo formato de salida que ``leer_french``."""
+    datos = fuente if isinstance(fuente, bytes) else Path(fuente).read_bytes()
+    with zipfile.ZipFile(io.BytesIO(datos)) as z:
+        miembro = z.infolist()[0]
+        texto = z.read(miembro).decode("latin-1")
+    lineas = texto.splitlines()
+    cab: list[str] | None = None
+    fechas, filas = [], []
+    for k, ln in enumerate(lineas):
+        m = _FILA_TXT_FRENCH.match(ln)
+        if m:
+            if cab is None:
+                cab = [x for x in lineas[:k] if x.strip()][-1].split()
+            vals = [float(x) for x in m.group(2).split()]
+            if len(vals) != len(cab):
+                break
+            fechas.append(m.group(1))
+            filas.append(vals)
+        elif filas:
+            break
+    if not filas:
+        raise ValueError("Ken French TXT: sin bloque mensual")
+    df = pd.DataFrame(filas, index=pd.DatetimeIndex(pd.to_datetime(fechas, format="%Y%m")), columns=cab)
+    df = df.mask(df.isin(FALTANTES_FRENCH))
+    m = re.search(r"(\d{6}) CRSP", texto[:3000])
+    return df, {"crsp": m.group(1) if m else None, "fichero_zip": miembro.filename,
+                "creado_zip": pd.Timestamp(*miembro.date_time).isoformat(), "copyright": None}
+
+
+def enlaces_archivo_french(html: str) -> list[dict[str, str]]:
+    """Ediciones del archivo oficial de factores de French: una por año (CSV si lo hay; si no, TXT)."""
+    from urllib.parse import quote, urljoin
+    filas: dict[str, dict[str, str]] = {}
+    for href in re.findall(r'href="(Historical_Archives/[^"]+)"', html):
+        m = re.match(r"Historical_Archives/(\d{2}) (\d{4}) Update/ftp/" + CLAVE_FRENCH_ARCHIVO + r"_(CSV|TXT)\.zip", href)
+        if not m:
+            continue
+        mes, anio, fmt = m.groups()
+        f = filas.get(anio)
+        if f is None or (fmt == "CSV" and f["formato"] == "TXT"):
+            filas[anio] = {"etiqueta": f"{anio}-{mes}", "formato": fmt,
+                           "url": urljoin(URL_FRENCH_ARCHIVO, quote(href, safe="/"))}
+    return [filas[a] for a in sorted(filas)]
+
+
+def fecha_edicion_archivo(etiqueta: str) -> pd.Timestamp:
+    """La edición «MM AAAA Update» sale dentro de su mes: se da por publicada el día 1 del mes siguiente (00:00 de
+    Nueva York, en UTC). Con retraso, nunca antes."""
+    return (pd.Timestamp(etiqueta + "-01") + pd.offsets.MonthBegin(1)).tz_localize("America/New_York").tz_convert("UTC")
+
+
+def descargar_archivo_french(raiz: Path | None = None) -> list[dict[str, Any]]:
+    """Baja las ediciones del archivo oficial de French que falten (reanudable; robots.txt; 1 petición/s por host).
+    Crudo en ``crudo/ken_french/archivo_oficial/<AAAA-MM>_F-F_Research_Data_Factors_<CSV|TXT>.zip`` con su meta."""
+    carpeta = ruta_crudo("ken_french", raiz) / CARPETA_ARCHIVO_OFICIAL
+    carpeta.mkdir(parents=True, exist_ok=True)
+    r, error = _respuesta_html(URL_FRENCH_ARCHIVO)
+    if error is not None:
+        return [{"url": URL_FRENCH_ARCHIVO, "error": error}]
+    out = []
+    for e in enlaces_archivo_french(r.text):
+        ruta = carpeta / f"{e['etiqueta']}_{CLAVE_FRENCH_ARCHIVO}_{e['formato']}.zip"
+        ruta_meta = ruta.with_name(ruta.name + ".meta.json")
+        if ruta.exists() and ruta_meta.exists():
+            out.append(json.loads(ruta_meta.read_text(encoding="utf-8")))
+            continue
+        rr, err = _respuesta(e["url"])
+        meta: dict[str, Any] = {"fuente": "ken_french", "clave": CLAVE_FRENCH_ARCHIVO, "url": e["url"],
+                                "origen": ORIGEN_ARCHIVO_OFICIAL, "etiqueta": e["etiqueta"], "formato": e["formato"],
+                                "descargado_utc": pd.Timestamp.now(tz="UTC").isoformat(),
+                                "estado": getattr(rr, "status_code", None)}
+        if err is None:
+            meta |= {"bytes": len(rr.content), "sha256": hashlib.sha256(rr.content).hexdigest()}
+            ruta.write_bytes(rr.content)
+        else:
+            meta["error"] = err
+        ruta_meta.write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8")
+        out.append(meta)
+    return out
+
+
+def _respuesta_html(url: str) -> tuple[Any, str | None]:
+    if not http.robots_permite(url):
+        return None, "robots.txt no permite la descarga con nuestro User-Agent"
+    try:
+        return http.get(url, timeout=90, reintentos=2), None
+    except Exception as e:  # noqa: BLE001
+        return None, f"{type(e).__name__}: {http.sin_clave(str(e))[:300]} (no se esquiva)"
+
+
+def ediciones_archivo_oficial(raiz: Path | None = None) -> list[Edicion]:
+    """Ediciones del archivo oficial de French (``descargar_archivo_french``) con su fecha (``fecha_edicion_archivo``)."""
+    carpeta = ruta_crudo("ken_french", raiz) / CARPETA_ARCHIVO_OFICIAL
+    out = []
+    for ruta in sorted(carpeta.glob(f"*_{CLAVE_FRENCH_ARCHIVO}_*.zip")) if carpeta.exists() else []:
+        etiqueta = ruta.name[:7]
+        f = fecha_edicion_archivo(etiqueta)
+        sha = hashlib.sha256(ruta.read_bytes()).hexdigest()
+        e = Edicion(ORIGEN_ARCHIVO_OFICIAL, ruta, f, ORIGEN_ARCHIVO_OFICIAL, f, sha)
+        try:
+            e.extra["crsp"] = leer_french(ruta)[1]["crsp"]
+        except (ValueError, zipfile.BadZipFile, OSError):
+            e.extra["crsp"] = None
+        out.append(e)
+    return out
+
+
 def leer_french(fuente: Path | bytes) -> tuple[pd.DataFrame, dict[str, Any]]:
     """Primer bloque de un zip CSV de Ken French y su cabecera.
 
@@ -382,6 +502,8 @@ def leer_french(fuente: Path | bytes) -> tuple[pd.DataFrame, dict[str, Any]]:
         elif ln.lstrip().startswith(","):
             cabecera = [c.strip() for c in ln.split(",")[1:]]
     if not filas:
+        if miembro.filename.lower().endswith(".txt"):   # ediciones antiguas del archivo oficial (C1)
+            return leer_french_txt(datos)
         raise ValueError("Ken French: bloque de datos vacío")
     formato = "%Y%m%d" if len(fechas[0]) == 8 else "%Y%m"
     df = pd.DataFrame(filas, index=pd.DatetimeIndex(pd.to_datetime(fechas, format=formato)), columns=cabecera)

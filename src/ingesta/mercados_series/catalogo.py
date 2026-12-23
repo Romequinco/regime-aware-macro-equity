@@ -806,7 +806,8 @@ def origenes(entrada: dict[str, Any]) -> tuple[str, ...]:
 def metodos_admitidos(entrada: dict[str, Any]) -> frozenset[str]:
     """``metodo_publicacion`` válidos en las filas de la serie: el suyo y el de ``regla_previa_alfred``."""
     previa = entrada.get("regla_previa_alfred")
-    revis = ["vintage_exacto"] if entrada.get("revisiones_alfred") else []   # correcciones de ALFRED (A3)
+    # correcciones de ALFRED (A3) y ediciones archivadas del WDI con su fecha observada (C3)
+    revis = ["vintage_exacto"] if entrada.get("revisiones_alfred") or entrada.get("fuente") == "worldbank" else []
     return frozenset({entrada["metodo"], *([previa["metodo"]] if previa else []), *revis})
 
 

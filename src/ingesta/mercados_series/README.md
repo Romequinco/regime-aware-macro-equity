@@ -789,12 +789,38 @@ externas) dejó 12 hallazgos; el usuario decidió el 2026-12-23 y se aplicó:
 - **Cambios de base (A4)**: RRSFS, RSAFS y GDP con `unidad_por_vintage` (la vintage del 2025-04-25 del Census y la
   revisión integral del 2013-07-31 reescalan toda la historia).
 - **Fuera**: el HICP subyacente del BCE (`ecb:HICP.M.U2.N.XEF000.4D0.ANR`): solo desde 2026 y el Data Portal ya no da
-  `VALID_FROM` con `includeHistory`. La curada pasa a 494 series.
+  `VALID_FROM` con `includeHistory`. La curada pasó a 494 series.
+
+### Tercera tanda: C1 a C4 (2026-12-23)
+
+- **C1, fuga por revisiones: arreglar o quitar.** Fuera 79 series revisables que se servían con el valor de hoy y sin
+  vintages: las 25 del BIS (brecha de crédito, servicio de la deuda y tipo de cambio real), las 20 de Eurostat (HICP,
+  ESI, PIB trimestral y paro por país), las 12 de Goyal-Welch, las 12 diarias de Ken French (factores, momentum e
+  industrias), las 5 de la OFR y 5 de Shiller (CAPE, CPI, D, E y P), más 15 alias suyos. La curada pasa a **415
+  series** (414 con LONGRATE, abajo). El IPC de Francia e Italia pasa a la OCDE por ediciones (`oecd:CP.FRA`, `oecd:CP.ITA`, canónicos) y el PIB
+  de Alemania, Francia, Italia y Reino Unido, al Banco Mundial anual (ediciones del WDI). Arreglada, no quitada:
+  `ff:F3M.Mkt-RF`, con las ediciones anuales del archivo oficial de French (`academicos.descargar_archivo_french`,
+  de 2005 a 2025; cada edición «MM AAAA Update» se ve desde el día 1 del mes siguiente). Los meses nuevos se ven con
+  la edición siguiente: hasta un año de retraso, nunca antes.
+- **C2, lo anterior a ALFRED.** En la curada (`preprocesado.fechas_curadas`, capa 4), los periodos anteriores al
+  primer vintage de ALFRED (o a la primera edición archivada) se ven desde ese vintage, con su valor, no desde la
+  regla: llegan todos juntos ese día. `get_serie` lo avisa; la nota de «posible fuga» desaparece.
+- **C3, fechas demasiado prudentes.** Las filas del archivo del WDI llevan `vintage_exacto` (fecha de cada edición):
+  la regla conservadora de t+19 meses ya no les toca (de 320-456 días de más a la fecha de la edición). Un año solo
+  entra cuando ha terminado (el paro de la OIT traía el año en curso).
+- **C4, empalmes.** `curada.empalmar_historia_previa` pone delante de `ecb:ESTR` y `fred:EFFR` la historia de
+  `ecb:EONIA` y `fred:DFF` (`empalme: true` en la lista), tal cual: sin ajustar el nivel (el ajuste usaría datos
+  posteriores), solo los periodos anteriores al primero de la serie, sin los fines de semana si la serie no los tiene
+  y visibles desde la primera publicación propia de la serie (no la revela antes de existir). La previa sigue también
+  como serie propia. `shiller:LONGRATE` sale: una sola edición (2026) e interpolada con el año siguiente antes de 1953.
+- **Coste de C2**: 115 series con datos anteriores a 2006 no se ven hasta después de 2007-03 (VIX desde 2010-11,
+  EUR/USD de FRED desde 2014...): `notebooks/fase2/revision_mercados/resultados/examen_c2_visibles_tarde.csv`. Las 21 del Banco Mundial (anuales) no se empalman con series mensuales o trimestrales.
 
 **En el PC** (cambian valores y vintages de filas guardadas):
 
 ```bash
 python -m ingesta.mercados_series descargar-alfred          # baja también las 55 series nuevas (diarias: tarda)
+python -c "from ingesta.mercados_series.fuentes import academicos as a; a.descargar_archivo_french()"   # C1
 python -m ingesta.mercados_series construir-base --sin-red --reemplazar
 python -m ingesta.mercados_series curar                       # curada (y luego catalogo-agentes y tablas)
 ```

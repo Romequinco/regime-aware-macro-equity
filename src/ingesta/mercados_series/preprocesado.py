@@ -439,6 +439,28 @@ def filas_afectadas(metodos: Any, fechas_publicacion: Any, corte: Any = None) ->
     return m
 
 
+_PATRON_PRIMERA_EDICION = re.compile(re.escape(catalogo.NOTA_PRIMERA_EDICION) + r" \((\d{4}-\d{2})\)")
+
+
+def primer_vintage_visible(notas: Any) -> np.ndarray:
+    """Día desde el que se ve una fila anterior a su fuente versionada (revisión externa C2, opción b): con la nota
+    «anterior a ALFRED: valor del primer vintage (X)», la decisión siguiente a las 23:59 de Nueva York del día X; con
+    «valor de la primera edición archivada (AAAA-MM)», el primer día del mes siguiente (la edición sale dentro de su
+    mes). NaT si la fila no lleva ninguna de las dos."""
+    s = pd.Series(notas, dtype=object)
+    codigos, unicos = pd.factorize(s.astype(str).where(s.notna(), ""))
+    u = pd.Series(unicos)
+    x = pd.to_datetime(u.str.extract(_PATRON_PREVIA, expand=False), errors="coerce")
+    from datetime import time as _hora
+    dia = pd.Series(pd.NaT, index=u.index, dtype="datetime64[ns]")
+    for i, d in x.dropna().items():
+        disp = visibilidad.disponible_publicacion(d, _hora(23, 59), "America/New_York", pd.Timedelta(0))
+        dia[i] = pd.Timestamp(primera_decision_vec(pd.Series([disp]))[0])
+    ed = pd.to_datetime(u.str.extract(_PATRON_PRIMERA_EDICION, expand=False), format="%Y-%m", errors="coerce")
+    dia = dia.where(dia.notna(), ed + pd.offsets.MonthBegin(1))
+    return _tomar(codigos, dia.to_numpy(dtype="datetime64[ns]"))
+
+
 def tope_primer_vintage(notas: Any) -> pd.Series:
     """El primer vintage X de la nota «anterior a ALFRED: valor del primer vintage (X)»; NaT si no la lleva."""
     s = pd.Series(notas, dtype=object)
@@ -722,7 +744,7 @@ def fechas_curadas(base: pd.DataFrame, plan: dict[str, Any], asignacion: pd.Data
     actual = base["fecha_publicacion"].to_numpy(dtype="datetime64[ns]")
     nueva = actual.copy()
     seccion, grupo, regla_col = (np.full(n, None, dtype=object) for _ in range(3))
-    pendiente, con_tope, h15, reconstruida = (np.zeros(n, dtype=bool) for _ in range(4))
+    pendiente, con_tope, h15, reconstruida, previa_alfred = (np.zeros(n, dtype=bool) for _ in range(5))
     serie_txt = base["serie"].astype(str)
     por_serie = {str(k): v for k, v in base.groupby(serie_txt, sort=False).indices.items()}
     metodos = base["metodo_publicacion"].astype(str).to_numpy()
@@ -778,6 +800,15 @@ def fechas_curadas(base: pd.DataFrame, plan: dict[str, Any], asignacion: pd.Data
         reconstruida[ix[m]] = True
         nueva[ix[m]] = d
 
+    # Capa 4 (revisión externa C2, opción b): lo anterior al primer vintage de ALFRED (o a la primera edición archivada)
+    # lleva el valor de ese vintage, ya revisado: se ve desde ese vintage, no desde la regla. Con retraso, nunca antes.
+    if "nota" in base:
+        desde_v = primer_vintage_visible(base["nota"].to_numpy(dtype=object))
+        con = ~np.isnat(desde_v)
+        m = con & (nueva < desde_v)
+        nueva[m] = desde_v[m]
+        previa_alfred[con] = True   # todas se ven ya desde su vintage (las de la regla conservadora, aún más tarde)
+
     # Orden de las versiones (revisión externa A3): dentro de una serie y una fecha de referencia, ordenadas por la
     # fecha original, la curada no baja. Las capas retrasan la primera publicación (regla) pero no las correcciones de
     # ALFRED (vintage_exacto): una corrección no puede verse antes que el dato que corrige.
@@ -795,7 +826,8 @@ def fechas_curadas(base: pd.DataFrame, plan: dict[str, Any], asignacion: pd.Data
     return pd.DataFrame({"fecha_publicacion_curada": nueva, "fecha_capa1": capa1,
                          "disponible_utc_curada": disp_cur.to_numpy(),
                          "seccion": seccion, "grupo": grupo, "regla": regla_col, "pendiente": pendiente,
-                         "con_tope": con_tope, "h15": h15, "reconstruida": reconstruida}, index=base.index)
+                         "con_tope": con_tope, "h15": h15, "reconstruida": reconstruida,
+                         "previa_alfred": previa_alfred}, index=base.index)
 
 
 def verificar(base: pd.DataFrame, curadas: pd.DataFrame) -> pd.DataFrame:
