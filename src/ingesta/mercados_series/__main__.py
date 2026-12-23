@@ -369,6 +369,12 @@ def _refrescar(a: argparse.Namespace) -> int:
     return refrescar.main(list(a.resto))
 
 
+def _pasada(a: argparse.Namespace) -> int:
+    from ingesta.mercados_series import pasada_definitiva
+
+    return pasada_definitiva.main(list(a.resto))
+
+
 def _curar(a: argparse.Namespace) -> int:
     _fijar_corte(a)
     from ingesta.mercados_series import curada
@@ -489,8 +495,12 @@ def main(argv: Sequence[str] | None = None) -> int:
                         add_help=False)
     rf.add_argument("resto", nargs=argparse.REMAINDER, help="argumentos de ingesta.mercados_series.refrescar")
     rf.set_defaults(func=_refrescar)
+    pd_ = sub.add_parser("pasada-definitiva", help="pasada definitiva de la revisión externa en el PC (descargas, base, "
+                         "curado, precios, examen y pruebas, con comprobaciones)", add_help=False)
+    pd_.add_argument("resto", nargs=argparse.REMAINDER, help="argumentos de ingesta.mercados_series.pasada_definitiva")
+    pd_.set_defaults(func=_pasada)
     a, resto = p.parse_known_args(argv)
-    if a.func in (_paso3, _refrescar):
+    if a.func in (_paso3, _refrescar, _pasada):
         # Tal cual van tras la orden (parse_known_args separa las opciones de los posicionales y las desordena).
         crudos = list(sys.argv[1:] if argv is None else argv)
         a.resto = crudos[crudos.index(a.orden) + 1:]

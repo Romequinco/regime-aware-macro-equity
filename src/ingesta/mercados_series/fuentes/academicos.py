@@ -112,6 +112,7 @@ URL_FRENCH = "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/{}_CSV
 URL_FRENCH_ARCHIVO = "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/Data_Library/f-f_factors_archive.html"
 CLAVE_FRENCH_ARCHIVO = "F-F_Research_Data_Factors"
 CARPETA_ARCHIVO_OFICIAL = "archivo_oficial"
+MIN_EDICIONES_ARCHIVO = 21   # 2005-08 a 2025-08 (comprobado el 2026-12-23)
 ORIGEN_ARCHIVO_OFICIAL = "archivo_oficial"
 FICHEROS_FRENCH = ("F-F_Research_Data_Factors_daily", "F-F_Research_Data_Factors",
                    "F-F_Research_Data_5_Factors_2x3_daily", "F-F_Momentum_Factor_daily",
@@ -1472,7 +1473,19 @@ def main(argv: Sequence[str] | None = None) -> None:
     p.add_argument("--escribir", action="store_true", help="vuelca la tabla en el almacén del tema")
     p.add_argument("--reemplazar", action="store_true",
                    help="con --escribir: permite cambiar filas guardadas (revisiones del último vintage)")
+    p.add_argument("--archivo-oficial", action="store_true",
+                   help="baja las ediciones del archivo oficial de French (revisión externa C1) y sale con 1 si falla "
+                        f"alguna o quedan menos de {MIN_EDICIONES_ARCHIVO}")
     a = p.parse_args(argv)
+
+    if a.archivo_oficial:
+        metas = descargar_archivo_french()
+        errores = [m for m in metas if m.get("error")]
+        n = len(ediciones_archivo_oficial())
+        print(f"archivo oficial de French: {n} ediciones; {len(errores)} errores")
+        for m in errores:
+            print(f"  {m.get('url')}: {m['error']}")
+        return 1 if errores or n < MIN_EDICIONES_ARCHIVO else 0
 
     fuentes = a.fuentes or list(FUENTES)
     if a.descargar:

@@ -266,3 +266,19 @@ def test_c1_c3_lista_y_wdi():
     assert wdi_archivo.METODO_EDICION == "vintage_exacto"
     assert "vintage_exacto" in catalogo.metodos_admitidos(cat["wb:DEU.NY.GDP.MKTP.KD.ZG"])
     assert {s for s, e in lista.items() if e.get("empalme")} == {"ecb:EONIA", "fred:DFF"}   # LONGRATE fuera (interpolada)
+
+
+def test_pasada_definitiva_plan_completo_y_en_orden():
+    """La pasada definitiva (revisión del 2026-12-23): archivos de French y del WDI antes de la base, construir-base con
+    --reemplazar, preprocesado antes de curar, y nombres únicos (para reanudar con --desde)."""
+    from ingesta.mercados_series import pasada_definitiva as pd_, refrescar
+    for todo in (False, True):
+        ps = pd_.pasos(pd.Timestamp("2026-11-13"), refrescar_todo=todo)
+        nombres = [p.nombre for p in ps]
+        assert len(nombres) == len(set(nombres))
+        i = {n: k for k, n in enumerate(nombres)}
+        assert i["archivo-french"] < i["construir-base"] and i["archivo-wdi"] < i["construir-base"]
+        assert i["preprocesado"] < i["curar"] < i["curar-precios"]
+        assert "--reemplazar" in ps[i["construir-base"]].argv
+    r = [p.nombre for p in refrescar.pasos(pd.Timestamp("2026-11-13"), reemplazar=True)]
+    assert r.index("preprocesado") < r.index("curar") and "archivo-french" in r and "archivo-wdi" in r

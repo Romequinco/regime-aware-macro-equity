@@ -54,14 +54,15 @@ hay que evaluarlos y justificar si entran o no.
 
 Notebooks del tema (`notebooks/fase2/mercados_series/`):
 [`01_resumen_sonda.ipynb`](../../../notebooks/fase2/mercados_series/01_resumen_sonda.ipynb) resume la sonda
-(bloques 1–9; los recorridos por bloque quedan en la etiqueta git `sonda-tema1`). La descarga completa añadirá
-`02_inventario`, `03_seleccion_eda`, `04_preprocesado` y `05_resultado`.
+(bloques 1–9; los recorridos por bloque quedan en la etiqueta git `sonda-tema1`); los de la descarga completa son
+`02_inventario`, `03_seleccion_eda`, `04_preprocesado` y `05_resultado`. La revisión externa está aparte, en
+`notebooks/fase2/revision_mercados/`.
 [`06_catalogo.ipynb`](../../../notebooks/fase2/mercados_series/06_catalogo.ipynb) explica el catálogo para los agentes
 y las tools que lo usan (sin valores).
 
 ## Cómo usarlo
 
-Datos solo en `<corpus>/mercados_series/` (por defecto `D:/tfm_corpus/mercados_series`); con
+Datos solo en `<corpus>/mercados_series/` (`INGESTA_CORPUS_DIR`, en el PC `D:/tfm_corpus`; sin la variable, `<repo>/corpus`, ignorado por git); con
 `python -m pip install -e ".[dev,ingesta-mercados]" -c constraints.txt` (ver el [README raíz](../../../README.md#instalación)):
 
 ```bash
@@ -87,7 +88,7 @@ curada queda **congelada** salvo con `--reseleccionar`, y entonces la orden se p
 (horas): mejor lanzarla en segundo plano y sin cambiar de rama mientras corre.
 
 ```bash
-python -m ingesta.mercados_series refrescar --corte 2026-12-11 --plan        # enseña los 24 pasos sin hacer nada
+python -m ingesta.mercados_series refrescar --corte 2026-12-11 --plan        # enseña los 28 pasos sin hacer nada
 python -m ingesta.mercados_series refrescar --corte 2026-12-11               # descargas + base + curado
 python -m ingesta.mercados_series refrescar --corte 2026-12-11 --desde curar # reanudar desde un paso
 python -m ingesta.mercados_series curar --corte 2026-11-20                   # solo una pieza, con otro corte
@@ -169,8 +170,8 @@ w = get_proyeccion("fred:UNRATEMD", "2020-03-16")             # SEP; solo de la 
 
 ## Limitaciones del dataset (todas en un sitio)
 
-Foto del 2026-11-30 con el corte 2026-11-13: 506 series en la curada, 3 proyecciones del SEP y 1.494 tickers
-curados (2.003 fichas en el catálogo). Es la tabla que cita la memoria del TFM; el detalle de cada una está en la
+Foto del 2026-12-23 (tras la [revisión externa](#revisión-externa-2026-12-23)) con el corte 2026-11-13: 410 series
+en la curada, 3 proyecciones del SEP y 1.491 tickers curados (1.904 fichas en el catálogo). Es la tabla que cita la memoria del TFM; el detalle de cada una está en la
 sección que se enlaza, en [`registro_descarga.md`](../../../docs/fase2/mercados_series/registro_descarga.md) y en
 [`registro_saneado.md`](../../../docs/fase2/mercados_series/registro_saneado.md). Ninguna tiene arreglo gratis y
 legal hoy; las que dependen de una decisión posterior lo dicen.
@@ -185,11 +186,11 @@ legal hoy; las que dependen de una decisión posterior lo dicen.
 | L6 | **USD antes de 1999** | Sin fixing del BCE: los precios en otra divisa no se convierten | Esas sesiones salen `NaN` con aviso; el índice amplio del dólar empieza en 2006 | Aviso de `get_precios` |
 | L7 | **Sin OAS de crédito de ICE BofA** | FRED solo sirve 3 años (desde 2023-10-10): las 8 series salieron de la curada el 2026-11-30 por incompletas | Crédito: `deriv:DBAA-DGS10`, `deriv:DBAA-DAAA` (grado de inversión, desde 1986) y los ETF `HYG` y `JNK` (high yield, desde 2007) y `LQD` (grado de inversión, desde 2002) | — |
 | L8 | **Sin HICP subyacente de la zona euro** (fuera de la curada desde el 2026-12-23) | Solo existía desde 2026, sin historia previa, y el Data Portal del BCE ya no devuelve `VALID_FROM` con `includeHistory` (dejaría de actualizarse sin avisar). El RTD del BCE no la tiene: su `P_C_XEFUN` excluye energía y alimentos NO elaborados, otro concepto | Inflación de fondo de EE. UU. (CPILFESL, PCEPILFE...) sí; de la zona euro, solo la general (`ecbrtd:M.S0.N.P_C_OV.A`) | — |
-| L9 | **Revisiones sin vintages** (French, Shiller, Goyal-Welch, OFR, Eurostat, BIS, Banco Mundial y lo anterior a ALFRED) | El valor de hoy puede no ser el que se veía entonces. **Desde el 2026-12-22, PIB, HICP y paro de la zona euro ya no**: van por vintage del RTD del BCE ([sección](#real-time-database-del-bce-zona-euro-por-vintage)); el resto de Eurostat sigue igual | 505.242 filas (4,95 %) en 238 series con nota «posible fuga de revisiones» (foto del 2026-11-30, antes del RTD: la regeneración de la curada lo baja) | Aviso de `get_serie` |
+| L9 | **Lo anterior a ALFRED o a la primera edición se ve tarde** | Desde la revisión externa (C1, C2) no queda ninguna serie revisable servida con el valor de hoy: las que no tenían versiones salieron (French diario, Shiller, Goyal-Welch, OFR, Eurostat y BIS) y lo anterior al primer vintage se ve desde ese vintage. Excepción declarada: 22 cierres de mercado que casi no se corrigen (C2-B) conservan la fecha de la regla con el valor del primer vintage | 91 series con datos antes de 2006 no se ven hasta después de 2007-03 (`c2_visibles_tarde.csv` de la revisión) | Aviso de `get_serie` |
 | L10 | **Fechas por regla, no medidas** | La fecha de publicación es conservadora (casi siempre retrasa) | `lag_fijo` 2,28 % de las filas, «fecha no medible» 11,59 %, tramo conservador 5,49 %; `disponible_utc` vacío (solo se sabe el día) en el 15,2 % | Avisos de `get_serie`; `retraso_tipico_dias` del catálogo es un valor fijo, orientativo |
 | L11 | **Horas de hoy aplicadas hacia atrás** | Una publicación antigua pudo salir a otra hora | 30 mercados con `verificado: false`; H.15 diario antes de 2005 y Ken French, severidad media (ver «Deudas pendientes») | — |
-| L12 | **Fuentes bloqueadas** | Bundesbank (reto anti-robots: desde 2026-10-13 sigue `ecb:YC.AAA.10Y`), www.imf.org (403: 34 ediciones del WEO), BoE IADB (`robots.txt`) y OFR (403: se usa `data/raw`) | — | `avisos` de las series afectadas |
-| L13 | **Cobertura fuera de EE. UU.** | Volatilidad, valoración, factores, condiciones financieras y vivienda solo de EE. UU.; sin VSTOXX, sin el CISS del BCE y sin actividad «dura» de China (solo el CLI de la OCDE); emergentes, 3 series anuales. La macro de la zona euro con vintages reales se limita a PIB, HICP general y paro (RTD del BCE, desde 2001); el PIB por vintage llega unos 25 días más tarde que la regla de Eurostat | 289 de 506 series son de EE. UU. (505 desde el 2026-12-22: 4 del RTD entran y 5 de Eurostat y el BCE pasan a alias) | — |
+| L12 | **Fuentes bloqueadas** | www.imf.org (403: 34 ediciones del WEO) y BoE IADB (`robots.txt`; las curvas del BoE dan 403 desde la sesión de la revisión). El Bundesbank vuelve a responder (2026-12-23) y la OFR salió de la curada | — | `avisos` de las series afectadas |
+| L13 | **Cobertura fuera de EE. UU.** | Volatilidad, valoración, factores, condiciones financieras y vivienda solo de EE. UU.; sin VSTOXX, sin el CISS del BCE y sin actividad «dura» de China (solo el CLI de la OCDE); emergentes, 3 series anuales. La macro de la zona euro con vintages reales se limita a PIB, HICP general y paro (RTD del BCE, desde 2001); de Alemania, Francia, Italia y Reino Unido, el PIB anual del Banco Mundial, el paro y el IPC de la OCDE (el IPC de Francia e Italia, hasta 2026-03) | La mayoría de las 410 series son de EE. UU. | — |
 | L14 | **Volumen provisional** de la última sesión descargada | El volumen puede cambiar al día siguiente | 408 velas descargadas el mismo día | — |
 | L15 | **Metadatos con la foto de hoy** | Nombres de empresa de la SEC (el de hoy, no el de cada fecha) y avisos calculados con toda la historia («historia recortada», «serie sospechosa», «huecos largos») | 644 de 1.278 acciones con nombre de la SEC | `nombre` y `avisos` de `buscar_series` |
 | L16 | **Búsqueda solo por palabras** | Sin semántica: los sinónimos se mantienen a mano en el YAML | — | Los embeddings llegarán con el RAG |
@@ -722,145 +723,124 @@ periodos (sin `startPeriod`/`endPeriod` la API da HTTP 500 tras más de 2 minuto
 menos 1,5 s entre peticiones, User-Agent genérico y `robots.txt` respetado. Medido aquí: 31 peticiones, 48 minutos,
 más una petición a Eurostat (`ei_lm_m_vtg`, unos 2 MB) para el relleno del paro.
 
-### Qué hacer en el PC con el corpus (en este orden)
+### Qué hacer en el PC con el corpus
 
-Con `INGESTA_CORPUS_DIR` apuntando al corpus (`D:/tfm_corpus`) y el entorno instalado
-(`python -m pip install -e ".[dev,ingesta-mercados]" -c constraints.txt`):
+Va en la [pasada definitiva](#pasada-definitiva-en-el-pc) (`descargar-bce-rtd` es su paso 3).
+`python -m ingesta.mercados_series.fuentes.bce_rtd_verificacion` repite la verificación con el corpus (opcional).
 
-```bash
-python -m ingesta.mercados_series descargar-bce-rtd          # ~50 min (medido: 48 min, 31 peticiones); reanudable
-python -m ingesta.mercados_series construir-base --sin-red   # añade las 4 series del RTD; si se queja de pérdidas: --reemplazar
-python -m ingesta.mercados_series curar                      # curada con PIB_EA, HICP_EA y PARO_EA por vintage
-python -m ingesta.mercados_series.seleccion --solo-tablas    # NUNCA sin --solo-tablas (reescribiría la lista curada)
-python -m ingesta.mercados_series catalogo-agentes           # el catálogo de los agentes, ahora desde la curada real
-python -m ingesta.mercados_series.fuentes.bce_rtd_verificacion   # opcional: repite la verificación con el corpus
-cd notebooks/fase2/revision_mercados && jupyter nbconvert --to notebook --execute --inplace 01_boceto_10_variables.ipynb
-```
+## Revisión externa (2026-12-23)
 
-Tiempo estimado: **unas 2-3 horas**, casi todo desatendido (la descarga ~50 min, la base y la curada en torno a una
-hora, el examen 15-30 min). `catalogo_agentes.csv` de este commit se regeneró en parte en una sesión sin corpus (las
-4 series nuevas con sus fechas reales del RTD y el resto con las del CSV anterior; lo no afectado sale idéntico):
-`catalogo-agentes` lo rehace entero desde la curada.
+La revisión externa del Tema 1 (`notebooks/fase2/revision_mercados/`: examen de todas las series contra referencias
+externas, cinco pasadas y cinco auditorías) se cerró el 2026-12-23 con una regla del usuario: **ninguna fuga**. Un
+dato puede verse tarde, nunca antes de existir (ni su valor ni su fecha); lo que no tiene arreglo sale de la curada.
+El detalle de cada hallazgo y cada pasada está en el
+[README de la revisión](../../../notebooks/fase2/revision_mercados/README.md). **Resultado:** la curada pasa de 505 a
+**410 series** (más 3 proyecciones del SEP) y de 1.494 a **1.491 tickers**; en el examen, ningún rojo y fuga de valor 0.
 
-## Revisión externa: arreglos del 2026-12-23
+### a) Fechas
 
-La revisión externa del Tema 1 (`notebooks/fase2/revision_mercados/`, 498 series y 1.492 tickers contra referencias
-externas) dejó 12 hallazgos; el usuario decidió el 2026-12-23 y se aplicó:
-
-- **Calendario del H.15 y la H.10 (E01, E02).** Los publicadores `fed_h15` (desde 2014-03-31, cuando el H.15 oficial
-  pasa a diario) y `fed_h10` llevan `fechas_oficiales` en `config/publicaciones.yaml`: la fecha es la primera
-  publicación oficial >= la regla (`visibilidad.ajustar_fecha_oficial`, `config/fechas_oficiales_fed.csv`, solo
-  fechas). Corrige 9 días del H.15 (cierres de Washington por nieve y dos tomas de posesión) y 28 de la H.10. El fichero
-  lo reescriben `excepciones-alfred` (paso 3 de `refrescar`) y `fechas-oficiales-fed` (`fred.descargar_fechas_oficiales`).
-- **H.15 diario de 2005-06 a 2006-02.** La capa `h15_diario` de `preprocesado.yaml` (+7 días) llega al 2006-03-02:
-  ALFRED cargaba una vez por semana y nada respalda el hábil siguiente.
-- **AAA por vintage de ALFRED** (`vintage_exacto`, publicador `moodys_alfred`, regla previa `MOODYS_AAA`): Moody's corrige
-  medias ya publicadas.
-- **Paro de la zona euro**: cota inferior t+27 (`bce_rtd.SERIES_RTD[...]["cota_inferior_dias"]`) que descarta el 2006-12
-  cargado el 2007-01-10.
-- **CPIAUCSL** con `unidad_por_vintage` (base 1967 → 1982-84 en la vintage del 1988-02-26).
-- **Errores de dato de un día** (`curada.ERRORES_DATO`: lev búlgaro, dírham, dólar taiwanés, yuan, VXEEM y VXD): el valor
-  del día anterior, con nota.
-- **Catálogo de los agentes**: el Banco Mundial avisa «vintages por edición del archivo del WDI».
-- **Fuera de la curada** (regla `revision_externa_2026_12` de `lista_curada.yaml`): DED3, DTWEXBGS, DTWEXAFEGS,
-  TWEXAFEGSMTH, DCPF3M, `deriv:DCPF3M-DFF` (y su alias CPFF), la corona islandesa del BCE, el tipo oficial de Japón del
-  BIS, DGS20 (el 20 años pasa a `ust:PAR.20Y`), DTB1YR y USRECD (y su alias USREC); y los precios NGAS.L e ITPS.L. La
-  curada pasó a 495 series y 1.492 tickers.
-
-`catalogo_agentes.csv` y su resumen se ajustaron a mano en esta sesión (sin corpus); en el PC los regenera el paso
-`catalogo-agentes` de `refrescar`.
-
-### Segunda tanda (2026-12-23)
-
-- **Correcciones de ALFRED en las series de FRED fechadas por regla (A3)**: 55 series con `metodo` `calendario`,
-  `cierre_mercado` o `lag_fijo` (H.15, H.10, Moody's, volatilidad de Cboe, SOFR/EFFR/OBFR, IORB, TED, breakevens...)
-  servían el valor de hoy con la fecha de la regla: una corrección posterior de FRED se veía con fecha antigua. Llevan
-  ahora `revisiones_alfred: true` en el catálogo y `fuentes.alfred.aplicar_revisiones` (en `construir_base`, tras las
-  excepciones y antes de las derivadas): la primera publicación conserva su fecha (regla, excepciones y fechas
-  oficiales) con el valor de la PRIMERA versión de ALFRED, y cada corrección es una fila nueva (`vintage_exacto`, fecha
-  = día de su vintage a la hora del publicador, nunca antes que la primera). Las derivadas A − B con componentes por
-  versión se calculan por evento (`base.diferencia_por_versiones`: lo que se veía cada día). La curada mantiene el
-  orden de las versiones (`preprocesado.fechas_curadas`: una corrección nunca antes que el dato que corrige, aunque la
-  curada retrase la primera publicación) y verifica las derivadas por versión. Tras una revisión adversarial: las
-  correcciones se ven a las 23:59 de Nueva York de su vintage (ALFRED solo da el día); si la primera versión de ALFRED
-  de un periodo es `'.'`, la fila de la regla queda nula y el valor entra en su vintage (p. ej. DGS30 2002-2006); los
-  periodos más nuevos que la descarga de ALFRED esperan a la siguiente; los anteriores a la primera vintage llevan
-  `NOTA_PREVIA_ALFRED`; y **sin ALFRED (sin clave ni archivo) la serie no se sirve** (se quita y se avisa).
-- **Cambios de base (A4)**: RRSFS, RSAFS y GDP con `unidad_por_vintage` (la vintage del 2025-04-25 del Census y la
-  revisión integral del 2013-07-31 reescalan toda la historia).
-- **Fuera**: el HICP subyacente del BCE (`ecb:HICP.M.U2.N.XEF000.4D0.ANR`): solo desde 2026 y el Data Portal ya no da
-  `VALID_FROM` con `includeHistory`. La curada pasó a 494 series.
-
-### Tercera tanda: C1 a C4 (2026-12-23)
-
-- **C1, fuga por revisiones: arreglar o quitar.** Fuera 79 series revisables que se servían con el valor de hoy y sin
-  vintages: las 25 del BIS (brecha de crédito, servicio de la deuda y tipo de cambio real), las 20 de Eurostat (HICP,
-  ESI, PIB trimestral y paro por país), las 12 de Goyal-Welch, las 12 diarias de Ken French (factores, momentum e
-  industrias), las 5 de la OFR y 5 de Shiller (CAPE, CPI, D, E y P), más 15 alias suyos. La curada pasa a **415
-  series** (414 con LONGRATE, abajo). El IPC de Francia e Italia pasa a la OCDE por ediciones (`oecd:CP.FRA`, `oecd:CP.ITA`, canónicos) y el PIB
-  de Alemania, Francia, Italia y Reino Unido, al Banco Mundial anual (ediciones del WDI). Arreglada, no quitada:
-  `ff:F3M.Mkt-RF`, con las ediciones anuales del archivo oficial de French (`academicos.descargar_archivo_french`,
-  de 2005 a 2025; cada edición «MM AAAA Update» se ve desde el día 1 del mes siguiente). Los meses nuevos se ven con
-  la edición siguiente: hasta un año de retraso, nunca antes.
-- **C2, lo anterior a ALFRED.** En la curada (`preprocesado.fechas_curadas`, capa 4), los periodos anteriores al
-  primer vintage de ALFRED (o a la primera edición archivada) se ven desde ese vintage, con su valor, no desde la
-  regla: llegan todos juntos ese día. `get_serie` lo avisa; la nota de «posible fuga» desaparece.
-- **C3, fechas demasiado prudentes.** Las filas del archivo del WDI llevan `vintage_exacto` (fecha de cada edición):
-  la regla conservadora de t+19 meses ya no les toca (de 320-456 días de más a la fecha de la edición). Un año solo
-  entra cuando ha terminado (el paro de la OIT traía el año en curso).
-- **C4, empalmes.** `curada.empalmar_historia_previa` pone delante de `ecb:ESTR` y `fred:EFFR` la historia de
-  `ecb:EONIA` y `fred:DFF` (`empalme: true` en la lista), tal cual: sin ajustar el nivel (el ajuste usaría datos
-  posteriores), solo los periodos anteriores al primero de la serie, sin los fines de semana si la serie no los tiene
-  y visibles desde la primera publicación propia de la serie (no la revela antes de existir). La previa sigue también
-  como serie propia. `shiller:LONGRATE` sale: una sola edición (2026) e interpolada con el año siguiente antes de 1953.
-- **Coste de C2**: 115 series con datos anteriores a 2006 no se ven hasta después de 2007-03 (VIX desde 2010-11,
-  EUR/USD de FRED desde 2014...): `notebooks/fase2/revision_mercados/resultados/examen_c2_visibles_tarde.csv`. Las 21 del Banco Mundial (anuales) no se empalman con series mensuales o trimestrales.
-
-**En el PC** (cambian valores y vintages de filas guardadas):
-
-```bash
-python -m ingesta.mercados_series descargar-alfred          # baja también las 55 series nuevas (diarias: tarda)
-python -c "from ingesta.mercados_series.fuentes import academicos as a; a.descargar_archivo_french()"   # C1
-python -m ingesta.mercados_series construir-base --sin-red --reemplazar
-python -m ingesta.mercados_series curar                       # curada (y luego catalogo-agentes y tablas)
-```
-
-### Cuarta tanda: lo que quedaba (2026-12-23)
-
-- **C2-B, cierres de mercado.** 22 series diarias de FRED que casi no se corrigen (≤ 1 % de los periodos tras ALFRED:
-  VIX y familia, tipos de cambio del H.10, Moody's diario, diferenciales del Treasury, inflación implícita, EFFR,
-  LIBOR, TED y TB3SMFFM) llevan `previa_por_regla: true`: lo anterior a ALFRED conserva la fecha de la regla (con el
-  valor del primer vintage y `NOTA_PREVIA_POR_REGLA`), en vez de verse desde el primer vintage. BAAFFM (2,7 %) y el WTI
-  (11,5 %) no entran.
+- **H.15 y H.10 (E01, E02).** `fed_h15` (desde 2014-03-31) y `fed_h10` llevan `fechas_oficiales`
+  (`config/fechas_oficiales_fed.csv`, `visibilidad.ajustar_fecha_oficial`): la fecha es la primera publicación oficial
+  igual o posterior a la regla. La capa `h15_diario` (+7 días) llega al 2006-03-02.
 - **Días sin prueba oficial.** `config/excepciones_no_probadas.csv` (644 días, casi todos del H.15 de 2007-2014): la
-  fecha de la regla iba antes que la primera versión de ALFRED y ninguna publicación oficial lo probaba; se ven desde
-  ALFRED. `catalogo.cargar_excepciones` lo suma a `excepciones_publicacion.csv` (la más tardía manda).
-- **Picos revisados uno a uno** (389): 293 reales, 9 errores y 89 indeterminados (solo uno en el backtest, la curva
-  del BCE a 3 meses del 2012-05-22). Errores nuevos en `curada.ERRORES_DATO`: DEXCHUS 2008-09-12, OVX 2011-11-25,
-  DEXTAUS 2000-01-06 y VXEEM 2021-06-23, 2021-08-10 y 2022-03-28 (el mismo último tick anómalo de Cboe). Se retira la
-  de DEXCHUS 1998-05-01 (era la paridad real).
-- **Fuera**: las divisas que el BCE dejó en 2020 (peso argentino, dinar argelino, dírham y dólar taiwanés) y PARA.
-- **El Bund** vuelve a ser serie propia (`rol: unica`): el Bundesbank responde otra vez. La curva AAA del BCE, aparte.
-- La curada queda en **410 series** y **1.491 tickers**.
+  regla iba antes que la primera versión de ALFRED y nada lo probaba; se ven desde ALFRED (`catalogo.cargar_excepciones`
+  lo suma a `excepciones_publicacion.csv`; manda la fecha más tardía). Los días con prueba (publicación oficial de la
+  Fed, cierre del mercado) no cambian aunque FRED los cargue más tarde.
+- **Lo anterior a ALFRED o a la primera edición (C2).** En la curada (`preprocesado.fechas_curadas`, capa 4) se ve
+  desde ese vintage o edición, cada periodo con el suyo (ALFRED alarga a veces la historia en un vintage posterior).
+  Coste: 91 series con datos anteriores a 2006 no se ven hasta después de 2007-03
+  (`notebooks/fase2/revision_mercados/resultados/c2_visibles_tarde.csv`). **Excepción (C2-B):** 22 cierres de mercado
+  de FRED que casi no se corrigen (≤ 1 % de los periodos tras ALFRED: VIX y familia, tipos de cambio del H.10, Moody's
+  diario, diferenciales del Treasury, inflación implícita, EFFR, LIBOR, TED y TB3SMFFM) llevan `previa_por_regla: true`
+  y conservan la fecha de la regla. BAAFFM (2,7 %) y el WTI (11,5 %) no entran.
+- **Paro de la zona euro**: cota t+27 en el RTD (`bce_rtd.SERIES_RTD[...]["cota_inferior_dias"]`).
+- **Banco Mundial (C3).** Las filas del archivo del WDI llevan `vintage_exacto` (fecha de cada edición): la regla
+  conservadora de t+19 meses ya no les toca. Un año entra cuando ha terminado (el paro de la OIT traía el año en curso).
 
-### Precios: decisiones del informe A11 (2026-12-23)
+### b) Revisiones y vintages
 
-Reglas nuevas en `curada_precios` (paso 4), sobre la referencia de P21 y antes del corte; los crudos (`precios/`) no
-cambian. Informe: `notebooks/fase2/revision_mercados/informe_precios_A11.md` §3.
+- **Correcciones de ALFRED en las series fechadas por regla (A3).** 55 series de FRED (`revisiones_alfred: true`):
+  la primera publicación conserva su fecha con el valor de la PRIMERA versión de ALFRED, y cada corrección es una fila
+  nueva (`vintage_exacto`, 23:59 de Nueva York de su vintage). Si la primera versión es `'.'`, el valor entra en su
+  vintage. Sin ALFRED (sin clave ni archivo) la serie no se sirve. Derivadas A − B por versión
+  (`base.diferencia_por_versiones`); la curada mantiene el orden de las versiones.
+- **AAA por vintage** (`moodys_alfred`, regla previa `MOODYS_AAA`).
+- **Fuga por revisiones sin arreglo (C1): fuera** 79 series revisables sin vintages (BIS: brecha de crédito, servicio
+  de la deuda y tipo de cambio real; todo Eurostat; Goyal-Welch; Ken French diario; OFR; Shiller) y 15 alias suyos,
+  más `shiller:LONGRATE` (interpolada con el año siguiente antes de 1953). Siguen en la **base de trabajo**
+  (`base='trabajo'`): la cartera usa `ff:F3D.RF` para la evaluación ex post. **Arreglada:** `ff:F3M.Mkt-RF`, con las 21
+  ediciones anuales del archivo oficial de French (`academicos.descargar_archivo_french`, lector TXT de 2005-2014; cada
+  «MM AAAA Update» se ve desde el día 1 del mes siguiente). El IPC de Francia e Italia pasa a la OCDE por ediciones
+  (`oecd:CP.FRA`, `oecd:CP.ITA`, paradas en 2026-03) y el PIB de Alemania, Francia, Italia y Reino Unido queda en el
+  Banco Mundial anual.
 
-- **Dividendos** (`CORRECCIONES_DIVIDENDO`): `SREN.SW` ÷20 antes del 2001-08-17 (split 20:1); `MB.MI`, `REC.MI`,
-  `SPM.MI` y `UNI.MI` ÷1936,27 antes del 2002-01-01 (liras); `MRO.L` (2006-2011) y `002030.KS` (2001-2004) a 0 los
-  que superan el 20 % del cierre de la víspera (`D/C_previo > 0,2`). En las anulaciones, la verificación exige el
-  número del informe (8 y 5): si no cuadra, no se publica nada. Avisos `dividendo_corregido` y `dividendo_anulado`.
-- **Recortes** (`RECORTES_HISTORIA`): fuera lo anterior al 2013-01-02 en `IBTM.L`, al 2019-07-01 en `ETHE` y al
-  1998-09-08 en `BATS.L`. Aviso `historia_recortada` y columna `recortadas` del resumen.
-- **DECK, 1998-10-13 y 10-14** (`COMPROBAR_CORPUS`): no se cambian. Aviso `comprobar_corpus`: **pendiente de mirar el
-  OHLC y el volumen en el corpus**; si la vela está rota, anular la del 13.
-- Verificaciones nuevas: `correcciones_dividendo_validas` y `recortes_validos`; `resto_intacto` y
-  `quitadas_solo_relleno` solo admiten esos cambios. El resumen suma `dividendos_corregidos` y `dividendos_anulados`.
+### c) Unidades
 
-**En el PC**: `python -m ingesta.mercados_series curar-precios` (aquí no hay corpus de precios: sin probar con datos
-reales).
+- CPIAUCSL, RRSFS, RSAFS y GDP con `unidad_por_vintage` (cambios de base que reescalan toda la historia, A4).
+
+### d) Errores de dato
+
+- `curada.ERRORES_DATO`: el valor del día anterior, con nota. Tras revisar uno a uno los 389 picos aislados (293
+  reales, 9 errores, 89 indeterminados; `notebooks/fase2/revision_mercados/examen/picos_revisados.csv`): lev búlgaro
+  (2005), dólar taiwanés (2000, dos), yuan (2008-09-12), OVX (2011-11-25), VXD (2025-10-16) y VXEEM (2021-04-22,
+  2021-06-23, 2021-08-10 y 2022-03-28: último tick anómalo de Cboe). Queda por investigar un pico de la curva del BCE a
+  3 meses (2012-05-22).
+
+### e) Empalmes (C4)
+
+- `curada.empalmar_historia_previa` pone delante de `ecb:ESTR` y `fred:EFFR` la historia de `ecb:EONIA` y `fred:DFF`
+  (`empalme: true` en la lista), tal cual (sin ajustar el nivel: el ajuste usaría datos posteriores), solo los periodos
+  anteriores al primero de la serie, sin los fines de semana si la serie no los tiene y visibles desde la primera
+  publicación propia de la serie. La previa sigue como serie propia.
+
+### f) Altas y bajas
+
+| Qué | Series |
+|---|---|
+| Fuera por fecha o fuente rota | DED3, DTWEXBGS, DTWEXAFEGS, TWEXAFEGSMTH, DCPF3M, `deriv:DCPF3M-DFF` (y CPFF), corona islandesa del BCE, tipo de Japón del BIS, DGS20 (sustituida por `ust:PAR.20Y`), DTB1YR, USRECD (y USREC), HICP subyacente del BCE |
+| Fuera por fuga sin arreglo (C1) | 79 revisables sin vintages, 15 alias suyos y `shiller:LONGRATE` |
+| Fuera por parada y sin interés | peso argentino, dinar argelino, dírham marroquí y dólar taiwanés del BCE (2020) |
+| De vuelta | el Bund del Bundesbank (`rol: unica`), que vuelve a responder |
+| Precios fuera | NGAS.L, ITPS.L y PARA (ticker reutilizado) |
+
+### g) Precios
+
+- **A11** (`curada_precios`, sobre la referencia de P21 y antes del corte; los crudos no cambian): dividendos
+  corregidos (`SREN.SW` ÷20 antes del 2001-08-17; `MB.MI`, `REC.MI`, `SPM.MI` y `UNI.MI` ÷1936,27 antes de 2002) o
+  anulados (`MRO.L` 2006-2011 y `002030.KS` 2001-2004, los que superan el 20 % del cierre de la víspera: la verificación
+  exige 8 y 5), historia recortada (`IBTM.L` antes de 2013-01-02, `ETHE` antes de 2019-07-01, `BATS.L` antes de
+  1998-09-08) y `DECK` 1998-10-13 a comprobar con el corpus (aviso `comprobar_corpus`).
+- **Look-ahead del saneado** (`saneado_precios`): el volumen que decide un split se mira solo hasta la sesión que lo
+  confirma; todo salto de más del 50 % en acciones, ETF, ETP y fondos se publica en la tercera sesión del calendario
+  (ver o no la vela el mismo día revelaría su clase); el relleno de un hueco se publica con la primera vela real
+  posterior (antes no se sabe que el valor vuelve).
+
+### h) Catálogo de los agentes
+
+- Avisos de C2, C2-B, A3, C3 y C4; una sucesora solo si sigue en la curada; el aviso del tramo conservador con su
+  fecha; la resta de «secundaria» de una historia previa solo cuando ya existe su serie; búsqueda por id exacto aunque
+  sea una palabra vacía («O», «ON», «EL»). Sin corpus, `catalogo_agentes.csv` se ajustó a mano: `catalogo-agentes`
+  lo rehace en la pasada definitiva.
+
+## Pasada definitiva en el PC
+
+Una sola orden, con comprobaciones entre pasos, parada en el primer fallo y reanudación con `--desde <paso>`
+([`pasada_definitiva`](pasada_definitiva.py)):
+
+```bash
+python -m ingesta.mercados_series pasada-definitiva --plan     # los 30 pasos
+python -m ingesta.mercados_series pasada-definitiva            # todo, con el corte de config/corte.yaml
+python -m ingesta.mercados_series pasada-definitiva --desde curar
+```
+
+Hace, en orden: comprobar el entorno (`INGESTA_CORPUS_DIR`, `FRED_API_KEY`); descargas (ALFRED hasta completar, RTD
+del BCE, bancos centrales con el Bund, archivo oficial de French, archivo del WDI) con sus comprobaciones;
+`construir-base --sin-red --reemplazar` (A3, C1 y C3 cambian filas guardadas); `informe-alfred`; `preprocesado`
+(la simulación con la base nueva); `curar`; `curar-precios` (exige 8 y 5 anulaciones del A11 y saca la vela de DECK);
+cartera, sesgo de supervivencia y `catalogo-agentes`; el examen con corpus y el notebook (el público en el repo, el
+completo en `<corpus>/revision_mercados/`); los tests con `T1_EXIGIR_CORPUS=1`; y `git status` para revisar y subir.
+`refrescar` lleva ahora los mismos pasos nuevos (archivos de French y del WDI, `preprocesado` antes de `curar` y
+`--reemplazar`).
 
 ## Universo (bloque 5)
 
@@ -997,7 +977,9 @@ Calidad global y cobertura por fuente, en resumen:
 
 ## Deudas pendientes
 
-Solo lo que queda (2026-10-13, tras la auditoría de cierre). Las de *timegate* llevan severidad: **media** = puede
+Solo lo que queda (2026-10-13, tras la auditoría de cierre; desde la [revisión externa](#revisión-externa-2026-12-23)
+del 2026-12-23, las deudas de revisiones de BCE, Eurostat, BIS, Banco Mundial, Goyal-Welch, Shiller y OFR ya no
+afectan a la curada: o tienen versiones o salieron). Las de *timegate* llevan severidad: **media** = puede
 adelantar una fecha de decisión en una época concreta; **baja** = solo afecta a `disponible_utc` o a una regla ya
 conservadora.
 
@@ -1051,7 +1033,7 @@ después de las 16:30 NY o en otro día):
 - BEA, Census y Fed regionales (Chicago, Philadelphia, Kansas City, Dallas, Atlanta, Cleveland) (baja): hora de hoy
   (mañana o mediodía) sin archivo; la fecha la da ALFRED y solo `disponible_utc` puede adelantar unas horas (p. ej.
   la encuesta de Philadelphia salía antes al mediodía).
-- **Horizontes del SEP**: solo se ven desde su fecha de referencia; falta decidir si van a una tabla de proyecciones.
+- **Horizontes del SEP**: decidido (D4): tabla aparte (`proyecciones.parquet`) y `get_proyeccion`.
 - EONIA se fecha con el publicador de €STR (hábil siguiente a las 08:00): conservador.
 
 Macro internacional:

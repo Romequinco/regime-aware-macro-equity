@@ -375,11 +375,14 @@ def series_fx(cliente: ClienteBce) -> pd.DataFrame:
     return df[["id", "KEY", "divisa", "TITLE", "ultimo"]].sort_values("id").reset_index(drop=True)
 
 
-def entradas_bce(fx: pd.DataFrame | None = None) -> dict[str, dict[str, Any]]:
-    """Especificación de todas las series del BCE (``SERIES_BCE`` + una por divisa de ``fx``)."""
+def entradas_bce(fx: pd.DataFrame | None = None, *, hoy: Any = None) -> dict[str, dict[str, Any]]:
+    """Especificación de todas las series del BCE (``SERIES_BCE`` + una por divisa de ``fx``).
+
+    Una divisa es ``retirada`` si su último dato tiene más de 60 días respecto a ``hoy`` (el ``hoy`` del cliente que
+    descargó ``fx``; por defecto, hoy en Nueva York): así una relectura sin red da el mismo estado que la descarga."""
     out = {k: dict(v, fuente=FUENTE, divisa=v.get("divisa")) for k, v in SERIES_BCE.items()}
     if fx is not None:
-        hoy = _hoy_ny()
+        hoy = pd.Timestamp(hoy).normalize() if hoy is not None else _hoy_ny()
         for r in fx.itertuples(index=False):
             retirada = pd.Timestamp(r.ultimo) < hoy - pd.Timedelta(days=60)
             out[r.id] = {"clave": f"EXR/{r.KEY.split('.', 1)[1]}", "nombre": f"{r.TITLE} ({r.divisa} por 1 EUR)",
@@ -399,7 +402,7 @@ def tabla_bce(cliente: ClienteBce | None = None, *, sin_red: bool = False,
     """
     cli = cliente or ClienteBce(sin_red=sin_red)
     fx = series_fx(cli)
-    espec = entradas_bce(fx)
+    espec = entradas_bce(fx, hoy=cli.hoy)
     partes: list[pd.DataFrame] = []
     med: dict[str, Any] = {}
     todo_fx = cli.datos(CLAVE_FX, detail="dataonly", startPeriod=PERIODO_INICIO)
@@ -566,7 +569,7 @@ def main(argv: list[str] | None = None) -> None:
     if a.fichas:
         ih = medir_include_history(cli)
         ficha_bce(df, med, ih)
-        espec = entradas_bce(series_fx(cli))
+        espec = entradas_bce(series_fx(cli), hoy=cli.hoy)
         carpeta = resultados_dir(TEMA) / "tablas"
         carpeta.mkdir(parents=True, exist_ok=True)
         tabla_metadatos(espec, med["series"]).to_csv(carpeta / "bce_series.csv", index=False)

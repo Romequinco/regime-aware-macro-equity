@@ -571,7 +571,10 @@ def _comparar_simulacion(sim: pd.DataFrame | None, cuentas: dict[tuple, dict[str
         clave = (r.seccion, None if pd.isna(r.grupo) else r.grupo, None if pd.isna(r.regla) else r.regla)
         mio = cuentas.get(clave)
         if mio is None:
-            if r.seccion in ("reglas_conservadoras", "tramo_no_fiable") and not r.pendiente_calendario:
+            # una regla que ya no toca ninguna fila (p. ej. WB_ANUAL desde que el WDI va por edición, C3) no es un fallo
+            vacia = pd.notna(r.filas_regla) and int(r.filas_regla) == 0
+            if (r.seccion in ("reglas_conservadoras", "tramo_no_fiable") and not r.pendiente_calendario
+                    and not vacia):
                 distintas += 1
                 ejemplos.append(f"{clave}: sin filas en la curada")
             continue

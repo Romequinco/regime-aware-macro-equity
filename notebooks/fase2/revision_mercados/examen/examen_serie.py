@@ -1,6 +1,6 @@
 """El examen genérico de UNA serie a escala (PRUEBA): las medidas de ``generico`` con las dos ventanas y sus motivos.
 
-Es ``ficha.examinar`` del boceto generalizado a las 508 series: misma medida, mismos umbrales, pero
+Es ``ficha.examinar`` del boceto generalizado a las 413 series: misma medida, mismos umbrales, pero
 
 - sin ``variables.POR_ID`` (los metadatos salen de ``universo.meta``);
 - la revisión de la variación, vectorizada (``revision_variacion``: un ``merge_asof`` en vez de una vista por

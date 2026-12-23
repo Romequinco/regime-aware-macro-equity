@@ -14,7 +14,7 @@ fechado y si es revisable) y ``curada_resumen.csv``.
 5     otras oficiales (Eurostat, BCE, BIS, Banco Mundial, bancos centrales, curvas)
 6     académicas (Ken French, Shiller, Goyal-Welch, OFR)
 7     derivadas (cálculo propio con componentes)
-8     precios, en agregado (los 1.494 tickers y las series de Yahoo de ``get_serie``)
+8     precios, en agregado (los 1.491 tickers y las series de Yahoo de ``get_serie``)
 ====  =====================================================================================================
 """
 from __future__ import annotations

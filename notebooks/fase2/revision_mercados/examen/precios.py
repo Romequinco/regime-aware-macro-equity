@@ -261,7 +261,7 @@ def _importancia(t: pd.DataFrame) -> pd.Series:
 
 
 def tabla_tickers(corpus: bool = False) -> pd.DataFrame:
-    """UNA fila por ticker curado (1.494) con sus métricas de metadatos, ``semaforo``, ``motivos`` y
+    """UNA fila por ticker curado (1.491) con sus métricas de metadatos, ``semaforo``, ``motivos`` y
     ``motivos_nuevos``. Sin precios: recuentos, fechas y %.
 
     Con ``corpus=True`` y ``INGESTA_CORPUS_DIR``, añade las medidas sobre las velas curadas (``medidas_corpus``:

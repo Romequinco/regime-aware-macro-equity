@@ -223,7 +223,8 @@ def test_p11_cambio_no_registrado_falla():
     c[40:42] *= 10.0
     r, _ = _curar(_tabla(c))
     f = curada_precios.verificar_ticker(r.referencia, r.curado, CORTE, CAL, sp.Saneado())
-    assert f["close_intacto"] == 2 and f["fechas_intactas"] == 2
+    # desde la revisión de look-ahead (2026-12-23) el salto también retrasa la sesión que lo confirma
+    assert f["close_intacto"] == 2 and f["fechas_intactas"] == 3
 
 
 def test_p28_hueco_corto_se_rellena_y_el_largo_no():
@@ -236,8 +237,10 @@ def test_p28_hueco_corto_se_rellena_y_el_largo_no():
     assert len(cur) == len(SESIONES) and r.saneado.rellenas == set(SESIONES[30:33])
     assert (cur.loc[SESIONES[30:33], "close"] == c[29]).all() and (cur.loc[SESIONES[30:33], "volume"] == 0).all()
     assert cur.loc[SESIONES[30:33], ["open", "high", "low"]].isna().all().all()
-    pd.testing.assert_series_equal(cur.loc[SESIONES[30:33], "fecha_publicacion"],
-                                   p.set_index("sesion").loc[SESIONES[30:33], "fecha_publicacion"])
+    # revisión de look-ahead (2026-12-23): el relleno se ve con la primera vela real tras el hueco (antes no se sabe
+    # que el valor vuelve a cotizar)
+    siguiente = p.set_index("sesion").at[SESIONES[33], "fecha_publicacion"]
+    assert (cur.loc[SESIONES[30:33], "fecha_publicacion"] == siguiente).all()
     largo = p[~p["sesion"].isin(SESIONES[30:37])]           # 7 sesiones: no se rellena, se avisa
     r2, _ = _curar(largo)
     assert not r2.saneado.rellenas and r2.saneado.huecos_largos == [(SESIONES[30], SESIONES[36], 7)]

@@ -12,7 +12,7 @@
 ``examen_nulos.csv``               nulos por tipo de cada serie
 ``examen_picos.csv``               picos aislados (fecha y z; ningún valor)
 ``revisiones.parquet`` (caché)   revisión de la variación de cada periodo en desviaciones robustas (50 MB: va a la caché)
-``examen_precios.csv``             una fila por ticker (los 1.494) con sus métricas y semáforo
+``examen_precios.csv``             una fila por ticker (los 1.491) con sus métricas y semáforo
 ``examen_precios_<agregado>.csv``  agregados de precios (cobertura por mercado y clase, saltos, supervivencia...)
 ``familia_<n>_<clave>.csv``        tablas de detalle de cada familia (sin valores)
 ``examen_descargas.csv``           estado de la descarga de cada serie (ok, pendiente_corpus, bloqueada, ...)

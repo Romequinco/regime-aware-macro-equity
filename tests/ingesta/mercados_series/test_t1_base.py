@@ -548,9 +548,10 @@ def test_t1_base_real_valida_contra_catalogo(ruta_real):
     sin_filas = {"oecd:LI_AA.EA20", "oecd:UNEMP.CHN", "philly:EMPLOY", "philly:PCPI", "philly:RUC"}
     assert ids == cargables - sin_filas
     assert (real["fecha_publicacion"] >= real["fecha_referencia"]).all()
-    # Las 161 de ALFRED solo con vintage_exacto o su regla previa; las de la fuente viva de FRED, sin data/raw.
+    # Las 162 de ALFRED (161 + AAA) solo con vintage_exacto o su regla previa; las de la fuente viva de FRED, sin data/raw.
     alf = real[real["serie"].isin(alfred.ids_alfred(cat))]
-    assert alf["serie"].nunique() == 161 and set(alf["metodo_publicacion"]) == {"vintage_exacto", "lag_fijo"}
+    assert alf["serie"].nunique() == len(alfred.ids_alfred(cat)) == 162 and set(alf["metodo_publicacion"]) == {
+        "vintage_exacto", "lag_fijo"}
     assert (alf["vintage"] != "unico").all()
 
 

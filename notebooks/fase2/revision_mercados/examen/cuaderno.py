@@ -31,8 +31,9 @@ CELDAS = [
 > `src/`, ni los tests, ni las tools de los agentes importan nada de aquí, y aquí no se escribe nada en el corpus ni en
 > `results/`. Se guarda para la memoria del TFM.
 
-**Qué es.** El examen de **todas** las series numéricas del Tema 1: las 495 de la base curada y las 3 proyecciones del
-SEP (498) y los 1.492 tickers en agregado (tras los arreglos del 2026-12-23: 10 series y 2 tickers salen de la curada). Ninguna falta: cada una tiene su fila en el anexo A y su miniatura en el
+**Qué es.** El examen de **todas** las series numéricas del Tema 1: las 410 de la base curada y las 3 proyecciones del
+SEP (413) y los 1.491 tickers en agregado (tras la revisión externa del 2026-12-23 la curada pasa de 505 a 410 series y
+de 1.494 a 1.491 tickers: salen las que no tenían arreglo). Ninguna falta: cada una tiene su fila en el anexo A y su miniatura en el
 anexo B. **Solo se cuenta en detalle lo que falla.** Se lee en unos 60 minutos: el veredicto (§1) va primero.
 
 **Cómo leerlo.**
@@ -155,7 +156,7 @@ if fig: plt.show(fig)
     md("## 7. Precios y supervivencia"),
     code("""
 display(Markdown(DESC.get(8, "")))
-display(Markdown("**Semáforo de los 1.492 tickers, por clase:**"))
+display(Markdown("**Semáforo de los 1.491 tickers, por clase:**"))
 display(inf.precios_semaforo(R))
 hallazgos.seccion_precios(R)
 """),
@@ -177,7 +178,7 @@ inf.tabla_completa(R)
     code("""
 R.get("examen_precios", pd.DataFrame())
 """),
-    md("## Anexo B · Miniaturas de las 498 series"),
+    md("## Anexo B · Miniaturas de las 413 series"),
     md("Por tema, con el borde del color de su semáforo (2007 →). En modo público solo se pintan las de licencia publicable; el resto, en gris con «solo métricas»."),
     code("""
 inf.miniaturas(R)

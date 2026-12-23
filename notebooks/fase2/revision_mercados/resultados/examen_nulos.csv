@@ -1,12 +1,12 @@
 tipo,en_filas,en_vista_al_corte,serie
-hueco de la fuente,1,1,fred:CPILFESL
 hueco de la fuente,259,1,fred:CPIAUCSL
+hueco de la fuente,1,1,fred:CPILFESL
 hueco de la fuente,239,0,fred:GDPC1
 hueco de la fuente,2,0,fred:ICSA
 hueco de la fuente,600,0,fred:INDPRO
 hueco de la fuente,963,0,fred:PCEPI
-hueco de la fuente,1,1,fred:SAHMREALTIME
 hueco de la fuente,963,0,fred:PCEPILFE
+hueco de la fuente,1,1,fred:SAHMREALTIME
 hueco de la fuente,302,210,fred:UMCSENT
 hueco de la fuente,1,1,fred:UNRATE
 hueco de la fuente,4,4,fred:RECPROUSM156N
@@ -14,41 +14,41 @@ hueco de la fuente,60,0,fred:USALOLITOAASTSAM
 hueco de la fuente,18,18,fred:BCNSDODNS
 hueco de la fuente,18,18,fred:CMDEBT
 hueco de la fuente,182,0,fred:BUSLOANS
-hueco de la fuente,313,0,fred:CONSUMER
 hueco de la fuente,353,4,fred:CP
+hueco de la fuente,313,0,fred:CONSUMER
 hueco de la fuente,697,4,fred:CPATAX
-hueco de la fuente,182,0,fred:REALLN
 hueco de la fuente,1,0,fred:RNUSBIS
 hueco de la fuente,100,100,fred:TDSP
+hueco de la fuente,182,0,fred:REALLN
 hueco de la fuente,120,0,fred:TOTALSL
 hueco de la fuente,36,0,fred:AWHAETP
 hueco de la fuente,84,84,fred:AWHMAN
-hueco de la fuente,340,0,fred:TOTLL
 hueco de la fuente,340,0,fred:TOTBKCR
+hueco de la fuente,340,0,fred:TOTLL
 hueco de la fuente,133,133,fred:BUSINV
 hueco de la fuente,479,0,fred:CBIC1
+hueco de la fuente,1,1,fred:CIVPART
 hueco de la fuente,31,1,fred:CE16OV
 retirado en un vintage posterior,6,6,fred:CE16OV
 hueco de la fuente,36,0,fred:CES0500000003
-hueco de la fuente,1,1,fred:CIVPART
 hueco de la fuente,19,1,fred:CLF16OV
 retirado en un vintage posterior,6,6,fred:CLF16OV
 hueco de la fuente,1,1,fred:CORESTICKM159SFRBATL
+hueco de la fuente,1,1,fred:CPIUFDSL
 hueco de la fuente,1,1,fred:CPIENGSL
 hueco de la fuente,1,1,fred:CUSR0000SACL1E
-hueco de la fuente,1,1,fred:CPIUFDSL
 hueco de la fuente,1,1,fred:CUSR0000SAH1
+hueco de la fuente,144,144,fred:CSUSHPISA
 hueco de la fuente,1,1,fred:CUSR0000SEHA
 hueco de la fuente,1,1,fred:CUSR0000SASLE
-hueco de la fuente,144,144,fred:CSUSHPISA
 hueco de la fuente,1,1,fred:CUSR0000SEHC
 hueco de la fuente,408,408,fred:DGORDER
 hueco de la fuente,963,0,fred:DSPIC96
 hueco de la fuente,1,1,fred:EMRATIO
 hueco de la fuente,239,0,fred:EXPGSC1
 hueco de la fuente,683,0,fred:FINSLC1
-hueco de la fuente,1,0,fred:FRBKCLMCILA
 hueco de la fuente,1,0,fred:FRBKCLMCIM
+hueco de la fuente,1,0,fred:FRBKCLMCILA
 hueco de la fuente,287,0,fred:GCEC1
 hueco de la fuente,245,4,fred:GDP
 hueco de la fuente,237,0,fred:GDPDEF
@@ -58,16 +58,16 @@ hueco de la fuente,43,43,fred:IQ
 hueco de la fuente,51,51,fred:IR
 hueco de la fuente,528,528,fred:ISRATIO
 hueco de la fuente,1,1,fred:LNS12300060
-hueco de la fuente,18,18,fred:NCBEILQ027S
 hueco de la fuente,521,92,fred:NETEXC
+hueco de la fuente,18,18,fred:NCBEILQ027S
 hueco de la fuente,288,288,fred:NEWORDER
-hueco de la fuente,287,0,fred:PCECC96
 hueco de la fuente,596,0,fred:OPHNFB
-hueco de la fuente,1035,576,fred:PCEC96
 hueco de la fuente,963,0,fred:PCE
+hueco de la fuente,1035,576,fred:PCEC96
+hueco de la fuente,287,0,fred:PCECC96
 hueco de la fuente,639,240,fred:PNFIC1
-hueco de la fuente,1275,156,fred:PI
 hueco de la fuente,1,0,fred:PPIACO
+hueco de la fuente,1275,156,fred:PI
 hueco de la fuente,639,240,fred:PRFIC1
 hueco de la fuente,963,0,fred:PSAVERT
 hueco de la fuente,1,1,fred:RRSFS
@@ -78,34 +78,34 @@ hueco de la fuente,611,0,fred:ULCNFB
 hueco de la fuente,3,0,fred:DEXUSEU
 hueco de la fuente,1,0,fred:DFII10
 hueco de la fuente,1,0,fred:DGS10
+hueco de la fuente,996,0,fred:DGS30
 hueco de la fuente,2,0,fred:DGS2
 hueco de la fuente,2,0,fred:DGS3MO
-hueco de la fuente,996,0,fred:DGS30
 hueco de la fuente,3,0,fred:VIXCLS
 hueco de la fuente,3,0,fred:DEXCHUS
 hueco de la fuente,3,0,fred:DEXJPUS
-hueco de la fuente,3,0,fred:DEXSZUS
 hueco de la fuente,1,0,fred:DTB3
+hueco de la fuente,3,0,fred:DEXSZUS
 hueco de la fuente,3,0,fred:DEXTAUS
-hueco de la fuente,3,0,fred:DEXUSAL
 hueco de la fuente,1,0,fred:DFII5
+hueco de la fuente,3,0,fred:DEXUSAL
 hueco de la fuente,1,0,fred:DGS1MO
 hueco de la fuente,1,0,fred:DGS1
 hueco de la fuente,2,0,fred:DGS3
-hueco de la fuente,2,0,fred:DGS5
 hueco de la fuente,1,0,fred:DGS6MO
-hueco de la fuente,49,0,fred:DPCREDIT
+hueco de la fuente,2,0,fred:DGS5
 hueco de la fuente,1,0,fred:DGS7
-hueco de la fuente,1,0,fred:DFII30
+hueco de la fuente,49,0,fred:DPCREDIT
 hueco de la fuente,1,0,fred:DTB6
+hueco de la fuente,1,0,fred:DFII30
 hueco de la fuente,1,0,fred:DAAA
 hueco de la fuente,1,0,fred:DBAA
 hueco de la fuente,2,0,fred:RVXCLS
 hueco de la fuente,3,0,fred:VXDCLS
 hueco de la fuente,3,0,fred:VXNCLS
 hueco de la fuente,17,0,fred:TEDRATE
-hueco de la fuente,3,0,fred:GVZCLS
 hueco de la fuente,3,0,fred:EVZCLS
+hueco de la fuente,3,0,fred:GVZCLS
 hueco de la fuente,2,0,fred:VXEEMCLS
 hueco de la fuente,3,0,fred:OVXCLS
 hueco de la fuente,2,0,fred:VXEWZCLS
@@ -115,25 +115,13 @@ otro: observación borrada o vacía en el rtd (sin reposición): sin ,32,16,ecbr
 otro: observación borrada o vacía en el rtd (sin reposición): sin ,153,114,ecbrtd:M.S0.S.L_UNETO.F
 hueco de la fuente,1,1,boc:BOND.2Y
 hueco de la fuente,1,1,boc:BOND.3Y
+hueco de la fuente,1,1,boc:BOND.7Y
 hueco de la fuente,1,1,boc:BOND.5Y
 hueco de la fuente,1,1,boc:BOND.LONG
-hueco de la fuente,1,1,boc:BOND.7Y
 hueco de la fuente,1,1,boc:BOND.RRB
 hueco de la fuente,648,648,mof:JGB.1Y
 hueco de la fuente,361,361,mof:JGB.2Y
 hueco de la fuente,76,76,mof:JGB.3Y
-otro: la edición 201612 del wdi ya no da este año,14,0,wb:CAN.FP.CPI.TOTL.ZG
-otro: la edición 199904 del wdi ya no da este año,10,0,wb:CAN.FP.CPI.TOTL.ZG
-otro: la edición 201612 del wdi ya no da este año,13,0,wb:CHN.NY.GDP.MKTP.KD.ZG
-otro: la edición 200604 del wdi ya no da este año,4,0,wb:CHN.NY.GDP.MKTP.KD.ZG
-otro: la edición 201512 del wdi ya no da este año,24,0,wb:CHN.FP.CPI.TOTL.ZG
-otro: la edición 202510 del wdi ya no da este año,7,0,wb:CHN.FP.CPI.TOTL.ZG
-otro: la edición 201404 del wdi ya no da este año,11,11,wb:CHN.SL.UEM.TOTL.ZS
-otro: la edición 200004 del wdi ya no da este año,2,1,wb:CHN.SL.UEM.TOTL.ZS
-otro: la edición 200910 del wdi ya no da este año,2,0,wb:CHN.SL.UEM.TOTL.ZS
-otro: la edición 201312 del wdi ya no da este año,2,0,wb:CHN.SL.UEM.TOTL.ZS
-otro: la edición 201104 del wdi ya no da este año,1,0,wb:CHN.SL.UEM.TOTL.ZS
-otro: la edición 201304 del wdi ya no da este año,1,0,wb:CHN.SL.UEM.TOTL.ZS
 otro: la edición 202107 del wdi ya no da este año,28,0,wb:CAN.NY.GDP.MKTP.KD.ZG
 otro: la edición 201612 del wdi ya no da este año,13,0,wb:CAN.NY.GDP.MKTP.KD.ZG
 otro: la edición 200809 del wdi ya no da este año,5,0,wb:CAN.NY.GDP.MKTP.KD.ZG
@@ -141,15 +129,24 @@ otro: la edición 200104 del wdi ya no da este año,5,0,wb:CAN.NY.GDP.MKTP.KD.ZG
 otro: la edición 201909 del wdi ya no da este año,1,0,wb:CAN.NY.GDP.MKTP.KD.ZG
 otro: la edición 200910 del wdi ya no da este año,1,0,wb:CAN.NY.GDP.MKTP.KD.ZG
 otro: la edición 201404 del wdi ya no da este año,11,11,wb:CAN.SL.UEM.TOTL.ZS
-otro: la edición 201612 del wdi ya no da este año,21,0,wb:DEU.NY.GDP.MKTP.KD.ZG
+otro: la edición 201512 del wdi ya no da este año,24,0,wb:CHN.FP.CPI.TOTL.ZG
+otro: la edición 202510 del wdi ya no da este año,7,0,wb:CHN.FP.CPI.TOTL.ZG
+otro: la edición 201612 del wdi ya no da este año,13,0,wb:CHN.NY.GDP.MKTP.KD.ZG
+otro: la edición 200604 del wdi ya no da este año,4,0,wb:CHN.NY.GDP.MKTP.KD.ZG
+otro: la edición 201404 del wdi ya no da este año,11,11,wb:CHN.SL.UEM.TOTL.ZS
+otro: la edición 200004 del wdi ya no da este año,2,1,wb:CHN.SL.UEM.TOTL.ZS
+otro: la edición 200910 del wdi ya no da este año,2,0,wb:CHN.SL.UEM.TOTL.ZS
+otro: la edición 201312 del wdi ya no da este año,2,0,wb:CHN.SL.UEM.TOTL.ZS
+otro: la edición 201104 del wdi ya no da este año,1,0,wb:CHN.SL.UEM.TOTL.ZS
+otro: la edición 201304 del wdi ya no da este año,1,0,wb:CHN.SL.UEM.TOTL.ZS
 otro: la edición 200504 del wdi ya no da este año,31,0,wb:DEU.FP.CPI.TOTL.ZG
 otro: la edición 199904 del wdi ya no da este año,10,0,wb:DEU.FP.CPI.TOTL.ZG
 otro: la edición 201612 del wdi ya no da este año,1,0,wb:DEU.FP.CPI.TOTL.ZG
+otro: la edición 201612 del wdi ya no da este año,21,0,wb:DEU.NY.GDP.MKTP.KD.ZG
+otro: la edición 201612 del wdi ya no da este año,14,0,wb:CAN.FP.CPI.TOTL.ZG
+otro: la edición 199904 del wdi ya no da este año,10,0,wb:CAN.FP.CPI.TOTL.ZG
 otro: la edición 201612 del wdi ya no da este año,52,0,wb:EMU.FP.CPI.TOTL.ZG
 otro: la edición 201606 del wdi ya no da este año,36,0,wb:EMU.FP.CPI.TOTL.ZG
-otro: la edición 201612 del wdi ya no da este año,51,0,wb:EMU.NY.GDP.MKTP.KD.ZG
-otro: la edición 202111 del wdi ya no da este año,10,0,wb:EMU.NY.GDP.MKTP.KD.ZG
-otro: la edición 200604 del wdi ya no da este año,5,0,wb:EMU.NY.GDP.MKTP.KD.ZG
 otro: la edición 201612 del wdi ya no da este año,21,0,wb:EMU.SL.UEM.TOTL.ZS
 otro: la edición 201204 del wdi ya no da este año,5,5,wb:EMU.SL.UEM.TOTL.ZS
 otro: la edición 201104 del wdi ya no da este año,2,2,wb:EMU.SL.UEM.TOTL.ZS
@@ -157,29 +154,34 @@ otro: la edición 200704 del wdi ya no da este año,1,1,wb:EMU.SL.UEM.TOTL.ZS
 otro: la edición 200504 del wdi ya no da este año,1,1,wb:EMU.SL.UEM.TOTL.ZS
 otro: la edición 200604 del wdi ya no da este año,1,1,wb:EMU.SL.UEM.TOTL.ZS
 otro: la edición 201404 del wdi ya no da este año,1,1,wb:EMU.SL.UEM.TOTL.ZS
+otro: la edición 201612 del wdi ya no da este año,51,0,wb:EMU.NY.GDP.MKTP.KD.ZG
+otro: la edición 202111 del wdi ya no da este año,10,0,wb:EMU.NY.GDP.MKTP.KD.ZG
+otro: la edición 200604 del wdi ya no da este año,5,0,wb:EMU.NY.GDP.MKTP.KD.ZG
 otro: la edición 201612 del wdi ya no da este año,32,0,wb:FRA.FP.CPI.TOTL.ZG
 otro: la edición 199904 del wdi ya no da este año,10,0,wb:FRA.FP.CPI.TOTL.ZG
+otro: la edición 201404 del wdi ya no da este año,11,11,wb:FRA.SL.UEM.TOTL.ZS
+otro: la edición 200004 del wdi ya no da este año,10,10,wb:FRA.SL.UEM.TOTL.ZS
 otro: la edición 201612 del wdi ya no da este año,31,0,wb:FRA.NY.GDP.MKTP.KD.ZG
 otro: la edición 200604 del wdi ya no da este año,4,0,wb:FRA.NY.GDP.MKTP.KD.ZG
 otro: la edición 200910 del wdi ya no da este año,1,0,wb:FRA.NY.GDP.MKTP.KD.ZG
-otro: la edición 201404 del wdi ya no da este año,11,11,wb:FRA.SL.UEM.TOTL.ZS
-otro: la edición 200004 del wdi ya no da este año,10,10,wb:FRA.SL.UEM.TOTL.ZS
-otro: la edición 201109 del wdi ya no da este año,28,0,wb:GBR.FP.CPI.TOTL.ZG
-otro: la edición 199904 del wdi ya no da este año,10,0,wb:GBR.FP.CPI.TOTL.ZG
 otro: la edición 200604 del wdi ya no da este año,4,0,wb:GBR.NY.GDP.MKTP.KD.ZG
 otro: la edición 201612 del wdi ya no da este año,1,0,wb:GBR.NY.GDP.MKTP.KD.ZG
 otro: la edición 200910 del wdi ya no da este año,1,0,wb:GBR.NY.GDP.MKTP.KD.ZG
+otro: la edición 201109 del wdi ya no da este año,28,0,wb:GBR.FP.CPI.TOTL.ZG
+otro: la edición 199904 del wdi ya no da este año,10,0,wb:GBR.FP.CPI.TOTL.ZG
 otro: la edición 201404 del wdi ya no da este año,7,7,wb:GBR.SL.UEM.TOTL.ZS
 otro: la edición 200604 del wdi ya no da este año,4,3,wb:GBR.SL.UEM.TOTL.ZS
 otro: la edición 201104 del wdi ya no da este año,1,1,wb:GBR.SL.UEM.TOTL.ZS
 otro: la edición 199904 del wdi ya no da este año,10,0,wb:ITA.FP.CPI.TOTL.ZG
-otro: la edición 200604 del wdi ya no da este año,4,0,wb:ITA.NY.GDP.MKTP.KD.ZG
-otro: la edición 200910 del wdi ya no da este año,1,0,wb:ITA.NY.GDP.MKTP.KD.ZG
 otro: la edición 201404 del wdi ya no da este año,11,11,wb:ITA.SL.UEM.TOTL.ZS
 otro: la edición 200004 del wdi ya no da este año,10,10,wb:ITA.SL.UEM.TOTL.ZS
+otro: la edición 200604 del wdi ya no da este año,4,0,wb:ITA.NY.GDP.MKTP.KD.ZG
+otro: la edición 200910 del wdi ya no da este año,1,0,wb:ITA.NY.GDP.MKTP.KD.ZG
 otro: la edición 199904 del wdi ya no da este año,10,0,wb:JPN.FP.CPI.TOTL.ZG
 otro: la edición 200604 del wdi ya no da este año,4,0,wb:JPN.NY.GDP.MKTP.KD.ZG
 otro: la edición 200910 del wdi ya no da este año,1,0,wb:JPN.NY.GDP.MKTP.KD.ZG
+otro: la edición 200004 del wdi ya no da este año,11,11,wb:JPN.SL.UEM.TOTL.ZS
+otro: la edición 201404 del wdi ya no da este año,11,11,wb:JPN.SL.UEM.TOTL.ZS
 otro: la edición 201612 del wdi ya no da este año,36,0,wb:LMY.FP.CPI.TOTL.ZG
 otro: la edición 202510 del wdi ya no da este año,26,0,wb:LMY.FP.CPI.TOTL.ZG
 otro: la edición 201810 del wdi ya no da este año,4,2,wb:LMY.FP.CPI.TOTL.ZG
@@ -191,19 +193,17 @@ otro: la edición 202507 del wdi ya no da este año,2,2,wb:LMY.FP.CPI.TOTL.ZG
 otro: la edición 201607 del wdi ya no da este año,1,0,wb:LMY.FP.CPI.TOTL.ZG
 otro: la edición 201712 del wdi ya no da este año,1,1,wb:LMY.FP.CPI.TOTL.ZG
 otro: la edición 201405 del wdi ya no da este año,1,0,wb:LMY.FP.CPI.TOTL.ZG
-otro: la edición 200004 del wdi ya no da este año,11,11,wb:JPN.SL.UEM.TOTL.ZS
-otro: la edición 201404 del wdi ya no da este año,11,11,wb:JPN.SL.UEM.TOTL.ZS
+otro: la edición 201612 del wdi ya no da este año,51,0,wb:LMY.NY.GDP.MKTP.KD.ZG
+otro: la edición 200604 del wdi ya no da este año,5,0,wb:LMY.NY.GDP.MKTP.KD.ZG
 otro: la edición 201612 del wdi ya no da este año,21,0,wb:LMY.SL.UEM.TOTL.ZS
 otro: la edición 200704 del wdi ya no da este año,4,0,wb:LMY.SL.UEM.TOTL.ZS
 otro: la edición 201304 del wdi ya no da este año,2,0,wb:LMY.SL.UEM.TOTL.ZS
 otro: la edición 201312 del wdi ya no da este año,1,0,wb:LMY.SL.UEM.TOTL.ZS
-otro: la edición 201612 del wdi ya no da este año,51,0,wb:LMY.NY.GDP.MKTP.KD.ZG
-otro: la edición 200604 del wdi ya no da este año,5,0,wb:LMY.NY.GDP.MKTP.KD.ZG
+otro: la edición 199904 del wdi ya no da este año,10,0,wb:USA.FP.CPI.TOTL.ZG
+otro: la edición 201612 del wdi ya no da este año,2,0,wb:USA.FP.CPI.TOTL.ZG
 otro: la edición 202510 del wdi ya no da este año,25,0,wb:WLD.FP.CPI.TOTL.ZG
 otro: la edición 201810 del wdi ya no da este año,3,3,wb:WLD.FP.CPI.TOTL.ZG
 otro: la edición 201607 del wdi ya no da este año,1,1,wb:WLD.FP.CPI.TOTL.ZG
-otro: la edición 199904 del wdi ya no da este año,10,0,wb:USA.FP.CPI.TOTL.ZG
-otro: la edición 201612 del wdi ya no da este año,2,0,wb:USA.FP.CPI.TOTL.ZG
 otro: la edición 201612 del wdi ya no da este año,13,0,wb:WLD.NY.GDP.MKTP.KD.ZG
 otro: la edición 201012 del wdi ya no da este año,10,0,wb:WLD.NY.GDP.MKTP.KD.ZG
 otro: la edición 200604 del wdi ya no da este año,5,0,wb:WLD.NY.GDP.MKTP.KD.ZG

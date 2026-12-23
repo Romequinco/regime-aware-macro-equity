@@ -100,3 +100,6 @@ results/sinteticos/aumento/estado_*.txt
 
 # Documentación interna del TFM: solo local, nunca se versiona
 docs/tfm/internos/
+
+# Corpus por defecto (rutas.corpus_dir sin INGESTA_CORPUS_DIR): nunca al repo
+/corpus/

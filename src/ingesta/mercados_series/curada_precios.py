@@ -161,7 +161,7 @@ VERIFICACIONES = {
     # Saneado del 2026-11-21 (saneado_precios)
     "rellenos_ffill_validos": "las sesiones añadidas (P28) rellenan huecos de calendario de hasta 5 sesiones con la "
                               "última vela: cierre anterior, open/high/low nulos, volumen y dividendo 0, split 1 y "
-                              "publicación de su sesión (nunca antes que la vela anterior)",
+                              "publicación de la primera vela real tras el hueco (nunca antes que ella)",
     "saltos_corregidos_validos": "cada cambio de P11 está registrado y sigue su regla: pico = cierre de la vela buena "
                                  "anterior y open/high/low nulos; split = razón limpia; publicación solo más tarde",
     "mercado_corregido_sin_adelanto": "el mercado corregido (P21) no adelanta ningún disponible_utc",

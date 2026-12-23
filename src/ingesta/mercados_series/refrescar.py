@@ -79,7 +79,7 @@ def _fuentes_cli() -> dict[str, tuple[str, list[str]]]:
 
 
 def pasos(corte: pd.Timestamp, *, sin_descargas: bool = False, reseleccionar: bool = False,
-          fichero_tickers: Path | None = None) -> list[Paso]:
+          fichero_tickers: Path | None = None, reemplazar: bool = False) -> list[Paso]:
     """Lista de pasos del refresco completo, en orden."""
     etiqueta = f"refresco_{corte:%Y%m%d}"
     out: list[Paso] = []
@@ -90,13 +90,18 @@ def pasos(corte: pd.Timestamp, *, sin_descargas: bool = False, reseleccionar: bo
             Paso("excepciones-alfred", "descargas", ("excepciones-alfred",)),
             Paso("academicos", "descargas", ("--descargar", "--archivar"),
                  modulo="ingesta.mercados_series.fuentes.academicos"),
+            # revisión externa C1 y C3: ediciones archivadas de French y del WDI (sin ellas, F3M y el Banco Mundial
+            # se quedarían sin sus versiones)
+            Paso("archivo-french", "descargas", ("--archivo-oficial",), modulo="ingesta.mercados_series.fuentes.academicos"),
+            Paso("archivo-wdi", "descargas", (), modulo="ingesta.mercados_series.fuentes.wdi_archivo"),
         ]
         out += [Paso(f"descargar-{f}", "descargas", (f"descargar-{f}",)) for f in _fuentes_cli()]
         tickers = str(fichero_tickers) if fichero_tickers else "<logs/refrescar/tickers_yahoo.csv>"
         out.append(Paso("precios-yahoo", "descargas",
                         ("descargar-precios", "--nivel", "ampliado", "--fichero", tickers, "--etiqueta", etiqueta)))
     out += [
-        Paso("construir-base", "base", ("construir-base",) + (("--sin-red",) if sin_descargas else ())),
+        Paso("construir-base", "base", ("construir-base",) + (("--sin-red",) if sin_descargas else ())
+             + (("--reemplazar",) if reemplazar else ())),
         Paso("informe-alfred", "base", ("informe-alfred",)),
     ]
     if reseleccionar:
@@ -105,8 +110,10 @@ def pasos(corte: pd.Timestamp, *, sin_descargas: bool = False, reseleccionar: bo
             Paso("redundancia", "seleccion", ("redundancia",)),
             Paso("eda", "seleccion", ("eda",)),
             Paso("seleccion", "seleccion", ("seleccion",)),
-            Paso("preprocesado", "seleccion", ("preprocesado",)),
         ]
+    # la simulación del preprocesado se rehace siempre con la base nueva: la curada la compara (verificación
+    # «simulacion») y una tabla vieja hace fallar cualquier refresco que añada filas
+    out += [Paso("preprocesado", "curado", ("preprocesado",))]
     out += [Paso("curar", "curado", ("curar",)), Paso("curar-precios", "curado", ("curar-precios",))]
     out += pasos_derivados()
     return out
@@ -227,6 +234,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap.add_argument("--desde", help="empieza en este paso (reanudar)")
     ap.add_argument("--solo", nargs="+", help="solo estos pasos")
     ap.add_argument("--seguir-tras-error", action="store_true", help="un fallo de descarga no para la cadena")
+    ap.add_argument("--reemplazar", action="store_true",
+                    help="construir-base con --reemplazar (filas guardadas que cambian: p. ej. la revisión externa)")
     a = ap.parse_args(argv)
 
     from ingesta.mercados_series import almacen
@@ -239,7 +248,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             ap.error("falta --corte AAAA-MM-DD (o usa --mensual)")
         corte = validar_corte(a.corte)
         fichero = logs / f"tickers_yahoo_{corte:%Y%m%d}.csv"
-        lista = pasos(corte, sin_descargas=a.sin_descargas, reseleccionar=a.reseleccionar, fichero_tickers=fichero)
+        lista = pasos(corte, sin_descargas=a.sin_descargas, reseleccionar=a.reseleccionar, fichero_tickers=fichero,
+                      reemplazar=a.reemplazar)
     nombres = [p.nombre for p in lista]
     if a.desde:
         if a.desde not in nombres:

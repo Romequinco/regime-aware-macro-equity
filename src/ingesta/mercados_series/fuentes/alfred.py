@@ -146,7 +146,7 @@ def _id_origen(sid: str, entrada: dict[str, Any]) -> str:
 
 def ids_alfred(cat: dict[str, dict] | None = None) -> list[str]:
     """Series del catálogo que salen de ALFRED: ``vintage_exacto`` de ``fred_alfred``, estado cargable
-    y ``alfred`` entre sus ``catalogo.origenes`` (hoy, las 161 de la lista aprobada)."""
+    y ``alfred`` entre sus ``catalogo.origenes`` (hoy, las 162 de la lista aprobada: 161 + AAA)."""
     cat = cat if cat is not None else catalogo.cargar_catalogo()
     return sorted(sid for sid, e in cat.items()
                   if e["metodo"] == "vintage_exacto" and e["fuente"] == FUENTE
@@ -341,7 +341,7 @@ def aplicar_revisiones(tabla: pd.DataFrame, sid: str, obs: pd.DataFrame, entrada
     info["valores_primera_distintos"] = int(distinto.sum())
     g.loc[con, "valor"] = np.where(g["valor"].notna().to_numpy()[con], nuevo, previo)
     g.loc[con, "vintage"] = _iso(pd.Series(primera["realtime_start"].reindex(ref[con]).to_numpy())).to_numpy()
-    # anteriores a la primera vintage de ALFRED: valor de esa vintage, ya revisado (la curada lo marca: NOTA_FUGA_PREVIA)
+    # anteriores a la primera vintage de ALFRED: valor de esa vintage, ya revisado (la curada los ve desde ese vintage, C2)
     # Con el vintage PROPIO del periodo (su primera versión): ALFRED alarga a veces la historia hacia atrás en un vintage
     # posterior al primero (DGS3MO de 1981 en el del 2020-07-21). Previa = antes del primer vintage de la serie o más
     # de DIAS_CARGA_EN_BLOQUE antes que su propia versión (carga en bloque, no el retraso normal de ALFRED).

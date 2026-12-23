@@ -494,7 +494,10 @@ def _avisos_serie(sid: str, e: dict[str, Any], lc: dict[str, Any], historia_de: 
     if lc.get("canonico_dudoso"):
         poner("canónico dudoso")
     if e.get("estado") == "retirada":
-        poner("retirada: la fuente dejó de publicarla" + (f" (sucesora {e['sucesor']})" if e.get("sucesor") else ""),
+        from ingesta.mercados_series import tools as _tools   # solo una sucesora que siga en la curada
+        suc = e.get("sucesor") if (_tools._lista_curada()[0].get(e.get("sucesor") or "") or {}).get("decision") in (
+            "queda", "proyecciones") else None
+        poner("retirada: la fuente dejó de publicarla" + (f" (sucesora {suc})" if suc else ""),
               _retirada_en(fechas))
     elif e.get("estado") == "capada":
         poner("historia recortada por la fuente")
@@ -506,7 +509,7 @@ def _avisos_serie(sid: str, e: dict[str, Any], lc: dict[str, Any], historia_de: 
     tramo = lc.get("tramo_conservador_antes_de")
     if tramo:
         poner("fechas conservadoras en toda la historia" if str(tramo) == "toda"
-              else f"tramo conservador antes de {tramo}")
+              else f"tramo conservador antes de {tramo}", con_fechas=True)
     if e.get("metodo") == "vintage_exacto":
         previa = (e.get("regla_previa_alfred") or {}).get("primer_vintage")
         # revisión externa C2: lo anterior al primer vintage se ve desde ese vintage (sin fuga)
@@ -897,12 +900,14 @@ def _conceptos(texto: str, cfg: dict[str, Any]) -> list[list[tuple[str, float]]]
 
 
 def _puntuar(idx: dict[str, Any], filas: np.ndarray, texto: str, cfg: dict[str, Any],
-             df: pd.DataFrame) -> np.ndarray:
+             df: pd.DataFrame, fecha: pd.Timestamp | None = None) -> np.ndarray:
     p = cfg["busqueda"]["pesos"]
     conceptos = _conceptos(texto, cfg)
     n = len(filas)
-    if not conceptos:
-        return np.zeros(n)
+    if not conceptos:   # solo palabras vacías («O», «ON», «EL»…): aún puede ser un id exacto
+        entera = _frase(texto)
+        exacto = np.where([f"|{entera}|" in x for x in idx["exactos"][filas]], float(p["exacto_total"]), 0.0)
+        return np.round(exacto, 3)
     total = np.zeros(n)
     aciertos = np.zeros(n)
     campos = (("nombre", p["nombre"]), ("palabras", p["palabras_clave"]), ("indices", p["palabras_clave"]),
@@ -925,8 +930,27 @@ def _puntuar(idx: dict[str, Any], filas: np.ndarray, texto: str, cfg: dict[str, 
     # otro concepto (la curva AAA) se colaba en cabeza de muchas búsquedas.
     clave = df["descripcion_manual"].to_numpy()[filas] & (aciertos == len(conceptos))
     secundaria = df["rol"].isin(ROLES_SECUNDARIOS).to_numpy()[filas]
+    if fecha is not None:   # revisión de look-ahead: una historia previa no es «secundaria» antes de que exista su serie
+        secundaria = secundaria & _destino_visible(df, filas, fecha)
     puntos = puntos + hay * (clave * float(p["clave"]) + secundaria * float(p["secundaria"]))
     return np.where(hay, np.round(puntos, 3), 0.0)
+
+
+def _destino_visible(df: pd.DataFrame, filas: np.ndarray, fecha: pd.Timestamp) -> np.ndarray:
+    """Por fila: la serie que completa una historia previa (``completa_a``) ya se ve en ``fecha`` (las de validación,
+    siempre). Sin esto, la resta de «secundaria» revelaría que la serie de destino va a existir."""
+    from ingesta.mercados_series import tools
+
+    lista, _ = tools._lista_curada()
+    primera = dict(zip(df["id"], pd.to_datetime(df["primera_publicacion"]), strict=True))
+    out = np.ones(len(filas), dtype=bool)
+    for k, i in enumerate(filas):
+        sid = df["id"].iat[i]
+        destino = (lista.get(sid) or {}).get("completa_a")
+        if df["rol"].iat[i] == "historia_previa" and destino:
+            p = primera.get(destino)
+            out[k] = p is not None and pd.notna(p) and p <= fecha
+    return out
 
 
 def _validar_opcion(valor: Any, validos: Iterable[str], nombre: str) -> None:
@@ -1006,9 +1030,9 @@ def buscar_series(texto: str | None = None, fecha: FechaLike | EllipsisType = ..
         mascara &= df["agentes"].fillna("").str.split(SEP).apply(lambda a: agente in a).to_numpy()
     filas = np.flatnonzero(mascara)
     sub = df.iloc[filas].copy()
-    if texto is not None and texto.strip() and _conceptos(texto, cfg):
+    if texto is not None and texto.strip():
         idx_f = {**idx, "indices": _campo_indices(idx, len(df), f)}   # pertenencia a índices sabida en f
-        sub["puntuacion"] = _puntuar(idx_f, filas, texto, cfg, df)
+        sub["puntuacion"] = _puntuar(idx_f, filas, texto, cfg, df, f)
         sub = sub[sub["puntuacion"] > 0].sort_values(["puntuacion", "id"], ascending=[False, True], kind="mergesort")
     else:
         sub["puntuacion"] = 0.0
