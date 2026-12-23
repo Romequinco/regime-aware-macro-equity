@@ -50,7 +50,7 @@ def test_csv_columnas_y_sin_valores(cat):
 
 def test_csv_cuadra_con_la_lista_curada(cat, lista):
     series, proyecciones, precios = lista
-    assert len(series) == 505 and len(precios) == 1494 and len(proyecciones) == 3
+    assert len(series) == 495 and len(precios) == 1492 and len(proyecciones) == 3
     por_tipo = cat.groupby("tipo")["id"].apply(set)
     assert por_tipo["serie"] == series
     assert por_tipo["proyeccion"] == proyecciones
@@ -295,10 +295,10 @@ def test_csv_cuadra_con_la_curada_real(cat, corpus):
     proy = set(pc.unique(pq.read_table(corpus / "series" / almacen.FICHERO_PROYECCIONES,
                                        columns=["serie"])["serie"]).to_pylist())
     manifiesto = json.loads((corpus / "series" / "curada_manifiesto.json").read_text(encoding="utf-8"))
-    assert manifiesto["resumen"]["series_curada"] == len(series) == 505
+    assert manifiesto["resumen"]["series_curada"] == len(series) == 495
     tickers = {t for prov in ("yahoo", "coinbase")
                for t in almacen.tickers_guardados(prov, corpus / almacen.CARPETA_PRECIOS_CURADOS / prov)}
-    assert len(tickers) == 1494
+    assert len(tickers) == 1492
     por_tipo = cat.groupby("tipo")["id"].apply(set)
     assert por_tipo["serie"] == series and por_tipo["proyeccion"] == proy and por_tipo["precio"] == tickers
 

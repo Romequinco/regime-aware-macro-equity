@@ -16,6 +16,7 @@ funciones de ``preprocesado`` (no se reimplementa ninguna regla de fecha) y escr
     ``base.derivar_diferencias`` y la volatilidad realizada con la fórmula de ``fuentes.fase1`` (fecha = la máxima de
     los componentes que entran en cada valor). Las primeras sesiones de 1928 de ``deriv:VOLREAL21_GSPC`` que trae
     ``data/raw`` con menos de 21 rentabilidades no salen (no son una volatilidad de 21 sesiones) y se cuentan aparte;
+  - los errores de dato de un día de ``ERRORES_DATO`` (revisión externa E12): el valor del día anterior, con nota;
   - una ``nota`` por cada cambio (``NOTA_*``), añadida a la que ya tuviera la fila;
   - el **corte G2** (``CORTE_G2``): fuera toda fila con ``fecha_publicacion`` curada posterior.
 - ``series/alias.parquet``: alias → canónico, con su rol, decisión, regla, motivo y correlación
@@ -110,6 +111,18 @@ NOTA_FUGA_PREVIA = catalogo.NOTA_FUGA_PREVIA
 MESES_NO_PUBLICADOS = {"2025-10-01": "cierre del Gobierno 2025"}
 NOTA_RELLENO = "relleno: mes no publicado ({motivo}); valor del mes anterior, visible desde la publicación del siguiente"
 FUENTES_RELLENO = ("fred_alfred",)
+#: errores de dato de un día que se deshacen al siguiente (revisión externa E12, 2026-12-23): ``{serie: {día: motivo}}``.
+#: El valor de ese día pasa a ser el del día anterior visible en su misma fecha de publicación (arrastre), con
+#: ``NOTA_ERROR_DATO``; la fecha no cambia, así que nada se ve antes. Verificados con los días de alrededor.
+ERRORES_DATO = {
+    "ecb:EXR.D.BGN.EUR": {"2005-04-04": "1,9441 con el lev atado a 1,9558", "2005-05-24": "1,962 con el lev atado a 1,9558"},
+    "ecb:EXR.D.MAD.EUR": {"2001-05-14": "9,66 entre 10,20 y 10,22"},
+    "fred:DEXTAUS": {"2000-02-01": "31,75 entre 30,75 y 30,80 (errata de +1,00)"},
+    "fred:DEXCHUS": {"1998-05-01": "8,2779 con el yuan fijo a 8,31"},
+    "fred:VXEEMCLS": {"2021-04-22": "53,51 entre 20,16 y 19,42"},
+    "fred:VXDCLS": {"2025-10-16": "36,6 entre 18,6 y 17,97 (el VIX subió un 22 % ese día)"},
+}
+NOTA_ERROR_DATO = "error de dato corregido ({motivo}): valor del día anterior (revisión externa E12)"
 
 COLUMNAS_REGISTRO = (
     "serie", "fecha_referencia", "vintage", "fecha_publicacion_antes", "fecha_publicacion_despues",
@@ -409,6 +422,34 @@ def rellenar_meses_no_publicados(cur: pd.DataFrame, catalogo_series: dict[str, d
     return cur, out
 
 
+def corregir_errores_dato(cur: pd.DataFrame, errores: dict[str, dict[str, str]] | None = None) -> tuple[pd.DataFrame, int]:
+    """Revisión externa E12: cada fila de un día de ``ERRORES_DATO`` toma el valor del periodo anterior con valor en la
+    vista as-of de su misma ``fecha_publicacion`` (lo que el agente ya veía ese día) y lleva ``NOTA_ERROR_DATO``. La
+    fecha, la vintage y el método no cambian. Devuelve ``(cur, filas corregidas)`` (mismo orden y longitud)."""
+    errores = ERRORES_DATO if errores is None else errores
+    cur = cur.copy()
+    n = 0
+    serie = cur["serie"].astype(str)
+    for sid, dias in errores.items():
+        sub = cur[(serie == sid).to_numpy()]
+        if sub.empty:
+            continue
+        for dia, motivo in dias.items():
+            d = pd.Timestamp(dia)
+            for ix, fila in sub[sub["fecha_referencia"] == d].iterrows():
+                previo = sub[(sub["fecha_referencia"] < d) & sub["valor"].notna()
+                             & (sub["fecha_publicacion"] <= fila["fecha_publicacion"])]
+                if previo.empty:
+                    continue
+                ult = previo.sort_values(["fecha_referencia", "fecha_publicacion", "vintage"]).iloc[-1]
+                cur.at[ix, "valor"] = float(ult["valor"])
+                nota = NOTA_ERROR_DATO.format(motivo=motivo)
+                n0 = cur.at[ix, "nota"]
+                cur.at[ix, "nota"] = nota if not isinstance(n0, str) else f"{n0}; {nota}"
+                n += 1
+    return cur, n
+
+
 def tabla_alias(lista: dict[str, dict], pares: pd.DataFrame | None = None) -> pd.DataFrame:
     """Alias → canónico (``COLUMNAS_ALIAS_CURADA``), una fila por serie ``decision: alias`` de la lista.
 
@@ -629,6 +670,8 @@ def construir(base: pd.DataFrame, plan: dict[str, Any] | None = None, lista: dic
     # Todo junto (antes del corte): las «queda» curadas fila a fila y las derivadas
     n_es_queda = int(es_queda.sum())
     cq, relleno = rellenar_meses_no_publicados(c[es_queda], cat)
+    cq, n_errores = corregir_errores_dato(cq)
+    log(f"errores de dato corregidos (E12): {n_errores} filas")
     n_rell = int(cq["nota"].fillna("").astype(str).str.contains("relleno: mes no publicado", regex=False).sum())
     # Las filas nuevas van al final: las posiciones de las «queda» y las derivadas no cambian (registro de cambios).
     todo = pd.concat([cq, deriv_filas, relleno], ignore_index=True)

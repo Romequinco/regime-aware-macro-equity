@@ -465,6 +465,15 @@ def _aviso_vintages(fuente: Any) -> str:
     return AVISO_VINTAGES.get(str(fuente), "vintages exactos de ALFRED")
 
 
+def _de_archivo_wdi(sid: str) -> bool:
+    """Serie del Banco Mundial que la base carga con las ediciones del archivo del WDI (``fuentes.wdi_archivo``)."""
+    if not sid.startswith("wb:"):
+        return False
+    from ingesta.mercados_series.fuentes import wdi_archivo
+    pais, _, ind = sid[3:].partition(".")
+    return pais in wdi_archivo.PAISES and ind in wdi_archivo.INDICADORES
+
+
 def _avisos_serie(sid: str, e: dict[str, Any], lc: dict[str, Any], historia_de: dict[str, list[str]],
                   homogeneizadas: set[str], fechas: pd.Series) -> list[Aviso]:
     av: list[Aviso] = []
@@ -499,6 +508,9 @@ def _avisos_serie(sid: str, e: dict[str, Any], lc: dict[str, Any], historia_de: 
         previa = (e.get("regla_previa_alfred") or {}).get("primer_vintage")
         poner(_aviso_vintages(e.get("fuente")) + (f" (antes de {previa}, valor del primer vintage: posible fuga de "
                                                   "revisiones)" if previa else ""))
+    elif e.get("revisable") and _de_archivo_wdi(sid):
+        # revisión externa A5 (2026-12-23): el Banco Mundial se sirve por ediciones del archivo del WDI (P23)
+        poner("vintages por edición del archivo del WDI (fecha por regla)")
     elif e.get("revisable"):
         poner("revisable sin vintages: posible fuga de revisiones")
     if sid in homogeneizadas:

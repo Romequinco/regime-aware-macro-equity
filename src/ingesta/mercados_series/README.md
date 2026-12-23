@@ -742,6 +742,34 @@ hora, el examen 15-30 min). `catalogo_agentes.csv` de este commit se regeneró e
 4 series nuevas con sus fechas reales del RTD y el resto con las del CSV anterior; lo no afectado sale idéntico):
 `catalogo-agentes` lo rehace entero desde la curada.
 
+## Revisión externa: arreglos del 2026-12-23
+
+La revisión externa del Tema 1 (`notebooks/fase2/revision_mercados/`, 498 series y 1.492 tickers contra referencias
+externas) dejó 12 hallazgos; el usuario decidió el 2026-12-23 y se aplicó:
+
+- **Calendario del H.15 y la H.10 (E01, E02).** Los publicadores `fed_h15` (desde 2014-03-31, cuando el H.15 oficial
+  pasa a diario) y `fed_h10` llevan `fechas_oficiales` en `config/publicaciones.yaml`: la fecha es la primera
+  publicación oficial >= la regla (`visibilidad.ajustar_fecha_oficial`, `config/fechas_oficiales_fed.csv`, solo
+  fechas). Corrige 9 días del H.15 (cierres de Washington por nieve y dos tomas de posesión) y 28 de la H.10. El fichero
+  lo reescriben `excepciones-alfred` (paso 3 de `refrescar`) y `fechas-oficiales-fed` (`fred.descargar_fechas_oficiales`).
+- **H.15 diario de 2005-06 a 2006-02.** La capa `h15_diario` de `preprocesado.yaml` (+7 días) llega al 2006-03-02:
+  ALFRED cargaba una vez por semana y nada respalda el hábil siguiente.
+- **AAA por vintage de ALFRED** (`vintage_exacto`, publicador `moodys_alfred`, regla previa `MOODYS_AAA`): Moody's corrige
+  medias ya publicadas.
+- **Paro de la zona euro**: cota inferior t+27 (`bce_rtd.SERIES_RTD[...]["cota_inferior_dias"]`) que descarta el 2006-12
+  cargado el 2007-01-10.
+- **CPIAUCSL** con `unidad_por_vintage` (base 1967 → 1982-84 en la vintage del 1988-02-26).
+- **Errores de dato de un día** (`curada.ERRORES_DATO`: lev búlgaro, dírham, dólar taiwanés, yuan, VXEEM y VXD): el valor
+  del día anterior, con nota.
+- **Catálogo de los agentes**: el Banco Mundial avisa «vintages por edición del archivo del WDI».
+- **Fuera de la curada** (regla `revision_externa_2026_12` de `lista_curada.yaml`): DED3, DTWEXBGS, DTWEXAFEGS,
+  TWEXAFEGSMTH, DCPF3M, `deriv:DCPF3M-DFF` (y su alias CPFF), la corona islandesa del BCE, el tipo oficial de Japón del
+  BIS, DGS20 (el 20 años pasa a `ust:PAR.20Y`), DTB1YR y USRECD (y su alias USREC); y los precios NGAS.L e ITPS.L. La
+  curada pasa a 495 series y 1.492 tickers.
+
+`catalogo_agentes.csv` y su resumen se ajustaron a mano en esta sesión (sin corpus); en el PC los regenera el paso
+`catalogo-agentes` de `refrescar`.
+
 ## Universo (bloque 5)
 
 [`config/universo.yaml`](config/universo.yaml) y [`universo`](universo.py): 202 instrumentos (137 ETF, 8 ETP, 22
@@ -915,7 +943,14 @@ después de las 16:30 NY o en otro día):
 - **H.15 diario antes de 2005-06-28 (media)**: el archivo de la Fed solo guarda la edición semanal; si la web no
   publicaba el dato diario, DGS*, DTB*, DFF y demás H.15 diarios se ven hasta una semana antes (son cotizaciones de
   mercado públicas el mismo día, pero no la publicación oficial). Contrastar con un archivo de la página
-  `h15/update` o fechar con la edición semanal antes de esa fecha.
+  `h15/update` o fechar con la edición semanal antes de esa fecha. La curada ya lo hace (capa `h15_diario` de `preprocesado.yaml`: + 7
+  días) y desde el 2026-12-22 hasta el 2006-03-02: de 2005-06-28 a 2006-02-28 ALFRED cargaba una vez por semana y
+  nada respalda el hábil siguiente (revisión externa, `notebooks/fase2/revision_mercados`).
+- **H.15 y H.10 con sus fechas oficiales (revisión externa E01/E02, 2026-12-22)**: el calendario de hábiles no prevé
+  los cierres de Washington (nieve, tomas de posesión) ni las ediciones que salen en martes. Desde el 2026-12-22 la
+  fecha de `fed_h15` (desde 2014-03-31, cuando el H.15 oficial pasa a diario) y de `fed_h10` es la primera
+  publicación oficial >= la regla (`config/fechas_oficiales_fed.csv`, `visibilidad.ajustar_fecha_oficial`; la
+  regenera `excepciones-alfred` o `fechas-oficiales-fed`). Corrige 9 días del H.15 y 28 de la H.10; solo retrasa.
 - **Ken French antes de las ediciones archivadas (media)**: la regla «+45 días» supone ediciones mensuales desde 1926;
   la biblioteca de datos es de finales de los noventa y se actualizaba con menos frecuencia. Ídem, reglas de
   Goyal-Welch, NBER y OFR sin verificar.

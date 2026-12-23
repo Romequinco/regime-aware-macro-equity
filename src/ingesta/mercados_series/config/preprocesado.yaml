@@ -23,7 +23,7 @@
 #   1. reglas_conservadoras o tramo_no_fiable: max(actual, min(regla conservadora, X)); X = el primer vintage de las
 #      filas con la nota «anterior a ALFRED: valor del primer vintage (X)» (ese valor es público en X con seguridad y
 #      así no adelanta a los vintages reales posteriores);
-#   2. h15_diario: + 7 días antes de 2005-06-28;
+#   2. h15_diario: + 7 días antes de 2006-03-02 (antes, 2005-06-28; revisión externa 2026-12-22);
 #   3. reconstruidas: las filas publicadas antes de publicado_desde pasan a publicado_desde.
 # Las capas 1 y 2 solo tocan las filas fechadas por una regla (calendario, lag_fijo, fichero); nunca vintage_exacto ni
 # cierre_mercado. Si la fecha cambia, disponible_utc pasa a nulo (solo se conoce el día), como en
@@ -575,9 +575,6 @@ tramo_no_fiable:
     fred:DBAA: {regla: moodys, veredicto: no fiable, corte: '2014-04-02',
                 adelanto_dias: 5.0, medida: excepciones, n: 3130, dias_extra: 12,
                 conservadora: {publicador: moodys, lag: "12D"}}
-    fred:DCPF3M: {regla: fed_cp, veredicto: no fiable, corte: '2006-03-22',
-                  adelanto_dias: 5.0, medida: excepciones, n: 4439, dias_extra: 12,
-                  conservadora: {publicador: fed_cp, lag: "12D"}}
     fred:DPSACBW027SBOG: {regla: FED_H8_SEMANAL, veredicto: fiable con margen, corte: '2012-08-18',
                           adelanto_dias: 4.0, medida: alfred_previa, n: 738, dias_extra: 4,
                           conservadora: {lag: "17D", fin_periodo: fecha, habiles: us_federal}}
@@ -768,14 +765,18 @@ tramo_no_fiable:
 # 3. H.15 diario antes de 2005-06-28 ----------------------------------------------------------------------------------
 h15_diario:
   descripcion: 'series diarias del publicador fed_h15 (catálogo): + 7 días en las filas por calendario publicadas antes
-    de 2005-06-28'
+    de 2006-03-02'
   publicador: fed_h15
-  hasta: '2005-06-28'
+  hasta: '2006-03-02'
   conservadora: {publicador: fed_h15, lag: "7D"}
   fuente: 'README del tema (deudas, riesgo medio: el archivo de la Fed solo guarda la edición semanal de H.15 antes de
     2005-06-28; si la web no publicaba el dato diario, DGS*, DTB*, DFF y demás se ven hasta una semana antes)'
   notas:
     - 'Una semana: lo que tarda la edición semanal. Sin muestra archivada'
+    - 'Ampliada del 2005-06-28 al 2006-03-02 (revisión externa del 2026-12-22, notebooks/fase2/revision_mercados): de
+      2005-06-28 a 2006-02-28 ALFRED cargaba el H.15 una vez por semana (mediana de 5-6 días tras el dato, máximo 9) y ni
+      ALFRED ni la edición semanal respaldan el hábil siguiente; desde 2006-03, el día después de la regla, como en
+      2006-2012. Con + 7 días ninguno de esos días se ve antes que en ALFRED (DGS10 y DTB3: 0 de 175)'
 
 # 4. Índices reconstruidos hacia atrás --------------------------------------------------------------------------------
 # Un índice creado en publicado_desde no existía antes: sus filas anteriores, aunque la regla las dé por visibles,

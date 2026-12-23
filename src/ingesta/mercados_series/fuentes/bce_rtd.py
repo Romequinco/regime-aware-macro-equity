@@ -34,7 +34,9 @@ observación (``includeHistory=true`` → ``ACTION, VALID_FROM, VALID_TO``). Ser
   periodo: fuera (el RTD recarga la serie entera en cada vintage).
 - Anomalía (``DIAS_ANOMALIA``): una versión cargada más de 3 días ANTES del fin de su periodo no puede ser una
   publicación (el flash del HICP sale, como pronto, el último hábil del mes). Medido: una, HICP 2007-01 con
-  ``VALID_FROM`` 2007-01-10 (parece el flash de 2006-12 mal etiquetado). Se descarta y se cuenta.
+  ``VALID_FROM`` 2007-01-10 (parece el flash de 2006-12 mal etiquetado). Se descarta y se cuenta. En el paro, además,
+  la cota inferior ``cota_inferior_dias`` (t+27): esa misma carga del 2007-01-10 traía el paro de 2006-12 a t+10
+  (revisión externa E05); se descarta y 2006-12 se ve desde la vintage siguiente (2007-03-07).
 - ``Delete`` seguido de ``Replace`` en menos de un día es una recarga (el RTD borra y repone con un segundo de
   diferencia): se ignora. Un ``Delete`` sin reposición, o un ``Replace`` con el valor vacío, deja una fila nula con
   ``NOTA_BORRADA`` (medido: PIB de 1991-1994 retirado de 2005-11-30 a 2006-02-01 y HICP de 1991-1996 en 2016-2017 y
@@ -100,7 +102,11 @@ SERIES_RTD: dict[str, dict[str, Any]] = {
     "ecbrtd:M.S0.S.L_UNETO.F": {
         "clave": "M.S0.S.L_UNETO.F", "frecuencia": "mensual", "valor": "tasa",
         "nombre": "Tasa de paro estandarizada de la zona euro (composición cambiante), por vintage (RTD del BCE)",
-        "unidad": "% población activa"},
+        "unidad": "% población activa",
+        # revisión externa E05 (2026-12-22): 2006-12 cargado el 2007-01-10 (t+10), cuando Eurostat publicaba a t+30-40;
+        # es la misma carga mal fechada que la anomalía del HICP 2007-01. Lo más pronto que Eurostat ha publicado el
+        # paro es t+27 (cota inferior de bce_rtd_verificacion): una versión anterior se descarta como anomalía.
+        "cota_inferior_dias": 27},
 }
 ID_PIB_NIVEL = "ecbrtd:Q.S0.S.G_GDPM_TO_C.E"
 ID_PIB_INTERANUAL = "deriv:PIB_EA_VINTAGES"
@@ -410,10 +416,14 @@ def _fin_periodo(ref: pd.Series, frecuencia: str) -> pd.Series:
     return ref + (pd.offsets.QuarterEnd(0) if frecuencia == "trimestral" else pd.offsets.MonthEnd(0))
 
 
-def versiones(crudo: pd.DataFrame, frecuencia: str) -> tuple[pd.DataFrame, dict[str, int]]:
+def versiones(crudo: pd.DataFrame, frecuencia: str,
+              cota_inferior_dias: int | None = None) -> tuple[pd.DataFrame, dict[str, int]]:
     """Crudo del RTD (``TIME_PERIOD, OBS_VALUE, ACTION, VALID_FROM, VALID_TO``) → versiones compactadas
     ``fecha_referencia, valid_from (UTC), vintage (AAAA-MM-DD, Fráncfort), valor, borrada``, una por valor nuevo o
-    revisado. Devuelve también los recuentos (anomalías descartadas, recargas, borrados sin reposición...)."""
+    revisado. Devuelve también los recuentos (anomalías descartadas, recargas, borrados sin reposición...).
+
+    ``cota_inferior_dias``: además, es anomalía una versión cargada antes de fin del periodo + esos días (lo más pronto
+    que ha publicado nunca la fuente; paro: 27)."""
     cols = ["fecha_referencia", "valid_from", "vintage", "valor", "borrada"]
     info = {"filas_crudo": int(len(crudo)), "anomalias_descartadas": 0, "recargas_ignoradas": 0,
             "borradas_sin_reposicion": 0, "vacias": 0, "mismo_dia": 0, "sin_cambio": 0}
@@ -432,6 +442,8 @@ def versiones(crudo: pd.DataFrame, frecuencia: str) -> tuple[pd.DataFrame, dict[
     fin = _fin_periodo(rep["fecha_referencia"], frecuencia)
     vf_local = pd.to_datetime(rep["valid_from"], utc=True).dt.tz_convert(HUSO_BCE).dt.tz_localize(None)
     anomala = vf_local < fin - pd.Timedelta(days=DIAS_ANOMALIA)
+    if cota_inferior_dias is not None:
+        anomala |= vf_local < fin + pd.Timedelta(days=int(cota_inferior_dias))
     info["anomalias_descartadas"] = int(anomala.sum())
     rep = rep[~anomala.to_numpy()]
     # Delete: recarga si hay un Replace del mismo periodo en menos de un día; si no, borrado (fila nula).
@@ -518,7 +530,7 @@ def tabla_rtd(crudos: dict[str, pd.DataFrame] | None = None, *, raiz: Path | Non
     partes = []
     for sid, crudo in crudos.items():
         e = SERIES_RTD[sid]
-        v, info = versiones(crudo, e["frecuencia"])
+        v, info = versiones(crudo, e["frecuencia"], e.get("cota_inferior_dias"))
         if sid == ID_PARO and relleno is not None:
             v, info_r = rellenar_huecos(v, relleno)
             info = {**info, **info_r}

@@ -479,7 +479,6 @@ descripciones:
   yf:^MOVE: Índice MOVE, volatilidad implícita a un mes de los bonos del Tesoro de EE. UU., en puntos básicos (diario). Es el «VIX de los bonos» y sube cuando hay incertidumbre sobre los tipos.
   ecb:EXR.D.USD.EUR: Tipo de cambio de referencia del BCE, dólares por euro (EURUSD), diario. Es la referencia para convertir entre euros y dólares.
   fred:DEXUSEU: Dólares por euro al mediodía de Nueva York (H.10 de la Fed), diario. Es la alternativa americana al EURUSD del BCE.
-  fred:DTWEXBGS: Índice nominal amplio del dólar frente a las divisas de sus socios comerciales (Fed, enero de 2006 = 100, diario). Sube cuando el dólar se aprecia.
   yf:DX-Y.NYB: Índice dólar DXY de ICE, el dólar frente a una cesta de seis divisas dominada por el euro, en puntos (diario). Es la medida rápida y más seguida de la fuerza del dólar.
   ecb:HICP.M.U2.N.XEF000.4D0.ANR: Inflación subyacente de la zona euro (HICP sin energía, alimentos, alcohol ni tabaco), tasa interanual en % (mensual). Muestra la tendencia de fondo de los precios en el euro.
   ecb:DFR: Tipo de la facilidad de depósito del BCE, en % anual (con su fecha de efecto). Con exceso de liquidez en el sistema es el tipo oficial que guía el corto plazo del euro.
@@ -502,7 +501,6 @@ descripciones:
   fred:A191RL1Q225SBEA: Crecimiento del PIB real de EE. UU., variación trimestral anualizada en %. Es el titular del dato de PIB; dos trimestres negativos se asocian a una recesión.
   fred:INDPRO: Índice de producción industrial de EE. UU. (2017 = 100, mensual). Indicador coincidente del ciclo que cubre industria, minería y suministros.
   fred:SAHMREALTIME: Regla de Sahm en tiempo real, en puntos porcentuales (mensual). Si la media de 3 meses del paro sube 0,5 puntos sobre su mínimo de 12 meses, suele indicar que ya ha empezado una recesión.
-  fred:USRECD: Indicador diario de recesión del NBER (1 = recesión, 0 = expansión). El NBER fecha las recesiones con muchos meses de retraso, así que hay que usarlo con cuidado en tiempo real.
   fred:WTISPLC: Precio al contado del petróleo WTI, media mensual en dólares por barril. Es la referencia del precio de la energía y mueve una parte de la inflación.
   yf:GC=F: Futuro continuo del oro en COMEX, en dólares por onza troy (diario). Activo refugio que suele subir con tipos reales bajos o en momentos de miedo.
   ofr:FSI: Índice de estrés financiero de la OFR (diario; 0 = estrés medio). Resume crédito, bolsa, financiación, tipos y volatilidad en un solo número.

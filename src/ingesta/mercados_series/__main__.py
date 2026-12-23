@@ -42,6 +42,8 @@
   Mundial/WEO y mínimos de tickers en ``tablas/redundancia_*.csv`` y ``tickers_sensibilidad.csv``).
 - ``eda``, ``seleccion`` y ``preprocesado`` (paso 3): delegan en ``<modulo>.main`` con el resto de argumentos.
   Orden de regeneración: ``eda`` → ``seleccion`` (lee ``eda_precios.csv``) → ``preprocesado`` (lee la lista curada).
+- ``fechas-oficiales-fed``: reescribe ``config/fechas_oficiales_fed.csv`` (fechas reales del H.15 y la H.10; también
+  lo hace ``excepciones-alfred`` sin ``--ids``).
 - ``excepciones-alfred [--ids ...] [--sin-red]``: contrasta las reglas de publicación de las series de
   FRED con la primera vintage de ALFRED (``fuentes.fred.medir_excepciones``) y escribe
   ``config/excepciones_publicacion.csv`` y ``tablas/publicacion_alfred_medida.csv`` (solo fechas).
@@ -292,8 +294,19 @@ def _excepciones(a: argparse.Namespace) -> int:
     errores = int(medida["error"].notna().sum()) if "error" in medida else 0
     print(f"{len(exc)} excepciones -> {catalogo.RUTA_EXCEPCIONES}\nmedida -> {ruta_medida}; "
           f"{cliente.peticiones} peticiones; {errores} series con error (repetir la orden las reintenta)")
+    if not a.ids and not a.sin_red:   # E01/E02 de la revisión externa: el calendario de H.15 y H.10 con sus fechas reales
+        t = fred.descargar_fechas_oficiales(cliente)
+        print(f"{len(t)} fechas oficiales (H.15, H.10) -> {fred.visibilidad.RUTA_FECHAS_OFICIALES}")
     print(AVISO_FRED)
     return 1 if errores else 0
+
+
+def _fechas_oficiales(a: argparse.Namespace) -> int:
+    from ingesta.mercados_series.fuentes import fred
+
+    t = fred.descargar_fechas_oficiales(fred.ClienteFred())
+    print(t.groupby("publicador")["fecha"].agg(["size", "min", "max"]))
+    return 0
 
 
 # Orden → (módulo, argumentos por defecto). Las descargas largas son reanudables en cada módulo.
@@ -438,6 +451,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     x.add_argument("--ids", nargs="*", help="ids del catálogo (por defecto fuentes.fred.ids_excepciones())")
     x.add_argument("--sin-red", action="store_true", help="solo lo descargado hoy (caché)")
     x.set_defaults(func=_excepciones)
+    fo = sub.add_parser("fechas-oficiales-fed", help="fechas oficiales de H.15 y H.10 (config/fechas_oficiales_fed.csv)")
+    fo.set_defaults(func=_fechas_oficiales)
     ia = sub.add_parser("informe-alfred", help="tablas de revisiones y de adelantos de la regla previa (ALFRED)")
     ia.set_defaults(func=_informe_alfred)
     for fuente, (modulo, defecto) in FUENTES_CLI.items():

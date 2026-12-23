@@ -1516,14 +1516,22 @@ series:
     frecuencia: mensual
     unidad: '% anual'
     divisa: null
-    metodo: lag_fijo
-    lag_clave: MOODYS_AAA
-    revisable: false
+    metodo: vintage_exacto
+    publicador: moodys_alfred
+    regla_previa_alfred:
+      lag_clave: MOODYS_AAA
+      primer_vintage: '1996-12-03'
+    revisable: true
     rol_fase1: spine
+    grupo: dinero_credito
+    agentes:
+    - risk
+    release: Moody's Daily Corporate Bond Yield Averages
     licencia: 'copyright Moody''s; vía FRED: solo local, sin redistribuir'
     estado: activa
     notas:
     - 'FRED (2026-10-12): ''Moody''s Seasoned Aaa Corporate Bond Yield'', Percent, Monthly, NSA, 1919-01-01 a 2026-09-01'
+    - 'desde el 2026-12-22, por vintage de ALFRED (revisión externa E04): Moody''s corrigió medias ya publicadas (4 meses de 2007 en adelante, 1,7 %) y la serie de hoy las servía con la fecha antigua'
     verificado: false
   fred:BAAFFM:
     alias: BAAFFM
@@ -1700,6 +1708,7 @@ series:
       lag_clave: CPIAUCSL
       primer_vintage: '1972-07-21'
     revisable: true
+    unidad_por_vintage: true   # revisión externa A4 (2026-12-23): la vintage del 1988-02-26 pasa de base 1967=100 a 1982-84=100
     rol_fase1: core
     licencia: 'dominio público (Gobierno de EE. UU.: BLS); vía FRED: solo local, sin redistribuir'
     estado: activa

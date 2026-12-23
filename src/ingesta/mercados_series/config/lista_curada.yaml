@@ -11,8 +11,8 @@
 # ni volumen); E1, E2, E3, E6 (2026-11-19). El detalle de cada regla, en el docstring de seleccion.py.
 #
 # Regenerar: python -m ingesta.mercados_series.seleccion (sin red; no toca la base ni el crudo).
-# Series: 1527 (alias 64, fuera 955, proyecciones 3, queda 505). RTD del BCE el 2026-12-22 (regla saneado_rtd_bce: PIB_EA, HICP_EA y PARO_EA por vintage; las de Eurostat y el Data Portal, alias). Saneado del 2026-11-21 (P03, P09, P10, P16, P20, P22, P24): motivo «saneado Pxx». OAS de ICE fuera el 2026-11-30 (regla usuario_oas_incompleta).
-# Precios: 1624 (fuera 130, queda 1494).
+# Series: 1527 (alias 61, fuera 968, proyecciones 3, queda 495). Revisión externa del 2026-12-23 (regla revision_externa_2026_12, notebooks/fase2/revision_mercados): fuera DED3, DTWEXBGS, DTWEXAFEGS, TWEXAFEGSMTH, DCPF3M, deriv:DCPF3M-DFF (y su alias CPFF), la corona islandesa del BCE, el tipo oficial de Japón del BIS, DGS20 (canónico del 20 años: ust:PAR.20Y), DTB1YR y USRECD (y su alias USREC). RTD del BCE el 2026-12-22 (regla saneado_rtd_bce: PIB_EA, HICP_EA y PARO_EA por vintage; las de Eurostat y el Data Portal, alias). Saneado del 2026-11-21 (P03, P09, P10, P16, P20, P22, P24): motivo «saneado Pxx». OAS de ICE fuera el 2026-11-30 (regla usuario_oas_incompleta).
+# Precios: 1624 (fuera 132, queda 1492). Revisión externa del 2026-12-23: fuera NGAS.L e ITPS.L (historia rota en Yahoo).
 series:
   'bbk:BBSIS.D.I.ZST.ZI.EUR.S1311.B.A604.R10XX.R.A.A._Z._Z.A': {decision: queda, rol: historia_previa, regla: saneado_P22_historia_previa, motivo: 'saneado P22: la API del Bundesbank no se refresca desde el 2026-10-13 (reto anti-robots): historia previa del 10 años AAA del BCE', completa_a: 'ecb:YC.AAA.10Y', aviso_fecha: no medible, regla_conservadora: mercado_diario, nota: 'desde 2026-10-13 sigue ecb:YC.AAA.10Y (curva de los emisores AAA de la zona euro): no es exactamente el Bund'}
   'bis:WS_CBPOL.M.CA': {decision: queda, rol: canonico, regla: canonico, motivo: 'queda: canónico E1 de su grupo', aviso_fecha: no medible, regla_conservadora: macro_eurostat_bce_bis, frontera: tema2}
@@ -21,7 +21,7 @@ series:
   'bis:WS_CBPOL.M.FR': {decision: fuera, regla: saneado_P10_parada_antes_de_2016, motivo: 'saneado P10: parada o retirada y acaba antes de 2016-01-01 (último dato 1998-12-01): no cubre la ventana 2016-2026', aviso_fecha: no medible, regla_conservadora: macro_eurostat_bce_bis, frontera: tema2}
   'bis:WS_CBPOL.M.GB': {decision: queda, rol: unica, regla: unica, motivo: 'queda: sin alias', aviso_fecha: no medible, regla_conservadora: macro_eurostat_bce_bis, frontera: tema2}
   'bis:WS_CBPOL.M.IT': {decision: fuera, regla: saneado_P10_parada_antes_de_2016, motivo: 'saneado P10: parada o retirada y acaba antes de 2016-01-01 (último dato 1998-12-01): no cubre la ventana 2016-2026', aviso_fecha: no medible, regla_conservadora: macro_eurostat_bce_bis, frontera: tema2}
-  'bis:WS_CBPOL.M.JP': {decision: queda, rol: canonico, regla: canonico, motivo: 'queda: canónico E1 de su grupo', aviso_fecha: no medible, regla_conservadora: macro_eurostat_bce_bis, frontera: tema2}
+  'bis:WS_CBPOL.M.JP': {decision: fuera, regla: revision_externa_2026_12, motivo: 'revisión externa (R6, 2026-12-23): fuera. Sin tipo oficial de Japón en 1999-03 a 2000-07, 2001-04 a 2006-02 y 2013-05 a 2016-08; queda boj:FM01.STRDCLUCON'}
   'bis:WS_CBPOL.M.US': {decision: queda, rol: validacion, regla: validacion, motivo: 'queda: mismo grupo que fred:FEDFUNDS sin llegar a alias', aviso_fecha: no medible, regla_conservadora: macro_eurostat_bce_bis, frontera: tema2}
   'bis:WS_CBPOL.M.XM': {decision: queda, rol: unica, regla: unica, motivo: 'queda: sin alias', aviso_fecha: no medible, regla_conservadora: macro_eurostat_bce_bis, frontera: tema2}
   'bis:WS_CREDIT_GAP.Q.CA.P.A.C': {decision: queda, rol: unica, regla: unica, motivo: 'queda: sin alias', aviso_fecha: no medible, regla_conservadora: macro_eurostat_bce_bis, frontera: tema2}
@@ -77,7 +77,7 @@ series:
   'datahub:US10Y_MENSUAL': {decision: alias, rol: alias, regla: catalogo_duplicada, motivo: 'catálogo: duplicada de fred:GS10', alias_de: 'fred:GS10', canonico_dudoso: true, aviso_fecha: no medible, regla_conservadora: academicas}
   'deriv:DBAA-DAAA': {decision: queda, rol: unica, regla: unica, motivo: 'queda: sin alias', aviso_fecha: no fiable, tramo_conservador_antes_de: '2014-04-02'}
   'deriv:DBAA-DGS10': {decision: queda, rol: canonico, regla: canonico, motivo: 'queda: canónico E1 de su grupo', aviso_fecha: no fiable, tramo_conservador_antes_de: '2014-04-02'}
-  'deriv:DCPF3M-DFF': {decision: queda, rol: canonico, regla: canonico, motivo: 'queda: canónico E1 de su grupo', aviso_fecha: no fiable, tramo_conservador_antes_de: '2006-03-22'}
+  'deriv:DCPF3M-DFF': {decision: fuera, regla: revision_externa_2026_12, motivo: 'revisión externa (R4, 2026-12-23): fuera con su componente fred:DCPF3M (revisiones sin vintages y 14,5 % de huecos)'}
   'deriv:DED3-DTB3': {decision: fuera, regla: saneado_P10_parada_con_sustituto, motivo: 'saneado P10: parada o retirada y con sustituto equivalente en la curada (fred:TEDRATE)'}
   'deriv:DGS10-DFF': {decision: queda, rol: canonico, regla: canonico, motivo: 'queda: canónico E1 de su grupo'}
   'deriv:DGS5-DFF': {decision: queda, rol: canonico, regla: canonico, motivo: 'queda: canónico E1 de su grupo'}
@@ -108,7 +108,7 @@ series:
   'ecb:EXR.D.IDR.EUR': {decision: queda, rol: unica, regla: unica, motivo: 'queda: sin alias', aviso_fecha: no medible, regla_conservadora: mercado_diario, frontera: tema2}
   'ecb:EXR.D.ILS.EUR': {decision: queda, rol: unica, regla: unica, motivo: 'queda: sin alias', aviso_fecha: no medible, regla_conservadora: mercado_diario, frontera: tema2}
   'ecb:EXR.D.INR.EUR': {decision: queda, rol: unica, regla: unica, motivo: 'queda: sin alias', aviso_fecha: no medible, regla_conservadora: mercado_diario, frontera: tema2}
-  'ecb:EXR.D.ISK.EUR': {decision: queda, rol: unica, regla: unica, motivo: 'queda: sin alias', aviso_fecha: no medible, regla_conservadora: mercado_diario, frontera: tema2}
+  'ecb:EXR.D.ISK.EUR': {decision: fuera, regla: revision_externa_2026_12, motivo: 'revisión externa (R6, 2026-12-23): fuera. El BCE no publicó la corona islandesa del 2008-12-04 al 2018-01-31 (46,6 % de huecos desde 2007)'}
   'ecb:EXR.D.JPY.EUR': {decision: queda, rol: unica, regla: unica, motivo: 'queda: sin alias', aviso_fecha: no medible, regla_conservadora: mercado_diario, frontera: tema2}
   'ecb:EXR.D.KRW.EUR': {decision: queda, rol: unica, regla: unica, motivo: 'queda: sin alias', aviso_fecha: no medible, regla_conservadora: mercado_diario, frontera: tema2}
   'ecb:EXR.D.LTL.EUR': {decision: fuera, regla: saneado_P10_parada_antes_de_2016, motivo: 'saneado P10: parada o retirada y acaba antes de 2016-01-01 (último dato 2014-12-31): no cubre la ventana 2016-2026', aviso_fecha: no medible, regla_conservadora: mercado_diario, frontera: tema2}
@@ -271,7 +271,7 @@ series:
   'fred:CORESTICKM159SFRBATL': {decision: queda, rol: unica, regla: unica, motivo: 'queda: sin alias', aviso_fecha: no fiable, tramo_conservador_antes_de: '2014-03-18'}
   'fred:CP': {decision: queda, rol: unica, regla: unica, motivo: 'queda: sin alias'}
   'fred:CPATAX': {decision: queda, rol: unica, regla: unica, motivo: 'queda: sin alias'}
-  'fred:CPFF': {decision: alias, rol: alias, regla: catalogo_duplicada, motivo: 'catálogo: duplicada de deriv:DCPF3M-DFF', alias_de: 'deriv:DCPF3M-DFF', aviso_fecha: no fiable, tramo_conservador_antes_de: '2014-01-27'}
+  'fred:CPFF': {decision: fuera, regla: revision_externa_2026_12, motivo: 'revisión externa (R4, 2026-12-23): fuera. Alias de deriv:DCPF3M-DFF, que sale (mismo problema: lo calcula FRED con fred:DCPF3M)'}
   'fred:CPIAUCSL': {decision: queda, rol: canonico, regla: canonico, motivo: 'queda: canónico E1 de su grupo', canonico_dudoso: true}
   'fred:CPIENGSL': {decision: queda, rol: unica, regla: unica, motivo: 'queda: sin alias'}
   'fred:CPILFESL': {decision: queda, rol: unica, regla: unica, motivo: 'queda: sin alias'}
@@ -285,8 +285,8 @@ series:
   'fred:CUSR0000SETA02': {decision: queda, rol: unica, regla: unica, motivo: 'queda: sin alias', aviso_fecha: no fiable, tramo_conservador_antes_de: '2011-04-15'}
   'fred:DAAA': {decision: queda, rol: validacion, regla: validacion, motivo: 'queda: mismo grupo que fred:AAA sin llegar a alias', aviso_fecha: no fiable, tramo_conservador_antes_de: '2014-04-02'}
   'fred:DBAA': {decision: queda, rol: validacion, regla: validacion, motivo: 'queda: mismo grupo que fred:BAA sin llegar a alias', aviso_fecha: no fiable, tramo_conservador_antes_de: '2014-04-02'}
-  'fred:DCPF3M': {decision: queda, rol: unica, regla: unica, motivo: 'queda: sin alias', aviso_fecha: no fiable, tramo_conservador_antes_de: '2006-03-22'}
-  'fred:DED3': {decision: queda, rol: unica, regla: unica, motivo: 'queda: sin alias'}
+  'fred:DCPF3M': {decision: fuera, regla: revision_externa_2026_12, motivo: 'revisión externa (R4, 2026-12-23): fuera. Papel comercial AA a 3 meses: revisiones de la Fed (2016, 2017-2018) servidas con la fecha antigua y el 14,5 % de los días sin dato desde 2007'}
+  'fred:DED3': {decision: fuera, regla: revision_externa_2026_12, motivo: 'revisión externa (R1, 2026-12-23): fuera. Eurodólar a 3 meses del H.15, parada en 2016; en 2011-2012 se ve hasta 5 días antes que en ALFRED y, sin publicación oficial diaria antes de 2014, no se puede demostrar que sea ALFRED el que va tarde'}
   'fred:DEXCHUS': {decision: queda, rol: unica, regla: saneado_P03, motivo: 'saneado P03: cambio secundario H.10 de la Fed (CNY por USD) para divisas.py'}
   'fred:DEXJPUS': {decision: queda, rol: unica, regla: unica, motivo: 'queda: sin alias'}
   'fred:DEXSZUS': {decision: queda, rol: unica, regla: unica, motivo: 'queda: sin alias'}
@@ -302,7 +302,7 @@ series:
   'fred:DGS10': {decision: queda, rol: canonico, regla: canonico, motivo: 'queda: canónico E1 de su grupo'}
   'fred:DGS1MO': {decision: queda, rol: canonico, regla: canonico, motivo: 'queda: canónico E1 de su grupo'}
   'fred:DGS2': {decision: queda, rol: canonico, regla: canonico, motivo: 'queda: canónico E1 de su grupo'}
-  'fred:DGS20': {decision: queda, rol: canonico, regla: canonico, motivo: 'queda: canónico E1 de su grupo'}
+  'fred:DGS20': {decision: fuera, regla: revision_externa_2026_12, motivo: 'revisión externa (R6, 2026-12-23): fuera. Sin datos del 1987-01-02 al 1993-09-30 (el Tesoro dejó de emitir el 20 años); el 20 años lo da ust:PAR.20Y'}
   'fred:DGS3': {decision: queda, rol: canonico, regla: canonico, motivo: 'queda: canónico E1 de su grupo'}
   'fred:DGS30': {decision: queda, rol: canonico, regla: canonico, motivo: 'queda: canónico E1 de su grupo'}
   'fred:DGS3MO': {decision: queda, rol: canonico, regla: canonico, motivo: 'queda: canónico E1 de su grupo'}
@@ -315,11 +315,11 @@ series:
   'fred:DRCCLACBS': {decision: queda, rol: unica, regla: unica, motivo: 'queda: sin alias'}
   'fred:DRSFRMACBS': {decision: queda, rol: unica, regla: unica, motivo: 'queda: sin alias'}
   'fred:DSPIC96': {decision: queda, rol: unica, regla: unica, motivo: 'queda: sin alias'}
-  'fred:DTB1YR': {decision: queda, rol: validacion, regla: validacion, motivo: 'queda: mismo grupo que fred:GS1 sin llegar a alias'}
+  'fred:DTB1YR': {decision: fuera, regla: revision_externa_2026_12, motivo: 'revisión externa (R6, 2026-12-23): fuera. Sin datos del 2001-08-28 al 2008-06-02 (el Tesoro dejó de emitir la letra a 1 año)'}
   'fred:DTB3': {decision: queda, rol: validacion, regla: validacion, motivo: 'queda: mismo grupo que fred:TB3MS sin llegar a alias'}
   'fred:DTB6': {decision: queda, rol: canonico, regla: canonico, motivo: 'queda: canónico E1 de su grupo'}
-  'fred:DTWEXAFEGS': {decision: queda, rol: validacion, regla: validacion, motivo: 'queda: mismo grupo que fred:TWEXAFEGSMTH sin llegar a alias'}
-  'fred:DTWEXBGS': {decision: queda, rol: unica, regla: unica, motivo: 'queda: sin alias'}
+  'fred:DTWEXAFEGS': {decision: fuera, regla: revision_externa_2026_12, motivo: 'revisión externa (R3, 2026-12-23): fuera. Dólar frente a economías avanzadas: el 88,8 % de los días desde 2019 se servía con el valor revisado de hoy'}
+  'fred:DTWEXBGS': {decision: fuera, regla: revision_externa_2026_12, motivo: 'revisión externa (R3, 2026-12-23): fuera. Dólar amplio de la Fed: los pesos comerciales se revisan cada año y el 88,8 % de los días desde 2019 se servía con el valor revisado de hoy'}
   'fred:DTWEXM': {decision: fuera, regla: saneado_P10_parada_con_sustituto, motivo: 'saneado P10: parada o retirada y con sustituto equivalente en la curada (yf:DX-Y.NYB)'}
   'fred:ECIALLCIV': {decision: queda, rol: unica, regla: unica, motivo: 'queda: sin alias', aviso_fecha: no fiable, tramo_conservador_antes_de: '2013-07-31'}
   'fred:EFFR': {decision: queda, rol: canonico, regla: canonico, motivo: 'queda: canónico E1 de su grupo', canonico_dudoso: true}
@@ -440,7 +440,7 @@ series:
   'fred:TOTLL': {decision: queda, rol: unica, regla: unica, motivo: 'queda: sin alias'}
   'fred:TRMMEANCPIM158SFRBCLE': {decision: queda, rol: unica, regla: unica, motivo: 'queda: sin alias', aviso_fecha: no fiable, tramo_conservador_antes_de: '2014-02-21'}
   'fred:TTLCONS': {decision: queda, rol: unica, regla: unica, motivo: 'queda: sin alias', aviso_fecha: no fiable, tramo_conservador_antes_de: '2011-07-01'}
-  'fred:TWEXAFEGSMTH': {decision: queda, rol: canonico, regla: canonico, motivo: 'queda: canónico E1 de su grupo'}
+  'fred:TWEXAFEGSMTH': {decision: fuera, regla: revision_externa_2026_12, motivo: 'revisión externa (R3, 2026-12-23): fuera. Media mensual del dólar frente a economías avanzadas: el 89 % de los meses desde 2019 con el valor revisado de hoy'}
   'fred:TWEXMMTH': {decision: alias, rol: alias, regla: concepto_confirmado, motivo: 'mismo concepto (dolar_monedas_principales, USA; grupo 53, correlación mínima 0.951)', alias_de: 'yf:DX-Y.NYB'}
   'fred:U6RATE': {decision: queda, rol: unica, regla: unica, motivo: 'queda: sin alias', aviso_fecha: no fiable, tramo_conservador_antes_de: '2011-03-04'}
   'fred:UEMP27OV': {decision: queda, rol: unica, regla: unica, motivo: 'queda: sin alias'}
@@ -452,8 +452,8 @@ series:
   'fred:USCONS': {decision: queda, rol: unica, regla: unica, motivo: 'queda: sin alias'}
   'fred:USPHCI': {decision: queda, rol: unica, regla: unica, motivo: 'queda: sin alias', aviso_fecha: no fiable, tramo_conservador_antes_de: '2010-10-26'}
   'fred:USPRIV': {decision: queda, rol: unica, regla: unica, motivo: 'queda: sin alias'}
-  'fred:USREC': {decision: alias, rol: alias, regla: concepto_confirmado, motivo: 'mismo concepto (recesion_nber, USA; grupo 56, correlación mínima 1.000)', alias_de: 'fred:USRECD', aviso_fecha: no fiable, tramo_conservador_antes_de: '2011-05-03'}
-  'fred:USRECD': {decision: queda, rol: canonico, regla: canonico, motivo: 'queda: canónico E1 de su grupo'}
+  'fred:USREC': {decision: fuera, regla: revision_externa_2026_12, motivo: 'revisión externa (A8, 2026-12-23): fuera. Alias de fred:USRECD, que sale'}
+  'fred:USRECD': {decision: fuera, regla: revision_externa_2026_12, motivo: 'revisión externa (A8, 2026-12-23): fuera. Recesiones del NBER: se anuncian con un año o más de retraso (fecha mediana 734 días después); no se usa'}
   'fred:USSTHPI': {decision: queda, rol: unica, regla: unica, motivo: 'queda: sin alias'}
   'fred:VIXCLS': {decision: queda, rol: unica, regla: unica, motivo: 'queda: sin alias'}
   'fred:VXDCLS': {decision: queda, rol: unica, regla: unica, motivo: 'queda: sin alias'}
@@ -859,7 +859,7 @@ series:
   'mof:JGB.8Y': {decision: queda, rol: unica, regla: unica, motivo: 'queda: sin alias', aviso_fecha: no medible, regla_conservadora: mercado_diario}
   'mof:JGB.9Y': {decision: queda, rol: unica, regla: unica, motivo: 'queda: sin alias', aviso_fecha: no medible, regla_conservadora: mercado_diario}
   'oecd:CP.CAN': {decision: queda, rol: canonico, regla: canonico, motivo: 'queda: canónico E1 de su grupo'}
-  'oecd:CP.CHN': {decision: queda, rol: canonico, regla: canonico, motivo: 'queda: canónico E1 de su grupo'}
+  'oecd:CP.CHN': {decision: queda, rol: canonico, regla: canonico, motivo: 'queda: canónico E1 de su grupo', nota: 'hueco de ediciones: la OCDE no publicó ediciones del IPC de China de 2009-01 a 2009-10 (el agente ve el dato de 2008 hasta 2009-11; revisión externa E10)'}
   'oecd:CP.DEU': {decision: queda, rol: canonico, regla: canonico, motivo: 'queda: canónico E1 de su grupo', canonico_dudoso: true}
   'oecd:CP.EA20': {decision: queda, rol: historia_previa, regla: saneado_P09_historia_previa, motivo: 'saneado P09: el IPC de la OCDE de EA20 se paró en 2025-12 (257 días al corte): historia previa del HICP del BCE (U2); RTD (2026-12-22): completa_a pasa de ecb:HICP.M.U2.N.000000.4D0.ANR a ecbrtd:M.S0.N.P_C_OV.A', completa_a: 'ecbrtd:M.S0.N.P_C_OV.A'}
   'oecd:CP.FRA': {decision: queda, rol: historia_previa, regla: saneado_P09_historia_previa, motivo: 'saneado P09: parado en 2025-12 (257 días al corte): historia previa de eurostat:HICP_EMP.FR', completa_a: 'eurostat:HICP_EMP.FR', canonico_dudoso: true}
@@ -901,7 +901,7 @@ series:
   'ust:PAR.10Y': {decision: alias, rol: alias, regla: D8_estrella, motivo: 'D8: |Pearson| 1.000 (diaria) con fred:DGS10, regla en estrella', alias_de: 'fred:DGS10', aviso_fecha: no medible, regla_conservadora: mercado_diario}
   'ust:PAR.1M': {decision: alias, rol: alias, regla: D8_estrella, motivo: 'D8: |Pearson| 1.000 (diaria) con fred:DGS1MO, regla en estrella; empieza después de 2000 (D1)', alias_de: 'fred:DGS1MO', aviso_fecha: no medible, regla_conservadora: mercado_diario}
   'ust:PAR.1Y': {decision: alias, rol: alias, regla: D8_estrella, motivo: 'D8: |Pearson| 1.000 (diaria) con fred:DGS1, regla en estrella', alias_de: 'fred:DGS1', aviso_fecha: no medible, regla_conservadora: mercado_diario}
-  'ust:PAR.20Y': {decision: alias, rol: alias, regla: D8_estrella, motivo: 'D8: |Pearson| 1.000 (diaria) con fred:DGS20, regla en estrella', alias_de: 'fred:DGS20', aviso_fecha: no medible, regla_conservadora: mercado_diario}
+  'ust:PAR.20Y': {decision: queda, rol: canonico, regla: revision_externa_2026_12, motivo: 'revisión externa (R6, 2026-12-23): canónico del 20 años al salir fred:DGS20 (|Pearson| 1.000 con ella, sin su hueco de 1987-1993)', aviso_fecha: no medible, regla_conservadora: mercado_diario}
   'ust:PAR.2M': {decision: queda, rol: unica, regla: unica, motivo: 'queda: sin alias', aviso_fecha: no medible, regla_conservadora: mercado_diario}
   'ust:PAR.2Y': {decision: alias, rol: alias, regla: D8_estrella, motivo: 'D8: |Pearson| 1.000 (diaria) con fred:DGS2, regla en estrella', alias_de: 'fred:DGS2', aviso_fecha: no medible, regla_conservadora: mercado_diario}
   'ust:PAR.30Y': {decision: alias, rol: alias, regla: D8_estrella, motivo: 'D8: |Pearson| 0.990 (diaria) con fred:DGS30, regla en estrella', alias_de: 'fred:DGS30', aviso_fecha: no medible, regla_conservadora: mercado_diario}
@@ -2475,7 +2475,7 @@ precios:
   IT: {decision: queda, regla: d10_abierta, motivo: 'queda: D10 abierta (elegibilidad punto a punto en la Fase 4)', frontera: tema3, clase: accion, desde_2000: true, desde_2007: true, desde_2016: true, con_volumen: true}
   ITC.NS: {decision: queda, regla: d10_abierta, motivo: 'queda: D10 abierta (elegibilidad punto a punto en la Fase 4)', frontera: tema3, clase: accion, desde_2000: true, desde_2007: true, desde_2016: true, con_volumen: true}
   ITH.L: {decision: queda, regla: d10_abierta, motivo: 'queda: D10 abierta (elegibilidad punto a punto en la Fase 4)', frontera: tema3, clase: accion, con_volumen: true}
-  ITPS.L: {decision: queda, regla: d10_abierta, motivo: 'queda: D10 abierta (elegibilidad punto a punto en la Fase 4); alias informativo de TIP (UCITS: invertible para un minorista de la UE; los dos se quedan)', alias_de: TIP, tipo_alias: ucits, aviso: 'historia recortada por Yahoo: faltan 390 días desde el lanzamiento; alias UCITS con correlación semanal baja con TIP (0,116 < 0,90)', clase: etf, desde_2007: true, desde_2016: true, con_volumen: true}
+  ITPS.L: {decision: fuera, regla: revision_externa_2026_12, motivo: 'revisión externa (R9, 2026-12-23): fuera. Cotizaciones en USD y GBP mezcladas en 2008 y salto ×10⁻⁵ el 2009-01-02; su alias de referencia, TIP, se queda', alias_de: TIP, tipo_alias: ucits, aviso: 'historia recortada por Yahoo: faltan 390 días desde el lanzamiento; alias UCITS con correlación semanal baja con TIP (0,116 < 0,90)', clase: etf, desde_2007: true, desde_2016: true, con_volumen: true}
   ITRK.L: {decision: queda, regla: d10_abierta, motivo: 'queda: D10 abierta (elegibilidad punto a punto en la Fase 4)', frontera: tema3, clase: accion, desde_2007: true, desde_2016: true, con_volumen: true}
   ITT: {decision: queda, regla: d10_abierta, motivo: 'queda: D10 abierta (elegibilidad punto a punto en la Fase 4)', frontera: tema3, clase: accion, desde_2000: true, desde_2007: true, desde_2016: true, con_volumen: true}
   ITW: {decision: queda, regla: d10_abierta, motivo: 'queda: D10 abierta (elegibilidad punto a punto en la Fase 4)', frontera: tema3, clase: accion, desde_2000: true, desde_2007: true, desde_2016: true, con_volumen: true}
@@ -2661,7 +2661,7 @@ precios:
   NFX: {decision: fuera, regla: reutilizado, motivo: 'ticker reutilizado: precios de otra empresa (saneado P02, 2026-11-21); antes: queda: D10 abierta (elegibilidad punto a punto en la Fase 4); ticker reutilizado: el fichero no es el miembro del S&P (fichero 2026-07-07 a 2026-11-18; en el S&P 500: 2010-12-20 a 2019-02-15)', aviso: 'ticker reutilizado: el fichero no es el miembro del S&P', clase: etf, con_volumen: true}
   NG.L: {decision: queda, regla: d10_abierta, motivo: 'queda: D10 abierta (elegibilidad punto a punto en la Fase 4)', frontera: tema3, clase: accion, desde_2000: true, desde_2007: true, desde_2016: true, con_volumen: true}
   NG=F: {decision: queda, regla: d10_abierta, motivo: 'queda: D10 abierta (elegibilidad punto a punto en la Fase 4)', clase: futuro, desde_2000: true, desde_2007: true, desde_2016: true, con_volumen: true}
-  NGAS.L: {decision: queda, regla: d10_abierta, motivo: 'queda: D10 abierta (elegibilidad punto a punto en la Fase 4); alias informativo de UNG (UCITS: invertible para un minorista de la UE; los dos se quedan)', alias_de: UNG, tipo_alias: ucits, aviso: 'alias UCITS con correlación semanal baja con UNG (0,803 < 0,90)', clase: etp, desde_2007: true, desde_2016: true, con_volumen: true}
+  NGAS.L: {decision: fuera, regla: revision_externa_2026_12, motivo: 'revisión externa (R9, 2026-12-23): fuera. Salto ×1.783 del cierre el 2012-01-03 sin split ni consolidación (otra unidad antes); su alias de referencia, UNG, se queda', alias_de: UNG, tipo_alias: ucits, aviso: 'alias UCITS con correlación semanal baja con UNG (0,803 < 0,90)', clase: etp, desde_2007: true, desde_2016: true, con_volumen: true}
   NI: {decision: queda, regla: d10_abierta, motivo: 'queda: D10 abierta (elegibilidad punto a punto en la Fase 4)', frontera: tema3, clase: accion, desde_2000: true, desde_2007: true, desde_2016: true, con_volumen: true}
   NKE: {decision: queda, regla: d10_abierta, motivo: 'queda: D10 abierta (elegibilidad punto a punto en la Fase 4)', frontera: tema3, clase: accion, desde_2000: true, desde_2007: true, desde_2016: true, con_volumen: true}
   NKTR: {decision: queda, regla: d10_abierta, motivo: 'queda: D10 abierta (elegibilidad punto a punto en la Fase 4)', frontera: tema3, clase: accion, desde_2000: true, desde_2007: true, desde_2016: true, con_volumen: true}
