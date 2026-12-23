@@ -18,9 +18,9 @@ from . import graficos as gr
 
 H15 = "2015-02-17, 2015-03-05, 2016-01-25, 2016-01-26, 2017-01-20, 2018-03-02, 2019-01-14, 2019-02-20 y 2021-01-20"
 
-#: id, gravedad, familia, series, qué pasa, opciones, recomendación, sección
+#: id, estado (decisión del usuario del 2026-12-23), gravedad, familia, series, qué pasa, opciones, recomendación, sección
 HALLAZGOS: list[dict] = [
-    dict(id="E01", gravedad="Importante", familia="2 y 7",
+    dict(id="E01", estado="APLICADO (2026-12-23): fechas oficiales del H.15 (desde 2014-03-31) y la H.10 como calendario (visibilidad.ajustar_fecha_oficial, config/fechas_oficiales_fed.csv); DED3 fuera de la curada; tramo 2005-06 → 2006-02 con la capa h15_diario ampliada al 2006-03-02 (+7 días). El retraso de un día de ALFRED de 2007-2014 se acepta (A2)", gravedad="Importante", familia="2 y 7",
          series="H.15 diario (~30: DGS*, DFII*, DTB*, DFF, DED3, DPCREDIT) y las derivadas DGS10-DFF, DGS5-DFF",
          que_pasa=f"Look-ahead de FECHA de 1 a 3 días en 9 días hábiles de 2015-2021 ({H15}): 7 cierres de la "
                   "administración federal en Washington (nieve, viento; archivo de la OPM) y 2 tomas de posesión "
@@ -35,7 +35,7 @@ HALLAZGOS: list[dict] = [
                   "primera edición oficial ≥ regla)",
          recomendacion="c) (y b) como mínimo): arregla también los cierres futuros sin mantener una lista a mano",
          seccion="§4"),
-    dict(id="E02", gravedad="Importante", familia="2",
+    dict(id="E02", estado="APLICADO (2026-12-23): las fechas oficiales de la H.10, en el mismo cambio que E01", gravedad="Importante", familia="2",
          series="H.10 (DEXUSEU, DEXJPUS, DEXSZUS, DEXUSAL; ~0,9 % de los días)",
          que_pasa="28 días visibles antes que en ALFRED y que la fecha oficial de la H.10 (semanas de 2015-02, 2016-01, "
                   "2018-07, 2018-08, 2019-01 y 2026-11/12; la página de cada semana del archivo de la Fed da el mismo "
@@ -43,7 +43,7 @@ HALLAZGOS: list[dict] = [
                   "Una semana (2016-03-21) es dudosa: la Fed la fecha el lunes, pero dice que se actualizó el miércoles",
          opciones="a) Nada (ámbar, < 1 %). b) Fechas oficiales de la H.10 (release 17) como calendario, igual que E01",
          recomendacion="b), en el mismo cambio que E01", seccion="§4"),
-    dict(id="E03", gravedad="Importante", familia="2",
+    dict(id="E03", estado="APLICADO (2026-12-23): DTWEXBGS, DTWEXAFEGS y TWEXAFEGSMTH fuera de la curada", gravedad="Importante", familia="2",
          series="fred:DTWEXBGS, fred:DTWEXAFEGS (diarias) y fred:TWEXAFEGSMTH (mensual): el dólar amplio de la Fed",
          que_pasa="Look-ahead de VALOR no declarado: desde 2019 el 88,8 % de los días se sirve con el valor de hoy "
                   "(revisión anual de los pesos comerciales: vintages de ALFRED que revisan toda la historia en 2019-06, "
@@ -53,7 +53,7 @@ HALLAZGOS: list[dict] = [
          opciones="a) Aviso «posible fuga» (L9). b) `vintage_exacto` con ALFRED desde 2019-02-04, `revisable: true` y la "
                   "nota de posible fuga antes de esa fecha",
          recomendacion="b): ALFRED es fiable aquí (cargas semanales, como la H.10) y ya está descargado", seccion="§5"),
-    dict(id="E04", gravedad="Media", familia="2 y 7",
+    dict(id="E04", estado="APLICADO (2026-12-23): DCPF3M, deriv:DCPF3M-DFF y su alias CPFF fuera; AAA por vintage de ALFRED (desde 1996-12-03). Las correcciones puntuales de las diarias con calendario (A3), pendientes de decisión", gravedad="Media", familia="2 y 7",
          series="fred:DCPF3M y deriv:DCPF3M-DFF; correcciones puntuales en ~40 diarias de FRED con calendario",
          que_pasa="DCPF3M (papel comercial a 3 meses): el 1,6 % de los días con un valor que ALFRED aún no tenía "
                   "(revisiones de la Fed de 2016-02 y 2018-08, de 0,01 a 0,09 puntos) y un 14,5 % de huecos de la "
@@ -63,7 +63,7 @@ HALLAZGOS: list[dict] = [
          opciones="a) Declarar (nota en la lista curada y L9). b) DCPF3M a `vintage_exacto` desde 2006-03-22. c) Todas "
                   "las diarias de FRED por vintage (miles de vintages por serie)",
          recomendacion="b) para DCPF3M y declarar sus huecos; a) para las correcciones puntuales", seccion="§5"),
-    dict(id="E05", gravedad="Media", familia="3",
+    dict(id="E05", estado="APLICADO (2026-12-23): cota inferior t+27 en el paro de la RTD (bce_rtd.SERIES_RTD): 2006-12 se ve desde la vintage del 2007-03-07", gravedad="Media", familia="3",
          series="ecbrtd:M.S0.S.L_UNETO.F (paro de la zona euro)",
          que_pasa="El periodo 2006-12 se ve el 2007-01-11 (t+10): la RTD lo cargó el 2007-01-10, antes de la cota "
                   "inferior t+27 y cuando Eurostat publicaba a t+30-40. Es la misma carga mal fechada que el cargador ya "
@@ -73,7 +73,7 @@ HALLAZGOS: list[dict] = [
                   "hueco más largo es de 71 días y la fuga de valor, 0",
          opciones="a) Nada. b) Aplicar al paro la cota inferior por periodo (t+27) que ya se usa en el HICP",
          recomendacion="b): descartar 2006-12 de esa vintage (se verá desde el 2007-03-07)", seccion="§4"),
-    dict(id="E06", gravedad="Importante", familia="5",
+    dict(id="E06", estado="PENDIENTE de decisión (A9)", gravedad="Importante", familia="5",
          series="ecb:HICP.M.U2.N.XEF000.4D0.ANR (HICP subyacente de la zona euro) y cualquier serie con versiones del "
                 "Data Portal",
          que_pasa="El Data Portal del BCE ya no devuelve `ACTION`/`VALID_FROM` con `includeHistory=true` (comprobado el "
@@ -83,7 +83,7 @@ HALLAZGOS: list[dict] = [
          opciones="a) Que falle de forma visible (o avise) si falta `VALID_FROM`. b) a) + plan B: regla `lag_fijo` con "
                   "el solo-añadir",
          recomendacion="b)", seccion="§3"),
-    dict(id="E07", gravedad="Media", familia="5",
+    dict(id="E07", estado="APLICADO (2026-12-23): catalogo_agentes avisa «vintages por edición del archivo del WDI»", gravedad="Media", familia="5",
          series="Las 31 series del Banco Mundial (wb:*)",
          que_pasa="Metadato erróneo del catálogo de los agentes: dice «revisable sin vintages: posible fuga de "
                   "revisiones», pero el pipeline las sirve con las ediciones del archivo del WDI (P23): fuga medida 0 %. "
@@ -91,7 +91,7 @@ HALLAZGOS: list[dict] = [
          opciones="a) Nada. b) Rama en `catalogo_agentes.py` para las series de `wdi_archivo`: «vintages por edición del "
                   "archivo del WDI; fecha por regla»",
          recomendacion="b) y regenerar el catálogo", seccion="§3"),
-    dict(id="E08", gravedad="Baja", familia="1",
+    dict(id="E08", estado="APLICADO (2026-12-23): CPIAUCSL con unidad_por_vintage. Las otras 6 ya las homogeneiza la curada (escalas_por_vintage): en la muestra eran un falso positivo", gravedad="Baja", familia="1",
          series="fred:CPIAUCSL (1988), TOTALSL y REVOLSL (2025), CMDEBT, BCNSDODNS y TNWBSHNO (2026), BOGMBASE (2024)",
          que_pasa="Cambio de base (CPIAUCSL: 1967 → 1982-84) o de unidad (×1.000 o ×0,001) entre vintages, sin marcar "
                   "como `unidad_por_vintage`. `get_serie` sirve la vintage vigente en cada fecha, coherente por dentro: "
@@ -100,7 +100,7 @@ HALLAZGOS: list[dict] = [
                   "normales: falsos positivos del umbral del 2 %",
          opciones="a) Nada. b) Marcar las 7 como `unidad_por_vintage` en el catálogo",
          recomendacion="b)", seccion="§5"),
-    dict(id="E09", gravedad="Media", familia="5",
+    dict(id="E09", estado="PROBADO (2026-12-23): la descarga del pipeline funciona (7.458 días hasta el 2026-12-22); devolverle el papel de canónico, pendiente de decisión", gravedad="Media", familia="5",
          series="bbk:BBSIS…R10XX (Bund a 10 años) · L12",
          que_pasa="La API del Bundesbank vuelve a responder (200 con datos hasta el 2026-12-22, también con el "
                   "User-Agent del pipeline), sin reto anti-robots. L12 lo da por bloqueado desde el 2026-10-13, y P22 lo "
@@ -108,7 +108,7 @@ HALLAZGOS: list[dict] = [
          opciones="a) Nada. b) Reintentar la descarga en el refresco y, si responde, devolver al Bund su papel de "
                   "canónico y revisar L12",
          recomendacion="b)", seccion="§3"),
-    dict(id="E10", gravedad="Baja", familia="4 y 5",
+    dict(id="E10", estado="APLICADO (2026-12-23): fuera la corona islandesa, el tipo de Japón del BIS, DGS20 (el 20 años pasa a ust:PAR.20Y) y DTB1YR; nota en oecd:CP.CHN", gravedad="Baja", familia="4 y 5",
          series="oecd:CP.CHN, ecb:EXR.D.ISK.EUR, bis:WS_CBPOL.M.JP",
          que_pasa="Huecos reales de la fuente, sin fuga, pero sin declarar: la OCDE no tiene ediciones del IPC de China "
                   "de 2009-01 a 2009-10 (el agente ve un dato viejo unos 12 meses); el BCE suspendió la corona islandesa "
@@ -117,7 +117,7 @@ HALLAZGOS: list[dict] = [
          opciones="a) Nada. b) Nota en la lista curada (sale en `avisos`) y, para Japón en ese tramo, remitir a "
                   "boj:FM01.STRDCLUCON",
          recomendacion="b)", seccion="§6"),
-    dict(id="E11", gravedad="Media", familia="8",
+    dict(id="E11", estado="APLICADO (2026-12-23): NGAS.L e ITPS.L fuera de la lista; las 33 en ámbar, revisadas una a una en informe_precios_A11.md (pendiente de decisión)", gravedad="Media", familia="8",
          series="NGAS.L, ITPS.L (rojos); IBTM.L, ETHE y 23 acciones con saltos que no persisten; 8 con dividendos «altos»",
          que_pasa="Saltos de más del 50 % que el curado deja como «reales» en ETF/ETP de Londres: NGAS.L ×1.783 el "
                   "2012-01-03 (ni el ×100 de GBp ni una consolidación redonda); ITPS.L con razones de ~2,0 y 1,9 "
@@ -128,7 +128,7 @@ HALLAZGOS: list[dict] = [
          opciones="a) Nada. b) Recortar NGAS.L antes del 2012-01-03 e ITPS.L antes del 2009-01-02 (o 2012-05), con "
                   "`proxy_previo` (UNG, TIP). c) b) + revisar a mano la lista de §7 con el corpus",
          recomendacion="c)", seccion="§7"),
-    dict(id="E12", gravedad="Baja", familia="2 y 5",
+    dict(id="E12", estado="APLICADO (2026-12-23): curada.ERRORES_DATO: los 6 días toman el valor del día anterior, con nota", gravedad="Baja", familia="2 y 5",
          series="ecb:EXR.D.BGN.EUR (2005-04-04, 2005-05-24), ecb:EXR.D.MAD.EUR (2001-05-14), fred:DEXTAUS "
                 "(2000-02-01), fred:DEXCHUS (1998-05-01), fred:VXEEMCLS (2021-04-22), fred:VXDCLS (2025-10-16)",
          que_pasa="Seis errores de dato de un día que se deshacen (picos aislados): el lev búlgaro, atado a 1,9558, a "
@@ -141,45 +141,44 @@ HALLAZGOS: list[dict] = [
          recomendacion="b)", seccion="§6"),
 ]
 
-#: las 10 fichas de §8 (rojos o ámbar nuevos más importantes, una o dos por hallazgo)
-FICHAS = ["fred:DFII10", "fred:DEXUSEU", "fred:DTWEXBGS", "fred:DCPF3M", "ecbrtd:M.S0.S.L_UNETO.F",
-          "fred:TOTALSL", "wb:DEU.NY.GDP.MKTP.KD.ZG", "ecb:EXR.D.ISK.EUR", "bis:WS_CBPOL.M.JP", "ecb:EXR.D.BGN.EUR"]
+#: las 10 fichas de §8: una o dos por hallazgo, con lo que queda en la curada tras los arreglos del 2026-12-23
+FICHAS = ["fred:DFII10", "fred:DEXUSEU", "fred:AAA", "ecbrtd:M.S0.S.L_UNETO.F", "fred:CPIAUCSL",
+          "wb:DEU.NY.GDP.MKTP.KD.ZG", "ecb:EXR.D.BGN.EUR", "oecd:CP.CHN", "fred:PCEC96", "fred:DGS10"]
 
 #: lectura de 3-5 líneas de cada ficha (§8), por id de serie
 LECTURAS: dict[str, str] = {
-    "fred:DFII10": "Bono real a 10 años (TIPS, H.15). **E01.** El retraso es de 1 día casi siempre; los puntos por "
-                   "debajo son los 9 días de cierre de Washington (2015-2021) en que el repo lo enseña antes que el H.15. "
-                   "Pasa del 1 % de los días y por eso sale roja; las otras del H.15 rozan el umbral. Los ~1.280 días "
-                   "«antes que ALFRED» restantes los explica la fecha oficial: es ALFRED el que carga tarde.",
-    "fred:DEXUSEU": "Dólares por euro (H.10). **E02.** 28 días antes que ALFRED y que la H.10 oficial, en semanas "
-                    "sueltas; el resto del calendario cuadra. Ámbar (< 1 %). Antes de 2014-03-18 no hay vintages: fecha "
-                    "por regla, sin medir (declarado).",
-    "fred:DTWEXBGS": "Dólar amplio nominal de la Fed. **E03.** Se revisa entero cada año por los pesos comerciales: "
-                     "desde 2019, el 89 % de los días se ve con el valor de hoy. Es look-ahead de valor sin aviso al "
-                     "agente. La solución está en la caché: ALFRED desde 2019-02-04.",
-    "fred:DCPF3M": "Papel comercial financiero a 3 meses. **E04.** Huecos de la fuente (días sin emisiones, sobre todo "
-                   "desde 2020) y revisiones de la Fed de 2016 y 2018 que el repo sirve con la fecha antigua. Arrastra a "
-                   "deriv:DCPF3M-DFF.",
-    "ecbrtd:M.S0.S.L_UNETO.F": "Paro de la zona euro por vintage (RTD y relleno de Eurostat). **E05.** Verde en 2007 → "
-                               "(fuga de valor 0, hueco más largo de 71 días); rojo en la historia completa por un solo "
-                               "periodo, 2006-12, que la RTD cargó a t+10: la referencia está mal fechada.",
-    "fred:TOTALSL": "Crédito al consumo. **E08.** La vintage del 2025-02-07 multiplica la unidad por 1.000; el panel "
-                    "de revisión lo enseña como un salto. `get_serie` sirve cada vintage entera, así que no hay fuga, "
-                    "pero conviene marcar la unidad por vintage.",
-    "wb:DEU.NY.GDP.MKTP.KD.ZG": "Crecimiento del PIB de Alemania (Banco Mundial). **E07.** Fuga de valor 0 frente al "
-                                "archivo del WDI: el catálogo de los agentes dice lo contrario. Fecha muy prudente "
-                                "(t+19 meses, L10).",
-    "ecb:EXR.D.ISK.EUR": "Corona islandesa (BCE). **E10.** El BCE no la publicó de 2008-12 a 2018-02: el 47 % de los "
-                         "días sin dato. Es un hueco real, sin fuga, que no está declarado.",
-    "bis:WS_CBPOL.M.JP": "Tipo oficial de Japón (BIS). **E10.** Sin tipo de 2013-05 a 2016-08 (la QQE fijaba la base "
-                         "monetaria). En ese tramo, mejor boj:FM01.STRDCLUCON.",
-    "ecb:EXR.D.BGN.EUR": "Lev búlgaro (BCE), atado a 1,9558. **E12.** Dos días de 2005 fuera de la paridad que se "
-                         "deshacen al día siguiente: errores de dato, para anular.",
+    "fred:DFII10": "Bono real a 10 años (TIPS, H.15). **E01, aplicado.** Los 9 días de cierre de Washington ya salen con "
+                   "la publicación oficial siguiente. Lo que queda «antes que ALFRED» (unos 25 días de 2007-2014, un día) "
+                   "es el retraso de carga de ALFRED de esa época, sin publicación oficial diaria para probarlo (A2: se "
+                   "acepta).",
+    "fred:DEXUSEU": "Dólares por euro (H.10). **E02, aplicado:** la fecha de cada semana es la de la edición oficial (las "
+                    "que salieron en martes o miércoles ya no se adelantan). Antes de 2014-03-18 no hay vintages en "
+                    "ALFRED: fecha por regla (declarado).",
+    "fred:AAA": "Aaa de Moody's, media mensual. **E04, aplicado:** ahora por vintage de ALFRED desde 1996-12-03: las "
+                "correcciones de Moody's ya no se ven con la fecha antigua. Lo anterior, con el valor de la primera "
+                "vintage (L9).",
+    "ecbrtd:M.S0.S.L_UNETO.F": "Paro de la zona euro por vintage (RTD y relleno de Eurostat). **E05, aplicado:** la cota "
+                               "t+27 descarta la carga mal fechada del 2007-01-10; 2006-12 se ve desde el 2007-03-07. Fuga "
+                               "de valor 0 y hueco más largo de 71 días.",
+    "fred:CPIAUCSL": "IPC de EE. UU. **E08, aplicado:** la vintage del 1988-02-26 cambia de base (1967 → 1982-84); la serie "
+                     "lleva ahora `unidad_por_vintage` y la nota en cada fila. `get_serie` ya servía cada vintage entera.",
+    "wb:DEU.NY.GDP.MKTP.KD.ZG": "Crecimiento del PIB de Alemania (Banco Mundial). **E07, aplicado:** el catálogo ya dice "
+                                "«vintages por edición del archivo del WDI». Fuga 0; la fecha (t+19 meses) es muy prudente "
+                                "(C3).",
+    "ecb:EXR.D.BGN.EUR": "Lev búlgaro (BCE), atado a 1,9558. **E12, aplicado:** los dos días de 2005 fuera de la paridad "
+                         "toman el valor del día anterior. Quedan otros picos más pequeños de la misma serie para revisar a "
+                         "mano.",
+    "oecd:CP.CHN": "IPC de China (OCDE). **E10, aplicado:** nota en la lista curada por los 10 meses de 2009 sin edición; "
+                   "el agente ve el dato de 2008 hasta la edición de 2009-11.",
+    "fred:PCEC96": "Consumo real de EE. UU. **R8, pendiente de decisión:** en la historia completa sale en rojo por nulos, "
+                   "pero son años que ALFRED retiró en vintages posteriores, con la nota de la fuente. Nada del backtest.",
+    "fred:DGS10": "Bono a 10 años (H.15). **E01, aplicado:** sin fugas confirmadas. El tramo de 2005-06 a 2006-02, en que "
+                  "ALFRED cargaba semanalmente, lleva ahora el margen de 7 días de la curada.",
 }
 
 
 def tabla() -> pd.DataFrame:
-    cols = ["id", "gravedad", "familia", "series", "que_pasa", "opciones", "recomendacion", "seccion"]
+    cols = ["id", "estado", "gravedad", "familia", "series", "que_pasa", "opciones", "recomendacion", "seccion"]
     return pd.DataFrame(HALLAZGOS, columns=cols)
 
 
@@ -196,14 +195,13 @@ def veredicto(R) -> str:
         f"del Reino Unido de Eurostat). En 2007 → corte: 🔴 {n.get('rojo', 0)} · 🟠 {n.get('ámbar', 0)} · 🟡 "
         f"{n.get('ámbar conocido', 0)} · 🟢 {n.get('verde', 0)} · ⚪ {n.get('pendiente', 0)} (historia completa: 🔴 "
         f"{nc.get('rojo', 0)} · 🟠 {nc.get('ámbar', 0)} · 🟡 {nc.get('ámbar conocido', 0)} · 🟢 {nc.get('verde', 0)}).\n\n"
-        f"**Veredicto.** Ningún invariante del TimeGate falla en ninguna serie, y las referencias con vintages (ALFRED "
-        f"en 160 series, la RTD en 4, las ediciones de la OCDE en 24) no encuentran ningún periodo visible antes de "
-        f"publicarse fuera de lo que recogen los hallazgos. Los rojos son de **calendario** (E01: 9 días de cierre de "
-        f"Washington en el H.15), de **valor sin declarar** (E03, el dólar amplio; E04, el papel comercial) y "
-        f"**huecos de la fuente** (E10). El ámbar conocido (L9, L10, lo anterior a ALFRED, las historias previas) es lo "
-        f"ya declarado. **{len(HALLAZGOS)} hallazgos**: {g.get('Importante', 0)} importantes, {g.get('Media', 0)} medios "
-        f"y {g.get('Baja', 0)} bajos; ninguno bloquea el backtest. Lo más rentable: E01 y E02 (las fechas oficiales del "
-        f"H.15 y la H.10, ya descargadas), E03 (ALFRED para el dólar amplio) y E06 (que el BCE no falle en silencio).")
+        f"**Veredicto (tras los arreglos del 2026-12-23).** Ningún invariante del TimeGate falla en ninguna serie y **en "
+        f"2007 → corte no queda ningún rojo** (eran 14: calendario del H.15, dólar amplio, papel comercial, AAA y huecos "
+        f"de la fuente, arreglados o fuera de la curada). Los rojos de la historia completa son nulos de años antiguos "
+        f"con la nota de la fuente (R8, pendiente de decisión). **{len(HALLAZGOS)} hallazgos**: "
+        f"{g.get('Importante', 0)} importantes, {g.get('Media', 0)} medios y {g.get('Baja', 0)} bajos; su estado, en la "
+        f"tabla. Siguen pendientes de decidir E06 (HICP subyacente del BCE), A3 (correcciones puntuales de las diarias "
+        f"de FRED), R8 y las 33 de precios del informe A11.")
 
 
 def figuras_fecha(R) -> None:

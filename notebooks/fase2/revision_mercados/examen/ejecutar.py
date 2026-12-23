@@ -76,6 +76,10 @@ def examinar_una(id_: str, corpus: bool, corte: pd.Timestamp, n_fechas: int) -> 
         if tabla is None or len(tabla) == 0:
             raise Pendiente("sin filas en la muestra")
         tabla = tabla[tabla["fecha_publicacion"] <= corte]
+        if not corpus:   # como la curada: los errores de dato de un día corregidos (curada.ERRORES_DATO, E12)
+            from ingesta.mercados_series import curada as _curada
+            if id_ in _curada.ERRORES_DATO:
+                tabla, _ = _curada.corregir_errores_dato(tabla.reset_index(drop=True))
     except Pendiente as e:
         for v in ("completa", "backtest"):
             out["filas"].append(base | {"ventana": v, "estado": "pendiente_corpus", "motivo_pendiente": str(e),

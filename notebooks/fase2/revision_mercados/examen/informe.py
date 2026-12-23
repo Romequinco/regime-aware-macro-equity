@@ -114,13 +114,13 @@ def fig_dataset(R):
         ax.tick_params(axis="y", labelsize=7)
         ax.grid(axis="y", visible=False)
     axs[0].legend(loc="lower right", fontsize=7)
-    fig.suptitle(f"Las {len(s)} series del Tema 1 (505 de la curada y 3 proyecciones del SEP): en azul, las "
+    fig.suptitle(f"Las {len(s)} series del Tema 1 (las de la curada y las 3 proyecciones del SEP): en azul, las "
                  "examinadas con datos en esta pasada", x=.01, ha="left", fontsize=10, fontweight="bold")
     return fig
 
 
 def fig_mapa_cobertura(R, desde: int = 1950):
-    """Las 508 series × año, ordenadas por tema: % de periodos con valor al corte (blanco: nada; gris: pendiente)."""
+    """Todas las series × año, ordenadas por tema: % de periodos con valor al corte (blanco: nada; gris: pendiente)."""
     s = ancho(R).sort_values(["tema", "familia", "importancia"], ascending=[True, True, False]).reset_index(drop=True)
     cob = R.get("examen_cobertura_anual", pd.DataFrame(columns=["serie", "anio", "pct"]))
     anios = list(range(desde, pd.Timestamp(contrato.CORTE_MUESTRA).year + 1))

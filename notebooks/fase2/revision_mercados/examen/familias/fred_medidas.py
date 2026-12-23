@@ -226,7 +226,8 @@ def _siguiente_habil(f: Any) -> np.ndarray:
     return out.astype(NS)
 
 
-def h15_oficial(d: pd.DataFrame, rid: int = 18) -> tuple[pd.DataFrame, pd.DataFrame]:
+def h15_oficial(d: pd.DataFrame, rid: int = 18,
+                tarde_publicacion: pd.Series | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Añade a ``fechas`` (de una serie del H.15) la publicación oficial (las «Release Dates» del H.15 que guarda
     ALFRED) y clasifica los días que el repo enseña ANTES que ALFRED (``dias < 0``):
 
@@ -238,6 +239,10 @@ def h15_oficial(d: pd.DataFrame, rid: int = 18) -> tuple[pd.DataFrame, pd.DataFr
     - ``confirmado_oficial``: desde que la edición oficial es diaria (2014-03-31), la edición oficial es POSTERIOR a
       la fecha del repo: el repo se adelanta también a la publicación oficial (fuga confirmada por la segunda
       referencia).
+
+    ``tarde_publicacion`` (``fecha_referencia`` → bool): el tramo «ALFRED tarde» medido con la serie de referencia de la
+    publicación (DGS10 en el H.15). Es una propiedad de la carga de la release, no de cada serie: una serie corta
+    (DED3, desde 2011) tiene pocos viernes para medirlo sola. Se suma (OR) al de la serie.
 
     Devuelve ``(d, viernes por trimestre)``; en la tabla, ``alfred_tarde`` es la fracción de días del trimestre en tramo «ALFRED tarde»."""
     rel = fechas_oficiales(rid) if rid != 18 else _h15()
@@ -278,6 +283,9 @@ def h15_oficial(d: pd.DataFrame, rid: int = 18) -> tuple[pd.DataFrame, pd.DataFr
         d["anio_alfred_tarde"] = cerca.reindex(d.index).astype("boolean").fillna(False).astype(bool)  # ventana móvil
     else:
         d["anio_alfred_tarde"] = False
+    if tarde_publicacion is not None and len(tarde_publicacion):
+        ext = d["fecha_referencia"].map(tarde_publicacion).astype("boolean").fillna(False).astype(bool)
+        d["anio_alfred_tarde"] = d["anio_alfred_tarde"] | ext.to_numpy()
     g["alfred_tarde"] = d.groupby("trimestre")["anio_alfred_tarde"].mean().reindex(g.index).round(2)
     sig = pd.Series(_siguiente_habil(d["fecha_repo"]), index=d.index)
     d["va_tarde_patron"] = (antes & d["anio_alfred_tarde"] & ~d["va_tarde_estricto"]

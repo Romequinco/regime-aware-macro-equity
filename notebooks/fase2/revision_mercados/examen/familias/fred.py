@@ -291,7 +291,10 @@ def _muestra(id_: str, corte: pd.Timestamp) -> pd.DataFrame:
         raise Pendiente(SIN_MUESTRA[id_])
     if id_.startswith("fred:"):
         _pendiente_si_falta(id_)
-        return muestra_eeuu.cargar(id_, corte)
+        # la fecha que ve el agente: la base y, encima, las capas de la curada (reglas conservadoras, tramo no
+        # fiable, H.15 diario antes de 2006-03-02, reconstruidas), como en la familia 5
+        from .oficiales_fuentes import capa_curada
+        return contrato.validar(capa_curada(muestra_eeuu.cargar(id_, corte)))
     # derivada A − B: el código del repo (``base.derivar_diferencias``) sobre las muestras de sus componentes
     from ingesta.mercados_series import base, catalogo
     cat = catalogo.cargar_catalogo()

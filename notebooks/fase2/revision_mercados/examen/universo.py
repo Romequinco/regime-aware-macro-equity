@@ -103,6 +103,13 @@ def series() -> pd.DataFrame:
     cob = pd.read_csv(TABLAS / "cobertura_series.csv")[["id", "metodo", "revisable", "n_vintages"]]
     s = s.merge(cob, on="id", how="left")
     s.loc[s["id"].str.startswith("ecbrtd:") | (s["id"] == "deriv:PIB_EA_VINTAGES"), "metodo"] = "vintage_exacto"
+    try:   # el método y si es revisable, del catálogo vivo (cambian con los arreglos; la tabla es una foto)
+        from ingesta.mercados_series import catalogo
+        cat = catalogo.cargar_catalogo()
+        s["metodo"] = [cat[i]["metodo"] if i in cat else m for i, m in zip(s["id"], s["metodo"])]
+        s["revisable"] = [cat[i]["revisable"] if i in cat else r for i, r in zip(s["id"], s["revisable"])]
+    except Exception:  # noqa: BLE001 — sin el paquete instalado, la foto de la tabla
+        pass
     s.loc[s["id"].str.startswith("ecbrtd:") | (s["id"] == "deriv:PIB_EA_VINTAGES"), "revisable"] = True
     lc = lista_curada()["series"]
     for col, k in (("regla", "regla"), ("aviso_fecha", "aviso_fecha"), ("nota_curada", "nota"),

@@ -150,6 +150,31 @@ def _motivo_prudencia(m: dict[str, Any]) -> list[Motivo]:
 # --------------------------------------------------------------------------- #
 # Familias 1 y 2
 # --------------------------------------------------------------------------- #
+SERIE_RELEASE = {18: "fred:DGS10"}   # serie de referencia de cada release para el tramo «ALFRED tarde»
+
+
+def _tarde_release(rid: int, id_: str, corte: pd.Timestamp) -> pd.Series | None:
+    """Tramo «ALFRED tarde» de la release, medido con su serie de referencia (``SERIE_RELEASE``)."""
+    ref = SERIE_RELEASE.get(rid)
+    if ref is None or ref == id_:
+        return None
+    return _tarde_release_cache(rid, ref, pd.Timestamp(corte))
+
+
+from functools import lru_cache as _lru  # noqa: E402
+
+
+@_lru(maxsize=4)
+def _tarde_release_cache(rid: int, ref: str, corte: pd.Timestamp) -> pd.Series | None:
+    try:
+        e = F._cat()[ref]
+        d = M.fechas(F._tr(ref, corte), F.cargar_muestra(ref, corte), e)
+        d, _ = M.h15_oficial(d, rid)
+        return d.set_index("fecha_referencia")["anio_alfred_tarde"]
+    except Exception:  # noqa: BLE001 — sin la serie de referencia, cada serie se mide sola
+        return None
+
+
 def referencia_fred(id_: str, tabla: pd.DataFrame, corte: pd.Timestamp) -> Referencia:
     e = F._cat()[id_]
     fam = universo.meta(id_)["familia"] if id_ in set(universo.series()["id"]) else (1 if e["metodo"] ==
@@ -168,7 +193,7 @@ def referencia_fred(id_: str, tabla: pd.DataFrame, corte: pd.Timestamp) -> Refer
     if hasta_h15 is not None and fam == 2 and M.fechas_oficiales(_rid(e)) is None and _rid(e) != 18:
         hasta_h15 = None          # fechas oficiales sin descargar: sin segunda referencia
     if hasta_h15 is not None and fam == 2:
-        d, h15_viernes = M.h15_oficial(d, _rid(e))
+        d, h15_viernes = M.h15_oficial(d, _rid(e), _tarde_release(_rid(e), id_, corte))
         fuera = d["fecha_referencia"] > hasta_h15
         d.loc[fuera, ["va_tarde_estricto", "va_tarde_patron", "confirmado_oficial"]] = False
     por = _nombre_release(_rid(e)) if "h15_oficial" in d else None

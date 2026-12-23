@@ -30,34 +30,33 @@ Código del examen completo (`examen/`):
 Del boceto siguen `contrato.py`, `datos.py`, `generico.py`, `alfred.py`, `no_eeuu.py`, `muestra_*.py`, `especificos.py`,
 `ficha.py`, `graficos.py`, `vista.py`, `precios.py` y `variables.py` (el boceto se sigue ejecutando).
 
-## Resultado de la pasada con la muestra pública (2026-12-22, corte 2026-12-18)
+## Resultado de la pasada con la muestra pública (corte 2026-12-18)
 
-**462 de 508 series examinadas con datos y 46 pendientes del corpus**: las 26 series de Yahoo y una derivada de Yahoo
-(no se descargan precios de Yahoo), las 12 curvas del BoE (403, también en `robots.txt`), las 5 de la OFR (403 al
-User-Agent del pipeline: declarado en L12, y no se esquiva con otro), el HICP subyacente (E06) y el PIB del Reino
-Unido de Eurostat (solo en una descarga archivada del corpus). Semáforo, ventana 2007 → corte:
+**Primera pasada (2026-12-22):** 508 series; en 2007 → corte, 14 rojos, 111 ámbar nuevos, 178 ámbar conocido, 159
+verdes y 46 pendientes. 12 hallazgos (E01…E12, `resultados/examen_hallazgos.csv`).
 
-| Familia | 🔴 rojo | 🟠 ámbar | 🟡 ámbar conocido | 🟢 verde | ⚪ pendiente | total |
-|---|---|---|---|---|---|---|
-| 1 · FRED con ALFRED | 0 | 17 | 87 | 56 | 0 | 160 |
-| 2 · FRED con calendario | 9 | 49 | 2 | 4 | 0 | 64 |
-| 3 · Zona euro con la RTD | 0 | 0 | 1 | 3 | 0 | 4 |
-| 4 · OCDE (ediciones) | 0 | 1 | 4 | 19 | 0 | 24 |
-| 5 · Otras oficiales | 2 | 40 | 54 | 77 | 14 | 187 |
-| 6 · Académicas | 0 | 1 | 30 | 0 | 5 | 36 |
-| 7 · Derivadas | 3 | 3 | 0 | 0 | 1 | 7 |
-| 8 · Precios y Yahoo (series) | 0 | 0 | 0 | 0 | 26 | 26 |
-| **total** | **14** | **111** | **178** | **159** | **46** | **508** |
+**Decisiones del usuario y arreglos (2026-12-23)** (columna `estado` de los hallazgos; nada de esto lo importa ningún
+código del pipeline: los cambios están en `src/ingesta/mercados_series/`, con sus tests en
+`tests/ingesta/mercados_series/test_t1_revision_externa.py`):
 
-En la historia completa: 61 rojos, 114 ámbar, 193 ámbar conocido, 94 verdes. Tickers: 1.246 verdes, 213 ámbar
-conocido, 33 ámbar y 2 rojos.
+| Hallazgo | Qué se ha hecho |
+|---|---|
+| E01, E02 (H.15 y H.10) | La fecha es la primera publicación oficial >= la regla (`visibilidad.ajustar_fecha_oficial`, `config/fechas_oficiales_fed.csv`, que regeneran `excepciones-alfred` y `fechas-oficiales-fed`). DED3, fuera. La capa `h15_diario` de la curada (+7 días) llega ahora al 2006-03-02 |
+| E03, E04 | Fuera de la curada: DTWEXBGS, DTWEXAFEGS, TWEXAFEGSMTH, DCPF3M, deriv:DCPF3M-DFF y su alias CPFF. AAA, por vintage de ALFRED |
+| E05 | Cota t+27 en el paro de la RTD |
+| E07 | El catálogo de los agentes ya dice que el Banco Mundial va por ediciones del WDI |
+| E08 | CPIAUCSL con `unidad_por_vintage` (las otras 6 ya las homogeneiza la curada) |
+| E10 | Fuera: la corona islandesa, el tipo oficial de Japón del BIS, DGS20 (el 20 años pasa a `ust:PAR.20Y`) y DTB1YR; nota en `oecd:CP.CHN` |
+| E11 | NGAS.L e ITPS.L, fuera; las 33 en ámbar, revisadas una a una en `informe_precios_A11.md` |
+| E12 | `curada.ERRORES_DATO`: los 6 errores de un día toman el valor del día anterior |
+| A8 | USRECD (y su alias USREC), fuera |
+| E09 | El Bundesbank vuelve a responder (probado con el código del pipeline); sin cambios hasta decidir |
 
-**12 hallazgos** (E01…E12, en §1 del notebook y en `resultados/examen_hallazgos.csv`). Los más importantes: el H.15 y
-la H.10 dan por publicados 9 y 28 días en que la Fed no publicó (cierres de Washington; E01 y E02: usar sus fechas
-oficiales, ya descargadas); el dólar amplio de la Fed se sirve con el valor revisado de hoy (E03: ALFRED desde 2019);
-y el Data Portal del BCE ya no da `VALID_FROM` y `fuentes.bce` devuelve una tabla vacía sin avisar (E06). Ningún
-invariante del TimeGate falla en ninguna serie. Dos verificaciones adversariales recalcularon las cifras clave con
-código propio (coinciden salvo 1-4 periodos de definición) y revisaron cada hallazgo contra una segunda referencia.
+**Segunda pasada (2026-12-23):** 498 series (495 de la curada y 3 del SEP), 452 examinadas y 46 pendientes. En
+2007 → corte: **0 rojos**, 82 ámbar nuevos, 201 ámbar conocido y 169 verdes. En la historia completa quedan 31 rojos,
+todos de nulos de años antiguos con la nota de la fuente (pendiente de decisión). Pendientes de decidir: E06 (HICP
+subyacente del BCE), las correcciones puntuales de las diarias de FRED, los nulos de la historia completa y los precios
+del informe A11. Los cambios del pipeline se aplican en el PC con la pasada definitiva (abajo).
 
 ## De dónde salen los datos
 
