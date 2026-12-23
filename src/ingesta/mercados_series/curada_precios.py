@@ -42,6 +42,20 @@ Lee ``<corpus>/mercados_series/precios/<proveedor>/`` (**nunca lo toca**) y escr
    - P28: los huecos de calendario de hasta 5 sesiones se rellenan con la última vela (``relleno_ffill``, acción
      ``relleno``); un hueco más largo es ``hueco_largo`` y el ticker debe estar «fuera» en la lista.
    - P02: ningún «queda» con aviso de ticker reutilizado (verificación ``reutilizados_fuera``).
+5. **Revisión externa A11** (``notebooks/fase2/revision_mercados/informe_precios_A11.md`` §3, decisiones validadas por
+   el usuario el 2026-12-23), aplicada sobre la referencia de P21 antes del corte y de todo lo demás:
+   - ``CORRECCIONES_DIVIDENDO``: el dividendo de cada sesión anterior a ``antes_de`` (y desde ``desde``, si lo hay)
+     se multiplica por ``factor`` (0 = anular). Con ``umbral``, solo los que superan esa fracción del cierre de la
+     víspera (``D / C_previo``, el cierre anterior no nulo del fichero original); con ``n_esperado``, la verificación
+     exige que la regla toque exactamente ese número de dividendos (los del informe). SREN.SW ÷20 (split 20:1),
+     MB.MI/REC.MI/SPM.MI/UNI.MI ÷1936,27 (liras), MRO.L y 002030.KS anulados (D/C_previo > 0,2). Avisos
+     ``dividendo_corregido`` (``corregido``) y ``dividendo_anulado`` (``nulo``).
+   - ``RECORTES_HISTORIA``: fuera las sesiones anteriores a la fecha (IBTM.L, ETHE, BATS.L). Aviso
+     ``historia_recortada`` (``quitada``) y columna ``recortadas`` del resumen.
+   - ``COMPROBAR_CORPUS``: sesiones que no se cambian y quedan pendientes de mirar en el corpus (DECK 1998-10-13/14);
+     aviso ``comprobar_corpus`` (``solo aviso``).
+   Las verificaciones ``correcciones_dividendo_validas`` y ``recortes_validos`` comprueban esos cambios contra el
+   original y ``resto_intacto`` y ``quitadas_solo_relleno`` solo los admiten donde la regla los pide.
 
 Salidas en ``results/ingesta/mercados_series/tablas/`` (solo metadatos, ninguna columna de precios):
 
@@ -64,7 +78,8 @@ disponibilidad iguales a las originales (salvo las retrasadas por P11 y P21, que
 faltan las velas posteriores al corte y las de relleno fuera de calendario, y solo sobran las de relleno de huecos
 (P28, dentro del calendario y marcadas: no chocan con las quitadas, que eran velas fuera de calendario); ninguna
 sesión posterior al corte; ``close`` y el resto de columnas iguales salvo ``open``/``high``/``low``, que solo pasan
-a nulo en las sesiones de relleno, y lo registrado por P11 (cada cambio con su regla); esquema válido (y el parquet escrito se relee igual); recuentos frente a la
+a nulo en las sesiones de relleno, lo registrado por P11 (cada cambio con su regla) y las reglas A11 (dividendos y
+recortes, solo donde la regla los pide); esquema válido (y el parquet escrito se relee igual); recuentos frente a la
 lista curada (1.491 «queda» en el 3b-1 y 1.616 en el 3b-2, también frente a su cabecera); y ``precios/`` sin cambios (tamaño y fecha
 de cada fichero leído). Si alguna falla no se publica nada: la carpeta ``precios_curados`` y las tablas de avisos y
 resumen se quedan como estaban; solo se escribe ``precios_curados_verificaciones.csv`` para ver qué falló.
@@ -124,7 +139,7 @@ INTACTAS = ("ticker", "mercado", "volume", "dividendo", "split", "divisa", "fuen
 COLUMNAS_AVISOS = ("ticker", "proveedor", "tipo", "n", "primera", "ultima", "accion", "propuesta_eda", "nota")
 COLUMNAS_RESUMEN = ("ticker", "proveedor", "sesiones_antes", "fuera_corte", "velas_quitadas", "aperturas_anuladas",
                     "sesiones_despues", "desde", "hasta", "hasta_original", "rellenos_ffill", "picos_corregidos",
-                    "splits_registrados")
+                    "splits_registrados", "recortadas", "dividendos_corregidos", "dividendos_anulados")
 COLUMNAS_VERIFICACIONES = ("verificacion", "estado", "n_fallos", "detalle")
 VERIFICACIONES = {
     "fechas_intactas": "fecha_publicacion y disponible_utc de cada sesión curada iguales a las originales",
@@ -152,7 +167,58 @@ VERIFICACIONES = {
     "mercado_corregido_sin_adelanto": "el mercado corregido (P21) no adelanta ningún disponible_utc",
     "reutilizados_fuera": "ningún ticker «queda» con aviso de ticker reutilizado (P02)",
     "sin_huecos_largos": "ningún ticker «queda» con un hueco de calendario de más de 5 sesiones (P28; salvo las excepciones del usuario, saneado_precios.EXCEPCIONES_HUECO)",
+    # Revisión externa A11 (2026-12-23)
+    "correcciones_dividendo_validas": "el dividendo solo cambia donde lo pide CORRECCIONES_DIVIDENDO, al valor exacto "
+                                      "(original × factor) y, en las anulaciones, en el número de dividendos del "
+                                      "informe A11 (n_esperado)",
+    "recortes_validos": "ninguna sesión curada anterior a la fecha de RECORTES_HISTORIA y solo faltan por recorte "
+                        "las sesiones anteriores a esa fecha",
 }
+
+
+@dataclass(frozen=True)
+class ReglaDividendo:
+    """Corrección de dividendos (informe A11, §3.2): ``dividendo × factor`` en las sesiones ``desde <= sesion <
+    antes_de`` con dividendo > 0; con ``umbral``, solo si ``D / C_previo > umbral``. ``factor`` 0 = anular."""
+
+    motivo: str
+    antes_de: pd.Timestamp
+    factor: float = 0.0
+    desde: pd.Timestamp | None = None
+    umbral: float | None = None
+    n_esperado: int | None = None
+
+
+_LIRAS = ReglaDividendo("dividendos anteriores a 2002 en liras con precios en euros: ÷1936,27 (informe A11)",
+                        pd.Timestamp("2002-01-01"), factor=1.0 / 1936.27)
+CORRECCIONES_DIVIDENDO: dict[str, ReglaDividendo] = {
+    "SREN.SW": ReglaDividendo("split 20:1 del 2001-08-17 sin reescalar en los dividendos: ÷20 (informe A11)",
+                              pd.Timestamp("2001-08-17"), factor=1.0 / 20),
+    "MB.MI": _LIRAS, "REC.MI": _LIRAS, "SPM.MI": _LIRAS, "UNI.MI": _LIRAS,
+    "MRO.L": ReglaDividendo("dividendos imposibles de 2006-2011 (D/C_previo > 0,2; sin reescalar por las "
+                            "agrupaciones posteriores): anulados (informe A11)",
+                            pd.Timestamp("2012-01-01"), desde=pd.Timestamp("2006-01-01"), umbral=0.2, n_esperado=8),
+    "002030.KS": ReglaDividendo("dividendos imposibles de 2001-2004 (D/C_previo > 0,2; error de escala de Yahoo): "
+                                "anulados (informe A11)",
+                                pd.Timestamp("2005-01-01"), desde=pd.Timestamp("2001-01-01"), umbral=0.2,
+                                n_esperado=5),
+}
+# Recortes de historia (informe A11, §3.3): fuera las sesiones anteriores a la fecha.
+RECORTES_HISTORIA: dict[str, tuple[pd.Timestamp, str]] = {
+    "IBTM.L": (pd.Timestamp("2013-01-02"), "cotizaciones indicativas de 2008-2012 (sin volumen, OHLC plano) y vela "
+                                           "rota del 2008-02-18/19 (informe A11)"),
+    "ETHE": (pd.Timestamp("2019-07-01"), "velas anteriores a OTCQX y primeros días de mercado estrecho (informe A11)"),
+    "BATS.L": (pd.Timestamp("1998-09-08"), "historia de B.A.T Industries, anterior a la escisión del 1998-09-08 "
+                                           "(informe A11)"),
+}
+# Sesiones que no se cambian y quedan pendientes de comprobar en el corpus (informe A11, §3.4 y §3.6).
+COMPROBAR_CORPUS: dict[str, tuple[tuple[str, ...], str]] = {
+    "DECK": (("1998-10-13", "1998-10-14"), "comprobar con el corpus: ×0,5 y ×1,7 en dos sesiones, casi un pico; "
+                                           "si el OHLC está roto o el volumen es cero, anular la del 1998-10-13 "
+                                           "(informe A11; hoy no se cambia)"),
+}
+DIVIDENDO_CORREGIDO, DIVIDENDO_ANULADO = "dividendo_corregido", "dividendo_anulado"
+HISTORIA_RECORTADA, COMPROBAR = "historia_recortada", "comprobar_corpus"
 _REINTENTOS = 5
 _CABECERA = re.compile(r"^#\s*Precios:\s*([\d.]+)\s*\((.*)\)", re.MULTILINE)
 
@@ -207,6 +273,15 @@ def ficheros_origen(origen: Path) -> tuple[dict[str, tuple[str, Path]], list[str
 
 # --- Curado de un ticker ----------------------------------------------------------------------------
 @dataclass
+class AjustesA11:
+    """Lo que cambiaron las reglas A11 en un ticker: sesiones recortadas, con dividendo corregido y anulado."""
+
+    recortadas: list[pd.Timestamp] = field(default_factory=list)
+    corregidos: list[pd.Timestamp] = field(default_factory=list)
+    anulados: list[pd.Timestamp] = field(default_factory=list)
+
+
+@dataclass
 class Curado:
     """Resultado de ``curar_ticker``: la tabla curada y, sobre las sesiones hasta el corte (``hasta_corte``),
     las máscaras de lo aplicado."""
@@ -219,6 +294,7 @@ class Curado:
     fuera_corte: int
     saneado: sp.Saneado = field(default_factory=sp.Saneado)    # P11 y P28
     referencia: pd.DataFrame | None = None                     # el original con el mercado de P21 (o el original)
+    ajustes: AjustesA11 = field(default_factory=AjustesA11)   # reglas del informe A11
 
 
 def _sin_volumen(p: pd.DataFrame) -> np.ndarray:
@@ -237,17 +313,59 @@ def referencia_ticker(original: pd.DataFrame) -> pd.DataFrame:
     return original
 
 
+def dividendo_esperado(p: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
+    """Dividendo tras ``CORRECCIONES_DIVIDENDO`` (fila a fila de ``p``, ordenada por sesión) y la máscara de las
+    sesiones que la regla cambia. ``C_previo``: el cierre no nulo anterior en ``p`` (el fichero original)."""
+    d = p["dividendo"].to_numpy(dtype=float).copy()
+    tk = str(p["ticker"].iloc[0]) if len(p) else ""
+    regla = CORRECCIONES_DIVIDENDO.get(tk)
+    if regla is None or not len(p):
+        return d, np.zeros(len(p), bool)
+    ses = pd.to_datetime(p["sesion"]).to_numpy()
+    m = (np.nan_to_num(d) > 0) & (ses < np.datetime64(regla.antes_de))
+    if regla.desde is not None:
+        m &= ses >= np.datetime64(regla.desde)
+    if regla.umbral is not None:
+        previo = p["close"].astype(float).ffill().shift(1).to_numpy()
+        with np.errstate(divide="ignore", invalid="ignore"):
+            m &= np.nan_to_num(d / previo, nan=0.0) > regla.umbral     # sin cierre previo: no se toca
+    d[m] = d[m] * regla.factor
+    return d, m
+
+
+def aplicar_reglas_a11(p: pd.DataFrame) -> tuple[pd.DataFrame, AjustesA11]:
+    """Reglas del informe A11 sobre la referencia de un ticker: dividendos (``dividendo_esperado``) y recorte de
+    historia (``RECORTES_HISTORIA``). Devuelve una copia (``p`` no cambia) y lo cambiado."""
+    if not len(p):
+        return p, AjustesA11()
+    tk = str(p["ticker"].iloc[0])
+    aj = AjustesA11()
+    out = p
+    if tk in CORRECCIONES_DIVIDENDO:
+        nuevo, m = dividendo_esperado(p)
+        out = p.copy()
+        out["dividendo"] = nuevo
+        lista = aj.anulados if CORRECCIONES_DIVIDENDO[tk].factor == 0 else aj.corregidos
+        lista += [pd.Timestamp(x) for x in p.loc[m, "sesion"]]
+    if tk in RECORTES_HISTORIA:
+        fuera = (out["sesion"] < RECORTES_HISTORIA[tk][0]).to_numpy()
+        aj.recortadas = [pd.Timestamp(x) for x in out.loc[fuera, "sesion"]]
+        out = out.loc[~fuera].reset_index(drop=True)
+    return out, aj
+
+
 def curar_ticker(original: pd.DataFrame, corte: pd.Timestamp = CORTE_G2,
                  sesiones_cal: np.ndarray | None = None, *, sanear: bool = True,
                  clase: str | None = None) -> Curado:
-    """Corte G2, acciones automáticas del EDA y saneado (P21, P11 y P28) sobre un fichero validado (ordenado por
-    sesión). ``sanear=False``: sin P11 ni P28 (el mercado de P21 se corrige siempre). ``clase``: la de la lista
+    """Reglas A11 (``aplicar_reglas_a11``: dividendos y recortes), corte G2, acciones automáticas del EDA y
+    saneado (P21, P11 y P28) sobre un fichero validado (ordenado por sesión). ``sanear=False``: sin P11 ni P28 (el mercado de P21 se corrige siempre). ``clase``: la de la lista
     curada (P11 solo corrige acciones, ETF, ETP y fondos).
 
     ``sesiones_cal`` sustituye al calendario del mercado (pruebas; ver ``eda.sesiones_faltantes``).
     """
     referencia = referencia_ticker(original)
-    hasta = referencia[referencia["fecha_publicacion"] <= corte].reset_index(drop=True)
+    base, ajustes = aplicar_reglas_a11(referencia)           # A11: dividendos y recortes, antes de todo lo demás
+    hasta = base[base["fecha_publicacion"] <= corte].reset_index(drop=True)
     mercado = hasta["mercado"].iloc[0] if len(hasta) else None
     _, _, relleno = eda.velas_fuera_calendario(hasta, mercado, sesiones_cal)
     evento = _con_evento(hasta) if len(hasta) else np.zeros(0, bool)
@@ -261,8 +379,8 @@ def curar_ticker(original: pd.DataFrame, corte: pd.Timestamp = CORTE_G2,
     if sanear and len(cur):
         cur, saneado = sp.sanear(cur.reset_index(drop=True), mercado, sesiones_cal, clase)
     return Curado(curado=validar_precios(cur), hasta_corte=hasta, quitada=quitada, anulada=anulada,
-                  relleno_con_evento=relleno & evento, fuera_corte=int(len(original) - len(hasta)),
-                  saneado=saneado, referencia=referencia)
+                  relleno_con_evento=relleno & evento, fuera_corte=int(len(base) - len(hasta)),
+                  saneado=saneado, referencia=referencia, ajustes=ajustes)
 
 
 def _distintos(a: pd.Series, b: pd.Series) -> np.ndarray:
@@ -280,11 +398,19 @@ def verificar_ticker(original: pd.DataFrame, curado: pd.DataFrame, corte: pd.Tim
     """Fallos de cada verificación por sesión de un ticker, comparando la tabla curada con la ORIGINAL (no con
     las máscaras de ``curar_ticker``: así un error al montar la tabla se ve). ``original``: la referencia de P21
     (``referencia_ticker``). ``saneado``: lo que P11 y P28 dicen haber cambiado; cada cambio se comprueba con su
-    regla y un cambio no registrado falla en la verificación de siempre."""
+    regla y un cambio no registrado falla en la verificación de siempre. Las reglas A11 se recalculan sobre el
+    original (``dividendo_esperado`` y ``RECORTES_HISTORIA`` del ticker): el dividendo solo puede cambiar donde la
+    regla lo pide y al valor exacto, y solo pueden faltar por recorte las sesiones anteriores a su fecha."""
     s = saneado or sp.Saneado()
     f = dict.fromkeys(("fechas_intactas", "quitadas_solo_relleno", "sin_posteriores_corte", "close_intacto",
                        "resto_intacto", "anulaciones_solo_en_relleno", "rellenos_ffill_validos",
-                       "saltos_corregidos_validos"), 0)
+                       "saltos_corregidos_validos", "correcciones_dividendo_validas", "recortes_validos"), 0)
+    tk = str(original["ticker"].iloc[0]) if len(original) else ""
+    div_esp, div_cambia = dividendo_esperado(original)
+    regla = CORRECCIONES_DIVIDENDO.get(tk)
+    if regla is not None and regla.n_esperado is not None:
+        f["correcciones_dividendo_validas"] += abs(int(div_cambia.sum()) - regla.n_esperado)
+    original = original.assign(_div_esp=div_esp, _div_cambia=div_cambia)
     o = original.set_index("sesion")
     c = curado.set_index("sesion")
     nuevas = c.index.difference(o.index)
@@ -305,9 +431,16 @@ def verificar_ticker(original: pd.DataFrame, curado: pd.DataFrame, corte: pd.Tim
     f["saltos_corregidos_validos"] += int((retrasada & antes).sum())
     f["sin_posteriores_corte"] = int((c["fecha_publicacion"] > corte).sum())
     f["close_intacto"] = int((_distintos(oc["close"], cc["close"]) & ~corregida).sum())
-    intactas = [k for k in INTACTAS if k != "split"]
+    intactas = [k for k in INTACTAS if k not in ("split", "dividendo")]
+    cambia_div = oc["_div_cambia"].to_numpy(bool)
     f["resto_intacto"] = int((np.logical_or.reduce([_distintos(oc[k], cc[k]) for k in intactas])
-                              | (_distintos(oc["split"], cc["split"]) & ~con_split)).sum())
+                              | (_distintos(oc["split"], cc["split"]) & ~con_split)
+                              | (_distintos(oc["dividendo"], cc["dividendo"]) & ~cambia_div)).sum())
+    # A11: donde la regla cambia el dividendo, el valor exacto de la regla (original × factor).
+    f["correcciones_dividendo_validas"] += int((_distintos(oc["_div_esp"], cc["dividendo"]) & cambia_div).sum())
+    recorte = RECORTES_HISTORIA.get(tk)
+    if recorte is not None:
+        f["recortes_validos"] += int((c.index < recorte[0]).sum())
     if con_split.any():
         valor = cc.loc[con_split, "split"].to_numpy(float)
         limpio = np.isclose(valor[:, None], _ratios_limpios()[None, :], rtol=1e-12).any(axis=1)
@@ -330,7 +463,10 @@ def verificar_ticker(original: pd.DataFrame, curado: pd.DataFrame, corte: pd.Tim
     # Las que faltan hasta el corte deben ser relleno: fuera de calendario, mismo cierre que la anterior, sin
     # volumen ni evento.
     hasta = original[original["fecha_publicacion"] <= corte].reset_index(drop=True)
+    hasta["dividendo"] = hasta["_div_esp"]          # el evento que cuenta para el relleno: el de después de A11
     falta = ~hasta["sesion"].isin(c.index).to_numpy()
+    if recorte is not None:                          # las recortadas (A11) pueden faltar; solo esas
+        falta &= ~(hasta["sesion"] < recorte[0]).to_numpy()
     if falta.any():
         mercado = hasta["mercado"].iloc[0]
         # el calendario, solo con las sesiones con cierre (como eda.velas_fuera_calendario)
@@ -492,6 +628,30 @@ def avisos_ticker(tk: str, pv: str, r: Curado, entrada: Mapping[str, Any], meta:
             nombre, accion = AVISO_SALTO[tipo]
             filas.append(_fila_aviso(tk, pv, nombre, [x["sesion"] for x in g], accion, eda.PROPUESTAS["salto_sin_split"],
                                      sp.TIPOS_SALTO[tipo] + " (saneado P11; ver precios_curados_saltos.csv)"))
+    filas += avisos_a11(tk, pv, r.ajustes)
+    return filas
+
+
+def avisos_a11(tk: str, pv: str, aj: AjustesA11) -> list[dict[str, Any]]:
+    """Avisos de las reglas del informe A11: ``dividendo_corregido`` (``corregido``), ``dividendo_anulado``
+    (``nulo``, con los esperados), ``historia_recortada`` (``quitada``) y ``comprobar_corpus`` (``solo aviso``)."""
+    filas = []
+    regla = CORRECCIONES_DIVIDENDO.get(tk)
+    if aj.corregidos:
+        filas.append(_fila_aviso(tk, pv, DIVIDENDO_CORREGIDO, aj.corregidos, CORREGIDA, None,
+                                 f"{regla.motivo}: dividendo × {regla.factor:.6g} antes del {regla.antes_de:%Y-%m-%d}"))
+    if regla is not None and regla.factor == 0 and (aj.anulados or regla.n_esperado):
+        esperados = f" ({len(aj.anulados)} de {regla.n_esperado} esperados)" if regla.n_esperado is not None else ""
+        filas.append(_fila_aviso(tk, pv, DIVIDENDO_ANULADO, aj.anulados, NULO, None,
+                                 f"{regla.motivo}: dividendo a 0 entre {regla.desde:%Y-%m-%d} y el "
+                                 f"{regla.antes_de:%Y-%m-%d} si D/C_previo > {regla.umbral:g}{esperados}"))
+    if aj.recortadas:
+        fecha, motivo = RECORTES_HISTORIA[tk]
+        filas.append(_fila_aviso(tk, pv, HISTORIA_RECORTADA, aj.recortadas, QUITADA, None,
+                                 f"fuera las sesiones anteriores al {fecha:%Y-%m-%d}: {motivo}"))
+    if tk in COMPROBAR_CORPUS:
+        sesiones, nota = COMPROBAR_CORPUS[tk]
+        filas.append(_fila_aviso(tk, pv, COMPROBAR, list(sesiones), SOLO_AVISO, None, nota))
     return filas
 
 
@@ -632,7 +792,9 @@ def curar_precios(origen: Path | None = None, destino: Path | None = None, tabla
                             "hasta": _iso(c["sesion"].max()) if len(c) else None,
                             "hasta_original": _iso(original["sesion"].max()) if len(original) else None,
                             "rellenos_ffill": len(r.saneado.rellenas), "picos_corregidos": len(r.saneado.corregidas),
-                            "splits_registrados": len(r.saneado.splits)})
+                            "splits_registrados": len(r.saneado.splits), "recortadas": len(r.ajustes.recortadas),
+                            "dividendos_corregidos": len(r.ajustes.corregidos),
+                            "dividendos_anulados": len(r.ajustes.anulados)})
             total["rellenos_ffill"] += len(r.saneado.rellenas)
             total["picos_corregidos"] += len(r.saneado.corregidas)
             total["splits_registrados"] += len(r.saneado.splits)

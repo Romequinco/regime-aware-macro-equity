@@ -42,6 +42,22 @@ PICOS_REVISADOS = {
     "deriv:PIB_EA_VINTAGES": {"2020-04-01": "COVID"},
 }
 
+
+def _picos_revisados_csv() -> None:
+    """Revisión uno a uno de los picos (2026-12-23, ``picos_revisados.csv``, sin valores): los reales y los
+    indeterminados anteriores a 2007 que se mantienen dejan de contar; los errores se corrigen en la curada
+    (``curada.ERRORES_DATO``); los que hay que investigar siguen contando."""
+    from pathlib import Path
+    f = Path(__file__).with_name("picos_revisados.csv")
+    if not f.exists():
+        return
+    t = pd.read_csv(f)
+    for r in t[t["accion"] == "mantener"].itertuples():
+        PICOS_REVISADOS.setdefault(r.serie, {})[r.fecha] = f"{r.veredicto}: {str(r.evidencia)[:80]}"
+
+
+_picos_revisados_csv()
+
 PERIODO_DIAS = {"diaria": 1, "semanal": 7, "mensual": 30.4, "trimestral": 91.3, "anual": 365.25}
 ESPERADOS_ANIO = {"diaria": 252, "semanal": 52, "mensual": 12, "trimestral": 4, "anual": 1}
 RACHA_MINIMA = {"diaria": 10, "semanal": 6, "mensual": 6, "trimestral": 4, "anual": 3}

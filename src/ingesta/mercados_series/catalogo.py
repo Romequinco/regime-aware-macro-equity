@@ -100,7 +100,7 @@ CAMPOS_OPCIONALES = frozenset({
     "fichero_fase1", "fase1_utilizable", "sucesor", "duplicado_de", "notas", "lag_clave",
     "publicador", "mercado", "componentes", "hora_local", "huso", "margen_min", "calendario",
     "publicado_desde", "grupo", "agentes", "release", "regla_previa_alfred", "proyecciones", "fuente_viva",
-    "reestimada", "cobertura_variable", "unidad_por_vintage", "coherente_con", "revisiones_alfred"})
+    "reestimada", "cobertura_variable", "unidad_por_vintage", "coherente_con", "revisiones_alfred", "previa_por_regla"})
 _CLAVES_PREVIA = {"lag_clave", "primer_vintage"}
 # Claves que pasan a la sección 'series' de publicaciones (el resto son metadatos del catálogo).
 CLAVES_PUBLICACION = frozenset(visibilidad._CLAVES_SERIE | visibilidad._CLAVES_SERIE_OPC)
@@ -117,6 +117,9 @@ _CLAVES_TRAMO = {"lag", "verificado", "fuente"}
 _CLAVES_TRAMO_OPC = {"desde", "hasta", "habiles", "n_habiles", "muestras"}
 _CLAVES_MUESTRA = {"periodo", "publicado", "fuente"}
 RUTA_EXCEPCIONES = Path(__file__).resolve().parent / "config" / "excepciones_publicacion.csv"
+#: revisión externa, punto 2: días sin publicación oficial que lo pruebe, que se ven desde ALFRED (a mano, aparte: el
+#: comando excepciones-alfred regenera solo el anterior)
+RUTA_EXCEPCIONES_NO_PROBADAS = Path(__file__).resolve().parent / "config" / "excepciones_no_probadas.csv"
 # Columnas del CSV de config (solo fechas). La medición completa (regla, origen, holguras) va a
 # results/ingesta/mercados_series/tablas/publicacion_alfred_medida.csv.
 COLUMNAS_EXCEPCIONES = ("serie", "fecha_referencia", "fecha_publicacion")
@@ -403,11 +406,17 @@ def cargar_excepciones(ruta: Path | None = None) -> pd.DataFrame:
     ingesta.mercados_series excepciones-alfred`` (origen y fecha de descarga por serie en
     ``tablas/publicacion_alfred_medida.csv``). Columnas de más se ignoran. Sin fichero: tabla vacía.
     """
+    if ruta is None and RUTA_EXCEPCIONES_NO_PROBADAS.exists():
+        a = cargar_excepciones(RUTA_EXCEPCIONES)
+        b = cargar_excepciones(RUTA_EXCEPCIONES_NO_PROBADAS)
+        # la más tardía por (serie, periodo): solo retrasan
+        return (pd.concat([a, b], ignore_index=True).sort_values("fecha_publicacion")
+                .drop_duplicates(["serie", "fecha_referencia"], keep="last").reset_index(drop=True))
     r = Path(ruta) if ruta is not None else RUTA_EXCEPCIONES
     if not r.exists():
         return pd.DataFrame({c: pd.Series(dtype="datetime64[ns]" if c.startswith("fecha") else object)
                              for c in COLUMNAS_EXCEPCIONES})
-    df = pd.read_csv(r, dtype=str, keep_default_na=False)
+    df = pd.read_csv(r, dtype=str, keep_default_na=False, comment="#")
     faltan = sorted(set(COLUMNAS_EXCEPCIONES) - set(df.columns))
     if faltan:
         raise ValueError(f"{r.name}: faltan columnas {faltan}")
@@ -670,6 +679,12 @@ def _validar_bloque3(sid: str, e: dict[str, Any], out: dict[str, Any], lags: dic
             raise ValueError(f"{donde}: 'revisiones_alfred' solo vale en series fred_alfred con metodo calendario, "
                              "cierre_mercado o lag_fijo")
     out["revisiones_alfred"] = bool(e.get("revisiones_alfred", False))
+    # previa_por_regla (revisión externa C2-B): cierre de mercado que casi no se corrige (≤ 1 % de los periodos tras
+    # ALFRED): lo anterior a ALFRED conserva la fecha de la regla. Solo con revisiones_alfred.
+    if "previa_por_regla" in e and (not isinstance(e["previa_por_regla"], bool)
+                                    or (e["previa_por_regla"] and not e.get("revisiones_alfred"))):
+        raise ValueError(f"{donde}: 'previa_por_regla' debe ser true o false y solo vale con revisiones_alfred")
+    out["previa_por_regla"] = bool(e.get("previa_por_regla", False))
 
     # vintage_exacto: hora del publicador en cada vintage; regla previa y proyecciones solo aquí.
     if metodo == "vintage_exacto" and not e.get("publicador"):

@@ -515,6 +515,8 @@ def _avisos_serie(sid: str, e: dict[str, Any], lc: dict[str, Any], historia_de: 
     elif e.get("revisiones_alfred"):
         # revisión externa A3: primera publicación por regla con el valor de ALFRED; correcciones como versiones
         poner("versiones de ALFRED: el valor publicado entonces y cada corrección desde el día en que salió")
+        if e.get("previa_por_regla"):   # revisión externa C2-B
+            poner("anterior a ALFRED: cierre de mercado con la fecha de la regla (casi no se corrige)")
     elif e.get("revisable") and _de_archivo_wdi(sid):
         # revisión externa A5 y C3: el Banco Mundial por ediciones del archivo del WDI (P23), con su fecha
         poner("vintages por edición del archivo del WDI (fecha de cada edición)")

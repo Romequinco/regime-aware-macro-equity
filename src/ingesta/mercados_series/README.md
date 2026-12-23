@@ -825,6 +825,43 @@ python -m ingesta.mercados_series construir-base --sin-red --reemplazar
 python -m ingesta.mercados_series curar                       # curada (y luego catalogo-agentes y tablas)
 ```
 
+### Cuarta tanda: lo que quedaba (2026-12-23)
+
+- **C2-B, cierres de mercado.** 22 series diarias de FRED que casi no se corrigen (≤ 1 % de los periodos tras ALFRED:
+  VIX y familia, tipos de cambio del H.10, Moody's diario, diferenciales del Treasury, inflación implícita, EFFR,
+  LIBOR, TED y TB3SMFFM) llevan `previa_por_regla: true`: lo anterior a ALFRED conserva la fecha de la regla (con el
+  valor del primer vintage y `NOTA_PREVIA_POR_REGLA`), en vez de verse desde el primer vintage. BAAFFM (2,7 %) y el WTI
+  (11,5 %) no entran.
+- **Días sin prueba oficial.** `config/excepciones_no_probadas.csv` (644 días, casi todos del H.15 de 2007-2014): la
+  fecha de la regla iba antes que la primera versión de ALFRED y ninguna publicación oficial lo probaba; se ven desde
+  ALFRED. `catalogo.cargar_excepciones` lo suma a `excepciones_publicacion.csv` (la más tardía manda).
+- **Picos revisados uno a uno** (389): 293 reales, 9 errores y 89 indeterminados (solo uno en el backtest, la curva
+  del BCE a 3 meses del 2012-05-22). Errores nuevos en `curada.ERRORES_DATO`: DEXCHUS 2008-09-12, OVX 2011-11-25,
+  DEXTAUS 2000-01-06 y VXEEM 2021-06-23, 2021-08-10 y 2022-03-28 (el mismo último tick anómalo de Cboe). Se retira la
+  de DEXCHUS 1998-05-01 (era la paridad real).
+- **Fuera**: las divisas que el BCE dejó en 2020 (peso argentino, dinar argelino, dírham y dólar taiwanés) y PARA.
+- **El Bund** vuelve a ser serie propia (`rol: unica`): el Bundesbank responde otra vez. La curva AAA del BCE, aparte.
+- La curada queda en **410 series** y **1.491 tickers**.
+
+### Precios: decisiones del informe A11 (2026-12-23)
+
+Reglas nuevas en `curada_precios` (paso 4), sobre la referencia de P21 y antes del corte; los crudos (`precios/`) no
+cambian. Informe: `notebooks/fase2/revision_mercados/informe_precios_A11.md` §3.
+
+- **Dividendos** (`CORRECCIONES_DIVIDENDO`): `SREN.SW` ÷20 antes del 2001-08-17 (split 20:1); `MB.MI`, `REC.MI`,
+  `SPM.MI` y `UNI.MI` ÷1936,27 antes del 2002-01-01 (liras); `MRO.L` (2006-2011) y `002030.KS` (2001-2004) a 0 los
+  que superan el 20 % del cierre de la víspera (`D/C_previo > 0,2`). En las anulaciones, la verificación exige el
+  número del informe (8 y 5): si no cuadra, no se publica nada. Avisos `dividendo_corregido` y `dividendo_anulado`.
+- **Recortes** (`RECORTES_HISTORIA`): fuera lo anterior al 2013-01-02 en `IBTM.L`, al 2019-07-01 en `ETHE` y al
+  1998-09-08 en `BATS.L`. Aviso `historia_recortada` y columna `recortadas` del resumen.
+- **DECK, 1998-10-13 y 10-14** (`COMPROBAR_CORPUS`): no se cambian. Aviso `comprobar_corpus`: **pendiente de mirar el
+  OHLC y el volumen en el corpus**; si la vela está rota, anular la del 13.
+- Verificaciones nuevas: `correcciones_dividendo_validas` y `recortes_validos`; `resto_intacto` y
+  `quitadas_solo_relleno` solo admiten esos cambios. El resumen suma `dividendos_corregidos` y `dividendos_anulados`.
+
+**En el PC**: `python -m ingesta.mercados_series curar-precios` (aquí no hay corpus de precios: sin probar con datos
+reales).
+
 ## Universo (bloque 5)
 
 [`config/universo.yaml`](config/universo.yaml) y [`universo`](universo.py): 202 instrumentos (137 ETF, 8 ETP, 22

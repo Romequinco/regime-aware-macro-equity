@@ -172,8 +172,9 @@ def test_p20_p22_avisos_de_la_lista():
     assert any("composición fija" in a for a in avisos)
     assert not any("composición fija" in a for a in tools._avisos_lista("bis:WS_CBPOL.M.XM"))
     bbk = "bbk:BBSIS.D.I.ZST.ZI.EUR.S1311.B.A604.R10XX.R.A.A._Z._Z.A"
-    assert any("historia previa de ecb:YC.AAA.10Y" in a for a in tools._avisos_lista(bbk))
-    assert any(bbk in a for a in tools._avisos_lista("ecb:YC.AAA.10Y"))
+    # revisión externa (punto 6, 2026-12-23): el Bundesbank vuelve a responder: el Bund es serie propia otra vez
+    assert not any("historia previa de ecb:YC.AAA.10Y" in a for a in tools._avisos_lista(bbk))
+    assert not any(bbk in a for a in tools._avisos_lista("ecb:YC.AAA.10Y"))
 
 
 # --- P12: calendario del DOL y F1 del RBA -----------------------------------------------------------------------------

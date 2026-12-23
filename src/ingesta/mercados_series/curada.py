@@ -119,10 +119,17 @@ FUENTES_RELLENO = ("fred_alfred",)
 #: ``NOTA_ERROR_DATO``; la fecha no cambia, así que nada se ve antes. Verificados con los días de alrededor.
 ERRORES_DATO = {
     "ecb:EXR.D.BGN.EUR": {"2005-04-04": "1,9441 con el lev atado a 1,9558", "2005-05-24": "1,962 con el lev atado a 1,9558"},
-    "ecb:EXR.D.MAD.EUR": {"2001-05-14": "9,66 entre 10,20 y 10,22"},
-    "fred:DEXTAUS": {"2000-02-01": "31,75 entre 30,75 y 30,80 (errata de +1,00)"},
-    "fred:DEXCHUS": {"1998-05-01": "8,2779 con el yuan fijo a 8,31"},
-    "fred:VXEEMCLS": {"2021-04-22": "53,51 entre 20,16 y 19,42"},
+    "fred:DEXTAUS": {"2000-02-01": "31,75 entre 30,75 y 30,80 (errata de +1,00)",
+                     "2000-01-06": "31,75 frente a 30,78 del Banco de Inglaterra (errata de +1,00; revisión de picos)"},
+    "fred:DEXCHUS": {"2008-09-12": "6,7810 frente a 6,845 del BCE y 6,837 del Banco de Inglaterra (revisión de picos)"},
+    "fred:VXEEMCLS": {"2021-04-22": "53,51 entre 20,16 y 19,42",
+                      "2021-06-23": "39,15 (último tick anómalo: cierre = máximo, apertura 18,93) entre 20,39 y el día "
+                                    "siguiente (revisión de picos)",
+                      "2021-08-10": "30,01 (cierre = máximo, apertura 19,42) entre 19,63 y 18,93 (mismo fallo de Cboe)",
+                      "2022-03-28": "45,31 (cierre = máximo, apertura 26,95; el VIX bajó) entre 26,20 y 23,81 (mismo "
+                                    "fallo de Cboe)"},
+    "fred:OVXCLS": {"2011-11-25": "69,12 en media sesión (Black Friday) entre 45,19 y 44,52, sin movimiento del VIX, "
+                                  "GVZ ni EVZ (revisión de picos)"},
     "fred:VXDCLS": {"2025-10-16": "36,6 entre 18,6 y 17,97 (el VIX subió un 22 % ese día)"},
 }
 NOTA_ERROR_DATO = "error de dato corregido ({motivo}): valor del día anterior (revisión externa E12)"

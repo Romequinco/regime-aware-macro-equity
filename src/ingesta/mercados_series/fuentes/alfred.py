@@ -273,6 +273,8 @@ def _disponible_revision(entrada: dict[str, Any], dias: pd.Series,
     return pd.Series(horas.take(codigos, allow_fill=True), index=dias.index, dtype=UTC)
 
 
+NOTA_PREVIA_POR_REGLA = ("anterior a ALFRED: cierre de mercado con la fecha de la regla y el valor del primer vintage "
+                         "(serie que casi no se corrige: ≤ 1 % de los periodos tras ALFRED; revisión externa C2-B)")
 #: más días que esto entre la fecha de la regla y la primera versión de ALFRED = historia cargada en bloque (previa)
 DIAS_CARGA_EN_BLOQUE = 31
 
@@ -347,8 +349,11 @@ def aplicar_revisiones(tabla: pd.DataFrame, sid: str, obs: pd.DataFrame, entrada
     v_fila = pd.to_datetime(pd.Series(primera["realtime_start"].reindex(ref).to_numpy(), index=g.index))
     pub = pd.to_datetime(g["fecha_publicacion"])
     previa = con & ((pub < v0) | ((v_fila - pub).dt.days > DIAS_CARGA_EN_BLOQUE)).fillna(False).to_numpy()
-    g.loc[previa, "nota"] = [_anadir_nota(pd.Series([n]), f"{catalogo.NOTA_PREVIA_ALFRED} ({v.date().isoformat()})")[0]
-                             for n, v in zip(g.loc[previa, "nota"], v_fila[previa])]
+    if entrada.get("previa_por_regla"):   # C2-B: cierre de mercado casi sin correcciones: fecha de la regla
+        g.loc[previa, "nota"] = _anadir_nota(g.loc[previa, "nota"], NOTA_PREVIA_POR_REGLA)
+    else:
+        g.loc[previa, "nota"] = [_anadir_nota(pd.Series([n]), f"{catalogo.NOTA_PREVIA_ALFRED} ({v.date().isoformat()})")[0]
+                                 for n, v in zip(g.loc[previa, "nota"], v_fila[previa])]
     info["previas_alfred"] = int(previa.sum())
     assert not (g["vintage"] == "unico").any(), f"{sid}: filas sin versión de ALFRED"
     revis = revis[revis["fecha_referencia"].isin(set(ref))]

@@ -172,3 +172,10 @@ Goyal-Welch). Después, dos verificadores adversariales: uno recalculó con cód
 familia y otro revisó cada hallazgo contra una segunda referencia (¿es la referencia la que falla, como DGS10 en el
 boceto?). Con esa revisión se descartaron como falsos positivos 15 «cambios de base», los picos de fin de mes de los
 tipos a un día, las encuestas y previsiones que se publican durante su periodo y las series escalonadas.
+
+
+**Quinta pasada (2026-12-23, lo que quedaba):** 413 series (410 de la curada y 3 del SEP), 374 examinadas y 39
+pendientes (Yahoo y el BoE). Ningún rojo y ninguna fuga de valor. En 2007 → corte: 322 verdes, 51 ámbar conocido y 1
+ámbar: un pico de la curva del BCE a 3 meses (2012-05-22) sin causa documentada (indeterminado: no se toca). Picos revisados uno a uno en `examen/picos_revisados.csv` (sin valores). Cierres de mercado
+con la fecha de la regla antes de ALFRED (C2-B, 22 series), días del H.15 sin prueba oficial vistos desde ALFRED (644),
+precios del A11 aplicados en el curado de precios y el Bund de vuelta como serie propia.

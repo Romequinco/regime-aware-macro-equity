@@ -216,6 +216,10 @@ incorrecta.
 
 ## 3. Decisiones para el usuario
 
+**Aplicado (2026-12-23)** en `curada_precios`: dividendos (`CORRECCIONES_DIVIDENDO`: SREN.SW ÷20, italianos
+÷1936,27, MRO.L y 002030.KS anulados si `D/C_previo > 0,2`, con 8 y 5 esperados), recortes (`RECORTES_HISTORIA`:
+IBTM.L, ETHE, BATS.L) y DECK sin cambiar, con aviso `comprobar_corpus`; PARA ya está fuera. Sin probar con el corpus.
+
 ### 3.1 Sacar de la lista (1)
 - **PARA**: ticker reutilizado (Banzai/Parabolic, no Paramount). Marcar `decision: fuera`, `regla: reutilizado`, con
   el aviso «ticker reutilizado: el fichero no es el miembro del S&P» (como ETS, FMY o GNT). Corregir la nota de

@@ -100,7 +100,7 @@ HALLAZGOS: list[dict] = [
                   "normales: falsos positivos del umbral del 2 %",
          opciones="a) Nada. b) Marcar las 7 como `unidad_por_vintage` en el catálogo",
          recomendacion="b)", seccion="§5"),
-    dict(id="E09", estado="PROBADO (2026-12-23): la descarga del pipeline funciona (7.458 días hasta el 2026-12-22); devolverle el papel de canónico, pendiente de decisión", gravedad="Media", familia="5",
+    dict(id="E09", estado="APLICADO (2026-12-23): el Bundesbank responde (7.458 días hasta el 2026-12-22): el Bund vuelve a ser serie propia (rol unica); la curva AAA del BCE queda aparte", gravedad="Media", familia="5",
          series="bbk:BBSIS…R10XX (Bund a 10 años) · L12",
          que_pasa="La API del Bundesbank vuelve a responder (200 con datos hasta el 2026-12-22, también con el "
                   "User-Agent del pipeline), sin reto anti-robots. L12 lo da por bloqueado desde el 2026-10-13, y P22 lo "
@@ -117,7 +117,7 @@ HALLAZGOS: list[dict] = [
          opciones="a) Nada. b) Nota en la lista curada (sale en `avisos`) y, para Japón en ese tramo, remitir a "
                   "boj:FM01.STRDCLUCON",
          recomendacion="b)", seccion="§6"),
-    dict(id="E11", estado="APLICADO (2026-12-23): NGAS.L e ITPS.L fuera de la lista; las 33 en ámbar, revisadas una a una en informe_precios_A11.md (pendiente de decisión)", gravedad="Media", familia="8",
+    dict(id="E11", estado="APLICADO (2026-12-23): NGAS.L, ITPS.L y PARA (ticker reutilizado) fuera; dividendos corregidos (SREN.SW, MB.MI, REC.MI, SPM.MI, UNI.MI) o anulados (MRO.L, 002030.KS) y historia recortada (IBTM.L, ETHE, BATS.L) en curada_precios; DECK, a comprobar con el corpus", gravedad="Media", familia="8",
          series="NGAS.L, ITPS.L (rojos); IBTM.L, ETHE y 23 acciones con saltos que no persisten; 8 con dividendos «altos»",
          que_pasa="Saltos de más del 50 % que el curado deja como «reales» en ETF/ETP de Londres: NGAS.L ×1.783 el "
                   "2012-01-03 (ni el ×100 de GBp ni una consolidación redonda); ITPS.L con razones de ~2,0 y 1,9 "
@@ -128,7 +128,7 @@ HALLAZGOS: list[dict] = [
          opciones="a) Nada. b) Recortar NGAS.L antes del 2012-01-03 e ITPS.L antes del 2009-01-02 (o 2012-05), con "
                   "`proxy_previo` (UNG, TIP). c) b) + revisar a mano la lista de §7 con el corpus",
          recomendacion="c)", seccion="§7"),
-    dict(id="E12", estado="APLICADO (2026-12-23): curada.ERRORES_DATO: los 6 días toman el valor del día anterior, con nota", gravedad="Baja", familia="2 y 5",
+    dict(id="E12", estado="APLICADO (2026-12-23): curada.ERRORES_DATO: toman el valor del día anterior, con nota. Tras revisar uno a uno los 389 picos (picos_revisados.csv): 293 reales, 7 errores (4 nuevos: DEXCHUS 2008-09-12, OVX 2011-11-25, VXEEM 2021-06-23 y DEXTAUS 2000-01-06), 89 indeterminados (1 en el backtest: la curva del BCE a 3 meses del 2012-05-22, por investigar). La de DEXCHUS 1998-05-01 se retira (era la paridad real) y la del dírham sale con la serie", gravedad="Baja", familia="2 y 5",
          series="ecb:EXR.D.BGN.EUR (2005-04-04, 2005-05-24), ecb:EXR.D.MAD.EUR (2001-05-14), fred:DEXTAUS "
                 "(2000-02-01), fred:DEXCHUS (1998-05-01), fred:VXEEMCLS (2021-04-22), fred:VXDCLS (2025-10-16)",
          que_pasa="Seis errores de dato de un día que se deshacen (picos aislados): el lev búlgaro, atado a 1,9558, a "
@@ -199,10 +199,10 @@ def veredicto(R) -> str:
         f"**Veredicto (tras los arreglos del 2026-12-23).** Ningún invariante del TimeGate falla en ninguna serie, **no "
         f"queda ningún rojo en ninguna ventana y la fuga de valor es 0 en todas las series examinadas** (eran 14 rojos "
         f"en 2007 → corte y 74 series con fuga por revisiones: arregladas con versiones de ALFRED, ediciones archivadas "
-        f"y las del WDI, o fuera de la curada, que pasa a 414 series). Lo anterior a ALFRED se ve desde su primer "
+        f"y las del WDI, o fuera de la curada, que pasa a 410 series). Lo anterior a ALFRED se ve desde su primer "
         f"vintage (C2). **{len(HALLAZGOS)} hallazgos**: {g.get('Importante', 0)} importantes, {g.get('Media', 0)} "
         f"medios y {g.get('Baja', 0)} bajos; su estado, en la tabla. Quedan por decidir las 33 de precios del informe "
-        f"A11, el Bund (E09), las series paradas y LA_REF_ANTES del H.15 de 2007-2014 (aceptado en A2).")
+        f"A11 en el PC (curar-precios) y el pico de la curva del BCE a 3 meses del 2012-05-22.")
 
 
 def figuras_fecha(R) -> None:

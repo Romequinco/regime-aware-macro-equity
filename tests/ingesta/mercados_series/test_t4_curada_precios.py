@@ -250,6 +250,144 @@ def test_solo_no_escribe_en_el_corpus():
         curada_precios.curar_precios(solo=["AAPL"], registro=None)
 
 
+# --- Revisión externa A11: dividendos, recortes y sesiones por comprobar --------------------------------------
+DIV_FECHAS = {"2026-07-15": 1.0, "2026-08-20": 30.0, "2026-09-15": 1.0, "2026-10-15": 30.0}
+
+
+def _con_dividendos(tk: str, semilla: int) -> pd.DataFrame:
+    p = _precios(tk, semilla=semilla)
+    for d, v in DIV_FECHAS.items():
+        p.loc[p["sesion"] == pd.Timestamp(d), "dividendo"] = v
+    return p
+
+
+@pytest.fixture
+def entorno_a11(tmp_path, monkeypatch):
+    """FAC: ×0,5 antes del 2026-09-01; ANU: anular D/C_previo > 0,2 entre el 2026-07-01 y el 2026-09-30 (1
+    esperado: el del 08-20; el del 10-15 queda fuera de la ventana y los de 1,0 no pasan el umbral); REC: recorte
+    antes del 2026-08-03; DEK: sesiones por comprobar; AAA: sin regla."""
+    R = curada_precios.ReglaDividendo
+    monkeypatch.setitem(curada_precios.CORRECCIONES_DIVIDENDO, "FAC",
+                        R("prueba factor", pd.Timestamp("2026-09-01"), factor=0.5))
+    monkeypatch.setitem(curada_precios.CORRECCIONES_DIVIDENDO, "ANU",
+                        R("prueba anular", pd.Timestamp("2026-10-01"), desde=pd.Timestamp("2026-07-01"), umbral=0.2,
+                          n_esperado=1))
+    monkeypatch.setitem(curada_precios.RECORTES_HISTORIA, "REC", (pd.Timestamp("2026-08-03"), "prueba recorte"))
+    monkeypatch.setitem(curada_precios.COMPROBAR_CORPUS, "DEK", (("2026-08-12",), "comprobar con el corpus"))
+    origen = tmp_path / "precios"
+    lista = {}
+    for k, tk in enumerate(("AAA", "FAC", "ANU", "REC", "DEK")):
+        almacen.escribir_precios(_con_dividendos(tk, k), "yahoo", ruta=origen / "yahoo")
+        lista[tk] = {"decision": "queda"}
+    e = {"origen": origen, "destino": tmp_path / "curados", "tablas": tmp_path / "tablas", "lista": lista}
+    return e
+
+
+def _a11(e, **kw):
+    return curada_precios.curar_precios(e["origen"], e["destino"], e["tablas"], e["lista"], meta=META_VACIA,
+                                        registro=None, **kw)
+
+
+def _div(e, tk, curado=True):
+    t = _leer(e, tk) if curado else almacen.leer_precios(tk, "yahoo", ruta=e["origen"] / "yahoo")
+    return t.set_index("sesion")["dividendo"]
+
+
+def test_a11_factor_anulacion_recorte_y_sin_regla(entorno_a11):
+    e = entorno_a11
+    r = _a11(e)
+    assert r["ok"], r["verificaciones"]
+    assert set(r["verificaciones"]["estado"]) <= {"ok", "no aplica"}
+    # factor: los anteriores a la fecha × 0,5, los posteriores intactos
+    fac = _div(e, "FAC")
+    assert fac[pd.Timestamp("2026-07-15")] == 0.5 and fac[pd.Timestamp("2026-08-20")] == 15.0
+    assert fac[pd.Timestamp("2026-09-15")] == 1.0 and fac[pd.Timestamp("2026-10-15")] == 30.0
+    # anular: solo el que supera el umbral dentro de la ventana
+    anu = _div(e, "ANU")
+    assert anu[pd.Timestamp("2026-08-20")] == 0.0
+    assert anu[pd.Timestamp("2026-07-15")] == 1.0 and anu[pd.Timestamp("2026-10-15")] == 30.0
+    # recorte: nada antes de la fecha y el resto, igual
+    rec = _leer(e, "REC")
+    assert rec["sesion"].min() == pd.Timestamp("2026-08-03")
+    assert (_div(e, "REC")[pd.Timestamp("2026-08-20"):] == _div(e, "REC", False)[pd.Timestamp("2026-08-20"):]
+            .loc[rec["sesion"][rec["sesion"] >= "2026-08-20"]].to_numpy()).all()
+    # sin regla: dividendos y primera sesión como el original
+    aaa, orig = _div(e, "AAA"), _div(e, "AAA", False)
+    assert (aaa == orig.loc[aaa.index]).all() and aaa.index.min() == orig.index.min()
+    o = almacen.leer_precios("FAC", "yahoo", ruta=e["origen"] / "yahoo")
+    assert o.set_index("sesion").loc[pd.Timestamp("2026-07-15"), "dividendo"] == 1.0     # el crudo no cambia
+    # avisos y resumen
+    av = r["avisos"].set_index(["ticker", "tipo"])
+    assert av.loc[("FAC", "dividendo_corregido"), "accion"] == "corregido" and av.loc[("FAC", "dividendo_corregido"), "n"] == 2
+    fila = av.loc[("ANU", "dividendo_anulado")]
+    assert fila["accion"] == "nulo" and fila["n"] == 1 and "1 de 1 esperados" in fila["nota"]
+    fila = av.loc[("REC", "historia_recortada")]
+    assert fila["accion"] == "quitada" and fila["ultima"] == "2026-07-31" and fila["n"] == 25
+    fila = av.loc[("DEK", "comprobar_corpus")]
+    assert fila["accion"] == "solo aviso" and fila["primera"] == "2026-08-12"
+    assert not {t for t, _ in av.index if _ in {"dividendo_corregido", "dividendo_anulado", "historia_recortada",
+                                                  "comprobar_corpus"}} & {"AAA"}
+    res = r["resumen"].set_index("ticker")
+    assert res.loc["REC", "recortadas"] == 25 and res.loc["FAC", "dividendos_corregidos"] == 2
+    assert res.loc["ANU", "dividendos_anulados"] == 1 and res.loc["AAA", ["recortadas", "dividendos_corregidos",
+                                                                         "dividendos_anulados"]].sum() == 0
+    assert res.loc["REC", "sesiones_despues"] == (res.loc["REC", "sesiones_antes"] - res.loc["REC", "recortadas"]
+                                                  - res.loc["REC", "fuera_corte"] - res.loc["REC", "velas_quitadas"])
+
+
+def test_a11_verificaciones_solo_admiten_lo_de_la_regla(entorno_a11, monkeypatch):
+    """Sin aplicar las reglas, o con otro número de anulaciones del esperado, las verificaciones fallan; un
+    dividendo cambiado en un ticker sin regla, también."""
+    e = entorno_a11
+    original = curada_precios.curar_ticker
+
+    def sin_reglas(p, *a, **k):
+        with monkeypatch.context() as m:
+            m.setattr(curada_precios, "aplicar_reglas_a11", lambda x: (x, curada_precios.AjustesA11()))
+            return original(p, *a, **k)
+
+    monkeypatch.setattr(curada_precios, "curar_ticker", sin_reglas)
+    r = _a11(e, escribir=False)
+    ver = r["verificaciones"].set_index("verificacion")
+    assert not r["ok"]
+    assert ver.loc["correcciones_dividendo_validas", "n_fallos"] == 3          # 2 de FAC y 1 de ANU
+    assert ver.loc["recortes_validos", "n_fallos"] == 25
+    monkeypatch.setattr(curada_precios, "curar_ticker", original)
+
+    # otro número de anulaciones del que dice el informe
+    regla = curada_precios.CORRECCIONES_DIVIDENDO["ANU"]
+    monkeypatch.setitem(curada_precios.CORRECCIONES_DIVIDENDO, "ANU",
+                        curada_precios.ReglaDividendo(regla.motivo, regla.antes_de, desde=regla.desde,
+                                                      umbral=regla.umbral, n_esperado=2))
+    ver = _a11(e, escribir=False)["verificaciones"].set_index("verificacion")
+    assert ver.loc["correcciones_dividendo_validas", "n_fallos"] == 1
+    assert ver.loc["recortes_validos", "estado"] == "ok"
+
+    # un dividendo cambiado sin regla: resto_intacto
+    o = _con_dividendos("AAA", 0)
+    c = curada_precios.curar_ticker(o, CORTE)
+    c.curado.loc[c.curado["sesion"] == pd.Timestamp("2026-07-15"), "dividendo"] = 0.0
+    f = curada_precios.verificar_ticker(c.referencia, c.curado, CORTE, saneado=c.saneado)
+    assert f["resto_intacto"] == 1 and f["correcciones_dividendo_validas"] == 0
+
+
+def test_a11_reglas_del_informe():
+    """Las reglas validadas por el usuario (informe A11 §3)."""
+    C, R = curada_precios.CORRECCIONES_DIVIDENDO, curada_precios.RECORTES_HISTORIA
+    assert C["SREN.SW"].factor == 1 / 20 and C["SREN.SW"].antes_de == pd.Timestamp("2001-08-17")
+    for tk in ("MB.MI", "REC.MI", "SPM.MI", "UNI.MI"):
+        assert C[tk].factor == 1 / 1936.27 and C[tk].antes_de == pd.Timestamp("2002-01-01") and C[tk].umbral is None
+    assert (C["MRO.L"].factor, C["MRO.L"].umbral, C["MRO.L"].n_esperado) == (0.0, 0.2, 8)
+    assert (C["MRO.L"].desde, C["MRO.L"].antes_de) == (pd.Timestamp("2006-01-01"), pd.Timestamp("2012-01-01"))
+    assert (C["002030.KS"].factor, C["002030.KS"].umbral, C["002030.KS"].n_esperado) == (0.0, 0.2, 5)
+    assert (C["002030.KS"].desde, C["002030.KS"].antes_de) == (pd.Timestamp("2001-01-01"), pd.Timestamp("2005-01-01"))
+    assert {tk: f for tk, (f, _) in R.items()} == {"IBTM.L": pd.Timestamp("2013-01-02"),
+                                                   "ETHE": pd.Timestamp("2019-07-01"),
+                                                   "BATS.L": pd.Timestamp("1998-09-08")}
+    assert curada_precios.COMPROBAR_CORPUS["DECK"][0] == ("1998-10-13", "1998-10-14")
+    assert {"correcciones_dividendo_validas", "recortes_validos"} <= set(curada_precios.VERIFICACIONES)
+
+
 # --- Datos reales -------------------------------------------------------------------------------
 @pytest.mark.datos
 @pytest.mark.skipif(not almacen.ruta_series().exists(), reason="falta la base real (construir-base --sin-red)")
