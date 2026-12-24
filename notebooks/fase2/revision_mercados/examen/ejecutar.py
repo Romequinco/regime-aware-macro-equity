@@ -77,6 +77,8 @@ def examinar_una(id_: str, corpus: bool, corte: pd.Timestamp, n_fechas: int) -> 
             raise Pendiente("sin filas en la muestra")
         tabla = tabla[tabla["fecha_publicacion"] <= corte]
         tabla_ref = tabla   # la referencia mide la tabla de la fuente (sin las correcciones deliberadas de la curada)
+        if corpus:       # la curada ya trae sus correcciones: se deshacen solo las declaradas
+            tabla_ref = datos.valores_de_la_fuente(tabla, datos.leer_base(id_))
         if not corpus:   # como la curada: los errores de dato de un día corregidos (curada.ERRORES_DATO, E12)
             from ingesta.mercados_series import curada as _curada
             if id_ in _curada.ERRORES_DATO:

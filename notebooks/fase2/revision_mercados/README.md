@@ -54,8 +54,15 @@ saneado de precios y metadatos del catálogo) están arreglados.
 | 3.ª (2026-12-23) | 497 | 452 | 0 | 52 | 213 | 187 | A3, A4, A9, R8 |
 | 4.ª (2026-12-23) | 417 | 379 | 0 | 49 | 38 | 291 | C1-C4 |
 | 5.ª (2026-12-23) | 413 | 374 | 0 | 1 | 51 | 322 | C2-B, días sin prueba, picos, paradas, A11, Bund |
+| 6.ª (2026-12-24, **corpus**) | 413 | 410 | 0 | 7 | 147 | 256 | Primera con la base curada real; el examen descuenta lo que la curada cambia y declara |
 
 (Ventana 2007 → corte.)
+
+La 6.ª no es comparable con las anteriores, que examinaban la muestra pública: la curada marca «fecha no medible» en 84
+series que en la muestra salían verdes (ahora, ámbar conocido). La primera vuelta con el corpus dio 6 rojos y 12 ámbar
+falsos; el examen compara ahora con el valor de la fuente donde la curada lo cambia a propósito (unidad entre vintages y
+errores de dato declarados, `datos.valores_de_la_fuente`) y admite el redondeo a 7 decimales de la web de ALFRED. Una fuga
+metida a propósito se sigue detectando. En 24 series de la OCDE falta el contraste externo (su web responde 403).
 
 ### Hallazgos y decisiones
 

@@ -314,3 +314,38 @@ def test_alfred_por_tramos_da_lo_mismo_que_la_peticion_unica(tmp_path):
     with pytest.raises(ErrorFred):                          # un 400 con pocas vintages es otro error: no se tapa
         alfred._observaciones(cli, "Y")
     assert unicas == [1]
+
+
+# --- Examen con el corpus: descuenta solo las correcciones declaradas -------------------------------------------
+@pytest.fixture
+def examen_revision(monkeypatch):
+    import importlib
+
+    from ingesta.comun.rutas import ROOT
+    monkeypatch.syspath_prepend(str(ROOT / "notebooks" / "fase2" / "revision_mercados"))
+    return importlib.import_module("examen.datos"), importlib.import_module("examen.familias.fred_medidas")
+
+
+def test_examen_deshace_solo_lo_declarado(examen_revision):
+    datos, _ = examen_revision
+    ref = pd.to_datetime(["2020-01-01", "2020-01-01", "2020-02-01"])
+    t = pd.DataFrame({"serie": "X", "fecha_referencia": ref, "vintage": ["2020-02-10", "2021-01-10", "2020-03-10"],
+                      "valor": [5000.0, 5000.0, 7000.0]})
+    plan = {"escalas_por_vintage": {"series": [{"serie": "X", "antes_de_vintage": "2021-01-01", "factor": 1000.0}]}}
+    base = t.assign(valor=[5.0, 5000.0, 9.0])
+    assert datos.valores_de_la_fuente(t, base, plan, {})["valor"].tolist() == [5.0, 5000.0, 7.0]   # el 7 ≠ 9 se ve
+    sin = {"escalas_por_vintage": {"series": []}}
+    assert datos.valores_de_la_fuente(t, base, sin, {})["valor"].tolist() == [5000.0, 5000.0, 7000.0]
+    err = datos.valores_de_la_fuente(t, base, sin, {"X": {"2020-02-01": "tick malo"}})
+    assert err["valor"].tolist() == [5000.0, 5000.0, 9.0]                                       # solo ese día
+
+
+@pytest.mark.parametrize("desvio, distinto", [(0.0, False), (5e-8, False), (2e-7, True), (0.01, True)])
+def test_examen_admite_el_redondeo_de_la_web_y_nada_mas(examen_revision, desvio, distinto):
+    _, medidas = examen_revision
+    d = pd.to_datetime(["2020-01-01"])
+    tr = pd.DataFrame({"date": d, "value": [0.1234567], "realtime_start": pd.to_datetime(["2020-02-01"]),
+                       "realtime_end": pd.to_datetime([None])})
+    t = pd.DataFrame({"fecha_referencia": d, "fecha_publicacion": pd.to_datetime(["2020-02-01"]), "vintage": "2020-02-01",
+                      "valor": [0.1234567 + desvio]})
+    assert bool(medidas.fuga(tr, t, "dif")["distinto"].iloc[0]) is distinto

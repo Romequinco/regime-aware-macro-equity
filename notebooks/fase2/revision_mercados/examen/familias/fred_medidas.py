@@ -318,6 +318,11 @@ def revisiones(tr: pd.DataFrame, per: pd.DataFrame, tipo: str, corte: pd.Timesta
     return out
 
 
+#: la web de ALFRED redondea a 7 decimales y la API (la curada) no: medio dígito. Medido el 2026-12-24 en las 9 series
+#: con más decimales: diferencia máxima 5,0e-8.
+ATOL_REDONDEO_WEB = 5.1e-8
+
+
 def fuga(tr: pd.DataFrame, tabla: pd.DataFrame, tipo: str) -> pd.DataFrame:
     """Fuga de valor: en cada fecha en que el repo publica (o cambia) el valor de un periodo, el valor que sirve
     frente al que ALFRED tenía entonces. Se acepta el de ALFRED en ese día o en el anterior (la hora exacta de la carga
@@ -336,7 +341,7 @@ def fuga(tr: pd.DataFrame, tabla: pd.DataFrame, tipo: str) -> pd.DataFrame:
     v = t["valor"].to_numpy()
 
     def igual(a: np.ndarray) -> np.ndarray:
-        return np.isclose(v, a, rtol=1e-9, atol=1e-9) & ~np.isnan(a)
+        return np.isclose(v, a, rtol=1e-9, atol=ATOL_REDONDEO_WEB) & ~np.isnan(a)
 
     medible = ~np.isnan(a0) | ~np.isnan(a1)
     dist = medible & ~igual(a0) & ~igual(a1)
