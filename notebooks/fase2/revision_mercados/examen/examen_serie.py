@@ -23,6 +23,7 @@ Es ``ficha.examinar`` del boceto generalizado a las 413 series: misma medida, mi
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from functools import lru_cache
 from typing import Any
 
 import numpy as np
@@ -142,16 +143,31 @@ def _lookahead(tabla: pd.DataFrame, id_: str, frecuencia: str, corte: pd.Timesta
 # El examen
 # --------------------------------------------------------------------------- #
 
+#: previsiones del FOMC: van en su tabla aparte, con la fecha de cada reunión
+PREVISIONES = {"fred:FEDTARMD", "fred:PCECTPIMD", "fred:UNRATEMD"}
+
+
+@lru_cache(maxsize=1)
+def sesiones_bolsa() -> pd.DatetimeIndex | None:
+    from . import datos
+    if not datos.hay_corpus():
+        return None
+    return pd.DatetimeIndex(sorted(datos.leer_curada("yf:^GSPC")["fecha_referencia"].unique()))
+
+
 def examinar(id_: str, tabla: pd.DataFrame, meta: dict, corte: pd.Timestamp, *, n_fechas: int = 12) -> ExamenSerie:
     fr = str(meta.get("frecuencia") or "mensual")
     zona = str(meta.get("zona") or "")
     tabla = tabla[tabla["fecha_publicacion"] <= corte]
     ven = contrato.ventanas(corte)
+    generico.SESIONES = sesiones_bolsa() if id_.startswith("yf:") or id_ == "deriv:VOLREAL21_GSPC" else None
     rev_manual = PICOS_REVISADOS.get(id_, {})
     ex = ExamenSerie()
     vista = generico.vista_asof(tabla, corte)
     r = generico.retraso(tabla, fr)
     la = _lookahead(tabla, id_, fr, corte, n_fechas)
+    if id_ in PREVISIONES:   # una previsión se publica antes del año previsto: la fecha la mide la referencia (ALFRED)
+        la = la[la["comprobacion"] != "publicación ≥ fecha de referencia"]
     la_fallos = la[~la["comprobacion"].str.startswith("publicación > fin del periodo") & (la["fallan"] > 0)]
     try:
         rv, rv_unidad = revision_variacion(tabla, corte)
@@ -173,7 +189,7 @@ def examinar(id_: str, tabla: pd.DataFrame, meta: dict, corte: pd.Timestamp, *, 
         if len(lista):
             es_pico = lista["tipo"].str.startswith("pico aislado")
             covid = lista["fecha_referencia"].between(*COVID)
-            if fr == "diaria":   # efecto fin de mes de los tipos a un día: real, no error de dato
+            if fr == "diaria" and ":YC." not in id_:   # fin de mes de los tipos a un día: real (no en las curvas)
                 d = pd.to_datetime(lista["fecha_referencia"])
                 covid = covid | ((d + pd.offsets.BMonthEnd(0) - d).dt.days <= 1) | (d.dt.day <= 1)
             # |z| enorme = escala robusta ~0 (serie casi constante o redondeo): no es un pico de verdad
@@ -211,6 +227,8 @@ def examinar(id_: str, tabla: pd.DataFrame, meta: dict, corte: pd.Timestamp, *, 
             "rev_tabla_tam_mediana": round(float(rvv["revision_sd"].abs().median()), 4)
             if len(rvv) and "revision_sd" in rvv else None,
             "rev_tabla_unidad": rv_unidad,
+            "retraso_mediana_dias_todos": rr.get("mediana_dias_todos"), "retraso_max_dias_todos": rr.get("max_dias_todos"),
+            "ediciones_raras": "; ".join(generico.ediciones_raras(tabla, v)),
             "ultima_publicacion": ultima_pub.date() if pd.notna(ultima_pub) else None,
             # serie escalonada: solo guarda los cambios (tipos oficiales); huecos y «parada» no aplican
             "cadencia_publicacion_dias": cadencia,
@@ -260,6 +278,8 @@ def motivos_genericos(m: dict, la_fallos: pd.DataFrame, fr: str, zona: str, cort
             out.append(Motivo(cod, "ámbar", f"{nombre} {x} %"))
     if m.get("picos_aislados"):
         out.append(Motivo("PICO_AISLADO", "ámbar", f"{m['picos_aislados']} picos aislados (salto que se deshace)"))
+    if m.get("ediciones_raras"):
+        out.append(Motivo("EDICION_RARA", "ámbar", f"ediciones que no se parecen a la anterior: {m['ediciones_raras']}"))
     if (m.get("pct_nota_posible_fuga_de_revisiones") or 0) > 5:
         out.append(Motivo("NOTA_FUGA", "ámbar", f"posible fuga de revisiones en el "
                                                 f"{m['pct_nota_posible_fuga_de_revisiones']} % de las filas"))

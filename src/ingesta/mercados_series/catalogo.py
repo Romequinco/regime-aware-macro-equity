@@ -100,7 +100,7 @@ CAMPOS_OPCIONALES = frozenset({
     "fichero_fase1", "fase1_utilizable", "sucesor", "duplicado_de", "notas", "lag_clave",
     "publicador", "mercado", "componentes", "hora_local", "huso", "margen_min", "calendario",
     "publicado_desde", "grupo", "agentes", "release", "regla_previa_alfred", "proyecciones", "fuente_viva",
-    "reestimada", "cobertura_variable", "unidad_por_vintage", "coherente_con", "revisiones_alfred", "previa_por_regla"})
+    "reestimada", "cobertura_variable", "unidad_por_vintage", "nivel_por_vintage", "coherente_con", "revisiones_alfred", "previa_por_regla"})
 _CLAVES_PREVIA = {"lag_clave", "primer_vintage"}
 # Claves que pasan a la sección 'series' de publicaciones (el resto son metadatos del catálogo).
 CLAVES_PUBLICACION = frozenset(visibilidad._CLAVES_SERIE | visibilidad._CLAVES_SERIE_OPC)
@@ -664,7 +664,7 @@ def _validar_bloque3(sid: str, e: dict[str, Any], out: dict[str, Any], lags: dic
     if e.get("release") is not None:
         _texto(e, "release", donde)
     out["release"] = e.get("release")
-    for campo in ("reestimada", "cobertura_variable", "unidad_por_vintage"):
+    for campo in ("reestimada", "cobertura_variable", "unidad_por_vintage", "nivel_por_vintage"):
         if campo in e and not isinstance(e[campo], bool):
             raise ValueError(f"{donde}: '{campo}' debe ser true o false")
         out[campo] = bool(e.get(campo, False))

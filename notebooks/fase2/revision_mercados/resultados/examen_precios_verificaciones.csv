@@ -26,7 +26,7 @@ orden_vintages,ok,0,"en cada serie y fecha_referencia, ordenadas por la fecha or
 truncado,ok,0,"fecha_publicacion >= fecha_referencia, nada posterior al corte G2 y TimeGate en una muestra (lo visible en una fecha no cambia al quitar lo publicado después) → 125 consultas TimeGate (25 series × 5 fechas)",series
 recuentos_lista,ok,0,series de la base curada = las «queda» de lista_curada.yaml (con historia_previa); sin alias ni proyecciones dentro → 410 series = 410 «queda» (20 de historia_previa),series
 recuentos_alias,ok,0,filas de la tabla de alias = alias de lista_curada.yaml; cada canónico en la base curada → 46 alias; 26 con correlación,series
-recuentos_proyecciones,ok,0,"series de proyecciones = proyecciones.esperadas de preprocesado.yaml → 3 series, 116 filas (9 quitadas por el corte)",series
+recuentos_proyecciones,ok,0,"series de proyecciones = proyecciones.esperadas de preprocesado.yaml → 3 series, 305 filas (-180 quitadas por el corte)",series
 exactas_sin_cambio,ok,0,las filas vintage_exacto y cierre_mercado no cambian por las capas 1 y 2 → sin cambios en las capas 1 y 2,series
 posteriores_sin_cambio,ok,0,las filas publicadas después del corte del tramo (capa 1) o de H.15 (capa 2) no cambian → sin cambios tras el corte del tramo ni tras H.15,series
 unidades_homogeneizadas,ok,0,"homogeneizacion de preprocesado.yaml: escalas a su unidad_nueva, unidades equivalentes con su nombre canónico y sin_escalar sin tocar → 4 series homogeneizadas (24815 filas escaladas ×100 en 1 series); ninguna unidad no canónica",series

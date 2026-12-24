@@ -31,6 +31,7 @@ CODIGOS = {
     "HUECOS": "huecos de calendario en la vista al corte",
     "NULOS": "nulos en la vista al corte",
     "PICO_AISLADO": "salto extremo que se deshace en el periodo siguiente (posible error de dato)",
+    "EDICION_RARA": "una edición revisa la historia y casi no se parece a la anterior (¿desplazada o en otra escala?)",
     "NOTA_FUGA": "filas con la nota «posible fuga de revisiones» (valor de hoy con fecha antigua)",
     "NOTA_NO_MEDIBLE": "filas con fecha por regla, no medida («fecha no medible»)",
     "ESTANCADA": "la serie no trae periodos nuevos desde hace mucho (parada o retrasada)",

@@ -349,3 +349,56 @@ def test_examen_admite_el_redondeo_de_la_web_y_nada_mas(examen_revision, desvio,
     t = pd.DataFrame({"fecha_referencia": d, "fecha_publicacion": pd.to_datetime(["2020-02-01"]), "vintage": "2020-02-01",
                       "valor": [0.1234567 + desvio]})
     assert bool(medidas.fuga(tr, t, "dif")["distinto"].iloc[0]) is distinto
+
+
+def _vista(valores, dias, vintage="unico"):
+    d = pd.DatetimeIndex(dias)
+    return pd.DataFrame({"serie": "fred:X", "fecha_referencia": d, "fecha_publicacion": d + pd.Timedelta(days=1),
+                         "vintage": vintage, "valor": np.asarray(valores, float), "nota": None})
+
+
+def test_examen_senala_una_edicion_que_no_se_parece_a_la_anterior(examen_revision):
+    import importlib
+    generico = importlib.import_module("examen.generico")
+    meses = pd.date_range("2010-01-01", periods=60, freq="MS")
+    x = np.random.default_rng(0).normal(size=60)
+    buena, revisada = _vista(x, meses, "2015-01-01"), _vista(x + 0.05, meses, "2015-02-01")
+    corrida = _vista(np.roll(x, 3), meses, "2015-03-01")
+    for i, t in enumerate((buena, revisada, corrida)):
+        t["fecha_publicacion"] = pd.Timestamp("2015-01-01") + pd.DateOffset(months=i)
+    todo, sana = pd.concat([buena, revisada, corrida]), pd.concat([buena, revisada])
+    ven = (None, pd.Timestamp("2020-01-01"))
+    assert generico.ediciones_raras(todo, ven) == ["2015-03-01"]
+    assert generico.ediciones_raras(sana, ven) == []
+
+
+def test_examen_usa_las_sesiones_reales_de_la_bolsa(examen_revision, monkeypatch):
+    import importlib
+    generico = importlib.import_module("examen.generico")
+    a, b = pd.Timestamp("2001-09-10"), pd.Timestamp("2001-09-18")
+    con = generico.periodos_esperados(a, b, "diaria", pd.DatetimeIndex([a, b]))
+    monkeypatch.setattr(generico, "SESIONES", pd.DatetimeIndex(["2001-09-10", "2001-09-17", "2001-09-18"]))
+    sin = generico.periodos_esperados(a, b, "diaria", pd.DatetimeIndex([a, b]))
+    assert len(con) == 7 and len(sin) == 3   # del 11 al 14 la bolsa no abrió: no son huecos
+
+
+def test_examen_no_divide_por_ruido_de_coma_flotante(examen_revision):
+    import importlib
+    generico = importlib.import_module("examen.generico")
+    x = np.full(120, 8.0) + np.tile([0, 1e-15], 60)
+    x[60:] += 0.1
+    t = _vista(x, pd.date_range("2005-01-01", periods=120, freq="MS"))
+    _, o = generico.outliers(t, pd.Timestamp("2020-01-01"), (None, pd.Timestamp("2020-01-01")))
+    assert abs(o.get("z_max") or 0) < 1e3
+
+
+def test_examen_no_senala_una_revision_grande_que_se_queda(examen_revision):
+    import importlib
+    generico = importlib.import_module("examen.generico")
+    meses = pd.date_range("2010-01-01", periods=60, freq="MS")
+    r = np.random.default_rng(1)
+    partes = [_vista(x, meses, v) for x, v in zip((r.normal(size=60), *([r.normal(size=60)] * 2)),
+                                                  ("2015-01-01", "2015-02-01", "2015-03-01"))]
+    for i, t in enumerate(partes):
+        t["fecha_publicacion"] = pd.Timestamp("2015-01-01") + pd.DateOffset(months=i)
+    assert generico.ediciones_raras(pd.concat(partes), (None, pd.Timestamp("2020-01-01"))) == []

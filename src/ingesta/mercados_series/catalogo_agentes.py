@@ -544,6 +544,9 @@ def _filas_series(cfg: dict[str, Any], *, ruta_curada: Path, ruta_proyecciones: 
     cat = catalogo.cargar_catalogo()
     lista = preprocesado.cargar_lista()
     manifiesto = json.loads(ruta_manifiesto.read_text(encoding="utf-8"))
+    # la unidad con que la sirve la curada (VOLREAL21: % y no tanto por uno), no la de la fuente
+    unidades = {s: x["unidad_nueva"] for x in preprocesado.cargar_plan()["homogeneizacion"]["escalas"] or []
+                for s in x["series"]}
     homogeneizadas = set(manifiesto.get("resumen", {}).get("homogeneizadas", []))
     quedan = sorted(s for s, v in lista.items() if v.get("decision") == "queda")
     proyecciones = sorted(s for s, v in lista.items() if v.get("decision") == "proyecciones")
@@ -574,8 +577,9 @@ def _filas_series(cfg: dict[str, Any], *, ruta_curada: Path, ruta_proyecciones: 
             e, lc = cat[sid], lista[sid]
             comp = e.get("componentes") or []
             fila = {
-                "id": sid, "tipo": tipo, "alias": SEP.join(alias.get(sid, [])), "nombre": e["nombre"],
-                "frecuencia": e["frecuencia"], "unidad": e["unidad"], "divisa": e.get("divisa"),
+                "id": sid, "tipo": tipo, "alias": SEP.join(alias.get(sid, [])),
+                "nombre": cfg.get("nombres", {}).get(sid, e["nombre"]),
+                "frecuencia": e["frecuencia"], "unidad": unidades.get(sid, e["unidad"]), "divisa": e.get("divisa"),
                 "fuente": e["fuente"], "clase": None, "licencia": e.get("licencia"), "rol": lc.get("rol"),
                 "grupo": e.get("grupo"), "clave": sid in manuales,
                 "_pais": inventario.pais_zona(sid, e["fuente"], [inventario.pais_zona(c, cat.get(c, {}).get("fuente"))

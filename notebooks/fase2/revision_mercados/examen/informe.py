@@ -173,7 +173,7 @@ def excepciones(R, n: int = 40, solo_nuevas: bool = True) -> pd.DataFrame:
     out = s[[c for c in cols if c in s]].head(n).copy()
     out["semaforo"] = out["semaforo"].map(motivos.ICONO)
     out["semaforo_completa"] = out["semaforo_completa"].map(lambda c: motivos.ICONO.get(c, c))
-    out["motivos_nuevos"] = out["motivos_nuevos"].fillna("").str.slice(0, 220)
+    out["motivos_nuevos"] = out["motivos_nuevos"].fillna("").astype(str).str.slice(0, 220)
     return out.rename(columns={"semaforo": "2007→", "semaforo_completa": "completa"}).reset_index(drop=True)
 
 

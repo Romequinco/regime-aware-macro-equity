@@ -172,14 +172,15 @@ def tabla_archivo(ids: Iterable[str], hoy: pd.DataFrame | None = None, *, dia_ho
                 continue
             for anio, valor in actual.items():
                 ref = pd.Timestamp(f"{anio}-01-01")
-                if ref + pd.DateOffset(years=1) > fecha:   # año sin terminar (estimación o proyección): aún no
+                # año sin terminar en la edición (la de diciembre se fecha el 1 de enero y trae una previsión): aún no
+                if ref + pd.DateOffset(years=1) >= fecha:
                     continue
                 if anio not in previo or not np.isclose(previo[anio], valor, rtol=0, atol=TOLERANCIA):
                     filas.append((ref, fecha, valor, nota))
             for anio in set(previo) - set(actual):
                 filas.append((pd.Timestamp(f"{anio}-01-01"), fecha, np.nan, nota_ret))
             if actual:   # solo los años ya visibles (una proyección del año en curso no se cargó: no se retira)
-                previo = {a: v for a, v in actual.items() if pd.Timestamp(f"{a + 1}-01-01") <= fecha}
+                previo = {a: v for a, v in actual.items() if pd.Timestamp(f"{a + 1}-01-01") < fecha}
         if not filas:
             continue
         f = pd.DataFrame(filas, columns=["ref", "pub", "valor", "nota"]).drop_duplicates(["ref", "pub"], keep="last")

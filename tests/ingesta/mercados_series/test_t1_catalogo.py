@@ -572,7 +572,8 @@ def test_t1_derivadas_de_los_diferenciales_de_fred():
         assert c.origenes(d) == ("derivadas",)
         if fred_id != "CPFF":
             assert c.resolver(fred_id) == deriv                          # el alias de la Fase 1 pasa a la derivada
-    assert cat["fred:TEDRATE"]["sucesor"] == cat["fred:LIOR3M"]["sucesor"] == "deriv:DCPF3M-DFF"
+    assert cat["fred:TEDRATE"]["sucesor"] == "deriv:DCPF3M-DFF"
+    assert not cat["fred:LIOR3M"].get("sucesor")   # es un tipo británico (auditoría 2026-12-24): sin sucesora en dólares
 
 
 def test_t1_fuente_viva_y_origenes():

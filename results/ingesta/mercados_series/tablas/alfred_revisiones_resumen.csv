@@ -67,7 +67,7 @@ fred:GDP,pib,trimestral,bea,False,True,416,1991-12-04,2026-10-29,323,131,140,99.
 fred:GDPC1,pib,trimestral,bea,False,True,420,1991-12-04,2026-10-29,319,131,140,99.29,11.0,35.3942,106.9223,112.1976
 fred:GDPDEF,precios,trimestral,bea,False,True,386,1991-12-04,2026-10-29,319,131,140,99.29,10.0,23.0749,47.6784,48.2835
 fred:GDPNOW,pib,trimestral,atlanta_fed_gdpnow,False,False,826,2016-05-17,2026-11-18,62,0,42,100.0,19.0,35.7615,191.6993,678.5194
-fred:GDPPOT,pib,trimestral,cbo,False,True,60,1991-01-30,2026-02-27,309,146,140,97.14,31.5,40.1277,101.3426,108.0458
+fred:GDPPOT,pib,trimestral,cbo,False,True,60,1991-01-30,2026-02-27,314,146,141,96.45,30.0,39.357,104.8444,109.8059
 fred:GFDEBTN,otros,trimestral,tesoro_deuda,False,False,119,1996-12-31,2026-09-02,242,122,119,11.76,0.0,0.0,0.0,1.1287
 fred:GPDIC1,pib,trimestral,bea,False,True,706,1958-12-21,2026-10-29,319,35,272,99.63,15.0,75.328,518.7812,659.3003
 fred:HOUST,vivienda,mensual,census,False,False,792,1960-07-21,2026-11-18,814,17,796,99.87,5.0,2.1299,6.0699,14.1593
@@ -106,7 +106,7 @@ fred:NFCILEVERAGE,estres_financiero,semanal,chicago_fed,True,False,745,2012-07-0
 fred:NFCIRISK,estres_financiero,semanal,chicago_fed,True,False,747,2012-07-05,2026-11-18,2915,2060,750,99.87,310.0,23.2466,35.1975,2927.7635
 fred:NNUSBIS,comercio,mensual,bis,False,True,150,2014-02-18,2026-10-22,753,600,152,95.39,2.0,14.7529,15.0348,15.1404
 fred:NOCDFSA066MSFRBPHI,encuestas,mensual,philly_fed,False,False,147,2015-04-16,2026-10-15,702,563,138,92.75,5.0,16.9118,65.6476,369.5652
-fred:NROU,empleo,trimestral,cbo,False,False,25,2011-02-02,2026-02-27,309,246,60,93.33,7.5,2.1541,11.2267,12.9529
+fred:NROU,empleo,trimestral,cbo,False,False,24,2011-02-02,2026-02-27,314,246,61,91.8,6.0,2.0989,12.1779,13.5567
 fred:OPHNFB,empleo,trimestral,bls,False,True,434,1968-05-27,2026-11-05,319,84,234,99.57,41.0,38.3373,59.5795,69.8496
 fred:PAYEMS,empleo,mensual,bls,False,False,861,1955-05-06,2026-11-06,1054,51,858,99.88,13.0,0.4891,1.6412,4.1485
 fred:PCE,consumo,mensual,bea,False,False,565,1979-11-19,2026-10-29,813,249,563,99.82,11.0,1.2009,4.9955,8.8872
@@ -151,7 +151,7 @@ fred:UNRATE,empleo,mensual,bls,False,False,801,1960-03-15,2026-11-06,945,145,799
 fred:UNRATEMD,empleo,anual,fed_sep,False,False,32,2015-12-16,2026-09-16,15,0,13,76.92,3.0,5.1282,16.713,91.4286
 fred:USALOLITOAASTSAM,actividad,mensual,oecd_mei,True,False,90,2018-07-17,2026-11-16,862,760,101,99.01,44.0,0.6066,0.9802,4.5897
 fred:USCONS,empleo,mensual,bls,False,False,780,1961-11-03,2026-11-06,1054,273,780,99.87,8.0,1.6278,8.9896,24.9286
-fred:USPHCI,actividad,mensual,philly_fed_coincidentes,True,False,192,2010-10-26,2026-10-23,573,379,192,99.48,50.0,1.6413,34.2083,35.2655
+fred:USPHCI,actividad,mensual,philly_fed_coincidentes,True,True,192,2010-10-26,2026-10-23,573,379,192,99.48,50.0,1.6413,34.2083,35.2655
 fred:USPRIV,empleo,mensual,bls,False,False,665,1971-09-03,2026-11-06,1054,391,662,99.85,12.0,0.4989,1.2055,2.5046
 fred:USREC,recesion,mensual,fred_calculo,False,False,150,2011-05-02,2026-11-02,2063,1060,186,8.6,0.0,100.0,100.0,100.0
 fred:USSTHPI,vivienda,trimestral,fhfa,False,False,65,2010-08-25,2026-08-25,206,141,64,98.44,31.5,1.1032,2.2513,4.9929

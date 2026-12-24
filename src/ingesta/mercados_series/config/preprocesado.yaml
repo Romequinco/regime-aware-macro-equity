@@ -669,8 +669,8 @@ tramo_no_fiable:
                               adelanto_dias: 17.0, medida: alfred_previa, n: 138, dias_extra: 24,
                               conservadora: {lag: "25D", fin_periodo: mes}}
     fred:NROU: {regla: CBO, veredicto: no fiable, corte: '2011-02-03',
-                adelanto_dias: 146.0, medida: alfred_previa, n: 60, dias_extra: 153,
-                conservadora: {lag: "6M154D", fin_periodo: trimestre}}
+                adelanto_dias: 0.0, medida: alfred_previa, n: 61, dias_extra: 7,
+                conservadora: {lag: "6M8D", fin_periodo: trimestre}}
     fred:PCETRIM12M159SFRBDAL: {regla: BEA_RENTA_GASTO, veredicto: no fiable, corte: '2005-09-01',
                                 adelanto_dias: 59.0, medida: alfred_previa, n: 255, dias_extra: 66,
                                 conservadora: {lag: "1M67D", fin_periodo: mes}}
@@ -795,7 +795,14 @@ reconstruidas:
     fred:SAHMCURRENT: '2019-09-06'
     fred:SAHMREALTIME: '2019-09-06'
     fred:STLFSI4: '2022-11-10'
-  externas:   # F1 y F2: fechas de creación comprobadas en la web (Wayback Machine y páginas oficiales, 2026-11-19)
+  externas:   # F1 y F2, y auditoría 2026-12-24 (SKEW y curvas del BCE): fechas de creación comprobadas en la web (Wayback Machine y páginas oficiales, 2026-11-19)
+    yf:^SKEW:
+      publicado_desde: '2011-02-23'
+      fuente: 'https://prnewswire.com/news-releases/cboe-to-begin-publishing-values-for-cboe-sp-500-skew-index-115513249.html y
+        https://www.crossingwallstreet.com/?p=9760 (empieza a publicarse el 2011-02-23; lo anterior, calculado hacia atrás)'
+    ecb:YC.*:
+      publicado_desde: '2007-07-10'
+      fuente: 'https://www.ecb.europa.eu/press/pr/date/2007/html/pr070710.en.html (primera publicación de las curvas)'
     gw:*:
       publicado_desde: '2004-04-13'
       fuente: 'https://web.archive.org/web/20040413082023/http://www.bus.emory.edu:80/AGoyal/ (primer enlace a los datos
@@ -860,7 +867,8 @@ proyecciones:
   # Saneado P16 (2026-11-21): el WEO sale de la curada (sin ediciones antes de 2025-04): solo quedan las 3 del SEP.
   esperadas: {imf_weo: 0, fred_alfred: 3, total: 3}
   notas:
-    - 'Las fechas de las proyecciones no cambian: son exactas (vintage del WEO o de ALFRED)'
+    - 'Las del SEP llevan todas las ediciones con la fecha real en que se publicaron, también para años futuros
+      (alfred.previsiones, auditoría 2026-12-24)'
 
 # 6. Homogeneización (solo lo que hace falta de verdad) -----------------------------------------------------------------
 homogeneizacion:

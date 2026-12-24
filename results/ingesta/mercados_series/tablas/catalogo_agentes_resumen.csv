@@ -4,7 +4,7 @@ tipo,proyeccion,3,0,3,0
 tipo,serie,410,410,0,0
 tema,actividad,71,71,0,0
 tema,condiciones_financieras,8,8,0,0
-tema,credito_spreads,23,23,0,0
+tema,credito_spreads,22,22,0,0
 tema,cripto,6,0,0,6
 tema,curva,88,85,0,3
 tema,divisas,47,40,0,7
@@ -17,15 +17,15 @@ tema,monetario,4,4,0,0
 tema,renta_fija,38,0,0,38
 tema,renta_variable,1415,12,0,1403
 tema,sector_exterior,7,7,0,0
-tema,tipos_interes,27,25,1,1
+tema,tipos_interes,28,26,1,1
 tema,valoracion,3,3,0,0
 tema,vivienda,9,9,0,0
 tema,volatilidad,26,17,0,9
 agente,cio,80,72,3,5
 agente,equity,1419,16,0,1403
-agente,macro,390,362,3,25
-agente,portfolio,280,65,1,214
-agente,risk,162,133,0,29
+agente,macro,391,363,3,25
+agente,portfolio,281,66,1,214
+agente,risk,161,132,0,29
 zona,APAC,1,0,0,1
 zona,AU,7,4,0,3
 zona,BG,1,1,0,0
@@ -41,7 +41,7 @@ zona,EM,9,3,0,6
 zona,ES,37,0,0,37
 zona,EU,6,1,0,5
 zona,FR,47,6,0,41
-zona,GB,121,20,0,101
+zona,GB,122,21,0,101
 zona,HK,87,1,0,86
 zona,HR,1,1,0,0
 zona,HU,1,1,0,0
@@ -65,6 +65,6 @@ zona,SG,1,1,0,0
 zona,TH,1,1,0,0
 zona,TR,1,1,0,0
 zona,TW,4,1,0,3
-zona,US,1002,244,3,755
+zona,US,1001,243,3,755
 zona,WLD,54,6,0,48
 zona,ZA,2,1,0,1

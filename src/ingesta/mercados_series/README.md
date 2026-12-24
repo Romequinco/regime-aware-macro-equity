@@ -545,11 +545,12 @@ de la fuente, con nota) y 116 observaciones retiradas. Crudo: 764 MB de JSON en 
   cada edición revisa de mediana el 44-48 % de los periodos comunes): nota propia, sin la marca.
 - **Unidad por vintage** (dólares encadenados, años base: GDPC1, PCEC96, INDPRO...): `unidad` es la del vintage
   vigente; los niveles de vintages distintos no son comparables (nota y aviso).
-- **Proyecciones del SEP** (`proyecciones: conservar`): visibles desde su fecha de referencia si siguen vigentes (el
-  contrato no admite previsiones); si ya las sustituyó otra edición, se descartan.
-- **Proyecciones de la CBO** (GDPPOT, NROU; `proyecciones: recortar`): fuera las observaciones posteriores al vintage;
-  de cada periodo solo queda lo que traen los vintages publicados desde su fecha de referencia
-  (`alfred._recortar_proyecciones`), así que la serie nunca va más allá del último vintage (en la base, las dos acaban en el periodo 2026-01-01).
+- **Proyecciones del SEP** (`proyecciones: conservar`): en la base de trabajo, visibles desde su fecha de referencia si
+  siguen vigentes (el contrato no admite previsiones). La tabla de proyecciones de la curada lleva todas las ediciones
+  con la fecha en que se publicaron, también para años futuros (`alfred.previsiones`, auditoría 2026-12-24).
+- **Proyecciones de la CBO** (GDPPOT, NROU; `proyecciones: recortar`): cada trimestre se ve desde que empieza, con el
+  último informe publicado (`alfred._recortar_proyecciones`); los que están a más de 400 días del último informe no se
+  cargan.
 - **Derivadas de FRED** (CFNAIMA3, A191RL1Q225SBEA, SAHMCURRENT): coherentes con su origen dentro de cada vintage
   (`alfred.coherencia_derivada`; tolerancias medidas: 0,0101, 0,1 y 0,0051).
 
@@ -727,6 +728,22 @@ más una petición a Eurostat (`ei_lm_m_vtg`, unos 2 MB) para el relleno del par
 
 Va en la [pasada definitiva](#pasada-definitiva-en-el-pc) (`descargar-bce-rtd` es su paso 3).
 `python -m ingesta.mercados_series.fuentes.bce_rtd_verificacion` repite la verificación con el corpus (opcional).
+
+## Auditoría variable a variable (2026-12-24)
+
+Se revisaron una a una las 413 series: 143 hallazgos (7 altos, 40 medios, 96 bajos), ninguno con valores futuros. Lo
+corregible se corrige al construir la curada; lo que la fuente no tiene se declara en su nota o en el aviso del catálogo.
+
+- **`config/correcciones_auditoria.yaml`** (`correcciones.py`, dentro de `curar`): ediciones defectuosas que se saltan
+  (p. ej. `fred:BBKMGDP` 2023-05-30), años que el Banco Mundial quita y repone, filas de días sin mercado, fechas en
+  festivos largos de Japón y Australia, sesiones de `yf:^SKEW` y `yf:^VVIX` que Yahoo no trae y Cboe sí, y notas en
+  días dudosos. Los ficheros de Cboe van en `crudo/cboe/`.
+- **`curada.ERRORES_DATO`**: 20 cierres erróneos más, con el valor del día anterior. El relleno de octubre de 2025 sigue
+  las revisiones de septiembre.
+- **Fuentes**: `ecb:MRO` lleva el tipo mínimo de puja de 2000 a 2008; la OCDE deja de mostrar los periodos que la edición
+  vigente ya no trae; el Banco Mundial no enseña un año antes de que acabe; `fred:LIOR3M` es un tipo británico.
+- **Índices reconstruidos**: `yf:^SKEW` se ve desde el 2011-02-23 y las curvas `ecb:YC.*` desde el 2007-07-10.
+- **Avisos** del catálogo de agentes: cambios de instrumento, de definición y tramos poco fiables (`avisos_reglas`).
 
 ## Revisión externa (2026-12-23)
 

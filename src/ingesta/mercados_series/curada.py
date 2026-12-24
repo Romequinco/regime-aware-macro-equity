@@ -59,7 +59,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from ingesta.comun.rutas import resultados_dir
-from ingesta.mercados_series import almacen, catalogo, timegate
+from ingesta.mercados_series import almacen, catalogo, correcciones, timegate
 from ingesta.mercados_series import base as base_mod
 from ingesta.mercados_series import preprocesado as pp
 from ingesta.mercados_series.contrato import COLUMNAS_SERIES, FECHA, UTC, primera_decision_vec, validar_series
@@ -127,10 +127,34 @@ ERRORES_DATO = {
                                     "siguiente (revisión de picos)",
                       "2021-08-10": "30,01 (cierre = máximo, apertura 19,42) entre 19,63 y 18,93 (mismo fallo de Cboe)",
                       "2022-03-28": "45,31 (cierre = máximo, apertura 26,95; el VIX bajó) entre 26,20 y 23,81 (mismo "
-                                    "fallo de Cboe)"},
+                                    "fallo de Cboe)",
+                      "2021-08-06": "26,62 (cierre casi en el máximo, apertura 20,41) entre 20,66 y 19,63 (auditoría)",
+                      "2022-10-20": "37,35 (cierre casi en el máximo, apertura 32,37) entre 30,43 y 29,35 (auditoría)",
+                      "2024-06-06": "26,81 (cierre casi en el máximo, apertura 19,70) entre 18,13 y 19,90 (auditoría)"},
     "fred:OVXCLS": {"2011-11-25": "69,12 en media sesión (Black Friday) entre 45,19 y 44,52, sin movimiento del VIX, "
                                   "GVZ ni EVZ (revisión de picos)"},
-    "fred:VXDCLS": {"2025-10-16": "36,6 entre 18,6 y 17,97 (el VIX subió un 22 % ese día)"},
+    "fred:VXDCLS": {"2025-10-16": "36,6 entre 18,6 y 17,97 (el VIX subió un 22 % ese día)",
+                    # Auditoría 2026-12-24, contrastado con el fichero oficial de Cboe (VXD_History.csv): el cierre es
+                    # un último tick lejos de la apertura, vuelve al día siguiente y el VIX no lo acompaña.
+                    "2017-03-15": "7,58 (cierre = mínimo, apertura 11,43) entre 11,40 y 10,56",
+                    "2021-07-13": "2,71 (apertura 14,86) entre 14,86 y 15,51: mínimo imposible de la serie",
+                    "2022-05-04": "15,57 entre 23,86 y el nivel del día siguiente, con el VIX en 25,42",
+                    "2023-12-28": "18,26 (apertura 11,89) entre 10,46 y 11,71, con el VIX plano",
+                    "2024-01-12": "19,09 (apertura 11,18) entre 10,91 y 11,86, con el VIX plano",
+                    "2024-03-21": "22,91 (cierre = máximo, apertura 14,27) entre 10,81 y 10,91, con el VIX plano",
+                    "2024-09-17": "24,52 (apertura 14,97) entre 14,94 y 15,50, con el VIX plano",
+                    "2024-09-25": "25,23 (cierre casi en el máximo) entre 14,75 y 15,51, con el VIX plano",
+                    "2025-06-27": "20,82 (apertura 14,90) entre 15,26 y 15,49, con el VIX plano"},
+    "fred:VXEWZCLS": {"2021-07-30": "45,00 (cierre casi en el máximo, apertura 33,79) entre 34,06 y 35,27",
+                      "2022-04-11": "22,10 (apertura 22,93) entre 32,58 y 29,08, con el VIX al alza",
+                      "2024-11-12": "41,09 (cierre = máximo, apertura 33,81) entre 33,94 y 31,86",
+                      "2026-05-13": "44,50 (cierre casi en el máximo, apertura 32,39) entre 31,74 y 33,46"},
+    "ecb:EXR.D.BRL.EUR": {"2000-02-11": "2,0141 entre 1,7501 y 1,7509, con el euro casi quieto frente al dólar"},
+    "yf:^IRX": {"2000-12-13": "5,43 entre 5,89 y 5,87; la misma letra en la Reserva Federal (fred:DTB3) da 5,89"},
+    "yf:^RUA": {"2008-07-15": "+0,17 % con el Russell 1000 en -1,09 % y el 2000 en -0,32 %"},
+    "yf:^RUI": {"2011-01-20": "+1,20 % con el S&P 500 en -0,13 % y el Russell 3000 en -0,28 %"},
+    "yf:^W5000": {"2024-04-19": "+0,37 % con el S&P 500 en -0,88 % y el Russell 3000 en -0,75 %"},
+    "yf:^SP500TR": {"1990-01-24": "-2,22 % con el S&P 500 en -0,41 %"},
 }
 NOTA_ERROR_DATO = "error de dato corregido ({motivo}): valor del día anterior (revisión externa E12)"
 
@@ -433,6 +457,14 @@ def recalcular_derivadas(comp: pd.DataFrame, ids: Iterable[str],
     return pd.concat(out, ignore_index=True), info
 
 
+def _revisiones_relleno(nuevas: list[dict[str, Any]], ga: pd.DataFrame, mes: pd.Timestamp, ya: pd.Series,
+                        nota: str) -> None:
+    """Auditoría 2026-12-24: cada revisión posterior del mes anterior (``ga``) rehace el relleno, con la fecha y la
+    vintage de esa revisión. Sin esto el relleno conservaba el valor antiguo y dibujaba un pico que no existe."""
+    for _, a in ga[(ga["fecha_publicacion"] > ya.min()) & ~ga["fecha_publicacion"].isin(ya)].iterrows():
+        nuevas.append({**{c: a[c] for c in COLUMNAS_SERIES}, "fecha_referencia": mes, "nota": nota})
+
+
 def rellenar_meses_no_publicados(cur: pd.DataFrame, catalogo_series: dict[str, dict],
                                  meses: dict[str, str] | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Saneado P29: relleno de los meses de ``MESES_NO_PUBLICADOS`` que una serie mensual de ``FUENTES_RELLENO`` no tiene
@@ -472,6 +504,7 @@ def rellenar_meses_no_publicados(cur: pd.DataFrame, catalogo_series: dict[str, d
                     cur.at[ix, "valor"] = float(previo["valor"].iloc[-1])
                     n0 = cur.at[ix, "nota"]
                     cur.at[ix, "nota"] = nota if not isinstance(n0, str) else f"{n0}; {nota}"
+                _revisiones_relleno(nuevas, ga, m, vacias["fecha_publicacion"], nota)
                 continue
             gs = g[(g["fecha_referencia"] == sig) & g["valor"].notna()].sort_values(["fecha_publicacion", "vintage"])
             p = gs.iloc[0]
@@ -482,6 +515,7 @@ def rellenar_meses_no_publicados(cur: pd.DataFrame, catalogo_series: dict[str, d
             nuevas.append({**{c: a[c] for c in COLUMNAS_SERIES}, "fecha_referencia": m,
                            "fecha_publicacion": p["fecha_publicacion"], "disponible_utc": pd.NaT,
                            "vintage": p["vintage"], "metodo_publicacion": p["metodo_publicacion"], "nota": nota})
+            _revisiones_relleno(nuevas, ga, m, pd.Series([p["fecha_publicacion"]]), nota)
     if not nuevas:
         return cur, pd.DataFrame({c: pd.Series(dtype=t) for c, t in COLUMNAS_SERIES.items()})
     out = pd.DataFrame(nuevas)[list(COLUMNAS_SERIES)]
@@ -597,11 +631,13 @@ def _fila_ver(nombre: str, comprobadas: int, fallan: int, detalle: str) -> dict[
 def construir(base: pd.DataFrame, plan: dict[str, Any] | None = None, lista: dict[str, dict] | None = None,
               inventario_series: pd.DataFrame | None = None, fiabilidad: pd.DataFrame | None = None,
               catalogo_series: dict[str, dict] | None = None, *, proyecciones: pd.DataFrame | None = None,
-              pares: pd.DataFrame | None = None, simulacion: pd.DataFrame | None = None,
+              previsiones: pd.DataFrame | None = None, pares: pd.DataFrame | None = None, simulacion: pd.DataFrame | None = None,
               corte: pd.Timestamp = CORTE_G2, publicaciones: dict[str, Any] | None = None,
               registro: Callable[[str], None] | None = None) -> Curada:
     """Construye en memoria la base curada, sus tablas y las verificaciones. No escribe nada.
 
+    ``previsiones``: las del FOMC con su fecha de publicación real (``alfred.previsiones``); sustituyen a las de la base,
+    que por contrato no puede guardar una referencia posterior a su publicación.
     ``base``: filas del contrato de series de la base de trabajo (al menos las «queda», los componentes de las
     derivadas y, si no se da ``proyecciones``, las proyecciones). ``simulacion``: la tabla del paso 3
     (``preprocesado.simular``); sin ella, la verificación ``simulacion`` falla.
@@ -777,6 +813,10 @@ def construir(base: pd.DataFrame, plan: dict[str, Any] | None = None, lista: dic
     final = todo[en_corte]
     del todo
     log(f"corte G2 ({corte.date()}): {int((~en_corte).sum())} filas fuera; {len(final)} quedan")
+    # Correcciones de la auditoría (config/correcciones_auditoria.yaml), y otra vez el corte por si alguna retrasa
+    final, info_aud = correcciones.aplicar(final)
+    final = final[(final["fecha_publicacion"] <= corte).to_numpy()].reset_index(drop=True)
+    log(f"correcciones de la auditoría: {info_aud}")
     error_contrato = ""
     try:
         final = validar_series(final)
@@ -838,6 +878,9 @@ def construir(base: pd.DataFrame, plan: dict[str, Any] | None = None, lista: dic
     alias_t = tabla_alias(lista, pares)
     _, proy_t = pp.separar_proyecciones(proyecciones, proy_ids)
     proy_pre = len(proy_t)
+    if previsiones is not None and len(previsiones):   # previsiones del FOMC con su fecha real y todos los años
+        _, prev_t = pp.separar_proyecciones(previsiones, proy_ids)
+        proy_t = pd.concat([proy_t[~proy_t["serie"].astype(str).isin(set(prev_t["serie"]))], prev_t], ignore_index=True)
     proy_t = proy_t[(proy_t["fecha_publicacion"] <= corte).to_numpy()]
     proy_t = proy_t.sort_values(["serie", "fecha_referencia", "fecha_publicacion", "vintage"],
                                 kind="mergesort").reset_index(drop=True)
@@ -964,7 +1007,7 @@ def construir(base: pd.DataFrame, plan: dict[str, Any] | None = None, lista: dic
             "proyecciones_filas": int(len(proy_t)), "proyecciones_cortadas": int(proy_pre - len(proy_t)),
             "derivadas_valores_distintos": valores_distintos, "derivadas_ventana_incompleta": ventana_incompleta,
             "derivadas": {s: {k: v for k, v in i.items() if k not in ("copia_fase1",)} for s, i in info_deriv.items()},
-            "segundos": round(time.perf_counter() - t0, 1)}
+            "correcciones_auditoria": info_aud, "segundos": round(time.perf_counter() - t0, 1)}
     return Curada(final, alias_t, proy_t, registro_t, verif, resumen, info)
 
 
@@ -1165,12 +1208,16 @@ def curar(*, ruta_base: Path | None = None, carpeta_series: Path | None = None, 
         pares = pd.read_csv(tablas / "redundancia_pares.csv")
     ruta = Path(ruta_base) if ruta_base is not None else almacen.ruta_series()
     if entradas is None:
-        entradas = {"base_series": ruta, "lista_curada": pp.RUTA_LISTA, "preprocesado": pp.RUTA_PLAN}
+        entradas = {"base_series": ruta, "lista_curada": pp.RUTA_LISTA, "preprocesado": pp.RUTA_PLAN,
+                    "correcciones_auditoria": correcciones.RUTA_CORRECCIONES}
     queda = {s for s, e in lista.items() if e.get("decision") == "queda"}
     proy = {s for s, e in lista.items() if e.get("decision") == "proyecciones"}
     ids = queda | proy | set(_componentes(ids_derivadas(lista, cat), cat))
     log(f"base de trabajo (solo lectura): {ruta}")
+    from ingesta.mercados_series.fuentes import alfred
+    previsiones = alfred.previsiones(sorted(s for s in proy if cat.get(s, {}).get("proyecciones") == "conservar"), cat)
     res = construir(_leer_base(ids, ruta), plan, lista, inventario_series, fiabilidad, cat, pares=pares,
+                    previsiones=previsiones,
                     simulacion=simulacion, corte=corte, registro=log)
     if not escribir_salidas:
         return res, {}

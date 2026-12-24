@@ -18,7 +18,7 @@ Reglas (una por código; la etiqueta dice qué limitación lo declara):
 ``HUECOS``/``NULOS``/``ESTANCADA``: «lista curada» si hay nota o aviso de hueco, retirada, parada o datos atrasados;
                    L12 si la fuente está bloqueada (Bundesbank, OFR, BoE IADB); L8 (HICP subyacente desde 2026)
 ``CAMBIO_BASE``    «catálogo» si el catálogo lo avisa (escala homogeneizada, unidad por vintage)
-``PICO_AISLADO``   «lista curada» si el catálogo la marca «serie sospechosa»
+``PICO_AISLADO``   «lista curada» si el catálogo la marca «serie sospechosa» o avisa de un «día dudoso»
 =================  ==========================================================================================
 """
 from __future__ import annotations
@@ -55,6 +55,8 @@ def clasificar(m: Motivo, meta: dict) -> Motivo:
         # del solo-añadir); en el resto (FRED con calendario, OCDE...) solo si el catálogo lo avisa
         if fuente in L9_FUENTES or re.search(r"revisable sin vintages|posible fuga", avisos, re.I):
             lim = "L9"
+    elif c == "REF_NO_MEDIBLE" and "sin segunda fuente" in avisos:
+        lim = "catálogo (sin segunda fuente)"
     elif c == "REF_NO_MEDIBLE" and fam == 6:
         lim = "L9"
     elif c == "REF_NO_MEDIBLE" and fam in (1, 2, 7):
@@ -77,8 +79,10 @@ def clasificar(m: Motivo, meta: dict) -> Motivo:
     elif c == "CAMBIO_BASE":
         if re.search(r"escala homogeneizada|unidad del vintage|unidad por vintage", avisos, re.I):
             lim = "catálogo"
+    elif c == "DISTINTO_REF" and "difiere en 0,02 del diferencial de FRED" in avisos and m.texto.startswith("1 de "):
+        lim = "catálogo (revisión del bono de 2020-07-21)"
     elif c == "PICO_AISLADO":
-        if "sospechosa" in avisos:
+        if re.search(r"sospechosa|día dudoso", avisos):
             lim = "lista curada"
     if lim:
         m.conocido, m.limitacion = True, lim

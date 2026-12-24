@@ -126,17 +126,14 @@ def periodos(tr: pd.DataFrame, frecuencia: str, proyecciones: str | None = None)
     con = tr[tr["value"].notna()]
     prim = con.groupby("date")["realtime_start"].min()
     if proyecciones == "recortar":
-        # CBO (GDPPOT, NROU): una proyección solo cuenta desde la primera vintage de la serie con fecha >= su
-        # periodo en que sigue vigente (``fuentes.alfred._recortar_proyecciones``); si no, la primera vintage
-        # posterior al periodo que le da valor
-        vd = np.sort(tr["realtime_start"].unique())
+        # CBO (GDPPOT, NROU): un periodo previsto cuenta desde que empieza, si el informe que lo trae sigue vigente ese
+        # día (``fuentes.alfred``); si no, desde la primera vintage posterior que le da valor
         fechas_p = prim.index.to_numpy()
-        k = np.searchsorted(vd, fechas_p, side="left")
-        ok = k < len(vd)
-        v1 = np.where(ok, vd[np.minimum(k, len(vd) - 1)], np.datetime64("NaT"))
+        v1 = np.maximum(fechas_p, prim.to_numpy())
         vig = _alfred._vigente(tr, fechas_p, v1)
         despues = con[con["realtime_start"] >= con["date"]].groupby("date")["realtime_start"].min()
-        prim = pd.Series(np.where(~np.isnan(vig), v1, despues.reindex(prim.index).to_numpy()), index=prim.index)
+        # la vintage real (a esa hora ya estaba publicada); ``fechas`` pone el tope en el inicio del periodo
+        prim = pd.Series(np.where(~np.isnan(vig), prim.to_numpy(), despues.reindex(prim.index).to_numpy()), index=prim.index)
         prim = prim.astype(NS)
     d = pd.DataFrame({"fecha_referencia": np.sort(tr["date"].unique())})
     d["primera_vintage"] = d["fecha_referencia"].map(prim)
@@ -164,8 +161,9 @@ def fechas(tr: pd.DataFrame, tabla: pd.DataFrame, e: dict[str, Any]) -> pd.DataF
     repo (``fecha_repo``). ``dias`` = repo − referencia (negativo: el repo lo enseña ANTES que ALFRED)."""
     d = periodos(tr, e["frecuencia"], e.get("proyecciones"))
     d["decision_ref"] = decision_del_dia(d["primera_vintage"], e.get("publicador")).to_numpy()
-    if e.get("proyecciones"):
-        # proyecciones (SEP, CBO): el contrato no admite previsiones; lo antes que puede verse es su fecha de referencia
+    if e.get("proyecciones") == "recortar":
+        # CBO: el contrato no admite previsiones; lo antes que puede verse un trimestre es su fecha de referencia. Las del
+        # SEP van en su tabla aparte y se miden con la fecha en que se publicaron
         d["decision_ref"] = d[["decision_ref", "fecha_referencia"]].max(axis=1)
     rep = primera_repo(tabla)
     d = d.merge(rep.rename("fecha_repo"), left_on="fecha_referencia", right_index=True, how="outer")

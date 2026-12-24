@@ -33,7 +33,12 @@ Código del examen completo (`examen/`):
 Del boceto siguen `contrato.py`, `datos.py`, `generico.py`, `alfred.py`, `no_eeuu.py`, `muestra_*.py`, `especificos.py`,
 `ficha.py`, `graficos.py`, `vista.py`, `precios.py` y `variables.py` (el boceto se sigue ejecutando).
 
-## Resultado vigente (2026-12-23, muestra pública, corte 2026-12-18)
+## Resultado vigente (2026-12-24, corpus, corte 2026-11-13)
+
+Las 413 series se examinan con la base curada real: **ningún rojo, ningún ámbar nuevo, 154 ámbar conocido y 259 verdes**
+en 2007 → corte. En 24 series de la OCDE falta el contraste externo, porque su web responde 403.
+
+### Resultado anterior (2026-12-23, muestra pública, corte 2026-12-18)
 
 413 series (410 de la curada y 3 del SEP): 374 examinadas y 39 pendientes del corpus (26 de Yahoo, la volatilidad
 realizada del S&P 500 y 12 curvas del BoE, que da 403). **Ningún rojo y fuga de valor 0 en ninguna ventana.** En
@@ -55,6 +60,7 @@ saneado de precios y metadatos del catálogo) están arreglados.
 | 4.ª (2026-12-23) | 417 | 379 | 0 | 49 | 38 | 291 | C1-C4 |
 | 5.ª (2026-12-23) | 413 | 374 | 0 | 1 | 51 | 322 | C2-B, días sin prueba, picos, paradas, A11, Bund |
 | 6.ª (2026-12-24, **corpus**) | 413 | 410 | 0 | 7 | 147 | 256 | Primera con la base curada real; el examen descuenta lo que la curada cambia y declara |
+| 7.ª (2026-12-24, **corpus**) | 413 | 413 | 0 | 0 | 154 | 259 | Auditoría variable a variable: 143 hallazgos corregidos o avisados |
 
 (Ventana 2007 → corte.)
 
@@ -63,6 +69,10 @@ series que en la muestra salían verdes (ahora, ámbar conocido). La primera vue
 falsos; el examen compara ahora con el valor de la fuente donde la curada lo cambia a propósito (unidad entre vintages y
 errores de dato declarados, `datos.valores_de_la_fuente`) y admite el redondeo a 7 decimales de la web de ALFRED. Una fuga
 metida a propósito se sigue detectando. En 24 series de la OCDE falta el contraste externo (su web responde 403).
+
+La 7.ª examina también las 3 previsiones de la Fed (con la fecha de cada reunión), usa las sesiones reales de la bolsa en
+las series de Yahoo y señala las ediciones que no se parecen a la anterior y que la siguiente deshace (`EDICION_RARA`).
+Qué se corrigió: `src/ingesta/mercados_series/README.md`, «Auditoría variable a variable».
 
 ### Hallazgos y decisiones
 

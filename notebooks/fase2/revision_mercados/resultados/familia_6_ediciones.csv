@@ -1,6 +1,6 @@
 edicion,fecha_edicion,fuente_fecha,crsp,ultimo_periodo,periodos_comunes,distintos,pct_distintos,pct_mas_de_un_decimal,decimales,tam_mediana_sd,sesgo_sd,visibles_en_su_fecha,retraso_real_dias,retraso_regla_dias,prudencia_dias,n_antes,primer_antes,serie
 2005-08,2005-09-29,fin del mes CRSP + 60 días (Last-Modified del archivo no medible),200507,2005-07-01,0,0,,,2,0.0,,0,,,,,,ff:F3M.Mkt-RF
-2006-08,2006-09-29,fin del mes CRSP + 60 días (Last-Modified del archivo no medible),200607,2006-07-01,952,0,0.0,0.0,2,0.0,0.0,952,,,,,,ff:F3M.Mkt-RF
+2006-08,2006-09-29,fin del mes CRSP + 60 días (Last-Modified del archivo no medible),200607,2006-07-01,960,0,0.0,0.0,2,0.0,0.0,960,,,,,,ff:F3M.Mkt-RF
 2007-08,2007-09-29,fin del mes CRSP + 60 días (Last-Modified del archivo no medible),200707,2007-07-01,972,0,0.0,0.0,2,0.0,0.0,972,,,,,,ff:F3M.Mkt-RF
 2008-08,2008-09-29,fin del mes CRSP + 60 días (Last-Modified del archivo no medible),200807,2008-07-01,984,0,0.0,0.0,2,0.0,0.0,984,,,,,,ff:F3M.Mkt-RF
 2009-09,2009-10-30,fin del mes CRSP + 60 días (Last-Modified del archivo no medible),200908,2009-08-01,997,0,0.0,0.0,2,0.0,0.0,997,,,,,,ff:F3M.Mkt-RF

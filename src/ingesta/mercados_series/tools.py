@@ -48,7 +48,7 @@ from ingesta.mercados_series.catalogo import (
     es_nota_revisable,
 )
 from ingesta.mercados_series.contrato import FECHA, REAL, TEXTO, vacio_series
-from ingesta.mercados_series.fuentes.alfred import NOTA_REESTIMADA, NOTA_UNIDAD_VINTAGE
+from ingesta.mercados_series.fuentes.alfred import NOTA_NIVEL_VINTAGE, NOTA_REESTIMADA, NOTA_UNIDAD_VINTAGE
 
 FechaLike = date | str | pd.Timestamp
 Ajuste = Literal["ninguno", "splits", "total"]
@@ -333,6 +333,7 @@ MAX_HUECOS_DETALLADOS = 3
 
 # Notas que tienen su propio aviso (no se repiten en el de huecos).
 _NOTAS_CON_AVISO = (NOTA_EXCEPCION, NOTA_RECONSTRUIDA, NOTA_PREVIA_ALFRED, NOTA_REESTIMADA, NOTA_UNIDAD_VINTAGE,
+                    NOTA_NIVEL_VINTAGE,
                     cat_mod.NOTA_FUGA_PREVIA, "anterior a su primer vintage (ALFRED)")
 
 
@@ -445,6 +446,8 @@ def _avisos_serie(datos: pd.DataFrame, curada: bool = False) -> list[str]:
     if _contiene(nota, NOTA_UNIDAD_VINTAGE).any():
         avisos.append("unidad del vintage vigente (año base o dólares encadenados): los niveles de vintages "
                       "distintos no son comparables entre sí")
+    if _contiene(nota, NOTA_NIVEL_VINTAGE).any():
+        avisos.append(NOTA_NIVEL_VINTAGE)
     # Ediciones de los ficheros académicos (vintage AAAA-MM): una por descarga archivada.
     vint = datos["vintage"].astype(str)
     edicion = vint.str.fullmatch(r"\d{4}-\d{2}")

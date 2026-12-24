@@ -2410,7 +2410,7 @@ series:
     verificado: false
   fred:LIOR3M:
     alias: LIBOR_3M_QUARTERLY
-    nombre: LIBOR a 3 meses en USD, trimestral (OCDE)
+    nombre: Tipo interbancario a 3 meses del Reino Unido (libras), trimestral (Banco de Inglaterra)
     fuente: fred_alfred
     id_origen: LIOR3M
     fichero_fase1: fred/LIBOR_3M_QUARTERLY.parquet:LIBOR_3M_QUARTERLY
@@ -2425,8 +2425,9 @@ series:
     rol_fase1: fallback
     licencia: 'copyright ICE Benchmark Administration (LIBOR); vía FRED: solo local, sin redistribuir'
     estado: retirada
-    sucesor: deriv:DCPF3M-DFF
     notas:
+    - 'auditoría 2026-12-24: FRED la publica dentro de «A Millennium of Macroeconomic Data for the UK» (Bank of England) y sus
+      valores son británicos (1976T4: 14,56 % frente a 4,35-4,92 % de la letra de EE. UU.); no es un tipo en dólares'
     - última observación 2016-10-01; las series LIBOR diarias de FRED devuelven HTTP 400
     - 'FRED (2026-10-12): ''3-month London Interbank Offered Rate (LIBOR)'', Percent per Annum, Quarterly, NSA, 1970-01-01
       a 2016-10-01'
@@ -5163,6 +5164,7 @@ series:
     id_origen: USPHCI
     frecuencia: mensual
     unidad: índice (2007 = 100)
+    unidad_por_vintage: true   # auditoría 2026-12-24: antes del 2018-04-03 usaba otra escala (×0,66)
     divisa: null
     metodo: vintage_exacto
     publicador: philly_fed_coincidentes
@@ -5554,6 +5556,7 @@ series:
       lag_clave: CENSUS_VENTAS_MINORISTAS
       primer_vintage: '2001-06-13'
     revisable: true
+    nivel_por_vintage: true
     unidad_por_vintage: true   # revisión externa A4 (2026-12-23): la vintage del 2025-04-25 reescala toda la historia un 2,1 % (revisión de referencia del Census)
     rol_fase1: null
     licencia: 'dominio público (Gobierno de EE. UU.: Census); vía FRED: solo local, sin redistribuir'
@@ -6737,8 +6740,8 @@ series:
     - 'ALFRED (lista del bloque 3): 25 vintages desde 2011-02-02, observaciones desde 1949-01-01; vintage_exacto (cada fila
       = valor nuevo o revisado, vintage = realtime_start)'
     - 'lista del bloque 3: Paro no cíclico (CBO): brecha de desempleo; reestimado en cada informe; incluye proyecciones hasta
-      2036: recortar a fecha_referencia <= vintage'
-    - 'incluye proyecciones (hasta 2036 en el vintage vigente): recortar a fecha_referencia <= vintage'
+      2036: cada trimestre se ve desde que empieza, con el último informe (auditoría 2026-12-24)'
+    - 'incluye proyecciones (hasta 2036 en el vintage vigente): cada trimestre se ve desde que empieza, con el último informe (auditoría 2026-12-24)'
     - 'FRED (2026-10-13): ''Noncyclical Rate of Unemployment'', Percent, Quarterly, NSA, 1949-01-01 a 2036-10-01'
     verificado: false
   fred:OPHNFB:
@@ -7472,10 +7475,10 @@ series:
     - 'ALFRED (lista del bloque 3): 60 vintages desde 1991-01-30, observaciones desde 1949-01-01; vintage_exacto (cada fila
       = valor nuevo o revisado, vintage = realtime_start)'
     - 'lista del bloque 3: PIB potencial (CBO): brecha de producción; reestimado en cada informe; incluye proyecciones hasta
-      2036: recortar a fecha_referencia <= vintage'
+      2036: cada trimestre se ve desde que empieza, con el último informe (auditoría 2026-12-24)'
     - 'unidad del vintage vigente: los vintages antiguos usan otro año base o dólares encadenados de otro año (comparar niveles
       solo dentro de un vintage)'
-    - 'incluye proyecciones (hasta 2036 en el vintage vigente): recortar a fecha_referencia <= vintage'
+    - 'incluye proyecciones (hasta 2036 en el vintage vigente): cada trimestre se ve desde que empieza, con el último informe (auditoría 2026-12-24)'
     - 'FRED (2026-10-13): ''Real Potential Gross Domestic Product'', Billions of Chained 2017 Dollars, Quarterly, NSA, 1949-01-01
       a 2036-10-01'
     verificado: false
@@ -21310,7 +21313,7 @@ series:
     - Valet BD.CDN.LONG.DQ.YLD (grupo bond_yields_benchmark)
   boc:BOND.RRB:
     alias: null
-    nombre: Rendimiento del bono de referencia del Gobierno de Canadá, RRB
+    nombre: Rendimiento real del bono canadiense ligado a la inflación (RRB)
     fuente: boc_curva
     id_origen: BOND.RRB
     frecuencia: diaria

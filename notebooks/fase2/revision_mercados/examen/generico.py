@@ -50,6 +50,12 @@ def fin_periodo(fechas: pd.Series, frecuencia: str) -> pd.Series:
     return f
 
 
+#: sesiones reales de la bolsa de EE. UU. (las de ^GSPC en la curada) para la serie que se examina, o None: calendario
+#: federal. Lo fija ``examen_serie.examinar`` en las series de Yahoo; el federal contaba como hueco Viernes Santo, el
+#: 11-S o el cierre bancario de 1933 (auditoría 2026-12-24)
+SESIONES: pd.DatetimeIndex | None = None
+
+
 def periodos_esperados(desde: pd.Timestamp, hasta: pd.Timestamp, frecuencia: str,
                        ejemplo: pd.Series | None = None) -> pd.DatetimeIndex:
     """Calendario teórico de periodos (diarias: hábiles de EE. UU. sin festivos federales, aproximado)."""
@@ -62,6 +68,8 @@ def periodos_esperados(desde: pd.Timestamp, hasta: pd.Timestamp, frecuencia: str
     if frecuencia == "semanal":
         dia = pd.Timestamp(ejemplo.iloc[0]).day_name()[:3].upper() if ejemplo is not None and len(ejemplo) else "SAT"
         return pd.date_range(desde, hasta, freq=f"W-{dia}")
+    if SESIONES is not None:
+        return SESIONES[(SESIONES >= desde) & (SESIONES <= hasta)]
     festivos = USFederalHolidayCalendar().holidays(desde, hasta)
     return pd.bdate_range(desde, hasta).difference(festivos)
 
@@ -176,7 +184,9 @@ def outliers(df: pd.DataFrame, corte: pd.Timestamp, ventana: tuple[pd.Timestamp 
     med = d.rolling(w, center=True, min_periods=max(10, w // 3)).median().fillna(d.median())
     mad = 1.4826 * (d - med).abs().rolling(w, center=True, min_periods=max(10, w // 3)).median()
     glob = 1.4826 * (d - d.median()).abs().median()
-    mad = mad.fillna(glob).where(lambda m: m > 0, glob if glob > 0 else d.std())
+    # una dispersión de 1e-15 (serie que casi no cambia) es ruido de coma flotante, no una escala: da z de 1e13
+    ruido = 1e-6 * float(d.std() or 0)
+    mad = mad.fillna(glob).where(lambda m: m > ruido, glob if glob > ruido else d.std())
     z = (d - med) / mad
     sel = z[z.abs() >= umbral]
     # pico aislado: salto extremo que se deshace en el periodo siguiente (firma típica de un error de dato)
@@ -260,12 +270,33 @@ def retraso(df: pd.DataFrame, frecuencia: str) -> pd.DataFrame:
                          "metodo": p["metodo_publicacion"], "nota": p["nota"]})
 
 
+def ediciones_raras(df: pd.DataFrame, ventana: tuple[pd.Timestamp | None, pd.Timestamp], minimo: int = 30,
+                    umbral: float = 0.5) -> list[str]:
+    """Ediciones que revisan ``minimo`` periodos o más y cuyos valores nuevos casi no se parecen a los que sustituyen
+    (correlación < ``umbral``) y que la edición siguiente deshace (vuelve más cerca de lo de antes): historia desplazada
+    o de otra magnitud (auditoría 2026-12-24, fred:BBKMGDP). Una revisión anual grande que se queda no cuenta."""
+    t = contrato.recortar(df, ventana).dropna(subset=["valor"]).sort_values(
+        ["fecha_referencia", "fecha_publicacion", "vintage"], kind="mergesort")
+    g = t.groupby("fecha_referencia")["valor"]
+    t = t.assign(previo=g.shift(), siguiente=g.shift(-1)).dropna(subset=["previo"])
+    out = []
+    for v, g in t.groupby(t["vintage"].astype(str)):
+        if len(g) >= minimo and g["valor"].std() > 0 and g["previo"].std() > 0 \
+                and np.corrcoef(g["valor"], g["previo"])[0, 1] < umbral:
+            s = g.dropna(subset=["siguiente"])
+            if s.empty or (s["siguiente"] - s["previo"]).abs().mean() < (s["siguiente"] - s["valor"]).abs().mean():
+                out.append(str(v))
+    return out
+
+
 def retraso_resumen(r: pd.DataFrame, ventana: tuple[pd.Timestamp | None, pd.Timestamp]) -> dict[str, Any]:
     rr = contrato.recortar(r, ventana)
     x = rr.loc[~rr["carga_en_bloque"], "dias"]
+    # con todos los meses, también los que llegan juntos en una edición anual (French): lo que espera de verdad un agente
+    todos = {"mediana_dias_todos": float(rr["dias"].median()), "max_dias_todos": int(rr["dias"].max())} if len(rr) else {}
     if x.empty:
-        return {"periodos_en_bloque": int(rr["carga_en_bloque"].sum())}
-    return {"mediana_dias": float(x.median()), "p10_dias": float(x.quantile(.1)), "p90_dias": float(x.quantile(.9)),
+        return {"periodos_en_bloque": int(rr["carga_en_bloque"].sum())} | todos
+    return todos | {"mediana_dias": float(x.median()), "p10_dias": float(x.quantile(.1)), "p90_dias": float(x.quantile(.9)),
             "max_dias": int(x.max()), "min_dias": int(x.min()), "periodos_en_bloque": int(rr["carga_en_bloque"].sum())}
 
 

@@ -343,8 +343,17 @@ def wdi_versiones_largas(id_: str) -> pd.DataFrame:
     if not filas:
         return pd.DataFrame(columns=["fecha_referencia", "fecha_vintage", "valor"])
     out = pd.concat(filas, ignore_index=True).sort_values(["fecha_referencia", "fecha_vintage"])
-    # un año que la edición da antes de empezar es una proyección (ILO): el pipeline no la carga, la referencia tampoco
-    out = out[out["fecha_referencia"] + pd.DateOffset(years=1) <= out["fecha_vintage"]]
+    # un año que la edición da antes de acabar es una proyección (ILO; también la edición de diciembre, que se ve el 1
+    # de enero): el pipeline no la carga, la referencia tampoco
+    out = out[out["fecha_referencia"] + pd.DateOffset(years=1) < out["fecha_vintage"]]
+    # ediciones defectuosas que la curada salta y declara (config/correcciones_auditoria.yaml)
+    from ingesta.mercados_series import correcciones
+    for r in correcciones.cargar().get("ediciones_descartadas") or []:
+        if r["serie"] == id_ and r.get("ediciones"):
+            ref = out["fecha_referencia"]
+            out = out[~(out["fecha_vintage"].isin(pd.to_datetime([str(x) for x in r["ediciones"]]))
+                        & (ref >= pd.Timestamp(str(r.get("desde") or "1677-09-22")))
+                        & (ref <= pd.Timestamp(str(r.get("hasta") or "2262-01-01"))))]
     previo = out.groupby("fecha_referencia")["valor"].shift()
     return out[previo.isna() | ~np.isclose(out["valor"], previo, rtol=0, atol=1e-9)].reset_index(drop=True)
 

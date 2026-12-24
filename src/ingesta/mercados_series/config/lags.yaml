@@ -438,7 +438,7 @@ adicionales:
     fin_periodo: trimestre
     lag: 1M1D
     tipo: media_mes
-    justificacion: 'FRED LIOR3M (OCDE): LIBOR 3M trimestral (media del trimestre). Visible al cerrar el trimestre;
+    justificacion: 'FRED LIOR3M (Banco de Inglaterra): tipo interbancario británico a 3 meses, trimestral (media del trimestre). Visible al cerrar el trimestre;
       se añade un mes por la publicación de la OCDE (conservador). Retirada en 2016.'
     verificado: false
   GH_US10Y_MONTHLY:

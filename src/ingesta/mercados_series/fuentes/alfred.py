@@ -30,11 +30,11 @@ Conversión (``tabla_serie_alfred``): cada fila de ALFRED es un periodo de valid
   ``anterior a ALFRED: valor del primer vintage (AAAA-MM-DD)``. Sin regla previa (WEI, GDPNow,
   SEP), solo son visibles desde el primer vintage.
 - Una fila publicada antes de su ``fecha_referencia`` (proyecciones) no cabe en el contrato.
-  ``proyecciones: conservar`` (SEP, la serie es una previsión): si sigue vigente en su fecha de
-  referencia se ve desde ella (``NOTA_PROYECCION``); si ya la sustituyó otra, se descarta.
-  ``proyecciones: recortar`` (CBO: GDPPOT, NROU): fuera las observaciones posteriores al vintage;
-  de cada periodo solo queda lo que traen los vintages publicados desde su fecha de referencia
-  (``_recortar_proyecciones``), así que la serie nunca va más allá del último vintage.
+  Si sigue vigente en su fecha de referencia se ve desde ella (``NOTA_PROYECCION``); si ya la
+  sustituyó otra, se descarta. ``proyecciones: conservar`` (SEP, la serie es una previsión): la base
+  guarda eso, y la tabla de proyecciones de la curada lleva todas las previsiones con su fecha real
+  (``previsiones``). ``proyecciones: recortar`` (CBO: GDPPOT, NROU): además, fuera los periodos a más
+  de ``HORIZONTE_CBO`` del último vintage (``_recortar_proyecciones``).
 - Avisos por fila: ``NOTA_REESTIMADA`` (índices re-estimados enteros en cada vintage: NFCI,
   STLFSI4, CFSI, KCFSI, BBK...) y ``NOTA_UNIDAD_VINTAGE`` (año base o dólares encadenados del
   vintage vigente; los vintages antiguos pueden estar en otra base).
@@ -106,6 +106,9 @@ NOTA_REESTIMADA = "índice re-estimado entero en cada vintage: los valores pasad
 NOTA_UNIDAD_VINTAGE = ("unidad del vintage vigente: los vintages antiguos pueden estar en otra base "
                        "(año base o dólares encadenados)")
 
+NOTA_NIVEL_VINTAGE = ("niveles reescalados por revisiones generales de la fuente: los de vintages distintos no son "
+                      "comparables entre sí")
+
 # Derivadas que FRED calcula de otra serie del catálogo: (origen, transformación, tolerancia).
 # Tolerancia: redondeo de FRED (2 decimales; el PIB anualizado, 1). CFNAIMA3: la Fed de Chicago promedia
 # los valores sin redondear: con datos reales la diferencia llega a 0,02/3. A191RL1Q225SBEA: el BEA calcula la
@@ -124,7 +127,7 @@ _FIN_POR_FRECUENCIA = {"diaria": "fecha", "semanal": "fecha", "mensual": "mes", 
 
 __all__ = [
     "FICHA", "PARAMS_ALFRED", "NOTA_PUNTO_ALFRED", "NOTA_RETIRADA", "NOTA_PROYECCION", "NOTA_REESTIMADA",
-    "NOTA_UNIDAD_VINTAGE", "TRANSFORMACIONES", "ruta_crudo", "cliente_alfred", "ids_alfred", "hora_publicacion",
+    "NOTA_NIVEL_VINTAGE", "NOTA_UNIDAD_VINTAGE", "previsiones", "tabla_previsiones", "TRANSFORMACIONES", "ruta_crudo", "cliente_alfred", "ids_alfred", "hora_publicacion",
     "disponible_vintages", "parsear_vintages", "archivo_completo", "descargar_vintages", "observaciones_alfred", "tabla_serie_alfred",
     "tabla_alfred", "vista_vintage", "revisiones", "comparar_con_lag", "coherencia_derivada", "ficha_alfred",
     "primer_vintage", "relleno_historico", "primeras_y_ultimas", "resumen_revisiones", "resumen_vs_lag", "escribir_tablas_alfred",
@@ -571,29 +574,19 @@ def _compactar(df: pd.DataFrame) -> tuple[pd.DataFrame, int]:
     return out.reset_index(drop=True), int(funde.sum())
 
 
-def _recortar_proyecciones(df: pd.DataFrame) -> tuple[pd.DataFrame, int]:
-    """``proyecciones: recortar`` (CBO): solo lo que cada vintage trae de periodos ya empezados.
+HORIZONTE_CBO = pd.Timedelta(days=400)   # la CBO publica al menos un informe al año
 
-    Antes de fundir periodos: un valor publicado antes de su ``fecha_referencia`` (proyección) solo se
-    conserva si sigue vigente en algún vintage de la serie con fecha >= su referencia, y entonces su
-    ``realtime_start`` pasa a ser ese primer vintage (es el valor que ese vintage da al periodo). Lo que
-    solo existió como proyección se quita. Devuelve ``(df, filas quitadas)``.
-    """
+
+def _recortar_proyecciones(df: pd.DataFrame) -> tuple[pd.DataFrame, int]:
+    """``proyecciones: recortar`` (CBO): fuera los periodos a más de ``HORIZONTE_CBO`` del último vintage.
+
+    Los demás siguen la regla común de las proyecciones: cada trimestre previsto se ve desde que empieza, con el último
+    informe publicado hasta entonces (auditoría 2026-12-24; antes esperaba al informe siguiente y el PIB potencial iba
+    meses por detrás del PIB). Devuelve ``(df, filas quitadas)``."""
     if df.empty:
         return df, 0
-    vintages = np.sort(pd.unique(df["realtime_start"].dropna().to_numpy("datetime64[ns]")))
-    ref = df["fecha_referencia"].to_numpy("datetime64[ns]")
-    k = np.searchsorted(vintages, ref, side="left")
-    primero = np.where(k < len(vintages), vintages[np.minimum(k, len(vintages) - 1)], np.datetime64("NaT"))
-    inicio = df["realtime_start"].to_numpy("datetime64[ns]")
-    fin = df["realtime_end"].to_numpy("datetime64[ns]")
-    proyeccion = inicio < ref
-    vigente = ~np.isnat(primero) & (np.isnat(fin) | (primero <= fin))
-    quitar = proyeccion & ~vigente
-    out = df.copy()
-    out["realtime_start"] = np.where(proyeccion & vigente, primero, inicio)
-    out["realtime_start"] = out["realtime_start"].astype(FECHA)
-    return out[~quitar].reset_index(drop=True), int(quitar.sum())
+    quitar = df["fecha_referencia"] > df["realtime_start"].max() + HORIZONTE_CBO
+    return df[~quitar].reset_index(drop=True), int(quitar.sum())
 
 
 def _retiradas(df: pd.DataFrame) -> pd.DataFrame:
@@ -716,7 +709,8 @@ def tabla_serie_alfred(sid: str, obs: pd.DataFrame, entrada: dict[str, Any], *,
         nota = _anotar(nota, pd.Series(True, index=nota.index), NOTA_REESTIMADA)
         info["avisos"].append("índice re-estimado entero en cada vintage")
     if entrada.get("unidad_por_vintage"):
-        nota = _anotar(nota, pd.Series(True, index=nota.index), NOTA_UNIDAD_VINTAGE)
+        nota = _anotar(nota, pd.Series(True, index=nota.index),
+                       NOTA_NIVEL_VINTAGE if entrada.get("nivel_por_vintage") else NOTA_UNIDAD_VINTAGE)
         info["avisos"].append("unidad por vintage (año base o dólares encadenados)")
     if entrada.get("cobertura_variable"):
         info["avisos"].append("cobertura que cambia por vintage")
@@ -739,6 +733,37 @@ def tabla_serie_alfred(sid: str, obs: pd.DataFrame, entrada: dict[str, Any], *,
                 n_vintages=int(df["realtime_start"].nunique()),
                 puntos=int((df["ausente"] & ~df["_retirada"]).sum()), retiradas=int(df["_retirada"].sum()))
     return out[list(COLUMNAS_SERIES)], info
+
+
+def tabla_previsiones(sid: str, obs: pd.DataFrame, entrada: dict[str, Any], *,
+                      publicaciones: dict[str, Any] | None = None) -> pd.DataFrame:
+    """Previsiones del FOMC (``proyecciones: conservar``) para la tabla de proyecciones: cada valor desde la decisión
+    siguiente a su publicación, también los de años futuros y los de ediciones ya sustituidas (auditoría 2026-12-24).
+    No cumple el contrato de series (la referencia puede ser posterior a la publicación): no va a la base."""
+    df = obs[~obs["ausente"]].drop_duplicates(["fecha_referencia", "realtime_start"], keep="last")
+    df = df.sort_values(["fecha_referencia", "realtime_start"], kind="mergesort").reset_index(drop=True)
+    disp = disponible_vintages(entrada["publicador"], df["realtime_start"], publicaciones)
+    out = pd.DataFrame({
+        "serie": sid, "fecha_referencia": df["fecha_referencia"].astype(FECHA),
+        "fecha_publicacion": primera_decision_vec(disp).astype(FECHA).to_numpy(),
+        "disponible_utc": pd.to_datetime(pd.Series(disp), utc=True).to_numpy(), "vintage": _iso(df["realtime_start"]),
+        "valor": df["valor"].astype("float64"), "unidad": entrada["unidad"], "divisa": entrada["divisa"],
+        "fuente": entrada["fuente"], "metodo_publicacion": "vintage_exacto", "nota": None})
+    out["disponible_utc"] = pd.to_datetime(out["disponible_utc"], utc=True)
+    return out[list(COLUMNAS_SERIES)]
+
+
+def previsiones(ids: Iterable[str], cat: dict[str, dict] | None = None,
+                cliente: ClienteFred | None = None) -> pd.DataFrame:
+    """``tabla_previsiones`` de ``ids`` desde la descarga archivada (sin red); vacía si no hay archivo."""
+    cat = cat if cat is not None else catalogo.cargar_catalogo()
+    cliente = cliente or cliente_alfred()
+    partes = []
+    for sid in ids:
+        obs = observaciones_alfred(cliente, _id_origen(sid, cat[sid]), descargar=False)
+        if obs is not None and len(obs):
+            partes.append(tabla_previsiones(sid, obs, cat[sid]))
+    return pd.concat(partes, ignore_index=True) if partes else vacio_series()
 
 
 AVISO_SIN_ARCHIVO = "sin descarga completa archivada (descargar_vintages)"

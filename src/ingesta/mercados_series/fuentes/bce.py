@@ -79,6 +79,8 @@ NOTA_FX_RETIRADA = "divisa retirada del fijado de referencia del BCE (sin datos 
 PERIODO_INICIO = "1999-01-01"
 
 # id -> especificación. 'clave' = flujo/clave SDMX; 'previa' = lag_clave de lags.yaml (vintage_exacto).
+NOTA_MBR = ("tipo mínimo de puja (clave MRR_MBR): entre 2000-06-28 y 2008-10-14 las subastas del BCE fueron a tipo "
+            "variable y este era el tipo oficial")
 SERIES_BCE: dict[str, dict[str, Any]] = {
     "ecb:ESTR": {"clave": "EST/B.EU000A2X2A25.WT", "nombre": "€STR (euro short-term rate), media recortada",
                  "frecuencia": "diaria", "unidad": "% anual", "metodo": "calendario", "publicador": "ecb_estr",
@@ -93,7 +95,10 @@ SERIES_BCE: dict[str, dict[str, Any]] = {
     "ecb:MRO": {"clave": "FM/B.U2.EUR.4F.KR.MRR_FR.LEV",
                 "nombre": "Tipo de las operaciones principales de financiación del BCE (fecha de efecto)",
                 "frecuencia": "diaria", "unidad": "% anual", "metodo": "calendario",
-                "publicador": "ecb_tipos_oficiales", "revisable": False, "estado": "activa"},
+                "publicador": "ecb_tipos_oficiales", "revisable": False, "estado": "activa",
+                # Auditoría 2026-12-24: entre 2000-06-28 y 2008-10-14 las subastas fueron a tipo variable y el tipo
+                # oficial es el mínimo de puja (otra clave); sin él la serie se quedaba clavada en 4,25.
+                "tramo": {"clave": "FM/B.U2.EUR.4F.KR.MRR_MBR.LEV", "nota": NOTA_MBR}},
     "ecb:HICP.M.U2.N.000000.4D0.ANR": {
         "clave": "HICP/M.U2.N.000000.4D0.ANR", "nombre": "HICP zona euro (composición cambiante), general, tasa anual",
         "frecuencia": "mensual", "unidad": "% interanual", "metodo": "vintage_exacto", "publicador": "eurostat",
@@ -315,6 +320,12 @@ def tabla_calendario(sid: str, obs: pd.DataFrame, espec: dict[str, Any], *,
     return _filas(sid, ref, primera_decision_vec(disp), disp, "unico", df["OBS_VALUE"], espec, "calendario", None)
 
 
+def anadir_tramo(t: pd.DataFrame, tramo: pd.DataFrame, nota: str) -> pd.DataFrame:
+    """``t`` más las fechas de ``tramo`` que ``t`` no tiene, con su nota (otra clave de la misma serie oficial)."""
+    f = tramo[~tramo["fecha_referencia"].isin(t["fecha_referencia"])].assign(nota=nota)
+    return pd.concat([t, f], ignore_index=True).sort_values("fecha_referencia", kind="mergesort").reset_index(drop=True)
+
+
 AVISO_SIN_VALID_FROM = ("includeHistory=true respondió sin VALID_FROM: la serie no se actualiza (sus filas guardadas "
                         "siguen como estaban)")
 
@@ -414,6 +425,9 @@ def tabla_bce(cliente: ClienteBce | None = None, *, sin_red: bool = False,
         elif e["metodo"] == "calendario":
             obs = cli.datos(e["clave"], detail="dataonly")
             t = tabla_calendario(sid, obs, e, publicaciones=publicaciones)
+            if e.get("tramo"):
+                t = anadir_tramo(t, tabla_calendario(sid, cli.datos(e["tramo"]["clave"], detail="dataonly"), e,
+                                                     publicaciones=publicaciones), e["tramo"]["nota"])
         else:
             hist = cli.datos(e["clave"], detail="dataonly", includeHistory="true")
             t = tabla_versiones(sid, hist, e)

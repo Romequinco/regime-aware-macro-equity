@@ -65,7 +65,7 @@ fred:GCEC1,pib,1M1D desde el fin de trimestre (GDPC1),272,46,16.91,17.0,52,225,5
 fred:GDP,pib,1M1D desde el fin de trimestre (GDPC1),140,6,4.29,20.5,52,133,3.0,1,52,0
 fred:GDPC1,pib,1M1D desde el fin de trimestre (GDPC1),140,6,4.29,20.5,52,133,3.0,1,48,0
 fred:GDPDEF,precios,1M1D desde el fin de trimestre (GDPC1),140,6,4.29,20.5,52,133,3.0,1,48,0
-fred:GDPPOT,pib,6M1D desde el fin de trimestre (CBO),140,11,7.86,28.0,108,129,164.0,0,20,0
+fred:GDPPOT,pib,6M1D desde el fin de trimestre (CBO),141,0,0.0,0.0,0,141,274.0,0,20,0
 fred:GFDEBTN,otros,3M1D desde el fin de trimestre (TESORO_DEUDA),119,2,1.68,42.0,75,117,26.0,0,0,0
 fred:GPDIC1,pib,1M1D desde el fin de trimestre (GDPC1),272,45,16.54,17.0,52,226,5.0,1,12,0
 fred:HOUST,vivienda,1M1D desde el fin de mes (HOUST),796,12,1.51,23.5,69,784,14.0,0,0,0
@@ -104,7 +104,7 @@ fred:NFCILEVERAGE,estres_financiero,5D desde el fin de fecha (NFCI_LEVERAGE),750
 fred:NFCIRISK,estres_financiero,5D desde el fin de fecha (NFCI_RISK),750,5,0.67,6.0,15,6,1.0,739,104,0
 fred:NNUSBIS,comercio,1M1D desde el fin de mes (NNUSBIS),152,3,1.97,15.0,21,149,13.0,0,0,0
 fred:NOCDFSA066MSFRBPHI,encuestas,1D desde el fin de mes (PMI_PROXY_PHILLY),138,1,0.72,17.0,17,137,13.0,0,0,0
-fred:NROU,empleo,6M1D desde el fin de trimestre (CBO),60,7,11.67,35.0,146,53,158.0,0,0,0
+fred:NROU,empleo,6M1D desde el fin de trimestre (CBO),61,0,0.0,0.0,0,61,274.0,0,0,0
 fred:OPHNFB,empleo,2M1D desde el fin de trimestre (PRODUCTIVIDAD_COSTES),234,7,2.99,5.0,38,227,27.0,0,0,0
 fred:PAYEMS,empleo,1M1D desde el fin de mes (PAYEMS),858,2,0.23,17.0,19,856,26.0,0,144,0
 fred:PCE,consumo,1M1D desde el fin de mes (BEA_RENTA_GASTO),563,55,9.77,2.0,53,449,4.0,59,0,0

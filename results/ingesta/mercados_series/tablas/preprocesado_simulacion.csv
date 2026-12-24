@@ -10,7 +10,7 @@ reglas_conservadoras,mercado_diario,boj_diario,1,7099,7099,100.0,2.0,4.0,4.0,0.0
 reglas_conservadoras,mercado_diario,bundesbank_diario,1,7459,7459,100.0,1.0,3.0,5.0,0.0,0.0,0.0,0.0,False
 reglas_conservadoras,mercado_diario,ecb_estr,2,7718,7718,100.0,1.0,3.0,5.0,0.0,0.0,0.0,0.0,False
 reglas_conservadoras,mercado_diario,ecb_fx,31,217150,217150,100.0,1.0,3.0,5.0,0.0,0.0,0.0,0.0,False
-reglas_conservadoras,mercado_diario,ecb_tipos_oficiales,2,117,0,0.0,,,,0.0,0.0,0.0,0.0,False
+reglas_conservadoras,mercado_diario,ecb_tipos_oficiales,2,137,0,0.0,,,,0.0,0.0,0.0,0.0,False
 reglas_conservadoras,mercado_diario,ecb_yc,22,124894,124674,99.82,1.0,3.0,5.0,0.0,0.0,0.0,0.0,False
 reglas_conservadoras,mercado_diario,mof_jgb,15,165432,158311,95.7,1.0,3.0,3.0,0.0,0.0,0.0,0.0,False
 reglas_conservadoras,mercado_diario,rba_diario,1,8064,8059,99.94,6.0,6.0,6.0,0.0,0.0,0.0,0.0,False
@@ -27,7 +27,7 @@ tramo_no_fiable,no_fiable,BEA_MTIS_REAL,1,554,554,100.0,29.0,29.0,29.0,0.0,0.0,0
 tramo_no_fiable,no_fiable,BEA_PIB_SEGUNDA,1,263,263,100.0,15.0,15.0,15.0,0.0,0.0,0.0,0.0,False
 tramo_no_fiable,no_fiable,BEA_RENTA_GASTO,2,945,945,100.0,59.0,66.0,66.0,0.0,0.0,0.0,5.0,False
 tramo_no_fiable,no_fiable,BEA_VEHICULOS,1,443,443,100.0,41.0,41.0,41.0,0.0,0.0,0.0,1.0,False
-tramo_no_fiable,no_fiable,CBO,1,246,246,100.0,153.0,153.0,153.0,0.0,0.0,0.0,2.0,False
+tramo_no_fiable,no_fiable,CBO,1,246,246,100.0,7.0,7.0,7.0,0.0,0.0,0.0,0.0,False
 tramo_no_fiable,no_fiable,CENSUS_CONSTRUCCION,1,219,219,100.0,58.0,58.0,58.0,0.0,0.0,0.0,1.0,False
 tramo_no_fiable,no_fiable,CENSUS_M3,1,230,230,100.0,24.0,24.0,24.0,0.0,0.0,0.0,1.0,False
 tramo_no_fiable,no_fiable,CENSUS_VENTAS_MINORISTAS,2,224,224,100.0,31.0,32.0,32.0,0.0,0.0,0.0,2.0,False
@@ -75,7 +75,7 @@ tramo_no_fiable,no_fiable,fred_calculadas_dia_siguiente,1,6886,6886,100.0,14.0,1
 tramo_no_fiable,no_fiable,fred_tesoro_calculadas,5,25727,25727,100.0,12.0,12.0,12.0,0.0,0.0,0.0,0.0,False
 tramo_no_fiable,no_fiable,moodys,2,14953,14953,100.0,12.0,12.0,12.0,0.0,0.0,0.0,0.0,False
 h15_diario,capa,,16,127366,127366,100.0,6806.0,15716.0,18803.0,0.0,0.0,0.0,0.0,False
-reconstruidas,capa,,9,14115,14115,100.0,7477.0,18299.0,28872.0,0.0,0.0,0.0,0.0,False
+reconstruidas,capa,,32,35426,35426,100.0,1079.0,13441.0,28872.0,0.0,0.0,0.0,0.0,False
 escalas_por_vintage,valores,,6,49143,0,,,,,,,,,
 proyecciones,tabla_aparte,,3,125,0,,,,,,,,,
-total,verificaciones,,410,9770360,983067,,,,,0.0,0.0,0.0,99.0,
+total,verificaciones,,410,9771835,988384,,,,,0.0,0.0,0.0,97.0,
