@@ -28,8 +28,11 @@ d definición distinta) van a la nota.
 Serie empalmada para los agentes (``empalmar_hicp``): ``eurostat:HICP_EMP.<geo>`` = ECOICOP v1
 (``prc_hicp_manr``) en los periodos publicados antes de la primera versión de v2 y v2
 (``prc_hicp_minr``) en los demás, con ``NOTA_EMPALME_HICP``. Alias por defecto de la zona euro de
-composición cambiante: ``HICP_EA`` (``eurostat:HICP_EMP.EA``), ``PIB_EA`` (``namq_10_gdp`` ``EA``) y
-``PARO_EA`` (BCE ``LFSI`` ``U2``: ``une_rt_m`` no trae ``EA``).
+composición cambiante (``ALIAS_ZONA_EURO``): desde el 2026-12-22 son las series POR VINTAGE de la Real-Time
+Database del BCE (``fuentes.bce_rtd``): ``HICP_EA`` (``ecbrtd:M.S0.N.P_C_OV.A``), ``PIB_EA``
+(``deriv:PIB_EA_VINTAGES``, tasa interanual dentro de cada vintage) y ``PARO_EA`` (``ecbrtd:M.S0.S.L_UNETO.F``).
+Las de Eurostat (``eurostat:HICP_EMP.EA``, ``namq_10_gdp`` ``EA``) llevan el valor revisado de hoy y quedan en la
+base de trabajo para auditar, sin alias.
 
 Zona euro de composición cambiante (paso 3b-2, ``SIN_EA``): ni ``ei_bssi_m_r2`` (ESI) ni ``une_rt_m``
 (paro) publican ``EA``: la descarga completa sin zona solo trae ``EA20``/``EA21`` (ESI) y ``EA21`` (paro),
@@ -108,9 +111,10 @@ SIN_EA = {
     "une_rt_m": ("Eurostat no publica el paro de la zona euro cambiante (EA): solo EA21; clave EA → HTTP 400 "
                  "(2026-11-20); zona euro cambiante del paro: BCE LFSI U2 (PARO_EA)"),
 }
-ALIAS_ZONA_EURO = {"HICP_EA": f"{PREFIJO_EMPALME}EA",
-                   "PIB_EA": "eurostat:namq_10_gdp.Q.CLV_PCH_SM.SCA.B1GQ.EA",
-                   "PARO_EA": "ecb:LFSI.M.U2.S.UNEHRT.TOTAL0.15_74.T"}
+# Desde el 2026-12-22, las series por vintage del RTD del BCE (fuentes.bce_rtd): ninguna es de Eurostat.
+ALIAS_ZONA_EURO = {"HICP_EA": "ecbrtd:M.S0.N.P_C_OV.A",
+                   "PIB_EA": "deriv:PIB_EA_VINTAGES",
+                   "PARO_EA": "ecbrtd:M.S0.S.L_UNETO.F"}
 
 __all__ = ["API_EUROSTAT", "CONJUNTOS", "GEOS", "ClienteEurostat", "parsear_sdmx_csv", "id_eurostat",
            "tabla_conjunto", "tabla_eurostat", "no_antes_de", "CREACION_GEO", "medir_ruptura_hicp",

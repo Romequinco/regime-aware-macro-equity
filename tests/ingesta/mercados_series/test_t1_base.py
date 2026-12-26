@@ -161,6 +161,25 @@ def test_t1_derivadas_recalculadas_con_sus_componentes(tablas, cat):
     assert (nueva["fecha_publicacion"] >= nueva["fecha_referencia"]).all()
 
 
+def test_t1_derivada_con_correcciones_frente_a_la_copia(tablas, cat):
+    """Componentes con correcciones de ALFRED (varias filas por fecha): la comparación con la copia de fase1 no falla;
+    el valor se mide en la última versión y la publicación en la primera."""
+    union, _, _ = base.unir(tablas)
+    dia = pd.Timestamp("2024-02-01")
+    for s in ("fred:DBAA", "fred:DAAA"):
+        union.loc[union["serie"] == s, "vintage"] = "2024-01-01"
+    corr = union[(union["serie"] == "fred:DBAA") & (union["fecha_referencia"] == dia)].copy()
+    corr["valor"] += 0.5
+    corr["vintage"], corr["metodo_publicacion"] = "2024-06-03", "vintage_exacto"
+    corr["fecha_publicacion"] = corr["fecha_publicacion"] + pd.Timedelta(days=120)
+    corr["disponible_utc"] = corr["disponible_utc"] + pd.Timedelta(days=120)
+    out, info = base.derivar_diferencias(pd.concat([union, corr], ignore_index=True), cat)
+    copia = info["deriv:DBAA-DAAA"]["copia_fase1"]
+    assert (out[(out["serie"] == "deriv:DBAA-DAAA")]["fecha_referencia"] == dia).sum() == 2
+    assert copia["valores_distintos"] == 1 and copia["dif_max"] == pytest.approx(0.5)   # solo la fecha corregida
+    assert copia["publicacion_distinta"] == 0 and copia["solo_copia"] == 0
+
+
 def test_t1_derivada_sin_componentes_queda_como_estaba(tablas, cat):
     sin_fred = {k: v for k, v in tablas.items() if k != "fred"}
     union, _, _ = base.unir(sin_fred)
@@ -548,9 +567,10 @@ def test_t1_base_real_valida_contra_catalogo(ruta_real):
     sin_filas = {"oecd:LI_AA.EA20", "oecd:UNEMP.CHN", "philly:EMPLOY", "philly:PCPI", "philly:RUC"}
     assert ids == cargables - sin_filas
     assert (real["fecha_publicacion"] >= real["fecha_referencia"]).all()
-    # Las 161 de ALFRED solo con vintage_exacto o su regla previa; las de la fuente viva de FRED, sin data/raw.
+    # Las 162 de ALFRED (161 + AAA) solo con vintage_exacto o su regla previa; las de la fuente viva de FRED, sin data/raw.
     alf = real[real["serie"].isin(alfred.ids_alfred(cat))]
-    assert alf["serie"].nunique() == 161 and set(alf["metodo_publicacion"]) == {"vintage_exacto", "lag_fijo"}
+    assert alf["serie"].nunique() == len(alfred.ids_alfred(cat)) == 162 and set(alf["metodo_publicacion"]) == {
+        "vintage_exacto", "lag_fijo"}
     assert (alf["vintage"] != "unico").all()
 
 

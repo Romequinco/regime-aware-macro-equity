@@ -1,0 +1,7 @@
+grupo,clase,tramos,fraccion_media,en_estimacion
+actual,completa,496,0.999,496
+actual,parcial,7,0.506,0
+salido,completa,150,1.0,143
+salido,fuera_de_tramo,134,0.0,0
+salido,parcial,16,0.401,1
+salido,sin_datos,459,0.0,0
