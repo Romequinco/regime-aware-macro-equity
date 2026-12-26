@@ -70,11 +70,11 @@ FUENTES_VIVAS = ("fred",)
 # Orígenes (cargadores) de una serie por prioridad (bloque 3): vintages de ALFRED > ediciones académicas >
 # derivadas recalculadas > FRED vivo > data/raw de la Fase 1. Una serie solo tiene algunos (``origenes``).
 PRIORIDAD_ORIGENES = ("alfred", "academicos", "derivadas", "fred", "bce", "eurostat", "bis", "imf", "worldbank",
-                      "oecd", "bancos_centrales", "curvas", "philly_rtdsm", "fase1")
+                      "oecd", "bancos_centrales", "curvas", "philly_rtdsm", "bce_rtd", "fase1")
 # Bloques 4 y 6: cargador de cada fuente oficial (``fuente`` del catálogo → cargador de ``base``). Philly
 # (vintages anteriores a ALFRED) va detrás de las fuentes vivas y antes de la Fase 1.
 CARGADOR_POR_FUENTE = {
-    "bce": "bce", "eurostat": "eurostat", "bis": "bis", "imf_weo": "imf", "worldbank": "worldbank",
+    "bce": "bce", "bce_rtd": "bce_rtd", "eurostat": "eurostat", "bis": "bis", "imf_weo": "imf", "worldbank": "worldbank",
     "oecd": "oecd", "philly_rtdsm": "philly_rtdsm", "boc": "bancos_centrales", "boj": "bancos_centrales",
     "bundesbank": "bancos_centrales", "rba": "bancos_centrales", "ust_curva": "curvas", "bce_curvas": "curvas",
     "mof_jgb": "curvas", "boc_curva": "curvas", "boe_curvas": "curvas"}
@@ -89,7 +89,7 @@ FRECUENCIAS = ("diaria", "semanal", "mensual", "trimestral", "anual")
 FINES_PERIODO = ("fecha", "mes", "trimestre", "anio")
 PREFIJOS = ("fred", "yf", "ff", "gw", "shiller", "datahub", "ofr", "deriv",
             # Bloques 4 y 6: organismos, bancos centrales y curvas oficiales.
-            "ecb", "eurostat", "bis", "imf", "wb", "oecd", "philly", "boc", "boj", "bbk", "rba", "ust", "mof", "boe")
+            "ecb", "ecbrtd", "eurostat", "bis", "imf", "wb", "oecd", "philly", "boc", "boj", "bbk", "rba", "ust", "mof", "boe")
 ROLES_FASE1 = ("spine", "core", "enricher", "fallback", "validation")
 METODOS_CON_LAG = ("lag_fijo", "fichero")
 
@@ -100,7 +100,7 @@ CAMPOS_OPCIONALES = frozenset({
     "fichero_fase1", "fase1_utilizable", "sucesor", "duplicado_de", "notas", "lag_clave",
     "publicador", "mercado", "componentes", "hora_local", "huso", "margen_min", "calendario",
     "publicado_desde", "grupo", "agentes", "release", "regla_previa_alfred", "proyecciones", "fuente_viva",
-    "reestimada", "cobertura_variable", "unidad_por_vintage", "coherente_con"})
+    "reestimada", "cobertura_variable", "unidad_por_vintage", "nivel_por_vintage", "coherente_con", "revisiones_alfred", "previa_por_regla"})
 _CLAVES_PREVIA = {"lag_clave", "primer_vintage"}
 # Claves que pasan a la sección 'series' de publicaciones (el resto son metadatos del catálogo).
 CLAVES_PUBLICACION = frozenset(visibilidad._CLAVES_SERIE | visibilidad._CLAVES_SERIE_OPC)
@@ -117,6 +117,9 @@ _CLAVES_TRAMO = {"lag", "verificado", "fuente"}
 _CLAVES_TRAMO_OPC = {"desde", "hasta", "habiles", "n_habiles", "muestras"}
 _CLAVES_MUESTRA = {"periodo", "publicado", "fuente"}
 RUTA_EXCEPCIONES = Path(__file__).resolve().parent / "config" / "excepciones_publicacion.csv"
+#: revisión externa, punto 2: días sin publicación oficial que lo pruebe, que se ven desde ALFRED (a mano, aparte: el
+#: comando excepciones-alfred regenera solo el anterior)
+RUTA_EXCEPCIONES_NO_PROBADAS = Path(__file__).resolve().parent / "config" / "excepciones_no_probadas.csv"
 # Columnas del CSV de config (solo fechas). La medición completa (regla, origen, holguras) va a
 # results/ingesta/mercados_series/tablas/publicacion_alfred_medida.csv.
 COLUMNAS_EXCEPCIONES = ("serie", "fecha_referencia", "fecha_publicacion")
@@ -403,11 +406,17 @@ def cargar_excepciones(ruta: Path | None = None) -> pd.DataFrame:
     ingesta.mercados_series excepciones-alfred`` (origen y fecha de descarga por serie en
     ``tablas/publicacion_alfred_medida.csv``). Columnas de más se ignoran. Sin fichero: tabla vacía.
     """
+    if ruta is None and RUTA_EXCEPCIONES_NO_PROBADAS.exists():
+        a = cargar_excepciones(RUTA_EXCEPCIONES)
+        b = cargar_excepciones(RUTA_EXCEPCIONES_NO_PROBADAS)
+        # la más tardía por (serie, periodo): solo retrasan
+        return (pd.concat([a, b], ignore_index=True).sort_values("fecha_publicacion")
+                .drop_duplicates(["serie", "fecha_referencia"], keep="last").reset_index(drop=True))
     r = Path(ruta) if ruta is not None else RUTA_EXCEPCIONES
     if not r.exists():
         return pd.DataFrame({c: pd.Series(dtype="datetime64[ns]" if c.startswith("fecha") else object)
                              for c in COLUMNAS_EXCEPCIONES})
-    df = pd.read_csv(r, dtype=str, keep_default_na=False)
+    df = pd.read_csv(r, dtype=str, keep_default_na=False, comment="#")
     faltan = sorted(set(COLUMNAS_EXCEPCIONES) - set(df.columns))
     if faltan:
         raise ValueError(f"{r.name}: faltan columnas {faltan}")
@@ -655,11 +664,27 @@ def _validar_bloque3(sid: str, e: dict[str, Any], out: dict[str, Any], lags: dic
     if e.get("release") is not None:
         _texto(e, "release", donde)
     out["release"] = e.get("release")
-    for campo in ("reestimada", "cobertura_variable", "unidad_por_vintage"):
+    for campo in ("reestimada", "cobertura_variable", "unidad_por_vintage", "nivel_por_vintage"):
         if campo in e and not isinstance(e[campo], bool):
             raise ValueError(f"{donde}: '{campo}' debe ser true o false")
         out[campo] = bool(e.get(campo, False))
     out["coherente_con"] = _lista(e.get("coherente_con"), donde, "coherente_con")
+
+    # revisiones_alfred (revisión externa A3): correcciones de ALFRED en una serie de FRED fechada por regla.
+    if "revisiones_alfred" in e:
+        if not isinstance(e["revisiones_alfred"], bool):
+            raise ValueError(f"{donde}: 'revisiones_alfred' debe ser true o false")
+        if e["revisiones_alfred"] and (e.get("fuente") != "fred_alfred"
+                                       or metodo not in ("calendario", "cierre_mercado", "lag_fijo")):
+            raise ValueError(f"{donde}: 'revisiones_alfred' solo vale en series fred_alfred con metodo calendario, "
+                             "cierre_mercado o lag_fijo")
+    out["revisiones_alfred"] = bool(e.get("revisiones_alfred", False))
+    # previa_por_regla (revisión externa C2-B): cierre de mercado que casi no se corrige (≤ 1 % de los periodos tras
+    # ALFRED): lo anterior a ALFRED conserva la fecha de la regla. Solo con revisiones_alfred.
+    if "previa_por_regla" in e and (not isinstance(e["previa_por_regla"], bool)
+                                    or (e["previa_por_regla"] and not e.get("revisiones_alfred"))):
+        raise ValueError(f"{donde}: 'previa_por_regla' debe ser true o false y solo vale con revisiones_alfred")
+    out["previa_por_regla"] = bool(e.get("previa_por_regla", False))
 
     # vintage_exacto: hora del publicador en cada vintage; regla previa y proyecciones solo aquí.
     if metodo == "vintage_exacto" and not e.get("publicador"):
@@ -796,7 +821,9 @@ def origenes(entrada: dict[str, Any]) -> tuple[str, ...]:
 def metodos_admitidos(entrada: dict[str, Any]) -> frozenset[str]:
     """``metodo_publicacion`` válidos en las filas de la serie: el suyo y el de ``regla_previa_alfred``."""
     previa = entrada.get("regla_previa_alfred")
-    return frozenset({entrada["metodo"], *([previa["metodo"]] if previa else [])})
+    # correcciones de ALFRED (A3) y ediciones archivadas del WDI con su fecha observada (C3)
+    revis = ["vintage_exacto"] if entrada.get("revisiones_alfred") or entrada.get("fuente") == "worldbank" else []
+    return frozenset({entrada["metodo"], *([previa["metodo"]] if previa else []), *revis})
 
 
 def entrada_previa(entrada: dict[str, Any]) -> dict[str, Any]:

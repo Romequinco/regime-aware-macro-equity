@@ -46,6 +46,13 @@ def _plan(plan_real: dict) -> dict:
     p["reconstruidas"]["externas"] = {}
     p["escalas_por_vintage"]["series"] = [{"serie": "fred:ESC", "antes_de_vintage": "2010-01-01", "factor": 1000.0}]
     p["proyecciones"]["esperadas"] = {"fred_alfred": 1, "total": 1}
+    # Las escalas de Goyal-Welch salieron del plan real (revisión externa C1): el escenario las pone él.
+    h = p["homogeneizacion"]
+    h["escalas"] = [*h["escalas"], {"unidad": "tanto por uno mensual", "factor": 100, "unidad_nueva": "% mensual",
+                                    "series": ["gw:M.ltr"], "motivo": "escenario de prueba"}]
+    h["sin_escalar"] = [*(h.get("sin_escalar") or []), {"unidades": ["tanto por uno", "tanto por uno al cuadrado "
+                                                                     "(mensual)"], "series": ["gw:M.svar"],
+                                                        "motivo": "escenario de prueba"}]
     return p
 
 

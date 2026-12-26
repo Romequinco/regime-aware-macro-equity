@@ -1,0 +1,414 @@
+serie,estado,motivo,peticiones,segundos,modulo
+ff:F3M.Mkt-RF,ok,hoy + 22 ediciones antiguas,0,0.2,academicas
+fred:A191RL1Q225SBEA,ok,,0,0.0,fred
+fred:CPIAUCSL,ok,,0,0.0,fred
+fred:CPILFESL,ok,,0,0.1,fred
+fred:FEDTARMD,ok,,0,0.0,fred
+fred:GDPC1,ok,,0,0.0,fred
+fred:ICSA,ok,,0,0.0,fred
+fred:INDPRO,ok,,0,0.0,fred
+fred:M2SL,ok,,0,0.1,fred
+fred:NFCI,ok,,0,0.2,fred
+fred:PAYEMS,ok,,0,0.0,fred
+fred:PCEPI,ok,,0,0.0,fred
+fred:PCEPILFE,ok,,0,0.0,fred
+fred:SAHMREALTIME,ok,,0,0.0,fred
+fred:STLFSI4,ok,,0,0.2,fred
+fred:UMCSENT,ok,,0,0.0,fred
+fred:UNRATE,ok,,0,0.1,fred
+fred:WALCL,ok,,0,0.0,fred
+fred:PCECTPIMD,ok,,0,0.0,fred
+fred:UNRATEMD,ok,,0,0.1,fred
+fred:ANFCI,ok,,0,0.2,fred
+fred:BBKMLEIX,ok,,0,0.0,fred
+fred:CFNAI,ok,,0,0.1,fred
+fred:CFNAIMA3,ok,,0,0.0,fred
+fred:CFSI,ok,,0,0.0,fred
+fred:JHDUSRGDPBR,ok,,0,0.0,fred
+fred:JHGDPBRINDX,ok,,0,0.0,fred
+fred:KCFSI,ok,,0,0.0,fred
+fred:NFCICREDIT,ok,,0,0.2,fred
+fred:NFCILEVERAGE,ok,,0,0.2,fred
+fred:NFCIRISK,ok,,0,0.2,fred
+fred:RECPROUSM156N,ok,,0,0.1,fred
+fred:SAHMCURRENT,ok,,0,0.0,fred
+fred:USALOLITOAASTSAM,ok,,0,0.0,fred
+fred:USPHCI,ok,,0,0.1,fred
+fred:BCNSDODNS,ok,,0,0.0,fred
+fred:BUSLOANS,ok,,0,0.0,fred
+fred:CMDEBT,ok,,0,0.0,fred
+fred:CONSUMER,ok,,0,0.1,fred
+fred:CORCCACBS,ok,,0,0.0,fred
+fred:CP,ok,,0,0.0,fred
+fred:CPATAX,ok,,0,0.0,fred
+fred:DRALACBS,ok,,0,0.0,fred
+fred:DRCCLACBS,ok,,0,0.0,fred
+fred:DRSFRMACBS,ok,,0,0.0,fred
+fred:NNUSBIS,ok,,0,0.0,fred
+fred:REALLN,ok,,0,0.1,fred
+fred:REVOLSL,ok,,0,0.0,fred
+fred:RNUSBIS,ok,,0,0.0,fred
+fred:TDSP,ok,,0,0.0,fred
+fred:TOTALSL,ok,,0,0.0,fred
+fred:TOTBKCR,ok,,0,0.1,fred
+fred:TOTLL,ok,,0,0.1,fred
+fred:WEI,ok,,0,0.1,fred
+fred:A261RX1Q020SBEA,ok,,0,0.1,fred
+fred:AAA,ok,,0,0.0,fred
+fred:AHETPI,ok,,0,0.0,fred
+fred:AMTMNO,ok,,0,0.0,fred
+fred:AWHAETP,ok,,0,0.0,fred
+fred:AWHMAN,ok,,0,0.0,fred
+fred:BACTSAMFRBDAL,ok,,0,0.0,fred
+fred:BBKMGDP,ok,,0,0.0,fred
+fred:BOGMBASE,ok,,0,0.0,fred
+fred:BOPGSTB,ok,,0,0.0,fred
+fred:BOPTEXP,ok,,0,0.2,fred
+fred:BOPTIMP,ok,,0,0.0,fred
+fred:BUSINV,ok,,0,0.2,fred
+fred:CBIC1,ok,,0,0.0,fred
+fred:CCSA,ok,,0,0.0,fred
+fred:CE16OV,ok,,0,0.0,fred
+fred:CES0500000003,ok,,0,0.0,fred
+fred:CIVPART,ok,,0,0.0,fred
+fred:CLF16OV,ok,,0,0.0,fred
+fred:CMRMTSPL,ok,,0,0.0,fred
+fred:CORESTICKM159SFRBATL,ok,,0,0.0,fred
+fred:CPIENGSL,ok,,0,0.0,fred
+fred:CPIUFDSL,ok,,0,0.0,fred
+fred:CSUSHPISA,ok,,0,0.0,fred
+fred:CUSR0000SACL1E,ok,,0,0.0,fred
+fred:CUSR0000SAH1,ok,,0,0.0,fred
+fred:CUSR0000SASLE,ok,,0,0.0,fred
+fred:CUSR0000SEHA,ok,,0,0.0,fred
+fred:CUSR0000SEHC,ok,,0,0.0,fred
+fred:CUSR0000SETA02,ok,,0,0.0,fred
+fred:DGORDER,ok,,0,0.0,fred
+fred:DPSACBW027SBOG,ok,,0,0.0,fred
+fred:DSPIC96,ok,,0,0.0,fred
+fred:ECIALLCIV,ok,,0,0.0,fred
+fred:EMRATIO,ok,,0,0.0,fred
+fred:EXPGSC1,ok,,0,0.0,fred
+fred:EXPINF10YR,ok,,0,0.0,fred
+fred:EXPINF1YR,ok,,0,0.1,fred
+fred:FINSLC1,ok,,0,0.0,fred
+fred:FRBKCLMCILA,ok,,0,0.0,fred
+fred:FRBKCLMCIM,ok,,0,0.0,fred
+fred:GACDFSA066MSFRBPHI,ok,,0,0.0,fred
+fred:GACDISA066MSFRBNY,ok,,0,0.0,fred
+fred:GAFDFSA066MSFRBPHI,ok,,0,0.0,fred
+fred:GCEC1,ok,,0,0.0,fred
+fred:GDP,ok,,0,0.0,fred
+fred:GDPDEF,ok,,0,0.0,fred
+fred:GDPPOT,ok,,0,0.0,fred
+fred:GFDEBTN,ok,,0,0.0,fred
+fred:GPDIC1,ok,,0,0.0,fred
+fred:HOUST,ok,,0,0.0,fred
+fred:HPIPONM226S,ok,,0,0.0,fred
+fred:HSN1F,ok,,0,0.0,fred
+fred:IEABC,ok,,0,0.0,fred
+fred:IMPGSC1,ok,,0,0.0,fred
+fred:IPMAN,ok,,0,0.0,fred
+fred:IQ,ok,,0,0.0,fred
+fred:IR,ok,,0,0.0,fred
+fred:ISRATIO,ok,,0,0.0,fred
+fred:JTSHIR,ok,,0,0.0,fred
+fred:JTSJOL,ok,,0,0.0,fred
+fred:JTSLDL,ok,,0,0.1,fred
+fred:JTSQUR,ok,,0,0.0,fred
+fred:LNS12300060,ok,,0,0.0,fred
+fred:MANEMP,ok,,0,0.0,fred
+fred:MCUMFN,ok,,0,0.0,fred
+fred:MEDCPIM158SFRBCLE,ok,,0,0.0,fred
+fred:MICH,ok,,0,0.0,fred
+fred:MSACSR,ok,,0,0.0,fred
+fred:MSPUS,ok,,0,0.0,fred
+fred:MTSDS133FMS,ok,,0,0.0,fred
+fred:NCBEILQ027S,ok,,0,0.0,fred
+fred:NETEXC,ok,,0,0.0,fred
+fred:NEWORDER,ok,,0,0.0,fred
+fred:NOCDFSA066MSFRBPHI,ok,,0,0.0,fred
+fred:NROU,ok,,0,0.0,fred
+fred:OPHNFB,ok,,0,0.0,fred
+fred:PCE,ok,,0,0.0,fred
+fred:PCEC96,ok,,0,0.0,fred
+fred:PCECC96,ok,,0,0.0,fred
+fred:PCETRIM12M159SFRBDAL,ok,,0,0.4,fred
+fred:PERMIT,ok,,0,0.0,fred
+fred:PI,ok,,0,0.0,fred
+fred:PNFIC1,ok,,0,0.0,fred
+fred:PPIACO,ok,,0,0.0,fred
+fred:PRFIC1,ok,,0,0.0,fred
+fred:PSAVERT,ok,,0,0.0,fred
+fred:RRSFS,ok,,0,0.0,fred
+fred:RSAFS,ok,,0,0.0,fred
+fred:TCU,ok,,0,0.0,fred
+fred:TEMPHELPS,ok,,0,0.0,fred
+fred:TNWBSHNO,ok,,0,0.0,fred
+fred:TOTALSA,ok,,0,0.0,fred
+fred:TRMMEANCPIM158SFRBCLE,ok,,0,0.0,fred
+fred:TTLCONS,ok,,0,0.0,fred
+fred:U6RATE,ok,,0,0.0,fred
+fred:UEMP27OV,ok,,0,0.0,fred
+fred:ULCNFB,ok,,0,0.0,fred
+fred:USCONS,ok,,0,0.0,fred
+fred:USPRIV,ok,,0,0.0,fred
+fred:USSTHPI,ok,,0,0.0,fred
+fred:W875RX1,ok,,0,0.0,fred
+fred:WPSFD49207,ok,,0,0.0,fred
+fred:WPU0561,ok,,0,0.0,fred
+fred:WPU102301,ok,,0,0.0,fred
+fred:GDPNOW,ok,,0,0.0,fred
+fred:PPICOR,ok,,0,0.0,fred
+fred:PPIFIS,ok,,0,0.0,fred
+fred:DEXUSEU,ok,,0,0.0,fred
+fred:DFII10,ok,,0,0.1,fred
+fred:DGS10,ok,,0,0.1,fred
+fred:DGS2,ok,,0,0.2,fred
+fred:DGS30,ok,,0,0.1,fred
+fred:DGS3MO,ok,,0,0.1,fred
+fred:EFFR,ok,,0,0.1,fred
+fred:FEDFUNDS,ok,,0,0.0,fred
+fred:T10Y2Y,ok,,0,0.1,fred
+fred:T10Y3M,ok,,0,0.0,fred
+fred:SOFR,ok,,0,0.1,fred
+fred:T10YIE,ok,,0,0.1,fred
+fred:T5YIFR,ok,,0,0.1,fred
+fred:VIXCLS,ok,,0,0.1,fred
+fred:WTISPLC,ok,,0,0.0,fred
+fred:DTB3,ok,,0,0.1,fred
+fred:DEXCHUS,ok,,0,0.0,fred
+fred:DEXJPUS,ok,,0,0.0,fred
+fred:DEXSZUS,ok,,0,0.0,fred
+fred:DEXTAUS,ok,,0,0.0,fred
+fred:DEXUSAL,ok,,0,0.0,fred
+fred:DFF,ok,,0,0.1,fred
+fred:DFII5,ok,,0,0.2,fred
+fred:DGS1,ok,,0,0.1,fred
+fred:DGS1MO,ok,,0,0.1,fred
+fred:DGS3,ok,,0,0.1,fred
+fred:DGS5,ok,,0,0.1,fred
+fred:DGS6MO,ok,,0,0.1,fred
+fred:DGS7,ok,,0,0.1,fred
+fred:DPCREDIT,ok,,0,0.1,fred
+fred:DTB6,ok,,0,0.1,fred
+fred:GS1,ok,,0,0.0,fred
+fred:GS10,ok,,0,0.0,fred
+fred:GS5,ok,,0,0.0,fred
+fred:TB3MS,ok,,0,0.0,fred
+fred:TB3SMFFM,ok,,0,0.0,fred
+fred:BAA,ok,,0,0.0,fred
+fred:BAAFFM,ok,,0,0.0,fred
+fred:DAAA,ok,,0,0.1,fred
+fred:DBAA,ok,,0,0.1,fred
+fred:DFII30,ok,,0,0.1,fred
+fred:IORB,ok,,0,0.0,fred
+fred:LIOR3M,ok,,0,0.0,fred
+fred:OBFR,ok,,0,0.1,fred
+fred:RVXCLS,ok,,0,0.1,fred
+fred:T5YIE,ok,,0,0.1,fred
+fred:TEDRATE,ok,,0,0.0,fred
+fred:VXDCLS,ok,,0,0.0,fred
+fred:VXNCLS,ok,,0,0.0,fred
+fred:VXTYN,ok,,0,0.0,fred
+fred:EVZCLS,ok,,0,0.0,fred
+fred:GVZCLS,ok,,0,0.1,fred
+fred:OVXCLS,ok,,0,0.0,fred
+fred:VXEEMCLS,ok,,0,0.0,fred
+fred:VXEWZCLS,ok,,0,0.1,fred
+deriv:DBAA-DGS10,ok,,0,0.2,fred
+deriv:DGS10-DFF,ok,,0,0.2,fred
+deriv:DGS5-DFF,ok,,0,0.2,fred
+deriv:DBAA-DAAA,ok,,0,0.2,fred
+deriv:SOFR-EFFR,ok,,0,0.2,fred
+deriv:VOLREAL21_GSPC,pendiente_corpus,"usa yf:^GSPC (Yahoo, licencia restrictiva y sin API abierta): solo con el corpus",0,0.0,fred
+deriv:PIB_EA_VINTAGES,ok,descarga completa (con el relleno del paro) en D:\tfm_corpus\mercados_series\crudo\bce_rtd,0,1.0,oficiales
+ecbrtd:M.S0.N.P_C_OV.A,ok,descarga completa (con el relleno del paro) en D:\tfm_corpus\mercados_series\crudo\bce_rtd,0,1.0,oficiales
+ecbrtd:M.S0.S.L_UNETO.F,ok,descarga completa (con el relleno del paro) en D:\tfm_corpus\mercados_series\crudo\bce_rtd,0,1.0,oficiales
+ecbrtd:Q.S0.S.G_GDPM_TO_C.E,ok,descarga completa (con el relleno del paro) en D:\tfm_corpus\mercados_series\crudo\bce_rtd,0,1.0,oficiales
+ecb:YC.AAA.10Y,ok,,0,1.2,oficiales
+ecb:YC.AAA.15Y,ok,,0,0.0,oficiales
+ecb:YC.AAA.1Y,ok,,0,0.0,oficiales
+ecb:YC.AAA.20Y,ok,,0,0.0,oficiales
+ecb:YC.AAA.2Y,ok,,0,0.0,oficiales
+ecb:YC.AAA.30Y,ok,,0,0.0,oficiales
+ecb:YC.AAA.3M,ok,,0,0.0,oficiales
+ecb:YC.AAA.3Y,ok,,0,0.0,oficiales
+ecb:YC.AAA.5Y,ok,,0,0.0,oficiales
+ecb:YC.AAA.6M,ok,,0,0.0,oficiales
+ecb:YC.AAA.7Y,ok,,0,0.0,oficiales
+ecb:YC.ALL.10Y,ok,,0,0.0,oficiales
+ecb:YC.ALL.15Y,ok,,0,0.0,oficiales
+ecb:YC.ALL.1Y,ok,,0,0.0,oficiales
+ecb:YC.ALL.20Y,ok,,0,0.0,oficiales
+ecb:YC.ALL.2Y,ok,,0,0.0,oficiales
+ecb:YC.ALL.30Y,ok,,0,0.0,oficiales
+ecb:YC.ALL.3M,ok,,0,0.0,oficiales
+ecb:YC.ALL.3Y,ok,,0,0.0,oficiales
+ecb:YC.ALL.5Y,ok,,0,0.0,oficiales
+ecb:YC.ALL.6M,ok,,0,0.0,oficiales
+ecb:YC.ALL.7Y,ok,,0,0.0,oficiales
+ecb:ESTR,ok,,0,17.0,oficiales
+ecb:DFR,ok,,0,0.0,oficiales
+ecb:EXR.D.USD.EUR,ok,,0,0.0,oficiales
+ecb:MRO,ok,,0,0.0,oficiales
+ecb:EONIA,ok,,0,0.0,oficiales
+ecb:EXR.D.AUD.EUR,ok,,0,0.0,oficiales
+ecb:EXR.D.BGN.EUR,ok,,0,0.0,oficiales
+ecb:EXR.D.BRL.EUR,ok,,0,0.0,oficiales
+ecb:EXR.D.CAD.EUR,ok,,0,0.0,oficiales
+ecb:EXR.D.CHF.EUR,ok,,0,0.0,oficiales
+ecb:EXR.D.CNY.EUR,ok,,0,0.0,oficiales
+ecb:EXR.D.CZK.EUR,ok,,0,0.0,oficiales
+ecb:EXR.D.DKK.EUR,ok,,0,0.0,oficiales
+ecb:EXR.D.GBP.EUR,ok,,0,0.0,oficiales
+ecb:EXR.D.HKD.EUR,ok,,0,0.0,oficiales
+ecb:EXR.D.HRK.EUR,ok,,0,0.0,oficiales
+ecb:EXR.D.HUF.EUR,ok,,0,0.0,oficiales
+ecb:EXR.D.IDR.EUR,ok,,0,0.0,oficiales
+ecb:EXR.D.ILS.EUR,ok,,0,0.0,oficiales
+ecb:EXR.D.INR.EUR,ok,,0,0.0,oficiales
+ecb:EXR.D.JPY.EUR,ok,,0,0.0,oficiales
+ecb:EXR.D.KRW.EUR,ok,,0,0.0,oficiales
+ecb:EXR.D.MXN.EUR,ok,,0,0.0,oficiales
+ecb:EXR.D.MYR.EUR,ok,,0,0.0,oficiales
+ecb:EXR.D.NOK.EUR,ok,,0,0.0,oficiales
+ecb:EXR.D.NZD.EUR,ok,,0,0.0,oficiales
+ecb:EXR.D.PHP.EUR,ok,,0,0.0,oficiales
+ecb:EXR.D.PLN.EUR,ok,,0,0.0,oficiales
+ecb:EXR.D.RON.EUR,ok,,0,0.0,oficiales
+ecb:EXR.D.RUB.EUR,ok,,0,0.0,oficiales
+ecb:EXR.D.SEK.EUR,ok,,0,0.0,oficiales
+ecb:EXR.D.SGD.EUR,ok,,0,0.0,oficiales
+ecb:EXR.D.THB.EUR,ok,,0,0.0,oficiales
+ecb:EXR.D.TRY.EUR,ok,,0,0.0,oficiales
+ecb:EXR.D.ZAR.EUR,ok,,0,0.0,oficiales
+bis:WS_CBPOL.M.CA,error,"RuntimeError(""sin respuesta de stats.bis.org: HTTPError('503 en https://stats.bis.org/api/v1/data/WS_CBPOL/M.US+XM+DE+FR+IT+GB+JP+CA+CN/all?detail=dataonly&format=csv')"")",0,31.8,oficiales
+bis:WS_CBPOL.M.CN,error,"RuntimeError(""sin respuesta de stats.bis.org: HTTPError('503 en https://stats.bis.org/api/v1/data/WS_CBPOL/M.US+XM+DE+FR+IT+GB+JP+CA+CN/all?detail=dataonly&format=csv')"")",0,33.1,oficiales
+bis:WS_CBPOL.M.GB,error,"RuntimeError(""sin respuesta de stats.bis.org: HTTPError('503 en https://stats.bis.org/api/v1/data/WS_CBPOL/M.US+XM+DE+FR+IT+GB+JP+CA+CN/all?detail=dataonly&format=csv')"")",0,31.7,oficiales
+bis:WS_CBPOL.M.US,error,"RuntimeError(""sin respuesta de stats.bis.org: HTTPError('503 en https://stats.bis.org/api/v1/data/WS_CBPOL/M.US+XM+DE+FR+IT+GB+JP+CA+CN/all?detail=dataonly&format=csv')"")",0,31.7,oficiales
+bis:WS_CBPOL.M.XM,error,"RuntimeError(""sin respuesta de stats.bis.org: HTTPError('503 en https://stats.bis.org/api/v1/data/WS_CBPOL/M.US+XM+DE+FR+IT+GB+JP+CA+CN/all?detail=dataonly&format=csv')"")",0,31.9,oficiales
+wb:CAN.FP.CPI.TOTL.ZG,ok,,0,15.6,oficiales
+wb:CAN.NY.GDP.MKTP.KD.ZG,ok,,0,0.0,oficiales
+wb:CAN.SL.UEM.TOTL.ZS,ok,,0,0.0,oficiales
+wb:CHN.FP.CPI.TOTL.ZG,ok,,0,0.0,oficiales
+wb:CHN.NY.GDP.MKTP.KD.ZG,ok,,0,0.0,oficiales
+wb:CHN.SL.UEM.TOTL.ZS,ok,,0,0.0,oficiales
+wb:DEU.FP.CPI.TOTL.ZG,ok,,0,0.0,oficiales
+wb:DEU.NY.GDP.MKTP.KD.ZG,ok,,0,0.0,oficiales
+wb:DEU.SL.UEM.TOTL.ZS,ok,,0,0.0,oficiales
+wb:EMU.FP.CPI.TOTL.ZG,ok,,0,0.0,oficiales
+wb:EMU.NY.GDP.MKTP.KD.ZG,ok,,0,0.0,oficiales
+wb:EMU.SL.UEM.TOTL.ZS,ok,,0,0.0,oficiales
+wb:FRA.FP.CPI.TOTL.ZG,ok,,0,0.0,oficiales
+wb:FRA.NY.GDP.MKTP.KD.ZG,ok,,0,0.0,oficiales
+wb:FRA.SL.UEM.TOTL.ZS,ok,,0,0.0,oficiales
+wb:GBR.FP.CPI.TOTL.ZG,ok,,0,0.0,oficiales
+wb:GBR.NY.GDP.MKTP.KD.ZG,ok,,0,0.0,oficiales
+wb:GBR.SL.UEM.TOTL.ZS,ok,,0,0.0,oficiales
+wb:ITA.FP.CPI.TOTL.ZG,ok,,0,0.0,oficiales
+wb:ITA.NY.GDP.MKTP.KD.ZG,ok,,0,0.0,oficiales
+wb:ITA.SL.UEM.TOTL.ZS,ok,,0,0.0,oficiales
+wb:JPN.FP.CPI.TOTL.ZG,ok,,0,0.0,oficiales
+wb:JPN.NY.GDP.MKTP.KD.ZG,ok,,0,0.0,oficiales
+wb:JPN.SL.UEM.TOTL.ZS,ok,,0,0.0,oficiales
+wb:LMY.FP.CPI.TOTL.ZG,ok,,0,0.0,oficiales
+wb:LMY.NY.GDP.MKTP.KD.ZG,ok,,0,0.0,oficiales
+wb:LMY.SL.UEM.TOTL.ZS,ok,,0,0.0,oficiales
+wb:USA.FP.CPI.TOTL.ZG,ok,,0,0.0,oficiales
+wb:WLD.FP.CPI.TOTL.ZG,ok,,0,0.0,oficiales
+wb:WLD.NY.GDP.MKTP.KD.ZG,ok,,0,0.0,oficiales
+wb:WLD.SL.UEM.TOTL.ZS,ok,,0,0.0,oficiales
+mof:JGB.10Y,ok,,0,1.5,oficiales
+mof:JGB.15Y,ok,,0,0.0,oficiales
+mof:JGB.1Y,ok,,0,0.0,oficiales
+mof:JGB.20Y,ok,,0,0.0,oficiales
+mof:JGB.25Y,ok,,0,0.0,oficiales
+mof:JGB.2Y,ok,,0,0.0,oficiales
+mof:JGB.30Y,ok,,0,0.0,oficiales
+mof:JGB.3Y,ok,,0,0.0,oficiales
+mof:JGB.4Y,ok,,0,0.0,oficiales
+mof:JGB.5Y,ok,,0,0.0,oficiales
+mof:JGB.6Y,ok,,0,0.0,oficiales
+mof:JGB.7Y,ok,,0,0.0,oficiales
+mof:JGB.8Y,ok,,0,0.0,oficiales
+mof:JGB.9Y,ok,,0,0.0,oficiales
+mof:JGB.40Y,ok,,0,0.0,oficiales
+boc:BOND.2Y,ok,,0,0.5,oficiales
+boc:BOND.3Y,ok,,0,0.0,oficiales
+boc:BOND.5Y,ok,,0,0.0,oficiales
+boc:BOND.7Y,ok,,0,0.0,oficiales
+boc:BOND.LONG,ok,,0,0.0,oficiales
+boc:BOND.RRB,ok,,0,0.0,oficiales
+ust:PAR.20Y,ok,,0,0.3,oficiales
+ust:PAR.2M,ok,,0,0.0,oficiales
+ust:PAR.4M,ok,,0,0.0,oficiales
+ust:PAR.6W,ok,,0,0.0,oficiales
+bbk:BBSIS.D.I.ZST.ZI.EUR.S1311.B.A604.R10XX.R.A.A._Z._Z.A,ok,,0,0.6,oficiales
+boc:BD.CDN.10YR.DQ.YLD,ok,,0,0.6,oficiales
+boj:FM01.STRDCLUCON,ok,,0,0.7,oficiales
+rba:FCMYGBAG10D,ok,,0,0.8,oficiales
+rba:FIRMMCRTD,ok,,0,0.9,oficiales
+boc:V39079,ok,,0,0.3,oficiales
+boe:NOM.10Y,bloqueada,www.bankofengland.co.uk: HTTP 403 en https://www.bankofengland.co.uk/-/media/boe/files/statistics/yield-curves/latest-yield-curve-data.zip,0,0.0,oficiales
+boe:NOM.15Y,bloqueada,www.bankofengland.co.uk: HTTP 403 en https://www.bankofengland.co.uk/-/media/boe/files/statistics/yield-curves/latest-yield-curve-data.zip,0,0.0,oficiales
+boe:NOM.1Y,bloqueada,www.bankofengland.co.uk: HTTP 403 en https://www.bankofengland.co.uk/-/media/boe/files/statistics/yield-curves/latest-yield-curve-data.zip,0,0.0,oficiales
+boe:NOM.20Y,bloqueada,www.bankofengland.co.uk: HTTP 403 en https://www.bankofengland.co.uk/-/media/boe/files/statistics/yield-curves/latest-yield-curve-data.zip,0,0.0,oficiales
+boe:NOM.25Y,bloqueada,www.bankofengland.co.uk: HTTP 403 en https://www.bankofengland.co.uk/-/media/boe/files/statistics/yield-curves/latest-yield-curve-data.zip,0,0.0,oficiales
+boe:NOM.2Y,bloqueada,www.bankofengland.co.uk: HTTP 403 en https://www.bankofengland.co.uk/-/media/boe/files/statistics/yield-curves/latest-yield-curve-data.zip,0,0.0,oficiales
+boe:NOM.3Y,bloqueada,www.bankofengland.co.uk: HTTP 403 en https://www.bankofengland.co.uk/-/media/boe/files/statistics/yield-curves/latest-yield-curve-data.zip,0,0.0,oficiales
+boe:NOM.5Y,bloqueada,www.bankofengland.co.uk: HTTP 403 en https://www.bankofengland.co.uk/-/media/boe/files/statistics/yield-curves/latest-yield-curve-data.zip,0,0.0,oficiales
+boe:NOM.6M,bloqueada,www.bankofengland.co.uk: HTTP 403 en https://www.bankofengland.co.uk/-/media/boe/files/statistics/yield-curves/latest-yield-curve-data.zip,0,0.0,oficiales
+boe:NOM.7Y,bloqueada,www.bankofengland.co.uk: HTTP 403 en https://www.bankofengland.co.uk/-/media/boe/files/statistics/yield-curves/latest-yield-curve-data.zip,0,0.0,oficiales
+boe:NOM.30Y,bloqueada,www.bankofengland.co.uk: HTTP 403 en https://www.bankofengland.co.uk/-/media/boe/files/statistics/yield-curves/latest-yield-curve-data.zip,0,0.0,oficiales
+boe:NOM.40Y,bloqueada,www.bankofengland.co.uk: HTTP 403 en https://www.bankofengland.co.uk/-/media/boe/files/statistics/yield-curves/latest-yield-curve-data.zip,0,0.0,oficiales
+oecd:LI_AA.CAN,bloqueada,"sdmx.oecd.org: HTTP 403 en https://sdmx.oecd.org/public/rest/data/OECD.SDD.STES,DSD_STES_REVISIONS@DF_STES_REVISIONS,4.0/CAN.M.LI_AA...?format=csvfile",0,0.0,oficiales
+oecd:LI_AA.CHN,bloqueada,"sdmx.oecd.org: HTTP 403 en https://sdmx.oecd.org/public/rest/data/OECD.SDD.STES,DSD_STES_REVISIONS@DF_STES_REVISIONS,4.0/CAN.M.LI_AA...?format=csvfile",0,0.0,oficiales
+oecd:LI_AA.DEU,bloqueada,"sdmx.oecd.org: HTTP 403 en https://sdmx.oecd.org/public/rest/data/OECD.SDD.STES,DSD_STES_REVISIONS@DF_STES_REVISIONS,4.0/CAN.M.LI_AA...?format=csvfile",0,0.0,oficiales
+oecd:LI_AA.FRA,bloqueada,"sdmx.oecd.org: HTTP 403 en https://sdmx.oecd.org/public/rest/data/OECD.SDD.STES,DSD_STES_REVISIONS@DF_STES_REVISIONS,4.0/CAN.M.LI_AA...?format=csvfile",0,0.0,oficiales
+oecd:LI_AA.G4E,bloqueada,"sdmx.oecd.org: HTTP 403 en https://sdmx.oecd.org/public/rest/data/OECD.SDD.STES,DSD_STES_REVISIONS@DF_STES_REVISIONS,4.0/CAN.M.LI_AA...?format=csvfile",0,0.0,oficiales
+oecd:LI_AA.GBR,bloqueada,"sdmx.oecd.org: HTTP 403 en https://sdmx.oecd.org/public/rest/data/OECD.SDD.STES,DSD_STES_REVISIONS@DF_STES_REVISIONS,4.0/CAN.M.LI_AA...?format=csvfile",0,0.0,oficiales
+oecd:LI_AA.ITA,bloqueada,"sdmx.oecd.org: HTTP 403 en https://sdmx.oecd.org/public/rest/data/OECD.SDD.STES,DSD_STES_REVISIONS@DF_STES_REVISIONS,4.0/CAN.M.LI_AA...?format=csvfile",0,0.0,oficiales
+oecd:LI_AA.JPN,bloqueada,"sdmx.oecd.org: HTTP 403 en https://sdmx.oecd.org/public/rest/data/OECD.SDD.STES,DSD_STES_REVISIONS@DF_STES_REVISIONS,4.0/CAN.M.LI_AA...?format=csvfile",0,0.0,oficiales
+oecd:CP.CAN,bloqueada,"sdmx.oecd.org: HTTP 403 en https://sdmx.oecd.org/public/rest/data/OECD.SDD.STES,DSD_STES_REVISIONS@DF_STES_REVISIONS,4.0/CAN.M.LI_AA...?format=csvfile",0,0.0,oficiales
+oecd:CP.CHN,bloqueada,"sdmx.oecd.org: HTTP 403 en https://sdmx.oecd.org/public/rest/data/OECD.SDD.STES,DSD_STES_REVISIONS@DF_STES_REVISIONS,4.0/CAN.M.LI_AA...?format=csvfile",0,0.0,oficiales
+oecd:CP.DEU,bloqueada,"sdmx.oecd.org: HTTP 403 en https://sdmx.oecd.org/public/rest/data/OECD.SDD.STES,DSD_STES_REVISIONS@DF_STES_REVISIONS,4.0/CAN.M.LI_AA...?format=csvfile",0,0.0,oficiales
+oecd:CP.EA20,bloqueada,"sdmx.oecd.org: HTTP 403 en https://sdmx.oecd.org/public/rest/data/OECD.SDD.STES,DSD_STES_REVISIONS@DF_STES_REVISIONS,4.0/CAN.M.LI_AA...?format=csvfile",0,0.0,oficiales
+oecd:CP.FRA,bloqueada,"sdmx.oecd.org: HTTP 403 en https://sdmx.oecd.org/public/rest/data/OECD.SDD.STES,DSD_STES_REVISIONS@DF_STES_REVISIONS,4.0/CAN.M.LI_AA...?format=csvfile",0,0.0,oficiales
+oecd:CP.GBR,bloqueada,"sdmx.oecd.org: HTTP 403 en https://sdmx.oecd.org/public/rest/data/OECD.SDD.STES,DSD_STES_REVISIONS@DF_STES_REVISIONS,4.0/CAN.M.LI_AA...?format=csvfile",0,0.0,oficiales
+oecd:CP.ITA,bloqueada,"sdmx.oecd.org: HTTP 403 en https://sdmx.oecd.org/public/rest/data/OECD.SDD.STES,DSD_STES_REVISIONS@DF_STES_REVISIONS,4.0/CAN.M.LI_AA...?format=csvfile",0,0.0,oficiales
+oecd:CP.JPN,bloqueada,"sdmx.oecd.org: HTTP 403 en https://sdmx.oecd.org/public/rest/data/OECD.SDD.STES,DSD_STES_REVISIONS@DF_STES_REVISIONS,4.0/CAN.M.LI_AA...?format=csvfile",0,0.0,oficiales
+oecd:CP.USA,bloqueada,"sdmx.oecd.org: HTTP 403 en https://sdmx.oecd.org/public/rest/data/OECD.SDD.STES,DSD_STES_REVISIONS@DF_STES_REVISIONS,4.0/CAN.M.LI_AA...?format=csvfile",0,0.0,oficiales
+oecd:UNEMP.CAN,bloqueada,"sdmx.oecd.org: HTTP 403 en https://sdmx.oecd.org/public/rest/data/OECD.SDD.STES,DSD_STES_REVISIONS@DF_STES_REVISIONS,4.0/CAN.M.LI_AA...?format=csvfile",0,0.0,oficiales
+oecd:UNEMP.DEU,bloqueada,"sdmx.oecd.org: HTTP 403 en https://sdmx.oecd.org/public/rest/data/OECD.SDD.STES,DSD_STES_REVISIONS@DF_STES_REVISIONS,4.0/CAN.M.LI_AA...?format=csvfile",0,0.0,oficiales
+oecd:UNEMP.EA20,bloqueada,"sdmx.oecd.org: HTTP 403 en https://sdmx.oecd.org/public/rest/data/OECD.SDD.STES,DSD_STES_REVISIONS@DF_STES_REVISIONS,4.0/CAN.M.LI_AA...?format=csvfile",0,0.0,oficiales
+oecd:UNEMP.FRA,bloqueada,"sdmx.oecd.org: HTTP 403 en https://sdmx.oecd.org/public/rest/data/OECD.SDD.STES,DSD_STES_REVISIONS@DF_STES_REVISIONS,4.0/CAN.M.LI_AA...?format=csvfile",0,0.0,oficiales
+oecd:UNEMP.GBR,bloqueada,"sdmx.oecd.org: HTTP 403 en https://sdmx.oecd.org/public/rest/data/OECD.SDD.STES,DSD_STES_REVISIONS@DF_STES_REVISIONS,4.0/CAN.M.LI_AA...?format=csvfile",0,0.0,oficiales
+oecd:UNEMP.ITA,bloqueada,"sdmx.oecd.org: HTTP 403 en https://sdmx.oecd.org/public/rest/data/OECD.SDD.STES,DSD_STES_REVISIONS@DF_STES_REVISIONS,4.0/CAN.M.LI_AA...?format=csvfile",0,0.0,oficiales
+oecd:UNEMP.JPN,bloqueada,"sdmx.oecd.org: HTTP 403 en https://sdmx.oecd.org/public/rest/data/OECD.SDD.STES,DSD_STES_REVISIONS@DF_STES_REVISIONS,4.0/CAN.M.LI_AA...?format=csvfile",0,0.0,oficiales
+yf:DX-Y.NYB,pendiente_corpus,precios de Yahoo: solo con el corpus,0,0.0,precios
+yf:GC=F,pendiente_corpus,precios de Yahoo: solo con el corpus,0,0.0,precios
+yf:^GSPC,pendiente_corpus,precios de Yahoo: solo con el corpus,0,0.0,precios
+yf:^MOVE,pendiente_corpus,precios de Yahoo: solo con el corpus,0,0.0,precios
+yf:^SP500TR,pendiente_corpus,precios de Yahoo: solo con el corpus,0,0.0,precios
+yf:^FVX,pendiente_corpus,precios de Yahoo: solo con el corpus,0,0.0,precios
+yf:^IRX,pendiente_corpus,precios de Yahoo: solo con el corpus,0,0.0,precios
+yf:^TNX,pendiente_corpus,precios de Yahoo: solo con el corpus,0,0.0,precios
+yf:^TYX,pendiente_corpus,precios de Yahoo: solo con el corpus,0,0.0,precios
+yf:^BCOM,pendiente_corpus,precios de Yahoo: solo con el corpus,0,0.0,precios
+yf:^DJI,pendiente_corpus,precios de Yahoo: solo con el corpus,0,0.0,precios
+yf:^IXIC,pendiente_corpus,precios de Yahoo: solo con el corpus,0,0.0,precios
+yf:^NYA,pendiente_corpus,precios de Yahoo: solo con el corpus,0,0.0,precios
+yf:^OEX,pendiente_corpus,precios de Yahoo: solo con el corpus,0,0.0,precios
+yf:^RUA,pendiente_corpus,precios de Yahoo: solo con el corpus,0,0.0,precios
+yf:^RUI,pendiente_corpus,precios de Yahoo: solo con el corpus,0,0.0,precios
+yf:^RUT,pendiente_corpus,precios de Yahoo: solo con el corpus,0,0.0,precios
+yf:^SKEW,pendiente_corpus,precios de Yahoo: solo con el corpus,0,0.0,precios
+yf:^SP400,pendiente_corpus,precios de Yahoo: solo con el corpus,0,0.0,precios
+yf:^SP600,pendiente_corpus,precios de Yahoo: solo con el corpus,0,0.0,precios
+yf:^SPGSCI,pendiente_corpus,precios de Yahoo: solo con el corpus,0,0.0,precios
+yf:^VIX3M,pendiente_corpus,precios de Yahoo: solo con el corpus,0,0.0,precios
+yf:^W5000,pendiente_corpus,precios de Yahoo: solo con el corpus,0,0.0,precios
+yf:^VIX6M,pendiente_corpus,precios de Yahoo: solo con el corpus,0,0.0,precios
+yf:^VIX9D,pendiente_corpus,precios de Yahoo: solo con el corpus,0,0.0,precios
+yf:^VVIX,pendiente_corpus,precios de Yahoo: solo con el corpus,0,0.0,precios

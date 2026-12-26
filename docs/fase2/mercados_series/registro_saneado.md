@@ -26,7 +26,7 @@ por git). **Aquí no se aplica ningún arreglo.**
 
 Todo ha sido **solo lectura**: nada descargado, reescrito ni publicado en `D:`. Una foto de los 7.545 ficheros del
 corpus antes y después de los tests no cambia. Las cifras salen de los scripts de
-[`src/ingesta/mercados_series/auditoria_saneado/`](../../../src/ingesta/mercados_series/auditoria_saneado/README.md),
+`src/ingesta/mercados_series/auditoria_saneado/` (retirados el 2026-12-26; siguen en el historial de git),
 no de copiar el plan. Ninguna salida lleva valores de series ni precios: solo recuentos, fechas, porcentajes e ids.
 
 ## La respuesta en cifras

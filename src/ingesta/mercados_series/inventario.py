@@ -252,6 +252,8 @@ def pais_zona(sid: str, fuente: str | None, componentes: Iterable[str | None] = 
         return partes[-1] if partes[0] == "WS_EER" else partes[2]
     if fuente == "bce":
         return None if partes[0] == "EXR" else "EA"
+    if fuente == "bce_rtd":       # Real-Time Database del BCE: zona euro (S0) por vintage
+        return "EA"
     if fuente == "calculo_propio":
         paises = {p for p in componentes}
         return paises.pop() if len(paises) == 1 else None

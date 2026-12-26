@@ -1,0 +1,99 @@
+# Correcciones de la auditoría variable a variable (2026-12-24). Las aplica ``correcciones.aplicar`` al final del curado.
+# Las de un día con el valor del día anterior están en ``curada.ERRORES_DATO``. Sin series de valores: solo metadatos y motivos.
+
+ediciones_descartadas:   # se sigue viendo la edición anterior en ese tramo
+  - {serie: 'fred:BBKMGDP', ediciones: ['2023-05-30'], motivo: 'trae la historia desplazada unos tres meses; la siguiente la corrige'}
+  - {serie: 'fred:CONSUMER', ediciones: ['2015-01-16', '2015-06-26', '2015-07-02'], hasta: '1985-01-31', motivo: 'trae solo una parte de los préstamos antiguos'}
+  - {serie: 'fred:REALLN', ediciones: ['2015-01-16'], hasta: '1985-01-31', motivo: 'historia de 1947-1984 hundida; corregida una semana después'}
+  - {serie: 'fred:TOTBKCR', ediciones: ['2015-01-16'], hasta: '1985-01-02', motivo: 'historia de 1973-1984 hundida; corregida una semana después'}
+  - {serie: 'fred:TOTLL', ediciones: ['2015-01-16'], hasta: '1985-01-02', motivo: 'historia de 1973-1984 hundida; corregida una semana después'}
+  - {serie: 'fred:TOTBKCR', ediciones: ['2015-06-26', '2015-07-02'], hasta: '1985-01-02', motivo: 'historia de 1973-1984 desplazada; corregida dos semanas después'}
+  - {serie: 'fred:TOTLL', ediciones: ['2015-06-26', '2015-07-02'], hasta: '1985-01-02', motivo: 'historia de 1973-1984 desplazada; corregida dos semanas después'}
+  - {serie: 'fred:NCBEILQ027S', ediciones: ['2023-12-07'], desde: '1996-01-01', hasta: '1996-12-31', motivo: 'valores de 1996 erróneos; corregidos en la siguiente'}
+  - {serie: 'oecd:CP.CHN', antes_de_edicion: '2009-11', motivo: 'daba el índice frente al mismo mes del año anterior, no el nivel de precios'}
+  - {serie: 'oecd:CP.ITA', ediciones: ['2011-02'], desde: '2011-01-01', hasta: '2011-01-31', motivo: 'enero de 2011 en otra escala'}
+  # Banco Mundial: la edición (vintage) es el primer día del mes siguiente a la versión del archivo
+  - {serie: 'wb:CHN.NY.GDP.MKTP.KD.ZG', ediciones: ['2014-08-01'], hasta: '2000-12-31', motivo: 'historia de 1961-2000 desplazada un año (versión 201407)'}
+  - {serie: 'wb:EMU.FP.CPI.TOTL.ZG', ediciones: ['2016-07-01'], desde: '2006-01-01', hasta: '2006-12-31', motivo: 'valor imposible de 2006 (versión 201606)'}
+  - {serie: 'wb:CAN.NY.GDP.MKTP.KD.ZG', ediciones: ['1999-05-01'], desde: '1965-01-01', hasta: '1965-12-31', motivo: 'valor de 1965 no creíble, corregido por la fuente'}
+  - {serie: 'wb:CAN.NY.GDP.MKTP.KD.ZG', ediciones: ['2021-01-01', '2024-04-01'], desde: '1970-01-01', hasta: '1970-12-31', motivo: 'valor de 1970 no creíble, corregido por la fuente'}
+  - {serie: 'wb:CAN.NY.GDP.MKTP.KD.ZG', ediciones: ['2021-01-01'], desde: '1997-01-01', hasta: '1997-12-31', motivo: 'valor de 1997 no creíble, retirado y corregido por la fuente'}
+  - {serie: 'wb:JPN.FP.CPI.TOTL.ZG', ediciones: ['2012-01-01'], desde: '1971-01-01', hasta: '1971-12-31', motivo: 'valor de 1971 imposible, corregido en la siguiente'}
+  - {serie: 'wb:GBR.NY.GDP.MKTP.KD.ZG', ediciones: ['2012-01-01', '2012-08-01'], desde: '1997-01-01', hasta: '1997-12-31', motivo: 'valor de 1997 no creíble, corregido en la siguiente'}
+  - {serie: 'wb:LMY.FP.CPI.TOTL.ZG', ediciones: ['2016-01-01'], desde: '1994-01-01', hasta: '1994-12-31', motivo: 'valor de 1994 no creíble, corregido en la siguiente'}
+
+retiradas_que_vuelven: ['wb:*']   # versiones 201612, 202107 y 202510 incompletas
+
+filas_quitadas:
+  'fred:VXDCLS': ['2021-07-25']   # domingo
+  'yf:^W5000': ['2018-11-22']     # Acción de Gracias: copia de la víspera
+
+no_antes_del_siguiente_dato: ['boj:FM01.STRDCLUCON', 'rba:FIRMMCRTD']
+
+no_despues_que_los_posteriores: ['ff:F3M.*']
+
+sesiones_de_cboe:   # crudo/cboe/ (https://cdn.cboe.com/api/global/us_indices/daily_prices/); solo local
+  'yf:^SKEW': {fichero: SKEW_History.csv, columna: SKEW, no_antes_de: '2011-02-23', manda_cboe: true}   # decisión del usuario (2026-12-26)
+  'yf:^VVIX': {fichero: VVIX_History.csv, columna: VVIX}
+
+anotar:
+  - series: ['yf:^RUI']
+    dias: ['2009-08-12', '2009-08-19', '2009-08-20', '2009-08-21', '2022-02-03', '2022-02-17']
+    nota: 'cierre retrasado en Yahoo: repite el de la sesión anterior (sin otra fuente; comparado con ^RUA y ^GSPC)'
+  - series: ['yf:^NYA']
+    dias: ['2020-07-14', '2020-09-04', '2020-09-21']
+    nota: 'cierre retrasado en Yahoo: repite el de la sesión anterior (sin otra fuente; comparado con ^GSPC)'
+  - series: ['yf:^NYA']
+    dias: ['2011-08-10']
+    nota: 'cierre dudoso: cae la mitad que ^GSPC ese día; se mantiene, sin otra fuente'
+  - series: ['yf:^W5000']
+    dias: ['2001-10-02']
+    nota: 'cierre retrasado en Yahoo: repite el de la sesión anterior (sin otra fuente; comparado con ^RUA)'
+  - series: ['yf:^W5000']
+    dias: ['2011-06-01']
+    nota: 'cierre dudoso: queda un 1 % por encima de su relación habitual con ^RUA; se mantiene, sin otra fuente'
+  - series: ['yf:^W5000']
+    dias: ['2023-05-31']
+    nota: 'salto de nivel (+2,1 % frente a ^RUA) sin causa documentada: no calcular rentabilidades que crucen este día'
+  - series: ['yf:^SP500TR']
+    dias: ['2019-03-12', '2019-07-03']
+    nota: 'cierre dudoso: no sigue a ^GSPC ese día; se mantiene, sin otra fuente'
+  - series: ['yf:^OEX']
+    dias: ['1982-08-18']
+    nota: 'cierre dudoso: sube con ^GSPC a la baja; se mantiene, sin otra fuente'
+  - series: ['yf:^SP600']
+    dias: ['2026-11-13']
+    nota: 'cierre igual al de la víspera; comprobado en una segunda descarga'
+  - series: ['fred:VXEEMCLS']
+    dias: ['2024-06-10']
+    nota: 'pico sin contrastar: el VIX no lo acompaña ese día; se mantiene'
+  - series: ['yf:^VIX9D']
+    dias: ['2011-08-08']
+    nota: 'pico revisado: movimiento real (el S&P 500 cayó un 6,7 %)'
+  - series: ['fred:VXNCLS']
+    dias: ['2003-08-24']
+    nota: 'fechado en domingo por la fuente: probablemente es el cierre del viernes 2003-08-22, que falta'
+  - series: ['fred:DEXSZUS']
+    dias: ['1972-03-13', '1972-04-10']
+    nota: 'salto de un día: posible errata de la fuente, sin confirmar'
+  - series: ['ecb:EXR.D.BRL.EUR']
+    dias: ['2026-10-26']
+    nota: 'subida de un día (+10,7 %) sin contrastar con otra fuente'
+  - series: ['ecb:EXR.D.HKD.EUR', 'ecb:EXR.D.IDR.EUR', 'ecb:EXR.D.KRW.EUR', 'ecb:EXR.D.MXN.EUR', 'ecb:EXR.D.MYR.EUR', 'ecb:EXR.D.PHP.EUR', 'ecb:EXR.D.RON.EUR', 'ecb:EXR.D.RUB.EUR', 'ecb:EXR.D.SGD.EUR', 'ecb:EXR.D.THB.EUR', 'ecb:EXR.D.TRY.EUR', 'ecb:EXR.D.ZAR.EUR']
+    dias: ['1999-04-20', '1999-07-14', '1999-08-20', '1999-10-04']
+    nota: &repetido 'dato repetido por la fuente: ese día el BCE repite el valor anterior en varias divisas a la vez'
+  - series: ['ecb:EXR.D.BRL.EUR', 'ecb:EXR.D.HRK.EUR', 'ecb:EXR.D.ILS.EUR', 'ecb:EXR.D.INR.EUR', 'ecb:EXR.D.MXN.EUR', 'ecb:EXR.D.MYR.EUR']
+    dias: ['2003-06-06', '2003-09-22', '2003-12-29', '2004-01-22', '2004-02-19', '2004-05-21', '2004-10-28']
+    nota: *repetido
+  - series: ['ecb:EXR.D.IDR.EUR', 'ecb:EXR.D.PHP.EUR', 'ecb:EXR.D.RUB.EUR', 'ecb:EXR.D.THB.EUR']
+    dias: ['2003-06-06', '2003-12-29', '2004-01-22', '2004-02-19', '2004-05-21', '2004-10-28']
+    nota: *repetido
+  - series: ['ecb:EXR.D.CNY.EUR']
+    dias: ['2004-05-21', '2004-10-28']
+    nota: *repetido
+  - prefijo: 'ecb:YC.ALL.'
+    dias: ['2011-11-01', '2012-02-01', '2012-05-22']
+    nota: 'día dudoso de la curva de todos los emisores: salto de un día en sentidos opuestos según el plazo; igual en el fichero del BCE, se mantiene'
+  - series: ['ecb:YC.ALL.20Y', 'ecb:YC.ALL.30Y']
+    dias: ['2010-10-15']
+    nota: 'salto del extremo largo que no se ve en el plazo de 10 años; igual en el fichero del BCE, se mantiene'

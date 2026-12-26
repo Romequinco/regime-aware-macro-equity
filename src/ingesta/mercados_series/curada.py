@@ -16,6 +16,7 @@ funciones de ``preprocesado`` (no se reimplementa ninguna regla de fecha) y escr
     ``base.derivar_diferencias`` y la volatilidad realizada con la fórmula de ``fuentes.fase1`` (fecha = la máxima de
     los componentes que entran en cada valor). Las primeras sesiones de 1928 de ``deriv:VOLREAL21_GSPC`` que trae
     ``data/raw`` con menos de 21 rentabilidades no salen (no son una volatilidad de 21 sesiones) y se cuentan aparte;
+  - los errores de dato de un día de ``ERRORES_DATO`` (revisión externa E12): el valor del día anterior, con nota;
   - una ``nota`` por cada cambio (``NOTA_*``), añadida a la que ya tuviera la fila;
   - el **corte G2** (``CORTE_G2``): fuera toda fila con ``fecha_publicacion`` curada posterior.
 - ``series/alias.parquet``: alias → canónico, con su rol, decisión, regla, motivo y correlación
@@ -58,7 +59,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from ingesta.comun.rutas import resultados_dir
-from ingesta.mercados_series import almacen, catalogo, timegate
+from ingesta.mercados_series import almacen, catalogo, correcciones, timegate
 from ingesta.mercados_series import base as base_mod
 from ingesta.mercados_series import preprocesado as pp
 from ingesta.mercados_series.contrato import COLUMNAS_SERIES, FECHA, UTC, primera_decision_vec, validar_series
@@ -66,7 +67,8 @@ from ingesta.mercados_series.fuentes import fase1
 
 __all__ = [
     "CORTE_G2", "NOTA_CONSERVADORA", "NOTA_TRAMO", "NOTA_TOPE", "NOTA_PENDIENTE", "NOTA_H15", "NOTA_PUBLICADO_DESDE",
-    "NOTA_DERIVADA", "NOTA_ESCALA", "NOTA_FUGA_PREVIA", "NOTA_RELLENO", "MESES_NO_PUBLICADOS", "rellenar_meses_no_publicados", "COLUMNAS_REGISTRO", "COLUMNAS_ALIAS_CURADA", "COLUMNAS_VERIFICACIONES",
+    "NOTA_DERIVADA", "NOTA_ESCALA", "NOTA_FUGA_PREVIA", "NOTA_DESDE_PRIMER_VINTAGE", "NOTA_EMPALME",
+    "empalmar_historia_previa", "NOTA_RELLENO", "MESES_NO_PUBLICADOS", "rellenar_meses_no_publicados", "COLUMNAS_REGISTRO", "COLUMNAS_ALIAS_CURADA", "COLUMNAS_VERIFICACIONES",
     "COLUMNAS_RESUMEN", "VERIFICACIONES", "ErrorCuracion", "Curada", "ids_derivadas", "escalas_vintage",
     "recalcular_derivadas", "tabla_alias", "homogeneizar", "firma", "construir", "escribir", "curar", "main",
 ]
@@ -104,12 +106,58 @@ NOTA_DERIVADA = ("tramo conservador: derivada recalculada con sus componentes cu
 NOTA_ESCALA = "escala corregida"
 # Saneado P31: filas anteriores a ALFRED (valor del primer vintage, ya revisado, con la fecha de la regla previa).
 NOTA_FUGA_PREVIA = catalogo.NOTA_FUGA_PREVIA
+NOTA_DESDE_PRIMER_VINTAGE = ("anterior a su primer vintage (ALFRED) o a su primera edición archivada: se ve desde ese "
+                             "vintage, con su valor (revisión externa C2)")
 # Saneado P29: meses que la fuente no publicó nunca en ninguna vintage (octubre de 2025: cierre del Gobierno de EE. UU.).
 # En las mensuales de FRED/ALFRED que tienen el mes anterior y el siguiente pero no ese, se rellena con el valor del mes
 # anterior visible cuando se publicó el siguiente (cuando se supo que ese mes no saldría), con esa misma fecha.
 MESES_NO_PUBLICADOS = {"2025-10-01": "cierre del Gobierno 2025"}
 NOTA_RELLENO = "relleno: mes no publicado ({motivo}); valor del mes anterior, visible desde la publicación del siguiente"
 FUENTES_RELLENO = ("fred_alfred",)
+#: errores de dato de un día que se deshacen al siguiente (revisión externa E12, 2026-12-23): ``{serie: {día: motivo}}``.
+#: El valor de ese día pasa a ser el del día anterior visible en su misma fecha de publicación (arrastre), con
+#: ``NOTA_ERROR_DATO``; la fecha no cambia, así que nada se ve antes. Verificados con los días de alrededor.
+ERRORES_DATO = {
+    "ecb:EXR.D.BGN.EUR": {"2005-04-04": "1,9441 con el lev atado a 1,9558", "2005-05-24": "1,962 con el lev atado a 1,9558"},
+    "fred:DEXTAUS": {"2000-02-01": "31,75 entre 30,75 y 30,80 (errata de +1,00)",
+                     "2000-01-06": "31,75 frente a 30,78 del Banco de Inglaterra (errata de +1,00; revisión de picos)"},
+    "fred:DEXCHUS": {"2008-09-12": "6,7810 frente a 6,845 del BCE y 6,837 del Banco de Inglaterra (revisión de picos)"},
+    "fred:VXEEMCLS": {"2021-04-22": "53,51 entre 20,16 y 19,42",
+                      "2021-06-23": "39,15 (último tick anómalo: cierre = máximo, apertura 18,93) entre 20,39 y el día "
+                                    "siguiente (revisión de picos)",
+                      "2021-08-10": "30,01 (cierre = máximo, apertura 19,42) entre 19,63 y 18,93 (mismo fallo de Cboe)",
+                      "2022-03-28": "45,31 (cierre = máximo, apertura 26,95; el VIX bajó) entre 26,20 y 23,81 (mismo "
+                                    "fallo de Cboe)",
+                      "2021-08-06": "26,62 (cierre casi en el máximo, apertura 20,41) entre 20,66 y 19,63 (auditoría)",
+                      "2022-10-20": "37,35 (cierre casi en el máximo, apertura 32,37) entre 30,43 y 29,35 (auditoría)",
+                      "2024-06-06": "26,81 (cierre casi en el máximo, apertura 19,70) entre 18,13 y 19,90 (auditoría)"},
+    "fred:OVXCLS": {"2011-11-25": "69,12 en media sesión (Black Friday) entre 45,19 y 44,52, sin movimiento del VIX, "
+                                  "GVZ ni EVZ (revisión de picos)"},
+    "fred:VXDCLS": {"2025-10-16": "36,6 entre 18,6 y 17,97 (el VIX subió un 22 % ese día)",
+                    # Auditoría 2026-12-24, contrastado con el fichero oficial de Cboe (VXD_History.csv): el cierre es
+                    # un último tick lejos de la apertura, vuelve al día siguiente y el VIX no lo acompaña.
+                    "2017-03-15": "7,58 (cierre = mínimo, apertura 11,43) entre 11,40 y 10,56",
+                    "2021-07-13": "2,71 (apertura 14,86) entre 14,86 y 15,51: mínimo imposible de la serie",
+                    "2022-05-04": "15,57 entre 23,86 y el nivel del día siguiente, con el VIX en 25,42",
+                    "2023-12-28": "18,26 (apertura 11,89) entre 10,46 y 11,71, con el VIX plano",
+                    "2024-01-12": "19,09 (apertura 11,18) entre 10,91 y 11,86, con el VIX plano",
+                    "2024-03-21": "22,91 (cierre = máximo, apertura 14,27) entre 10,81 y 10,91, con el VIX plano",
+                    "2024-09-17": "24,52 (apertura 14,97) entre 14,94 y 15,50, con el VIX plano",
+                    "2024-09-25": "25,23 (cierre casi en el máximo) entre 14,75 y 15,51, con el VIX plano",
+                    "2025-06-27": "20,82 (apertura 14,90) entre 15,26 y 15,49, con el VIX plano"},
+    "fred:VXEWZCLS": {"2021-07-30": "45,00 (cierre casi en el máximo, apertura 33,79) entre 34,06 y 35,27",
+                      "2022-04-11": "22,10 (apertura 22,93) entre 32,58 y 29,08, con el VIX al alza",
+                      "2024-11-12": "41,09 (cierre = máximo, apertura 33,81) entre 33,94 y 31,86",
+                      "2026-05-13": "44,50 (cierre casi en el máximo, apertura 32,39) entre 31,74 y 33,46"},
+    "ecb:EXR.D.BRL.EUR": {"2000-02-11": "2,0141 entre 1,7501 y 1,7509, con el euro casi quieto frente al dólar"},
+    "yf:^IRX": {"2000-12-13": "5,43 entre 5,89 y 5,87; la misma letra en la Reserva Federal (fred:DTB3) da 5,89"},
+    "yf:^RUA": {"2008-07-15": "+0,17 % con el Russell 1000 en -1,09 % y el 2000 en -0,32 %"},
+    "yf:^RUI": {"2011-01-20": "+1,20 % con el S&P 500 en -0,13 % y el Russell 3000 en -0,28 %"},
+    "yf:^W5000": {"2024-04-19": "+0,37 % con el S&P 500 en -0,88 % y el Russell 3000 en -0,75 %"},
+    "yf:^SP500TR": {"1990-01-24": "-2,22 % con el S&P 500 en -0,41 %"},
+}
+# Sin el motivo: cita el valor del día siguiente, que en esa fecha aún no existía. El motivo queda en ERRORES_DATO.
+NOTA_ERROR_DATO = "error de dato corregido: valor del día anterior (revisión externa E12)"
 
 COLUMNAS_REGISTRO = (
     "serie", "fecha_referencia", "vintage", "fecha_publicacion_antes", "fecha_publicacion_despues",
@@ -320,6 +368,65 @@ def _vol_realizada(sid: str, entrada: dict[str, Any], comp: pd.DataFrame) -> pd.
     return filas
 
 
+def _causas() -> set[str]:
+    from ingesta.mercados_series.fuentes import academicos
+    return set(academicos.NOTA_FUENTE.values())
+
+
+_CAUSAS_PRIMERA_EDICION = _causas()
+NOTA_EMPALME = ("empalme (revisión externa C4): historia previa tomada de {previa}, tal cual (sin ajustar el nivel: "
+                "un ajuste usaría datos posteriores) y visible desde la primera publicación de esta serie; desde "
+                "{desde}, la serie propia")
+
+
+def sin_nota_primera_edicion(nota: np.ndarray, filas: np.ndarray) -> np.ndarray:
+    """Quita «valor de la primera edición archivada: posible fuga…» de las filas que la curada ya ve desde esa edición
+    (``previa_alfred``, revisión externa C2): ya no hay fuga y la nota diría lo contrario."""
+    out = np.asarray(nota, dtype=object).copy()
+    for i in np.flatnonzero(filas):
+        n = out[i]
+        if isinstance(n, str) and catalogo.NOTA_PRIMERA_EDICION in n:
+            partes = [x for x in n.split("; ") if not x.startswith(catalogo.NOTA_PRIMERA_EDICION)
+                      and x not in _CAUSAS_PRIMERA_EDICION]
+            out[i] = "; ".join(partes) or None
+    return out
+
+
+def empalmar_historia_previa(cur: pd.DataFrame, lista: dict[str, dict]) -> pd.DataFrame:
+    """Filas que unen una historia previa con su serie (``empalme: true`` en ``lista_curada.yaml``, revisión externa
+    C4): las de la previa ``P`` (ya curadas: su fecha y su valor) con ``fecha_referencia`` anterior al primer periodo
+    con valor de la serie ``K`` = ``completa_a``, con ``serie = K`` y ``NOTA_EMPALME``. Sin ajuste de nivel: el salto
+    del empalme se ve tal cual. Las filas no se ven antes de la primera publicación propia de ``K`` (la serie no se
+    revela antes de existir) y, si ``K`` no tiene fines de semana, tampoco los de ``P``. ``P`` sigue como serie propia."""
+    partes = []
+    for p, e in lista.items():
+        k = e.get("completa_a")
+        if not (e.get("empalme") and e.get("decision") == "queda" and k):
+            continue
+        dk = cur[(cur["serie"] == k) & cur["valor"].notna()]
+        dp = cur[cur["serie"] == p]
+        if dk.empty or dp.empty:
+            continue
+        desde = dk["fecha_referencia"].min()
+        f = dp[dp["fecha_referencia"] < desde].copy()
+        if not (pd.to_datetime(dk["fecha_referencia"]).dt.dayofweek >= 5).any():   # K sin fines de semana (EFFR)
+            f = f[(pd.to_datetime(f["fecha_referencia"]).dt.dayofweek < 5).to_numpy()]
+        if f.empty:
+            continue
+        # La serie K no se ve antes de existir: las filas empalmadas, desde su primera publicación propia como mínimo
+        visible = pd.Timestamp(dk["fecha_publicacion"].min())
+        tarde = (pd.to_datetime(f["fecha_publicacion"]) < visible).to_numpy()
+        f.loc[tarde, "fecha_publicacion"] = visible
+        f.loc[tarde, "disponible_utc"] = pd.NaT
+        unidad = dk["unidad"].iloc[0]
+        nota = NOTA_EMPALME.format(previa=p, desde=pd.Timestamp(desde).date().isoformat())
+        f["serie"] = k
+        f["unidad"] = unidad
+        f["nota"] = _anadir(_texto_obj(f["nota"]), np.full(len(f), nota, dtype=object))
+        partes.append(f)
+    return pd.concat(partes, ignore_index=True) if partes else cur.iloc[:0].copy()
+
+
 def recalcular_derivadas(comp: pd.DataFrame, ids: Iterable[str],
                          catalogo_series: dict[str, dict]) -> tuple[pd.DataFrame, dict[str, dict]]:
     """Filas del contrato de las derivadas ``ids`` con sus componentes curados ``comp`` (contrato de series).
@@ -349,6 +456,14 @@ def recalcular_derivadas(comp: pd.DataFrame, ids: Iterable[str],
     if not out:
         return pd.DataFrame({c: pd.Series(dtype=t) for c, t in COLUMNAS_SERIES.items()}), info
     return pd.concat(out, ignore_index=True), info
+
+
+def _revisiones_relleno(nuevas: list[dict[str, Any]], ga: pd.DataFrame, mes: pd.Timestamp, ya: pd.Series,
+                        nota: str) -> None:
+    """Auditoría 2026-12-24: cada revisión posterior del mes anterior (``ga``) rehace el relleno, con la fecha y la
+    vintage de esa revisión. Sin esto el relleno conservaba el valor antiguo y dibujaba un pico que no existe."""
+    for _, a in ga[(ga["fecha_publicacion"] > ya.min()) & ~ga["fecha_publicacion"].isin(ya)].iterrows():
+        nuevas.append({**{c: a[c] for c in COLUMNAS_SERIES}, "fecha_referencia": mes, "nota": nota})
 
 
 def rellenar_meses_no_publicados(cur: pd.DataFrame, catalogo_series: dict[str, dict],
@@ -390,6 +505,7 @@ def rellenar_meses_no_publicados(cur: pd.DataFrame, catalogo_series: dict[str, d
                     cur.at[ix, "valor"] = float(previo["valor"].iloc[-1])
                     n0 = cur.at[ix, "nota"]
                     cur.at[ix, "nota"] = nota if not isinstance(n0, str) else f"{n0}; {nota}"
+                _revisiones_relleno(nuevas, ga, m, vacias["fecha_publicacion"], nota)
                 continue
             gs = g[(g["fecha_referencia"] == sig) & g["valor"].notna()].sort_values(["fecha_publicacion", "vintage"])
             p = gs.iloc[0]
@@ -400,6 +516,7 @@ def rellenar_meses_no_publicados(cur: pd.DataFrame, catalogo_series: dict[str, d
             nuevas.append({**{c: a[c] for c in COLUMNAS_SERIES}, "fecha_referencia": m,
                            "fecha_publicacion": p["fecha_publicacion"], "disponible_utc": pd.NaT,
                            "vintage": p["vintage"], "metodo_publicacion": p["metodo_publicacion"], "nota": nota})
+            _revisiones_relleno(nuevas, ga, m, pd.Series([p["fecha_publicacion"]]), nota)
     if not nuevas:
         return cur, pd.DataFrame({c: pd.Series(dtype=t) for c, t in COLUMNAS_SERIES.items()})
     out = pd.DataFrame(nuevas)[list(COLUMNAS_SERIES)]
@@ -407,6 +524,33 @@ def rellenar_meses_no_publicados(cur: pd.DataFrame, catalogo_series: dict[str, d
     out["fecha_publicacion"] = out["fecha_publicacion"].astype(FECHA)
     out["disponible_utc"] = pd.Series(pd.NaT, index=out.index, dtype=UTC)
     return cur, out
+
+
+def corregir_errores_dato(cur: pd.DataFrame, errores: dict[str, dict[str, str]] | None = None) -> tuple[pd.DataFrame, int]:
+    """Revisión externa E12: cada fila de un día de ``ERRORES_DATO`` toma el valor del periodo anterior con valor en la
+    vista as-of de su misma ``fecha_publicacion`` (lo que el agente ya veía ese día) y lleva ``NOTA_ERROR_DATO``. La
+    fecha, la vintage y el método no cambian. Devuelve ``(cur, filas corregidas)`` (mismo orden y longitud)."""
+    errores = ERRORES_DATO if errores is None else errores
+    cur = cur.copy()
+    n = 0
+    serie = cur["serie"].astype(str)
+    for sid, dias in errores.items():
+        sub = cur[(serie == sid).to_numpy()]
+        if sub.empty:
+            continue
+        for dia in dias:
+            d = pd.Timestamp(dia)
+            for ix, fila in sub[sub["fecha_referencia"] == d].iterrows():
+                previo = sub[(sub["fecha_referencia"] < d) & sub["valor"].notna()
+                             & (sub["fecha_publicacion"] <= fila["fecha_publicacion"])]
+                if previo.empty:
+                    continue
+                ult = previo.sort_values(["fecha_referencia", "fecha_publicacion", "vintage"]).iloc[-1]
+                cur.at[ix, "valor"] = float(ult["valor"])
+                n0 = cur.at[ix, "nota"]
+                cur.at[ix, "nota"] = NOTA_ERROR_DATO if not isinstance(n0, str) else f"{n0}; {NOTA_ERROR_DATO}"
+                n += 1
+    return cur, n
 
 
 def tabla_alias(lista: dict[str, dict], pares: pd.DataFrame | None = None) -> pd.DataFrame:
@@ -461,7 +605,10 @@ def _comparar_simulacion(sim: pd.DataFrame | None, cuentas: dict[tuple, dict[str
         clave = (r.seccion, None if pd.isna(r.grupo) else r.grupo, None if pd.isna(r.regla) else r.regla)
         mio = cuentas.get(clave)
         if mio is None:
-            if r.seccion in ("reglas_conservadoras", "tramo_no_fiable") and not r.pendiente_calendario:
+            # una regla que ya no toca ninguna fila (p. ej. WB_ANUAL desde que el WDI va por edición, C3) no es un fallo
+            vacia = pd.notna(r.filas_regla) and int(r.filas_regla) == 0
+            if (r.seccion in ("reglas_conservadoras", "tramo_no_fiable") and not r.pendiente_calendario
+                    and not vacia):
                 distintas += 1
                 ejemplos.append(f"{clave}: sin filas en la curada")
             continue
@@ -484,11 +631,13 @@ def _fila_ver(nombre: str, comprobadas: int, fallan: int, detalle: str) -> dict[
 def construir(base: pd.DataFrame, plan: dict[str, Any] | None = None, lista: dict[str, dict] | None = None,
               inventario_series: pd.DataFrame | None = None, fiabilidad: pd.DataFrame | None = None,
               catalogo_series: dict[str, dict] | None = None, *, proyecciones: pd.DataFrame | None = None,
-              pares: pd.DataFrame | None = None, simulacion: pd.DataFrame | None = None,
+              previsiones: pd.DataFrame | None = None, pares: pd.DataFrame | None = None, simulacion: pd.DataFrame | None = None,
               corte: pd.Timestamp = CORTE_G2, publicaciones: dict[str, Any] | None = None,
               registro: Callable[[str], None] | None = None) -> Curada:
     """Construye en memoria la base curada, sus tablas y las verificaciones. No escribe nada.
 
+    ``previsiones``: las del FOMC con su fecha de publicación real (``alfred.previsiones``); sustituyen a las de la base,
+    que por contrato no puede guardar una referencia posterior a su publicación.
     ``base``: filas del contrato de series de la base de trabajo (al menos las «queda», los componentes de las
     derivadas y, si no se da ``proyecciones``, las proyecciones). ``simulacion``: la tabla del paso 3
     (``preprocesado.simular``); sin ella, la verificación ``simulacion`` falla.
@@ -536,15 +685,16 @@ def construir(base: pd.DataFrame, plan: dict[str, Any] | None = None, lista: dic
     unidad_a = _texto_obj(b["unidad"])
     fh, unidad_n, nota_h = homogeneizar(s_b, unidad_a, plan)
     extra = _unir(_notas_nuevas(s_b, cur, plan, factor, desde), nota_h)
-    # Saneado P31: «posible fuga de revisiones» también en las filas anteriores a ALFRED.
-    previa = b["nota"].astype(object).fillna("").astype(str).str.contains(catalogo.NOTA_PREVIA_ALFRED, regex=False)
-    extra = _unir(extra, np.where(previa.to_numpy(), NOTA_FUGA_PREVIA, None).astype(object))
+    # Revisión externa C2 (opción b): las filas anteriores a ALFRED (o a la primera edición archivada) se ven desde ese
+    # vintage (preprocesado, capa 4): ya no hay fuga, se dice desde cuándo se ven.
+    extra = _unir(extra, np.where(cur["previa_alfred"].to_numpy(), NOTA_DESDE_PRIMER_VINTAGE, None).astype(object))
     c = pd.DataFrame({
         "serie": _texto_obj(b["serie"]), "fecha_referencia": b["fecha_referencia"].to_numpy(dtype=FECHA),
         "fecha_publicacion": nueva, "disponible_utc": disp_n.array, "vintage": _texto_obj(b["vintage"]),
         "valor": b["valor"].to_numpy(dtype=float) * factor * fh, "unidad": unidad_n,
         "divisa": _texto_obj(b["divisa"]), "fuente": _texto_obj(b["fuente"]),
-        "metodo_publicacion": _texto_obj(b["metodo_publicacion"]), "nota": _anadir(_texto_obj(b["nota"]), extra)})
+        "metodo_publicacion": _texto_obj(b["metodo_publicacion"]),
+        "nota": _anadir(sin_nota_primera_edicion(_texto_obj(b["nota"]), cur["previa_alfred"].to_numpy()), extra)})
     log(f"filas curadas montadas ({time.perf_counter() - t0:.0f} s)")
 
     # Derivadas con los componentes curados
@@ -564,7 +714,14 @@ def construir(base: pd.DataFrame, plan: dict[str, Any] | None = None, lista: dic
     incompleta = solo["serie"].isin(list(fase1.VOL_REALIZADA)).to_numpy() & (
         solo["fecha_referencia"].to_numpy() < solo["serie"].map(primera).to_numpy(dtype="datetime64[ns]"))
     ventana_incompleta = {str(k): int(v) for k, v in solo.loc[incompleta, "serie"].value_counts().items()}
-    solo_antes = int((~incompleta).sum())
+    # Versiones de una derivada con componentes por versión (A3): si la curada retrasa la primera publicación de un
+    # componente hasta el día de una corrección, esa primera versión de la derivada ya no se ve nunca (manda la
+    # corregida). No es una pérdida si el periodo sigue en la curada: solo cuenta un periodo que desaparece.
+    periodos_cur = set(zip(dv["serie"].astype(str), dv["fecha_referencia"]))
+    fundida = np.array([(str(a), f) in periodos_cur for a, f in zip(solo["serie"], solo["fecha_referencia"])],
+                       dtype=bool) & (solo["vintage"].astype(str) != "unico").to_numpy()
+    versiones_fundidas = int(fundida.sum())
+    solo_antes = int((~incompleta & ~fundida).sum())
     cruce = cruce[cruce["_merge"] != "right_only"].reset_index(drop=True)
     fp_d, fp_da = cruce["fecha_publicacion"], cruce["fecha_publicacion_antes"]
     dp_d, dp_da = cruce["disponible_utc"], cruce["disponible_utc_antes"]
@@ -599,6 +756,18 @@ def construir(base: pd.DataFrame, plan: dict[str, Any] | None = None, lista: dic
                                 index=cc["fecha_referencia"].to_numpy(), dtype=float).rolling(n + 1).max()
             esperada = pd.to_datetime(ventana.reindex(d.index).to_numpy(), unit="D")
             mal = int((d["fecha_publicacion"].to_numpy(dtype="datetime64[ns]") != esperada.to_numpy()).sum())
+        elif (comp_cur.loc[comp_cur["serie"].isin(cat[sid]["componentes"]), "vintage"] != "unico").any():
+            # componentes con versiones (A3): misma regla que base.diferencia_por_versiones, fila a fila por vintage
+            a, bb = cat[sid]["componentes"]
+            cc = comp_cur[comp_cur["valor"].notna()]
+            esp = base_mod.diferencia_por_versiones(cc, a, bb).set_index(["fecha_referencia", "vintage"])
+            dd = d.reset_index().set_index(["fecha_referencia", "vintage"])
+            com = dd.index.intersection(esp.index)
+            mal = int(len(dd) + len(esp) - 2 * len(com))
+            mal += int((dd.loc[com, "fecha_publicacion"].to_numpy(dtype="datetime64[ns]")
+                        != esp.loc[com, "fecha_publicacion"].to_numpy(dtype="datetime64[ns]")).sum())
+            mal += int((~np.isclose(dd.loc[com, "valor"].to_numpy(float), esp.loc[com, "valor"].to_numpy(float),
+                                    rtol=0, atol=TOLERANCIA_DERIVADA)).sum())
         else:
             a, bb = cat[sid]["componentes"]
             pa_ = comp_cur[comp_cur["serie"] == a].drop_duplicates("fecha_referencia").set_index("fecha_referencia")
@@ -613,7 +782,8 @@ def construir(base: pd.DataFrame, plan: dict[str, Any] | None = None, lista: dic
             det_deriv.append(f"{sid}: {mal} filas")
     if solo_nuevas or solo_antes:
         fallan_deriv += solo_nuevas + solo_antes
-        det_deriv.append(f"claves distintas de la base de trabajo: {solo_nuevas} solo en el cálculo, {solo_antes} solo "
+        det_deriv.append(f"claves distintas de la base de trabajo ({versiones_fundidas} versiones fundidas por la curada, "
+                         f"que no cuentan): {solo_nuevas} solo en el cálculo, {solo_antes} solo "
                          "en la base")
     adel_deriv = int((fp_d < fp_da).sum())
     ambos = cruce["_merge"] == "both"
@@ -629,9 +799,13 @@ def construir(base: pd.DataFrame, plan: dict[str, Any] | None = None, lista: dic
     # Todo junto (antes del corte): las «queda» curadas fila a fila y las derivadas
     n_es_queda = int(es_queda.sum())
     cq, relleno = rellenar_meses_no_publicados(c[es_queda], cat)
+    cq, n_errores = corregir_errores_dato(cq)
+    log(f"errores de dato corregidos (E12): {n_errores} filas")
     n_rell = int(cq["nota"].fillna("").astype(str).str.contains("relleno: mes no publicado", regex=False).sum())
+    empalme = empalmar_historia_previa(cq, lista)
+    log(f"empalmes de historia previa (C4): {len(empalme)} filas en {empalme['serie'].nunique()} series")
     # Las filas nuevas van al final: las posiciones de las «queda» y las derivadas no cambian (registro de cambios).
-    todo = pd.concat([cq, deriv_filas, relleno], ignore_index=True)
+    todo = pd.concat([cq, deriv_filas, relleno, empalme], ignore_index=True)
     del c, cq   # lo que queda de ellas está en todo (y comp_cur)
     log(f"relleno de meses no publicados (P29): {n_rell} filas vacías rellenadas y {len(relleno)} añadidas")
     en_corte = (todo["fecha_publicacion"] <= corte).to_numpy()
@@ -639,6 +813,10 @@ def construir(base: pd.DataFrame, plan: dict[str, Any] | None = None, lista: dic
     final = todo[en_corte]
     del todo
     log(f"corte G2 ({corte.date()}): {int((~en_corte).sum())} filas fuera; {len(final)} quedan")
+    # Correcciones de la auditoría (config/correcciones_auditoria.yaml), y otra vez el corte por si alguna retrasa
+    final, info_aud = correcciones.aplicar(final)
+    final = final[(final["fecha_publicacion"] <= corte).to_numpy()].reset_index(drop=True)
+    log(f"correcciones de la auditoría: {info_aud}")
     error_contrato = ""
     try:
         final = validar_series(final)
@@ -700,6 +878,9 @@ def construir(base: pd.DataFrame, plan: dict[str, Any] | None = None, lista: dic
     alias_t = tabla_alias(lista, pares)
     _, proy_t = pp.separar_proyecciones(proyecciones, proy_ids)
     proy_pre = len(proy_t)
+    if previsiones is not None and len(previsiones):   # previsiones del FOMC con su fecha real y todos los años
+        _, prev_t = pp.separar_proyecciones(previsiones, proy_ids)
+        proy_t = pd.concat([proy_t[~proy_t["serie"].astype(str).isin(set(prev_t["serie"]))], prev_t], ignore_index=True)
     proy_t = proy_t[(proy_t["fecha_publicacion"] <= corte).to_numpy()]
     proy_t = proy_t.sort_values(["serie", "fecha_referencia", "fecha_publicacion", "vintage"],
                                 kind="mergesort").reset_index(drop=True)
@@ -826,7 +1007,7 @@ def construir(base: pd.DataFrame, plan: dict[str, Any] | None = None, lista: dic
             "proyecciones_filas": int(len(proy_t)), "proyecciones_cortadas": int(proy_pre - len(proy_t)),
             "derivadas_valores_distintos": valores_distintos, "derivadas_ventana_incompleta": ventana_incompleta,
             "derivadas": {s: {k: v for k, v in i.items() if k not in ("copia_fase1",)} for s, i in info_deriv.items()},
-            "segundos": round(time.perf_counter() - t0, 1)}
+            "correcciones_auditoria": info_aud, "segundos": round(time.perf_counter() - t0, 1)}
     return Curada(final, alias_t, proy_t, registro_t, verif, resumen, info)
 
 
@@ -1027,12 +1208,16 @@ def curar(*, ruta_base: Path | None = None, carpeta_series: Path | None = None, 
         pares = pd.read_csv(tablas / "redundancia_pares.csv")
     ruta = Path(ruta_base) if ruta_base is not None else almacen.ruta_series()
     if entradas is None:
-        entradas = {"base_series": ruta, "lista_curada": pp.RUTA_LISTA, "preprocesado": pp.RUTA_PLAN}
+        entradas = {"base_series": ruta, "lista_curada": pp.RUTA_LISTA, "preprocesado": pp.RUTA_PLAN,
+                    "correcciones_auditoria": correcciones.RUTA_CORRECCIONES}
     queda = {s for s, e in lista.items() if e.get("decision") == "queda"}
     proy = {s for s, e in lista.items() if e.get("decision") == "proyecciones"}
     ids = queda | proy | set(_componentes(ids_derivadas(lista, cat), cat))
     log(f"base de trabajo (solo lectura): {ruta}")
+    from ingesta.mercados_series.fuentes import alfred
+    previsiones = alfred.previsiones(sorted(s for s in proy if cat.get(s, {}).get("proyecciones") == "conservar"), cat)
     res = construir(_leer_base(ids, ruta), plan, lista, inventario_series, fiabilidad, cat, pares=pares,
+                    previsiones=previsiones,
                     simulacion=simulacion, corte=corte, registro=log)
     if not escribir_salidas:
         return res, {}
