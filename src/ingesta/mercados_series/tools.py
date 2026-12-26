@@ -40,6 +40,7 @@ import pandas as pd
 
 from ingesta.mercados_series import almacen, divisas, timegate, visibilidad
 from ingesta.mercados_series import catalogo as cat_mod
+from ingesta.mercados_series import corte as corte_mod
 from ingesta.mercados_series.catalogo import (
     NOTA_EXCEPCION,
     NOTA_PREVIA_ALFRED,
@@ -362,10 +363,11 @@ def _es_nota_curada(parte: str) -> bool:
     return any(marca in baja for marca in NOTAS_CURADA)
 
 
-def _sin_notas_comunes(nota: Any, curada: bool = False) -> str:
-    """Nota de un hueco sin las notas que ya avisan aparte (revisables, excepción, ALFRED, curación...)."""
+def _sin_notas_comunes(nota: Any, curada: bool = False, f: pd.Timestamp | None = None) -> str:
+    """Nota de un hueco sin las notas que ya avisan aparte (revisables, excepción, ALFRED, curación...) ni las que
+    citan una fecha posterior a ``f``."""
     partes = [p for p in str(nota or "").split("; ")
-              if p and not es_nota_revisable(p) and not p.startswith(_NOTAS_CON_AVISO)
+              if p and _nota_visible(p, f) and not es_nota_revisable(p) and not p.startswith(_NOTAS_CON_AVISO)
               and not (curada and _es_nota_curada(p))]
     return "; ".join(partes) or "sin nota"
 
@@ -374,38 +376,41 @@ def _contiene(nota: pd.Series, texto: str) -> pd.Series:
     return nota.str.contains(texto, regex=False)
 
 
-def _avisos_curada(nota: pd.Series) -> list[str]:
-    """Un aviso por tipo de nota de la curación (``NOTAS_CURADA``), con el recuento y sus notas distintas."""
+def _avisos_curada(nota: pd.Series, f: pd.Timestamp | None = None) -> list[str]:
+    """Un aviso por tipo de nota de la curación (``NOTAS_CURADA``), con el recuento y sus notas distintas (sin las
+    que citan una fecha posterior a ``f``)."""
     avisos = []
     baja = nota.str.lower()
     for marca, descripcion in NOTAS_CURADA.items():
         filas = baja.str.contains(marca, regex=False)
         if not filas.any():
             continue
-        partes = sorted({p for n in nota[filas] for p in n.split("; ") if marca in p.lower()})
+        partes = sorted({p for n in nota[filas].unique() for p in n.split("; ")
+                         if marca in p.lower() and _nota_visible(p, f)})
         citadas = "; ".join(partes[:_MAX_NOTAS_CITADAS])
         if len(partes) > _MAX_NOTAS_CITADAS:
             citadas += f" (y {len(partes) - _MAX_NOTAS_CITADAS} notas más)"
-        avisos.append(f"{descripcion} en {int(filas.sum())} periodos: {citadas}")
+        avisos.append(f"{descripcion} en {int(filas.sum())} periodos" + (f": {citadas}" if citadas else ""))
     return avisos
 
 
-def _avisos_serie(datos: pd.DataFrame, curada: bool = False) -> list[str]:
+def _avisos_serie(datos: pd.DataFrame, curada: bool = False, f: pd.Timestamp | None = None) -> list[str]:
     """Avisos de una respuesta, agregados: como mucho uno por tipo (huecos, fechas, revisiones...).
 
     Bloque 3: una fila ``vintage_exacto`` (ALFRED) no avisa; sí las filas anteriores a ALFRED
     (valor del primer vintage con la fecha de la regla previa), los índices re-estimados enteros,
     la unidad por vintage y las ediciones de los ficheros académicos (vintage ``AAAA-MM``).
-    Paso 4 (``curada``): también las notas de la curación (``NOTAS_CURADA``).
+    Paso 4 (``curada``): también las notas de la curación (``NOTAS_CURADA``). Con ``f``, sin citar notas con una
+    fecha posterior.
     """
     avisos = []
     nulos = datos[datos["valor"].isna()]
     if len(nulos) <= MAX_HUECOS_DETALLADOS:
         for fila in nulos.itertuples(index=False):
             avisos.append(f"{_iso(fila.fecha_referencia)}: valor nulo (hueco declarado): "
-                          f"{_sin_notas_comunes(fila.nota, curada)}")
+                          f"{_sin_notas_comunes(fila.nota, curada, f)}")
     else:
-        notas = sorted({_sin_notas_comunes(n, curada) for n in nulos["nota"]})
+        notas = sorted({_sin_notas_comunes(n, curada, f) for n in nulos["nota"]})
         detalle = "; ".join(notas[:3]) + (f" (y {len(notas) - 3} notas más)" if len(notas) > 3 else "")
         avisos.append(f"{len(nulos)} periodos con valor nulo (huecos declarados) entre "
                       f"{_iso(nulos['fecha_referencia'].min())} y {_iso(nulos['fecha_referencia'].max())}: {detalle}")
@@ -466,7 +471,7 @@ def _avisos_serie(datos: pd.DataFrame, curada: bool = False) -> list[str]:
         avisos.append(f"serie revisable con los valores del último vintage o edición en {int(revisadas.sum())} "
                       f"periodos: posible fuga de revisiones (no son los valores que se conocían en su fecha)")
     if curada:
-        avisos += _avisos_curada(nota)
+        avisos += _avisos_curada(nota, f)
     return avisos
 
 
@@ -622,12 +627,49 @@ def _lista_curada() -> tuple[dict[str, dict], dict[str, list[str]]]:
     return g[1], g[2]
 
 
-_FECHA_ISO = re.compile(r"\b(\d{4}-\d{2}-\d{2})\b")
+_MESES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
+          "noviembre", "diciembre")
+# Día, mes o año citado en un aviso; no los tickers («2020.HK») ni los recuentos («2039 días»).
+_FECHA_CITADA = re.compile(rf"(?<![\w.,:^])(?:({'|'.join(_MESES)}) de )?((?:19|20)\d\d)(?:-(\d\d)(?:-(\d\d))?)?"
+                           r"(?!\w|[.,]\d|\.[A-Z]| (?:días|periodos|sesiones))")
+
+
+def fechas_citadas(texto: str, *, inicio: bool = False) -> list[pd.Timestamp]:
+    """Desde cuándo se sabe cada fecha que cita ``texto``: un día, ese día; un mes o un año, cuando acaba (o en el
+    corte, si aún no había acabado). «2024-25» es un año: 2025. Con ``inicio``, el primer día del mes o del año."""
+    out = []
+    for nombre, a, m, d in _FECHA_CITADA.findall(texto):
+        if d:
+            out.append(pd.Timestamp(f"{a}-{m}-{d}"))
+            continue
+        mes = _MESES.index(nombre) + 1 if nombre else int(m or 0)
+        if 1 <= mes <= 12:
+            primero = pd.Timestamp(int(a), mes, 1)
+            fin = primero + pd.offsets.MonthEnd(0)
+        else:
+            primero = pd.Timestamp(int(a[:2] + m) if m else int(a), 1, 1)
+            fin = primero + pd.offsets.YearEnd(0)
+        corte = corte_mod.corte_vigente()
+        out.append(primero if inicio else min(fin, corte) if primero <= corte else fin)
+    return out
+
+
+def aviso_componentes(serie: str) -> str | None:
+    """Aviso de una derivada con componentes fechados por regla: hereda su fecha, pero no su nota (C2-B y A2)."""
+    cat = cat_mod._cat(None)
+    comp = {c: cat[c] for c in (cat.get(serie) or {}).get("componentes") or [] if c in cat}
+    regla = [c for c, e in comp.items() if e["metodo"] == "calendario" and e["revisiones_alfred"]]
+    if not regla:
+        return None
+    previa = [c for c in regla if comp[c]["previa_por_regla"]]
+    return (f"fecha de publicación por regla, heredada de {' y '.join(regla)}: la del calendario de su publicador, no la "
+            f"de carga en ALFRED" + (f" (en {' y '.join(previa)}, también antes de ALFRED, con el valor del primer "
+                                     f"vintage)" if previa else ""))
 
 
 def _nota_visible(nota: str, f: pd.Timestamp | None) -> bool:
     """Una nota de la lista curada que cita una fecha posterior a ``f`` (p. ej. «parado el 2026-10-13») no se sabía."""
-    return f is None or all(pd.Timestamp(d) <= f for d in _FECHA_ISO.findall(nota))
+    return f is None or all(d <= f for d in fechas_citadas(nota))
 
 
 def _avisos_lista(serie: str, fecha: FechaLike | None = None,
@@ -763,8 +805,17 @@ def get_serie(id: str, fecha: FechaLike, *, desde: FechaLike | None = None, divi
         if datos.empty:
             avisos.append(f"{canonico}: ningún periodo visible en {_iso(f)} desde {_iso(corte)}")
     datos = datos.reset_index(drop=True)
-    avisos += _avisos_serie(datos, curada)
+    avisos += _avisos_serie(datos, curada, f)
+    # TimeGate también en el texto: la nota de cada fila, sin las partes que citan una fecha posterior a la consulta
+    # (un mes o un año a medias se puede citar; uno que aún no ha empezado, no). Un hueco nunca queda sin nota.
+    notas = {n: "; ".join(p for p in str(n).split("; ") if all(d <= f for d in fechas_citadas(p, inicio=True)))
+             for n in datos["nota"].dropna().unique()}
+    nota = datos["nota"].map(notas).astype(object)
+    nota = nota.where(nota.notna() & (nota != ""), None)
+    datos = datos.assign(nota=nota.where(datos["valor"].notna() | nota.notna(), "sin dato en la fuente"))
     if curada:
+        if por_regla := aviso_componentes(canonico):
+            avisos.append(f"{canonico}: {por_regla}")
         atraso = (_aviso_retirada(canonico, visibles, f) or _aviso_atraso_serie(canonico, visibles, f)
                   or _aviso_atraso_periodica(canonico, visibles, f))
         if atraso:
@@ -975,7 +1026,7 @@ def get_proyeccion(id: str, fecha: FechaLike, *, desde: FechaLike | None = None,
         if datos.empty:
             avisos.append(f"{canonico}: ningún periodo visible en {_iso(f)} desde {_iso(corte)}")
     datos = datos.reset_index(drop=True)
-    avisos += _avisos_serie(datos, curada=True)
+    avisos += _avisos_serie(datos, curada=True, f=f)
     datos.attrs = {}
     metodo = _texto(datos["metodo_publicacion"].iloc[-1]) if len(datos) else None
     return RespuestaSerie(serie=canonico, fecha=f, datos=datos, unidad=_texto(meta["unidad"]),

@@ -253,7 +253,7 @@ grupos:
       - {id: "yf:^VVIX", nombre: Cboe VVIX Index, bucket: volatilidad, indice_referencia: VVIX, inicio_esperado: "2007-01-03"}
       - {id: "yf:^VIX3M", nombre: Cboe 3-Month Volatility Index, bucket: volatilidad, indice_referencia: VIX3M, inicio_esperado: "2007-12-04", notas: ["Yahoo tiene datos desde 2006-07-17, antes del lanzamiento oficial (2007-12): valores retroactivos de Cboe"]}
       - {id: "yf:^VXN", nombre: Cboe Nasdaq-100 Volatility Index, bucket: volatilidad, indice_referencia: VXN, inicio_esperado: "2001-02-02"}
-      - {id: "yf:^MOVE", nombre: ICE BofA MOVE Index, bucket: volatilidad_tipos, mercado: ICE_MOVE, indice_referencia: MOVE, inicio_esperado: null, notas: ["Inicio en Yahoo por medir"]}
+      - {id: "yf:^MOVE", nombre: Índice MOVE, bucket: volatilidad_tipos, mercado: ICE_MOVE, indice_referencia: MOVE, inicio_esperado: null, notas: ["Inicio en Yahoo por medir"]}
       - {id: "yf:^V2TX", nombre: VSTOXX (EURO STOXX 50 Volatility), bucket: volatilidad, mercado: STOXX_IDX, divisa: EUR, indice_referencia: VSTOXX, inicio_esperado: null, estado: por_verificar, notas: ["Yahoo no tiene ^V2TX (404 medido el 2026-10-13); alternativa: stoxx.com (V2TX)"]}
 
   # --- Divisas (contexto; la conversión usa el BCE) ---------------------------------------------

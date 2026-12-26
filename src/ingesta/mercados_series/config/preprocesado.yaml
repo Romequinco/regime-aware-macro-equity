@@ -800,6 +800,21 @@ reconstruidas:
       publicado_desde: '2011-02-23'
       fuente: 'https://prnewswire.com/news-releases/cboe-to-begin-publishing-values-for-cboe-sp-500-skew-index-115513249.html y
         https://www.crossingwallstreet.com/?p=9760 (empieza a publicarse el 2011-02-23; lo anterior, calculado hacia atrás)'
+    yf:^VIX3M:
+      publicado_desde: '2007-12-11'
+      fuente: 'https://mondovisione.com/news/cboe-introduces-new-volatility-indexes-two-based-on-the-popular-cboe-volatility--2011124/ (VXV; la página dice 12/11/2007: se toma la lectura más tardía)'
+    yf:^VVIX:
+      publicado_desde: '2012-03-14'
+      fuente: 'https://www.prnewswire.com/news-releases/cboe-introduces-vix-of-vix-benchmark-index-provides-a-gauge-for-measuring-volatility-of-the-vix-index-itself-142607166.html'
+    yf:^VIX9D:
+      publicado_desde: '2013-10-01'
+      fuente: 'https://ir.cboe.com/news/news-details/2013/CBOE-Introduces-Short-Term-Volatility-Index-10-01-2013/default.aspx (VXST, nombre anterior)'
+    yf:^VIX6M:
+      publicado_desde: '2013-11-27'
+      fuente: 'https://ir.cboe.com/news/news-details/2013/CBOE-Introduces-The-CBOE-Mid-Term-Volatility-Index-11-27-2013/default.aspx (VXMT, nombre anterior)'
+    fred:VXTYN:
+      publicado_desde: '2013-05-23'
+      fuente: 'https://ir.cboe.com/news/news-details/2013/CBOE-Begins-Disseminating-New-Volatility-Index-On-CME-Groups-10-Year-U.S.-Treasury-Note-Options-Contract-05-23-2013/default.aspx'
     ecb:YC.*:
       publicado_desde: '2007-07-10'
       fuente: 'https://www.ecb.europa.eu/press/pr/date/2007/html/pr070710.en.html (primera publicación de las curvas)'

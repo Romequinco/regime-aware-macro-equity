@@ -1,6 +1,6 @@
 # Informe A11 · revisión uno a uno de los 33 tickers de precios en ámbar (Tema 1)
 
-Fecha: 2026-12-23. Alcance: los 33 tickers en ámbar de `resultados/examen_precios_excepciones.csv` (NGAS.L e ITPS.L, en
+Fecha: 2026-12-23 (foto de ese día: hoy no queda ningún ticker en ámbar). Alcance: los 33 tickers en ámbar de `resultados/examen_precios_excepciones.csv` (NGAS.L e ITPS.L, en
 rojo, ya salen de la lista y no se revisan aquí). Este informe **no contiene precios ni valores de cotización**:
 solo fechas, las razones del cierre (`razón` = cierre / cierre previo) y los `abs_dlog` que ya están en las tablas del
 repo, y hechos públicos con su fuente.

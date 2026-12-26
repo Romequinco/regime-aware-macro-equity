@@ -398,7 +398,7 @@ def test_p11_excepcion_del_usuario_es_movimiento_real(monkeypatch):
 
 def test_p11_y_p28_excepciones_reales_del_usuario():
     assert {("AES", "2001-09-26"), ("HIG", "2008-12-05"), ("NKTR", "2023-02-24"),
-            ("NWG.L", "2009-01-19")} == set(sp.SALTOS_REALES)
+            ("NWG.L", "2009-01-19"), ("GME", "2021-01-27"), ("DECK", "1998-10-13")} <= set(sp.SALTOS_REALES)
     assert sp.EXCEPCIONES_HUECO == {"^SKEW", "BZ=F", "ZC=F", "ZN=F", "ZW=F"}
     assert not sp.EXCEPCIONES_HUECO & {"EURUSD=X", "JPY=X", "USDJPY=X", "CNY=X", "USDCNY=X"}
 

@@ -237,7 +237,7 @@ def _resumen_ejecucion(series: pd.DataFrame, corpus: bool, corte, segundos: floa
             "series": int(s["serie"].nunique()), "examinadas": int((s["estado"] == "examinada").sum()),
             "pendientes": int((s["estado"] == "pendiente_corpus").sum()), "errores": int((s["estado"] == "error").sum()),
             "ultima_tanda_series": n, "ultima_tanda_segundos": round(segundos), "trazas": n_trazas,
-            "modo_cache": str(contrato.carpeta_cache()).replace(str(os.path.expanduser("~")), "~")}
+            "modo_cache": contrato.carpeta_cache().name}
     resultados.escribir("examen_ejecucion.csv", pd.DataFrame([fila]))
     return pd.DataFrame([fila])
 

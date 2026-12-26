@@ -192,8 +192,8 @@ def veredicto(R) -> str:
     ex = int((b["estado"] == "examinada").sum())
     g = pd.Series([h["gravedad"] for h in HALLAZGOS]).value_counts()
     return (
-        f"**{ex} de {len(b)} series examinadas con datos** ({len(b) - ex} pendientes del corpus: las 26 de Yahoo, una "
-        f"derivada de Yahoo y las 12 curvas del BoE, que da 403). En 2007 → corte: 🔴 {n.get('rojo', 0)} · 🟠 {n.get('ámbar', 0)} · 🟡 "
+        f"**{ex} de {len(b)} series examinadas con datos** ({len(b) - ex} pendientes). "
+        f"En 2007 → corte: 🔴 {n.get('rojo', 0)} · 🟠 {n.get('ámbar', 0)} · 🟡 "
         f"{n.get('ámbar conocido', 0)} · 🟢 {n.get('verde', 0)} · ⚪ {n.get('pendiente', 0)} (historia completa: 🔴 "
         f"{nc.get('rojo', 0)} · 🟠 {nc.get('ámbar', 0)} · 🟡 {nc.get('ámbar conocido', 0)} · 🟢 {nc.get('verde', 0)}).\n\n"
         f"**Veredicto (tras los arreglos del 2026-12-23).** Ningún invariante del TimeGate falla en ninguna serie, **no "
@@ -201,8 +201,8 @@ def veredicto(R) -> str:
         f"en 2007 → corte y 74 series con fuga por revisiones: arregladas con versiones de ALFRED, ediciones archivadas "
         f"y las del WDI, o fuera de la curada, que pasa a 410 series). Lo anterior a ALFRED se ve desde su primer "
         f"vintage (C2). **{len(HALLAZGOS)} hallazgos**: {g.get('Importante', 0)} importantes, {g.get('Media', 0)} "
-        f"medios y {g.get('Baja', 0)} bajos; su estado, en la tabla. Quedan por decidir las 33 de precios del informe "
-        f"A11 en el PC (curar-precios) y el pico de la curva del BCE a 3 meses del 2012-05-22.")
+        f"medios y {g.get('Baja', 0)} bajos; su estado, en la tabla. Las reglas de "
+        f"precios del informe A11 están aplicadas.")
 
 
 def figuras_fecha(R) -> None:

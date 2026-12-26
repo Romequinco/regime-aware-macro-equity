@@ -8,7 +8,6 @@ import numpy as np
 import pandas as pd
 
 from . import contrato
-from .variables import POR_ID
 
 
 def ruta_curada() -> Path | None:
@@ -58,7 +57,7 @@ def valores_de_la_fuente(tabla: pd.DataFrame, base: pd.DataFrame, plan: dict | N
     plan = preprocesado.cargar_plan() if plan is None else plan
     errores = curada.ERRORES_DATO if errores is None else errores
     if "nota" in tabla:
-        tabla = tabla[~tabla["nota"].astype(str).str.contains("cierre oficial de Cboe", regex=False)]
+        tabla = tabla[~tabla["nota"].astype(str).str.contains("oficial de Cboe", regex=False)]
     serie, vintage = tabla["serie"].astype(str), tabla["vintage"].astype(str)
     factor = curada.escalas_vintage(serie.to_numpy(), vintage.to_numpy(), plan)
     out = tabla.copy()
@@ -79,19 +78,3 @@ def leer_base(id_: str) -> pd.DataFrame:
     return pq.read_table(ruta_curada().with_name("base_series.parquet"), filters=[("serie", "=", id_)],
                          columns=["serie", "fecha_referencia", "vintage", "valor"]).to_pandas()
 
-
-def leer_muestra(id_: str) -> pd.DataFrame:
-    """Muestra pública: ALFRED (EE. UU.) o Eurostat/OCDE (fuera de EE. UU.)."""
-    origen = POR_ID[id_]["origen_muestra"]
-    if origen == "alfred":
-        from . import muestra_eeuu
-        return muestra_eeuu.cargar(id_)
-    from . import muestra_no_eeuu
-    return muestra_no_eeuu.cargar(id_)
-
-
-def cargar(id_: str) -> tuple[pd.DataFrame, str]:
-    """La tabla que se examina y su origen (``corpus_curada`` o ``muestra_publica``)."""
-    if hay_corpus():
-        return leer_curada(id_), "corpus_curada"
-    return leer_muestra(id_), "muestra_publica"

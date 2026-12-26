@@ -102,11 +102,24 @@ EXCEPCIONES_HUECO: frozenset[str] = frozenset({"^SKEW", "BZ=F", "ZC=F", "ZN=F", 
 REGLA_EXCEPCION_HUECO = "saneado_P28_excepcion"
 MOTIVO_EXCEPCION_HUECO = ("queda por decisión del usuario pese a un hueco de más de 5 sesiones (aviso hueco_largo; "
                           "saneado P28, 2026-11-21)")
-#: P11 (decisión del usuario, 2026-11-21): saltos que la regla registraba como split y son movimientos reales
-#: conocidos (revisados a mano): se mantienen tal cual.
+#: P11: saltos revisados a mano como movimientos reales: se mantienen tal cual. Los cuatro primeros, que la regla
+#: registraba como split, por decisión del usuario (2026-11-21).
 SALTOS_REALES: frozenset[tuple[str, str]] = frozenset({
     ("AES", "2001-09-26"), ("HIG", "2008-12-05"), ("NKTR", "2023-02-24"), ("NWG.L", "2009-01-19"),
-})
+}) | frozenset((tk, dia) for tk, dias in {
+    # «No persisten», con fuente del día o del episodio (informe A11) y contrastados con el corpus (2026-12-26).
+    "AIG": ("2008-09-15", "2009-03-16", "2009-08-05"), "C": ("2008-11-24",), "CBRE": ("2009-03-25",),
+    "CVNA": ("2023-06-08",), "FMCC": ("2008-09-19", "2008-09-22", "2008-09-23"),
+    "FNMA": ("2008-09-23", "2008-11-26", "2008-11-28"), "GNW": ("2008-09-19", "2008-11-13"),
+    "GME": ("2021-01-13", "2021-01-22", "2021-01-26", "2021-01-27", "2021-01-29", "2021-02-02", "2024-05-13",
+            "2024-05-14"),
+    "HIG": ("2008-10-30",), "LVS": ("2008-10-29",), "NKTR": ("2026-02-10",), "PBI": ("2021-01-26",),
+    "WMB": ("2002-07-22", "2002-07-29"),
+    # Sin noticia localizada del día: el corpus muestra negociación real (volumen alto y velas contiguas coherentes).
+    "0285.HK": ("2008-10-02",), "0981.HK": ("2009-11-11",), "COO": ("1993-09-30",), "DECK": ("1998-10-13",),
+    "EQIX": ("2001-04-09",), "NBR": ("1987-05-18",), "MTG": ("2008-09-18",), "SLR.MC": ("2012-06-05",),
+    "UIS": ("2009-04-16",),
+}.items() for dia in dias)
 
 # --- P02 -------------------------------------------------------------------------------------------------------
 AVISO_REUTILIZADO = "ticker reutilizado"
@@ -233,8 +246,7 @@ def clasificar_saltos(p: pd.DataFrame, clase: str | None = None) -> list[dict[st
         factor = _ratio_limpio(base / c[i])
         volumen_ok = factor is not None and _volumen_coherente(vol, i, factor)
         if (ticker, f"{pd.Timestamp(s):%Y-%m-%d}") in SALTOS_REALES:
-            filas.append({**fila, "tipo": REAL, "nota": "movimiento real revisado a mano (excepción del usuario, "
-                                                        "saneado P11): se mantiene"})
+            filas.append({**fila, "tipo": REAL, "nota": "movimiento real revisado a mano (saneado P11): se mantiene"})
             continue
         if persiste and factor is not None and not cerca.any() and volumen_ok:
             filas.append({**fila, "tipo": SPLIT, "factor": factor,

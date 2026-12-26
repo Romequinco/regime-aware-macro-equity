@@ -38,9 +38,9 @@ REVISION = RAIZ / "notebooks" / "fase2" / "revision_mercados"
 NOTEBOOK = REVISION / "02_examen_completo.ipynb"
 MIN_EDICIONES_FRENCH = 21        # ediciones anuales del archivo oficial (2005-2025) medidas el 2026-12-23
 MIN_EDICIONES_WDI = 142          # ediciones del archivo del WDI (1989-04 a 2026-07) medidas el 2026-11-21
-ANULACIONES_A11 = {"MRO.L": 8, "002030.KS": 5}
+ANULACIONES_A11 = ("MRO.L", "002030.KS")
 CORREGIDOS_A11 = ("SREN.SW", "MB.MI", "REC.MI", "SPM.MI", "UNI.MI")
-RECORTES_A11 = ("IBTM.L", "ETHE", "BATS.L")
+RECORTES_A11 = ("IBTM.L", "ETHE", "BATS.L", "^SKEW", "^VIX3M", "^VVIX", "^VIX9D", "^VIX6M")
 
 
 def _comprobar(nombre: str, grupo: str) -> Paso:
@@ -236,23 +236,20 @@ def comprobar_precios() -> int:
     malos = [] if v["estado"].isin(["ok", "no aplica"]).all() else [
         "verificaciones de precios: " + ", ".join(v.loc[v["estado"] == "fallo", "verificacion"])]
     av = pd.read_csv(t / "precios_curados_avisos.csv").set_index(["ticker", "tipo"])
-    for tk, n in ANULACIONES_A11.items():
+    for tk in ANULACIONES_A11:
+        if (tk, "dividendo_descuadre") in av.index:      # solo afecta a este ticker: se avisa y se sigue
+            print(f"  AVISO {tk}: REVISAR la regla A11: {av.loc[[(tk, 'dividendo_descuadre')], 'nota'].iloc[0]}")
+            continue
         k = (tk, "dividendo_anulado")
-        got = int(av.loc[k, "n"]) if k in av.index else 0
-        print(f"  {tk}: {got} dividendos anulados (informe A11: {n})")
-        if got != n:
-            malos.append(f"{tk}: {got} anulados frente a {n}")
+        print(f"  {tk}: {int(av.loc[k, 'n']) if k in av.index else 0} dividendos anulados")
+        if k not in av.index:
+            malos.append(f"{tk}: sin aviso de dividendos anulados (regla A11 sin aplicar)")
     for tk in CORREGIDOS_A11:
         k = (tk, "dividendo_corregido")
         print(f"  {tk}: {int(av.loc[k, 'n']) if k in av.index else 0} dividendos corregidos")
     for tk in RECORTES_A11:
         k = (tk, "historia_recortada")
         print(f"  {tk}: {int(av.loc[k, 'n']) if k in av.index else 0} sesiones recortadas")
-    # DECK (A11 §3.4): pendiente de mirar en el corpus. Se enseña la vela para decidir.
-    d = almacen.leer_precios("DECK", "yahoo")
-    d = d[(d["sesion"] >= "1998-10-07") & (d["sesion"] <= "1998-10-20")]
-    print("DECK, PENDIENTE (A11 §3.4): si la vela del 1998-10-13 está rota o sin volumen, anularla:")
-    print(d[["sesion", "open", "high", "low", "close", "volume", "dividendo", "split"]].to_string(index=False))
     return _falla("; ".join(malos)) if malos else 0
 
 

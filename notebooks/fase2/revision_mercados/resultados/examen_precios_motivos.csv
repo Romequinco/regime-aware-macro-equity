@@ -1,6 +1,4 @@
 codigo,conocido,tickers
-ESTANCADA,False,1
-HUECOS,True,5
-OTRO,True,216
-PICO_AISLADO,False,22
-PICO_AISLADO,True,7
+HUECOS,True,4
+OTRO,True,213
+PICO_AISLADO,True,4

@@ -340,7 +340,7 @@ def _corpus_t1() -> Path:
 _BASE = _corpus_t1() / "series" / "base_curada.parquet"
 _SPY = _corpus_t1() / "precios_curados" / "yahoo" / "SPY.parquet"
 sin_base = pytest.mark.skipif(not _BASE.is_file(), reason=f"sin base curada en {_BASE}")
-ANTIGUA, RECIENTE = date(2005, 1, 3), date(2020, 3, 16)
+ANTIGUA, RECIENTE = date(2007, 1, 3), date(2020, 3, 16)
 
 
 @pytest.mark.datos

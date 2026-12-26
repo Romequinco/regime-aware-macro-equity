@@ -14,7 +14,7 @@ fechado y si es revisable) y ``curada_resumen.csv``.
 5     otras oficiales (Eurostat, BCE, BIS, Banco Mundial, bancos centrales, curvas)
 6     académicas (Ken French, Shiller, Goyal-Welch, OFR)
 7     derivadas (cálculo propio con componentes)
-8     precios, en agregado (los 1.491 tickers y las series de Yahoo de ``get_serie``)
+8     precios, en agregado (los 1.488 tickers y las series de Yahoo de ``get_serie``)
 ====  =====================================================================================================
 """
 from __future__ import annotations
@@ -53,6 +53,8 @@ _NO_PUBLICABLE = re.compile(r"Cboe|ICE|Moody|S&P|FTSE|Wilshire|Yahoo|CRSP|EMMI|S
 
 def publicable(licencia: str, id_: str = "") -> bool:
     """¿Se pueden pintar sus valores en el notebook versionado? Lista blanca de organismos (ver README)."""
+    if id_ == "ecb:ESTR":      # su historia hasta 2019-09 es EONIA (empalme de la curada), que no se redistribuye
+        return False
     lic = str(licencia or "")
     if _NO_PUBLICABLE.search(lic.split(";")[0]) or "EONIA" in id_.upper() or "EON" in id_.split(":")[-1][:4].upper():
         return False
@@ -95,7 +97,7 @@ def series() -> pd.DataFrame:
     """Una fila por serie que se examina (las de la curada y las 3 proyecciones del SEP), con su familia.
 
     Columnas añadidas: ``familia``, ``familia_nombre``, ``metodo``, ``revisable``, ``publicable``, ``clave`` (descripción
-    a mano: las 57 series clave), ``backtest`` (la usa la cartera), ``importancia`` (orden de las listas),
+    a mano: las series clave), ``backtest`` (la usa la cartera), ``importancia`` (orden de las listas),
     ``regla``, ``aviso_fecha``, ``nota_curada``, ``completa_a``.
     """
     cat = pd.read_csv(TABLAS / "catalogo_agentes.csv")

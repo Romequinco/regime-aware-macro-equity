@@ -1,4 +1,4 @@
-"""Familia 8 · precios en agregado: los 1.491 tickers curados y las 26 series de Yahoo de ``get_serie`` (PRUEBA).
+"""Familia 8 · precios en agregado: los 1.488 tickers curados y las 26 series de Yahoo de ``get_serie`` (PRUEBA).
 
 Los precios de Yahoo **no se descargan** aquí (términos de uso personal y ``robots.txt``): sin el corpus, las 26 series
 ``yf:`` de ``get_serie`` quedan ``Pendiente`` y los tickers se examinan con las tablas de METADATOS versionadas del
@@ -24,7 +24,7 @@ from . import Pendiente, Referencia
 FAMILIAS = (8,)
 
 DESCRIPCION = {8: (
-    "**Precios y Yahoo (1.491 tickers curados y 26 series `yf:` de `get_serie`).** El pipeline baja de Yahoo las velas "
+    "**Precios y Yahoo (1.488 tickers curados y 26 series `yf:` de `get_serie`).** El pipeline baja de Yahoo las velas "
     "as-traded (deshace el ajuste por split), las cura hasta el corte (quita velas de relleno, anula aperturas planas, "
     "rellena huecos de ≤ 5 sesiones, corrige picos aislados y registra splits omitidos) y reconstruye el ajuste a "
     "fecha con los eventos visibles. Sus términos impiden bajarlos aquí: sin el corpus se examinan **en agregado** "

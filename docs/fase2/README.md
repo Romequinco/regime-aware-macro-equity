@@ -18,9 +18,9 @@ estos datos directamente: los reciben a través del contrato de tools de [`src/h
 *Histórico:* cada tema se desarrolló en su rama (`fase2/t1-mercados-series` … `fase2/t4-noticias-alt`); todas están
 fusionadas y en el remoto solo queda `main`.
 
-**Estado** (2026-11-11): los cuatro temas tienen su sonda en `main`: Tema 1 (mercados y series, con `get_serie` y
-`get_precios`), Tema 2 (sonda de bancos centrales y riesgo), Tema 3 (sonda EDGAR) y Tema 4 (sonda de noticias y
-alternativos con validez). Ninguno implica todavía una ingesta masiva desplegada. El contrato de tools
+**Estado** (2026-12-26): los cuatro temas tienen su sonda en `main`: Tema 1 (mercados y series), Tema 2 (sonda de bancos
+centrales y riesgo), Tema 3 (sonda EDGAR) y Tema 4 (sonda de noticias y alternativos con validez). El Tema 1 tiene
+además la descarga completa, la base curada y la revisión externa. El contrato de tools
 (`src/herramientas`) envuelve `get_regimen` y, del Tema 1, `buscar_series`, `get_serie`, `get_precios` y `get_proyeccion`.
 
 **Notebooks por tema:**

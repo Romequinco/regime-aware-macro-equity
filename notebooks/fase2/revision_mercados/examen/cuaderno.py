@@ -27,13 +27,13 @@ CELDAS = [
     md("""
 # Revisión externa del Tema 1 · Examen completo de las series numéricas
 
-> ⚠️ **PRUEBA EXTERNA, NO ES PARTE DEL PIPELINE.** Todo lo de `notebooks/fase2/revision_mercados/` es externo: ni
-> `src/`, ni los tests, ni las tools de los agentes importan nada de aquí, y aquí no se escribe nada en el corpus ni en
-> `results/`. Se guarda para la memoria del TFM.
+> ⚠️ **PRUEBA EXTERNA, NO ES PARTE DEL PIPELINE.** Todo lo de `notebooks/fase2/revision_mercados/` es externo: las
+> tools de los agentes no usan nada de aquí (solo la orden `pasada-definitiva` y un test), y aquí no se escribe nada en el
+> corpus ni en `results/`. Se guarda para la memoria del TFM.
 
 **Qué es.** El examen de **todas** las series numéricas del Tema 1: las 410 de la base curada y las 3 proyecciones del
-SEP (413) y los 1.491 tickers en agregado (tras la revisión externa del 2026-12-23 la curada pasa de 505 a 410 series y
-de 1.494 a 1.491 tickers: salen las que no tenían arreglo). Ninguna falta: cada una tiene su fila en el anexo A y su miniatura en el
+SEP (413) y los 1.488 tickers en agregado (tras la revisión externa del 2026-12-23 la curada pasa de 505 a 410 series y
+de 1.494 a 1.488 tickers: salen las que no tenían arreglo). Ninguna falta: cada una tiene su fila en el anexo A y su miniatura en el
 anexo B. **Solo se cuenta en detalle lo que falla.** Se lee en unos 60 minutos: el veredicto (§1) va primero.
 
 **Cómo leerlo.**
@@ -46,7 +46,7 @@ anexo B. **Solo se cuenta en detalle lo que falla.** Se lee en unos 60 minutos: 
 | **Look-ahead de valor** | El dato se ve a tiempo, pero con el valor revisado de hoy |
 | **Familias** | 1 FRED con ALFRED · 2 FRED con calendario · 3 zona euro con la RTD · 4 OCDE · 5 otras oficiales · 6 académicas · 7 derivadas · 8 precios. Cada tratamiento se explica una vez por familia |
 
-**Lecciones del boceto (`01_boceto_10_variables.ipynb`) que se aplican aquí:** las comprobaciones genéricas dan 0
+**Lecciones del boceto previo (10 variables) que se aplican aquí:** las comprobaciones genéricas dan 0
 fallos y los problemas solo aparecen con una referencia externa; y **la referencia también puede fallar** (DGS10
 parecía una fuga y era ALFRED el que cargaba un día tarde, como prueba la publicación oficial del H.15). Por eso toda
 fuga se contrasta con una segunda referencia antes de contarla.
@@ -156,7 +156,7 @@ if fig: plt.show(fig)
     md("## 7. Precios y supervivencia"),
     code("""
 display(Markdown(DESC.get(8, "")))
-display(Markdown("**Semáforo de los 1.491 tickers, por clase:**"))
+display(Markdown("**Semáforo de los 1.488 tickers, por clase:**"))
 display(inf.precios_semaforo(R))
 hallazgos.seccion_precios(R)
 """),

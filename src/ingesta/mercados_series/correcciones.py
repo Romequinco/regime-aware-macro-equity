@@ -13,6 +13,7 @@ de su publicación real:
   largos de Japón y Australia que la regla de días hábiles no descuenta).
 - ``no_despues_que_los_posteriores``: un mes no puede verse más tarde que otro posterior del mismo fichero.
 - ``sesiones_de_cboe``: sesiones que Yahoo no trae y el autor del índice sí publica (fichero oficial, en el corpus).
+  Con ``manda_cboe``, además, el valor de Cboe sustituye al de Yahoo donde difieren; la fecha no cambia.
 - ``anotar``: el valor no se cambia (no hay otro mejor) y la fila lleva la nota.
 """
 from __future__ import annotations
@@ -33,6 +34,8 @@ TEMA = "mercados_series"
 RUTA_CORRECCIONES = Path(__file__).parent / "config" / "correcciones_auditoria.yaml"
 NOTA_SIGUIENTE_EDICION = "la edición {v} se descarta ({motivo}): valor visible desde la edición siguiente"
 NOTA_CBOE = "sesión que Yahoo no trae: cierre oficial de Cboe ({fichero})"
+NOTA_MANDA_CBOE = "valor oficial de Cboe ({fichero}); Yahoo daba {v:.2f}"
+TOLERANCIA_CBOE = 0.0101   # los dos redondean a dos decimales
 NOTA_FESTIVO = "festivo largo local: visible desde el siguiente día con dato, no antes"
 NOTA_MISMO_FICHERO = "visible desde la edición que ya trae meses posteriores"
 CLAVE_ORDEN = ["serie", "fecha_referencia", "fecha_publicacion", "vintage"]
@@ -149,6 +152,28 @@ def _fechas_mismo_fichero(t: pd.DataFrame, patrones: list[str]) -> int:
     return n
 
 
+def _cierres_cboe(ruta: Path, columna: str) -> pd.Series:
+    c = pd.read_csv(ruta)
+    c = pd.Series(pd.to_numeric(c[columna], errors="coerce").to_numpy(), index=pd.to_datetime(c["DATE"])).dropna()
+    return c[~c.index.duplicated(keep="last")]
+
+
+def _manda_cboe(t: pd.DataFrame, reglas: dict[str, dict[str, Any]], carpeta: Path | None) -> dict[str, int]:
+    """Pone en ``t`` el valor de Cboe donde Yahoo difiere, con nota. Ni fechas ni filas cambian."""
+    out = {}
+    for sid, r in reglas.items():
+        ruta = (carpeta or corpus_dir(TEMA) / "crudo" / "cboe") / r["fichero"]
+        if not r.get("manda_cboe") or not ruta.exists():
+            continue
+        oficial = t["fecha_referencia"].map(_cierres_cboe(ruta, r["columna"]))
+        m = ((t["serie"].astype(str) == sid) & ((oficial - t["valor"]).abs() > TOLERANCIA_CBOE)).to_numpy()
+        t.loc[m, "nota"] = [_con_nota(n, NOTA_MANDA_CBOE.format(fichero=r["fichero"], v=v))
+                            for n, v in zip(t.loc[m, "nota"], t.loc[m, "valor"], strict=True)]
+        t.loc[m, "valor"] = oficial[m]
+        out[sid] = int(m.sum())
+    return out
+
+
 def _sesiones_cboe(t: pd.DataFrame, reglas: dict[str, dict[str, str]], carpeta: Path | None) -> pd.DataFrame:
     """Filas nuevas: sesiones con ``^GSPC`` en la curada y sin la serie, con el cierre del fichero oficial."""
     serie = t["serie"].astype(str)
@@ -159,9 +184,7 @@ def _sesiones_cboe(t: pd.DataFrame, reglas: dict[str, dict[str, str]], carpeta: 
         cal = t.loc[(serie == "yf:^GSPC").to_numpy(), "fecha_referencia"]
         if g.empty or cal.empty or not ruta.exists():
             continue
-        c = pd.read_csv(ruta)
-        c = pd.Series(pd.to_numeric(c[r["columna"]], errors="coerce").to_numpy(), index=pd.to_datetime(c["DATE"])).dropna()
-        c = c[~c.index.duplicated(keep="last")]
+        c = _cierres_cboe(ruta, r["columna"])
         falta = [d for d in sorted(set(cal) - set(g["fecha_referencia"]))
                  if d in c.index and g["fecha_referencia"].min() < d]
         if not falta:
@@ -200,6 +223,7 @@ def aplicar(final: pd.DataFrame, reglas: dict[str, Any] | None = None, *,
     info["no_antes_del_siguiente_dato"] = _fechas_festivos(t, reglas.get("no_antes_del_siguiente_dato") or [])
     info["no_despues_que_los_posteriores"] = _fechas_mismo_fichero(
         t, reglas.get("no_despues_que_los_posteriores") or [])
+    info["manda_cboe"] = _manda_cboe(t, reglas.get("sesiones_de_cboe") or {}, carpeta_cboe)
     nuevas = _sesiones_cboe(t, reglas.get("sesiones_de_cboe") or {}, carpeta_cboe)
     info["sesiones_de_cboe"] = {str(k): int(v) for k, v in nuevas["serie"].astype(str).value_counts().items()}
     if len(nuevas):

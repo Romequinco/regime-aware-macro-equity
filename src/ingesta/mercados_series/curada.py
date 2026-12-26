@@ -156,7 +156,8 @@ ERRORES_DATO = {
     "yf:^W5000": {"2024-04-19": "+0,37 % con el S&P 500 en -0,88 % y el Russell 3000 en -0,75 %"},
     "yf:^SP500TR": {"1990-01-24": "-2,22 % con el S&P 500 en -0,41 %"},
 }
-NOTA_ERROR_DATO = "error de dato corregido ({motivo}): valor del día anterior (revisión externa E12)"
+# Sin el motivo: cita el valor del día siguiente, que en esa fecha aún no existía. El motivo queda en ERRORES_DATO.
+NOTA_ERROR_DATO = "error de dato corregido: valor del día anterior (revisión externa E12)"
 
 COLUMNAS_REGISTRO = (
     "serie", "fecha_referencia", "vintage", "fecha_publicacion_antes", "fecha_publicacion_despues",
@@ -537,7 +538,7 @@ def corregir_errores_dato(cur: pd.DataFrame, errores: dict[str, dict[str, str]] 
         sub = cur[(serie == sid).to_numpy()]
         if sub.empty:
             continue
-        for dia, motivo in dias.items():
+        for dia in dias:
             d = pd.Timestamp(dia)
             for ix, fila in sub[sub["fecha_referencia"] == d].iterrows():
                 previo = sub[(sub["fecha_referencia"] < d) & sub["valor"].notna()
@@ -546,9 +547,8 @@ def corregir_errores_dato(cur: pd.DataFrame, errores: dict[str, dict[str, str]] 
                     continue
                 ult = previo.sort_values(["fecha_referencia", "fecha_publicacion", "vintage"]).iloc[-1]
                 cur.at[ix, "valor"] = float(ult["valor"])
-                nota = NOTA_ERROR_DATO.format(motivo=motivo)
                 n0 = cur.at[ix, "nota"]
-                cur.at[ix, "nota"] = nota if not isinstance(n0, str) else f"{n0}; {nota}"
+                cur.at[ix, "nota"] = NOTA_ERROR_DATO if not isinstance(n0, str) else f"{n0}; {NOTA_ERROR_DATO}"
                 n += 1
     return cur, n
 

@@ -261,7 +261,7 @@ def _importancia(t: pd.DataFrame) -> pd.Series:
 
 
 def tabla_tickers(corpus: bool = False) -> pd.DataFrame:
-    """UNA fila por ticker curado (1.491) con sus métricas de metadatos, ``semaforo``, ``motivos`` y
+    """UNA fila por ticker curado (1.488) con sus métricas de metadatos, ``semaforo``, ``motivos`` y
     ``motivos_nuevos``. Sin precios: recuentos, fechas y %.
 
     Con ``corpus=True`` y ``INGESTA_CORPUS_DIR``, añade las medidas sobre las velas curadas (``medidas_corpus``:
@@ -322,7 +322,7 @@ def tabla_tickers(corpus: bool = False) -> pd.DataFrame:
 
 
 def medidas_corpus(tickers: pd.DataFrame) -> pd.DataFrame | None:
-    """Medidas sobre las velas curadas (solo con ``INGESTA_CORPUS_DIR``; SIN PROBAR en la nube): por ticker, huecos
+    """Medidas sobre las velas curadas (solo con ``INGESTA_CORPUS_DIR``): por ticker, huecos
     de más de 5 días hábiles entre sesiones, saltos |Δlog cierre| > log(1,5), sesiones con cierre <= 0 y el ajuste a
     fecha (``timegate.ajustar_a_fecha`` al corte: avisos de dividendos no aplicables, factor de dividendos mínimo y si
     el cierre ajustado de la última sesión coincide con el cierre). Lee ``precios_curados`` en solo lectura."""
@@ -331,7 +331,7 @@ def medidas_corpus(tickers: pd.DataFrame) -> pd.DataFrame | None:
     from ingesta.mercados_series import curada_precios, timegate
     filas = []
     for _, r in tickers.iterrows():
-        tk = str(r["id"]).replace("cb:", "") if str(r.get("proveedor")) == "coinbase" else str(r["id"])
+        tk = str(r["id"])
         fila: dict = {"id": r["id"]}
         try:
             p = curada_precios.leer_precios_curados(tk, str(r.get("proveedor") or "yahoo"))
@@ -343,7 +343,7 @@ def medidas_corpus(tickers: pd.DataFrame) -> pd.DataFrame | None:
             ses = pd.to_datetime(p["sesion"])
             habiles = np.busday_count(ses.values[:-1].astype("datetime64[D]"), ses.values[1:].astype("datetime64[D]"))
             dl = np.log(p["close"].where(p["close"] > 0)).diff().abs()
-            aj = timegate.ajustar_a_fecha(p, CORTE_PRECIOS + pd.Timedelta(hours=23), avisar=False)
+            aj = timegate.ajustar_a_fecha(p, pd.Timestamp(CORTE_PRECIOS).normalize(), avisar=False)
             ult = aj.iloc[-1]
             fila |= {"corpus_estado": "ok", "corpus_sesiones": int(len(p)),
                      "corpus_huecos_mas_5": int((habiles > 6).sum()),
@@ -356,7 +356,11 @@ def medidas_corpus(tickers: pd.DataFrame) -> pd.DataFrame | None:
         except Exception as e:  # noqa: BLE001 — se apunta y se sigue
             fila["corpus_estado"] = f"error: {type(e).__name__}: {e}"[:160]
         filas.append(fila)
-    return pd.DataFrame(filas)
+    out = pd.DataFrame(filas)
+    mal = out[out["corpus_estado"] != "ok"]
+    if len(mal):   # nunca en silencio: sin velas no hay examen de precios
+        raise RuntimeError(f"{len(mal)} tickers sin medir con sus velas; p. ej. {mal.iloc[0].to_dict()}")
+    return out
 
 
 def agregados(tickers: pd.DataFrame | None = None) -> dict[str, pd.DataFrame]:

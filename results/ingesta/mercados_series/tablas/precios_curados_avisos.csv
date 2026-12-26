@@ -3050,18 +3050,6 @@ CPRT,yahoo,cierre_repetido,299,1994-03-21,2026-08-31,solo aviso,marcar,
 CPRT,yahoo,volumen_cero,10,1994-07-08,1995-07-07,solo aviso,marcar,
 CPT,yahoo,apertura_igual_cierre_con_volumen,11,1993-08-16,1995-06-14,nulo,nulo + aviso,"open, high y low a nulo: OHLC plano con volumen > 0, no es una apertura ejecutable"
 CPT,yahoo,cierre_repetido,403,1993-07-27,2026-10-26,solo aviso,marcar,
-CPWR,yahoo,apertura_igual_cierre,2918,2006-12-05,2026-11-06,nulo,nulo + aviso,"open, high y low a nulo (sin volumen)"
-CPWR,yahoo,apertura_igual_cierre_con_volumen,754,2006-12-04,2026-11-12,nulo,nulo + aviso,"open, high y low a nulo: OHLC plano con volumen > 0, no es una apertura ejecutable"
-CPWR,yahoo,aviso_lista,5017,2006-12-04,2026-11-12,solo aviso,,serie sospechosa; limitación declarada (F3)
-CPWR,yahoo,cierre_repetido,3340,2006-12-05,2026-11-06,solo aviso,marcar,
-CPWR,yahoo,contrasplit,1,2017-03-28,2017-03-28,solo aviso,marcar,
-CPWR,yahoo,salto_pico_corregido,28,2006-12-27,2026-08-17,corregido,revisar a mano,pico aislado que revierte: vela plana del cierre anterior (saneado P11; ver precios_curados_saltos.csv)
-CPWR,yahoo,salto_real,78,2006-12-13,2026-11-13,solo aviso,revisar a mano,movimiento real o sin confirmar: se mantiene (saneado P11; ver precios_curados_saltos.csv)
-CPWR,yahoo,salto_sin_split,190,2006-12-13,2026-11-13,solo aviso,revisar a mano,
-CPWR,yahoo,salto_split_registrado,19,2010-04-15,2025-08-04,split registrado,revisar a mano,cambio de nivel persistente con razón de split limpio: factor en la columna split (saneado P11; ver precios_curados_saltos.csv)
-CPWR,yahoo,serie_sospechosa,5018,2006-12-04,2026-11-13,solo aviso,marcar,190 saltos sin split (> 20); 66.6 % de cierres repetidos (> 40 %); 73.2 % de aperturas iguales al cierre desde 2000 (> 50 %)
-CPWR,yahoo,split_fraccionario,1,2017-05-25,2017-05-25,solo aviso,marcar,
-CPWR,yahoo,volumen_cero,2919,2006-12-05,2026-11-06,solo aviso,marcar,
 CPXJ.L,yahoo,apertura_igual_cierre,992,2010-09-29,2016-11-07,nulo,nulo + aviso,"open, high y low a nulo (sin volumen)"
 CPXJ.L,yahoo,apertura_igual_cierre_con_volumen,11,2012-12-04,2016-03-09,nulo,nulo + aviso,"open, high y low a nulo: OHLC plano con volumen > 0, no es una apertura ejecutable"
 CPXJ.L,yahoo,aviso_lista,4076,2010-09-28,2026-11-13,solo aviso,,"historia recortada por Yahoo: faltan 259 días desde el lanzamiento; alias UCITS con correlación semanal baja con VPL (0,821 < 0,90)"
@@ -3196,7 +3184,7 @@ DE,yahoo,cierre_repetido,620,1972-06-19,2024-10-31,solo aviso,marcar,
 DECK,yahoo,apertura_igual_cierre,37,1997-04-04,2003-06-24,nulo,nulo + aviso,"open, high y low a nulo (sin volumen)"
 DECK,yahoo,apertura_igual_cierre_con_volumen,127,1996-02-08,2003-04-23,nulo,nulo + aviso,"open, high y low a nulo: OHLC plano con volumen > 0, no es una apertura ejecutable"
 DECK,yahoo,cierre_repetido,462,1993-11-01,2024-03-19,solo aviso,marcar,
-DECK,yahoo,comprobar_corpus,2,1998-10-13,1998-10-14,solo aviso,,"comprobar con el corpus: ×0,5 y ×1,7 en dos sesiones, casi un pico; si el OHLC está roto o el volumen es cero, anular la del 1998-10-13 (informe A11; hoy no se cambia)"
+DECK,yahoo,comprobar_corpus,2,1998-10-13,1998-10-14,solo aviso,,"×0,5 y ×1,7 en dos sesiones: revisado con el corpus el 2026-12-23, vela coherente y con volumen; se mantiene (informe A11)"
 DECK,yahoo,salto_real,2,1998-10-13,1998-10-14,solo aviso,revisar a mano,movimiento real o sin confirmar: se mantiene (saneado P11; ver precios_curados_saltos.csv)
 DECK,yahoo,salto_sin_split,2,1998-10-13,1998-10-14,solo aviso,revisar a mano,
 DECK,yahoo,volumen_cero,37,1997-04-04,2003-06-24,solo aviso,marcar,
@@ -3466,17 +3454,6 @@ EOAN.DE,yahoo,sesion_fuera_calendario_relleno,42,2000-04-21,2018-05-21,quitada,n
 EOAN.DE,yahoo,volumen_cero,26,2000-05-09,2008-04-30,solo aviso,marcar,
 EOG,yahoo,apertura_igual_cierre_con_volumen,9,1990-02-16,1991-10-21,nulo,nulo + aviso,"open, high y low a nulo: OHLC plano con volumen > 0, no es una apertura ejecutable"
 EOG,yahoo,cierre_repetido,290,1989-10-09,2025-10-07,solo aviso,marcar,
-EP,yahoo,apertura_igual_cierre,2580,1999-10-28,2022-02-25,nulo,nulo + aviso,"open, high y low a nulo (sin volumen)"
-EP,yahoo,apertura_igual_cierre_con_volumen,1409,1999-11-01,2022-03-02,nulo,nulo + aviso,"open, high y low a nulo: OHLC plano con volumen > 0, no es una apertura ejecutable"
-EP,yahoo,aviso_lista,6804,1999-10-27,2026-11-13,solo aviso,,serie sospechosa; limitación declarada (F3)
-EP,yahoo,cierre_repetido,3535,1999-10-28,2026-11-09,solo aviso,marcar,
-EP,yahoo,contrasplit,2,2013-08-12,2022-03-08,solo aviso,marcar,
-EP,yahoo,salto_pico_corregido,15,2000-03-08,2020-04-16,corregido,revisar a mano,pico aislado que revierte: vela plana del cierre anterior (saneado P11; ver precios_curados_saltos.csv)
-EP,yahoo,salto_real,52,2001-01-17,2021-03-15,solo aviso,revisar a mano,movimiento real o sin confirmar: se mantiene (saneado P11; ver precios_curados_saltos.csv)
-EP,yahoo,salto_sin_split,117,2000-03-08,2021-03-15,solo aviso,revisar a mano,
-EP,yahoo,salto_split_registrado,4,2010-12-16,2018-12-21,split registrado,revisar a mano,cambio de nivel persistente con razón de split limpio: factor en la columna split (saneado P11; ver precios_curados_saltos.csv)
-EP,yahoo,serie_sospechosa,6804,1999-10-27,2026-11-13,solo aviso,marcar,117 saltos sin split (> 20); 52.0 % de cierres repetidos (> 40 %); 58.6 % de aperturas iguales al cierre desde 2000 (> 50 %)
-EP,yahoo,volumen_cero,2580,1999-10-28,2022-02-25,solo aviso,marcar,
 EPAM,yahoo,cierre_repetido,17,2012-03-08,2024-06-10,solo aviso,marcar,
 EPAM,yahoo,salto_sin_split,1,2022-02-28,2022-02-28,solo aviso,revisar a mano,
 EQIX,yahoo,cierre_repetido,87,2000-11-01,2023-08-09,solo aviso,marcar,
@@ -4899,17 +4876,6 @@ MCHI,yahoo,cierre_repetido,29,2011-08-17,2025-03-26,solo aviso,marcar,
 MCHI,yahoo,volumen_cero,7,2011-08-17,2012-01-04,solo aviso,marcar,
 MCHP,yahoo,cierre_repetido,129,1993-03-23,2025-12-15,solo aviso,marcar,
 MCHP,yahoo,volumen_cero,1,1993-08-17,1993-08-17,solo aviso,marcar,
-MCIC,yahoo,apertura_igual_cierre,2383,1997-09-17,2026-11-12,nulo,nulo + aviso,"open, high y low a nulo (sin volumen)"
-MCIC,yahoo,apertura_igual_cierre_con_volumen,1194,2002-08-16,2026-11-13,nulo,nulo + aviso,"open, high y low a nulo: OHLC plano con volumen > 0, no es una apertura ejecutable"
-MCIC,yahoo,aviso_lista,7333,1997-09-17,2026-11-10,solo aviso,,serie sospechosa; limitación declarada (F3)
-MCIC,yahoo,cierre_repetido,3645,1997-09-22,2026-11-13,solo aviso,marcar,
-MCIC,yahoo,contrasplit,1,2007-09-26,2007-09-26,solo aviso,marcar,
-MCIC,yahoo,salto_pico_corregido,133,1997-11-26,2026-04-06,corregido,revisar a mano,pico aislado que revierte: vela plana del cierre anterior (saneado P11; ver precios_curados_saltos.csv)
-MCIC,yahoo,salto_real,147,1997-09-24,2026-11-11,solo aviso,revisar a mano,movimiento real o sin confirmar: se mantiene (saneado P11; ver precios_curados_saltos.csv)
-MCIC,yahoo,salto_sin_split,431,1997-09-24,2026-11-11,solo aviso,revisar a mano,
-MCIC,yahoo,salto_split_registrado,22,2001-07-20,2026-10-05,split registrado,revisar a mano,cambio de nivel persistente con razón de split limpio: factor en la columna split (saneado P11; ver precios_curados_saltos.csv)
-MCIC,yahoo,serie_sospechosa,7336,1997-09-17,2026-11-13,solo aviso,marcar,431 saltos sin split (> 20); 49.7 % de cierres repetidos (> 40 %); 50.4 % de aperturas iguales al cierre desde 2000 (> 50 %)
-MCIC,yahoo,volumen_cero,3081,1997-09-17,2026-11-12,solo aviso,marcar,
 MCK,yahoo,cierre_repetido,116,1994-11-16,2022-12-30,solo aviso,marcar,
 MCK,yahoo,salto_sin_split,1,1999-04-28,1999-04-28,solo aviso,revisar a mano,
 MCO,yahoo,apertura_igual_cierre,12,1996-03-04,1998-11-25,nulo,nulo + aviso,"open, high y low a nulo (sin volumen)"
@@ -5012,7 +4978,7 @@ MRO.L,yahoo,apertura_igual_cierre,158,2003-12-17,2016-01-27,nulo,nulo + aviso,"o
 MRO.L,yahoo,apertura_igual_cierre_con_volumen,30,2003-11-03,2017-06-20,nulo,nulo + aviso,"open, high y low a nulo: OHLC plano con volumen > 0, no es una apertura ejecutable"
 MRO.L,yahoo,cierre_repetido,399,2003-10-30,2026-01-22,solo aviso,marcar,
 MRO.L,yahoo,contrasplit,7,2007-08-16,2023-04-20,solo aviso,marcar,
-MRO.L,yahoo,dividendo_anulado,8,2006-04-19,2011-04-13,nulo,,"dividendos imposibles de 2006-2011 (D/C_previo > 0,2; sin reescalar por las agrupaciones posteriores): anulados (informe A11): dividendo a 0 entre 2006-01-01 y el 2012-01-01 si D/C_previo > 0.2 (8 de 8 esperados)"
+MRO.L,yahoo,dividendo_anulado,20,2006-04-19,2015-08-06,nulo,,"dividendos imposibles hasta la agrupación 48:7 (D/C_previo entre 9 % y 47 %, sin caída del precio en la fecha ex; después, 1 %): escala de Yahoo, anulados (informe A11, ampliado): dividendo a 0 entre 2006-01-01 y el 2016-01-28 si D/C_previo > 0.08 (20 de 20 esperados)"
 MRO.L,yahoo,relleno_ffill,1,2012-05-28,2012-05-28,relleno,,"hueco de calendario de hasta 5 sesiones: vela plana del cierre anterior (open/high/low nulos, volumen 0); no vale como apertura de t+1"
 MRO.L,yahoo,sesion_faltante,1,2012-05-28,2012-05-28,solo aviso,marcar,calendario XLON desde 2003-10-28
 MRO.L,yahoo,sesion_fuera_calendario,6,2004-01-01,2005-12-26,solo aviso,revisar a mano,calendario XLON desde 2003-10-28
@@ -7039,14 +7005,14 @@ ZW=F,yahoo,volumen_cero,24,2005-05-10,2026-04-02,solo aviso,marcar,
 ^RUI,yahoo,relleno_ffill,1,2014-12-24,2014-12-24,relleno,,"hueco de calendario de hasta 5 sesiones: vela plana del cierre anterior (open/high/low nulos, volumen 0); no vale como apertura de t+1"
 ^RUI,yahoo,sesion_faltante,1,2014-12-24,2014-12-24,solo aviso,marcar,calendario XNYS desde 1992-12-10
 ^RUT,yahoo,cierre_repetido,11,1988-07-18,2019-07-01,solo aviso,marcar,
-^SKEW,yahoo,apertura_igual_cierre,9203,1990-01-02,2026-11-13,nulo,nulo + aviso,"open, high y low a nulo (sin volumen)"
-^SKEW,yahoo,aviso_lista,9278,1990-01-02,2026-11-13,solo aviso,,serie sospechosa; limitación declarada (F3)
-^SKEW,yahoo,cierre_repetido,101,1992-10-05,2025-12-24,solo aviso,marcar,
-^SKEW,yahoo,hueco_largo,8,2000-09-20,2000-09-29,solo aviso,,hueco de 8 sesiones seguidas sin vela (> 5): no se rellena; el ticker debe salir de la curada (saneado P28)
-^SKEW,yahoo,relleno_ffill,66,1998-06-30,2024-10-01,relleno,,"hueco de calendario de hasta 5 sesiones: vela plana del cierre anterior (open/high/low nulos, volumen 0); no vale como apertura de t+1"
-^SKEW,yahoo,serie_sospechosa,9212,1990-01-02,2026-11-13,solo aviso,marcar,99.9 % de aperturas iguales al cierre desde 2000 (> 50 %)
-^SKEW,yahoo,sesion_faltante,74,1998-06-30,2024-10-01,solo aviso,marcar,calendario XNYS desde 1990-01-02
-^SKEW,yahoo,sin_apertura,9269,1990-01-02,2026-11-13,solo aviso,,99.9 % de las sesiones curadas sin open (> 99 %): no hay apertura; la ejecución en t+1 tendrá que usar el cierre
+^SKEW,yahoo,apertura_igual_cierre,3885,2011-02-23,2026-11-13,nulo,nulo + aviso,"open, high y low a nulo (sin volumen)"
+^SKEW,yahoo,aviso_lista,3956,2011-02-23,2026-11-13,solo aviso,,serie sospechosa; limitación declarada (F3)
+^SKEW,yahoo,cierre_repetido,87,2011-03-15,2025-12-24,solo aviso,marcar,
+^SKEW,yahoo,historia_recortada,5318,1990-01-02,2011-02-22,quitada,,fuera las sesiones anteriores al 2011-02-23: calculada hacia atrás: Cboe aún no publicaba el índice
+^SKEW,yahoo,relleno_ffill,62,2013-06-06,2024-10-01,relleno,,"hueco de calendario de hasta 5 sesiones: vela plana del cierre anterior (open/high/low nulos, volumen 0); no vale como apertura de t+1"
+^SKEW,yahoo,serie_sospechosa,3894,2011-02-23,2026-11-13,solo aviso,marcar,99.8 % de aperturas iguales al cierre desde 2000 (> 50 %)
+^SKEW,yahoo,sesion_faltante,62,2013-06-06,2024-10-01,solo aviso,marcar,calendario XNYS desde 2011-02-23
+^SKEW,yahoo,sin_apertura,3947,2011-02-23,2026-11-13,solo aviso,,99.8 % de las sesiones curadas sin open (> 99 %): no hay apertura; la ejecución en t+1 tendrá que usar el cierre
 ^SP400,yahoo,apertura_igual_cierre,2634,1981-01-02,1991-06-03,nulo,nulo + aviso,"open, high y low a nulo (sin volumen)"
 ^SP400,yahoo,cierre_repetido,36,1981-02-25,2005-11-30,solo aviso,marcar,
 ^SP500TR,yahoo,apertura_igual_cierre,5379,1988-01-04,2021-01-06,nulo,nulo + aviso,"open, high y low a nulo (sin volumen)"
@@ -7093,24 +7059,25 @@ ZW=F,yahoo,volumen_cero,24,2005-05-10,2026-04-02,solo aviso,marcar,
 ^VIX,yahoo,salto_real,10,1990-07-23,2026-11-05,solo aviso,revisar a mano,movimiento real o sin confirmar: se mantiene (saneado P11; ver precios_curados_saltos.csv)
 ^VIX,yahoo,salto_sin_split,13,1990-07-23,2026-11-05,solo aviso,revisar a mano,
 ^VIX,yahoo,sesion_fuera_calendario,2,2026-05-25,2026-09-07,solo aviso,revisar a mano,calendario XNYS desde 1990-01-02
-^VIX3M,yahoo,apertura_igual_cierre,334,2006-07-17,2007-11-09,nulo,nulo + aviso,"open, high y low a nulo (sin volumen)"
-^VIX3M,yahoo,cierre_repetido,44,2006-08-11,2026-02-13,solo aviso,marcar,
+^VIX3M,yahoo,cierre_repetido,40,2009-08-25,2026-02-13,solo aviso,marcar,
+^VIX3M,yahoo,historia_recortada,354,2006-07-17,2007-12-10,quitada,,fuera las sesiones anteriores al 2007-12-11: calculada hacia atrás: Cboe aún no publicaba el índice
 ^VIX3M,yahoo,salto_real,1,2018-02-05,2018-02-05,solo aviso,revisar a mano,movimiento real o sin confirmar: se mantiene (saneado P11; ver precios_curados_saltos.csv)
 ^VIX3M,yahoo,salto_sin_split,1,2018-02-05,2018-02-05,solo aviso,revisar a mano,
-^VIX6M,yahoo,apertura_igual_cierre,1488,2008-01-02,2013-11-26,nulo,nulo + aviso,"open, high y low a nulo (sin volumen)"
-^VIX6M,yahoo,cierre_repetido,36,2009-02-25,2026-10-29,solo aviso,marcar,
-^VIX9D,yahoo,apertura_igual_cierre,725,2011-01-03,2013-11-18,nulo,nulo + aviso,"open, high y low a nulo (sin volumen)"
-^VIX9D,yahoo,aviso_lista,3991,2011-01-03,2026-11-13,solo aviso,,serie sospechosa; limitación declarada (F3)
-^VIX9D,yahoo,cierre_repetido,15,2012-09-11,2026-04-28,solo aviso,marcar,
-^VIX9D,yahoo,salto_real,32,2011-08-04,2026-11-05,solo aviso,revisar a mano,movimiento real o sin confirmar: se mantiene (saneado P11; ver precios_curados_saltos.csv)
-^VIX9D,yahoo,salto_sin_split,42,2011-08-04,2026-11-05,solo aviso,revisar a mano,
-^VIX9D,yahoo,serie_sospechosa,3991,2011-01-03,2026-11-13,solo aviso,marcar,42 saltos sin split (> 20)
-^VVIX,yahoo,apertura_igual_cierre,2013,2007-01-03,2014-12-31,nulo,nulo + aviso,"open, high y low a nulo (sin volumen)"
-^VVIX,yahoo,cierre_repetido,20,2009-04-21,2023-12-14,solo aviso,marcar,
-^VVIX,yahoo,relleno_ffill,9,2010-11-11,2021-05-25,relleno,,"hueco de calendario de hasta 5 sesiones: vela plana del cierre anterior (open/high/low nulos, volumen 0); no vale como apertura de t+1"
-^VVIX,yahoo,salto_real,1,2007-02-27,2007-02-27,solo aviso,revisar a mano,movimiento real o sin confirmar: se mantiene (saneado P11; ver precios_curados_saltos.csv)
-^VVIX,yahoo,salto_sin_split,2,2007-02-27,2026-11-05,solo aviso,revisar a mano,
-^VVIX,yahoo,sesion_faltante,9,2010-11-11,2021-05-25,solo aviso,marcar,calendario XNYS desde 2007-01-03
+^VIX6M,yahoo,cierre_repetido,22,2014-11-20,2026-10-29,solo aviso,marcar,
+^VIX6M,yahoo,historia_recortada,1488,2008-01-02,2013-11-26,quitada,,fuera las sesiones anteriores al 2013-11-27: calculada hacia atrás: Cboe aún no publicaba el índice
+^VIX9D,yahoo,apertura_igual_cierre,35,2013-10-01,2013-11-18,nulo,nulo + aviso,"open, high y low a nulo (sin volumen)"
+^VIX9D,yahoo,aviso_lista,3301,2013-10-01,2026-11-13,solo aviso,,serie sospechosa; limitación declarada (F3)
+^VIX9D,yahoo,cierre_repetido,13,2016-04-19,2026-04-28,solo aviso,marcar,
+^VIX9D,yahoo,historia_recortada,690,2011-01-03,2013-09-30,quitada,,fuera las sesiones anteriores al 2013-10-01: calculada hacia atrás: Cboe aún no publicaba el índice
+^VIX9D,yahoo,salto_real,27,2014-07-17,2026-11-05,solo aviso,revisar a mano,movimiento real o sin confirmar: se mantiene (saneado P11; ver precios_curados_saltos.csv)
+^VIX9D,yahoo,salto_sin_split,35,2014-07-17,2026-11-05,solo aviso,revisar a mano,
+^VIX9D,yahoo,serie_sospechosa,3301,2013-10-01,2026-11-13,solo aviso,marcar,35 saltos sin split (> 20)
+^VVIX,yahoo,apertura_igual_cierre,705,2012-03-14,2014-12-31,nulo,nulo + aviso,"open, high y low a nulo (sin volumen)"
+^VVIX,yahoo,cierre_repetido,17,2013-05-13,2023-12-14,solo aviso,marcar,
+^VVIX,yahoo,historia_recortada,1308,2007-01-03,2012-03-13,quitada,,fuera las sesiones anteriores al 2012-03-14: calculada hacia atrás: Cboe aún no publicaba el índice
+^VVIX,yahoo,relleno_ffill,8,2019-07-05,2021-05-25,relleno,,"hueco de calendario de hasta 5 sesiones: vela plana del cierre anterior (open/high/low nulos, volumen 0); no vale como apertura de t+1"
+^VVIX,yahoo,salto_sin_split,1,2026-11-05,2026-11-05,solo aviso,revisar a mano,
+^VVIX,yahoo,sesion_faltante,8,2019-07-05,2021-05-25,solo aviso,marcar,calendario XNYS desde 2012-03-14
 ^VXN,yahoo,apertura_igual_cierre,4,2017-02-15,2017-02-21,nulo,nulo + aviso,"open, high y low a nulo (sin volumen)"
 ^VXN,yahoo,cierre_repetido,35,2003-11-28,2025-05-13,solo aviso,marcar,
 ^VXN,yahoo,salto_real,3,2018-02-05,2026-11-05,solo aviso,revisar a mano,movimiento real o sin confirmar: se mantiene (saneado P11; ver precios_curados_saltos.csv)

@@ -75,7 +75,7 @@ tramo_no_fiable,no_fiable,fred_calculadas_dia_siguiente,1,6886,6886,100.0,14.0,1
 tramo_no_fiable,no_fiable,fred_tesoro_calculadas,5,25727,25727,100.0,12.0,12.0,12.0,0.0,0.0,0.0,0.0,False
 tramo_no_fiable,no_fiable,moodys,2,14953,14953,100.0,12.0,12.0,12.0,0.0,0.0,0.0,0.0,False
 h15_diario,capa,,16,127366,127366,100.0,6806.0,15716.0,18803.0,0.0,0.0,0.0,0.0,False
-reconstruidas,capa,,32,35426,35426,100.0,1079.0,13441.0,28872.0,0.0,0.0,0.0,0.0,False
+reconstruidas,capa,,37,41866,41866,100.0,1064.5,13043.0,28872.0,0.0,0.0,0.0,0.0,False
 escalas_por_vintage,valores,,6,49143,0,,,,,,,,,
 proyecciones,tabla_aparte,,3,125,0,,,,,,,,,
-total,verificaciones,,410,9771835,988384,,,,,0.0,0.0,0.0,97.0,
+total,verificaciones,,410,9771835,994824,,,,,0.0,0.0,0.0,97.0,

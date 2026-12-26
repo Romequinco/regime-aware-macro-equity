@@ -7,6 +7,7 @@ curados, solo lectura) y se saltan si falta, como el resto de tests de datos del
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import pandas as pd
@@ -15,7 +16,7 @@ import pyarrow.parquet as pq
 import pytest
 
 from ingesta.comun import rutas
-from ingesta.mercados_series import almacen, catalogo_agentes as ca, curada_precios, preprocesado
+from ingesta.mercados_series import almacen, catalogo_agentes as ca, curada_precios, preprocesado, tools
 from ingesta.mercados_series.catalogo_agentes import buscar_series
 
 
@@ -50,7 +51,7 @@ def test_csv_columnas_y_sin_valores(cat):
 
 def test_csv_cuadra_con_la_lista_curada(cat, lista):
     series, proyecciones, precios = lista
-    assert len(series) == 410 and len(precios) == 1491 and len(proyecciones) == 3
+    assert len(series) == 410 and len(precios) == 1488 and len(proyecciones) == 3
     por_tipo = cat.groupby("tipo")["id"].apply(set)
     assert por_tipo["serie"] == series
     assert por_tipo["proyeccion"] == proyecciones
@@ -195,11 +196,51 @@ def test_avisos_en_fecha_quita_lo_que_aun_no_se_sabia():
     assert ca.avisos_en_fecha("solo [visible desde 2030-01-01]", pd.Timestamp("2020-01-01")) is None
     assert ca.avisos_en_fecha(None, pd.Timestamp("2020-01-01")) is None
     primeras = {"zz:A": pd.Timestamp("2000-01-01"), "zz:B": pd.Timestamp("2010-05-01")}
-    out = ca._etiquetar([("historia previa de zz:B", None, False), ("tramo antes de 2014-01-27", None, False),
-                         ("parado el 2026-10-13", None, True), ("retirada", pd.Timestamp("2022-01-01"), False)],
-                        primeras["zz:A"], primeras)
-    assert out == ("historia previa de zz:B [visible desde 2010-05-01]; tramo antes de 2014-01-27; "
-                   "parado el 2026-10-13 [visible desde 2026-10-13]; retirada [visible desde 2022-01-01]")
+    out = ca._etiquetar([("historia previa de zz:B", None, None), ("tramo antes de 2014-01-27", None, "tramo prudente"),
+                         ("cambia el 2019-08-20; desde entonces, otro", None, None), ("1979 falta", None, None),
+                         ("retirada", pd.Timestamp("2022-01-01"), None)], primeras["zz:A"], primeras)
+    assert out == ("historia previa de zz:B [visible desde 2010-05-01]; tramo prudente [visible hasta 2014-01-27]; "
+                   "tramo antes de 2014-01-27 [visible desde 2014-01-27]; cambia el 2019-08-20 [visible desde 2019-08-20]; "
+                   "desde entonces, otro [visible desde 2019-08-20]; 1979 falta; retirada [visible desde 2022-01-01]")
+    assert ca.avisos_en_fecha(out, pd.Timestamp("2014-01-26")) == "historia previa de zz:B; tramo prudente; 1979 falta"
+    assert "prudente" not in ca.avisos_en_fecha(out, pd.Timestamp("2014-01-27"))
+    # Sin etiqueta tampoco sale lo que cita una fecha posterior; y el texto de antes no puede revelarla.
+    assert ca.avisos_en_fecha("hueco del 2014-09-08; repite cierres desde 2023; fijo", pd.Timestamp("2008-09-15")) == "fijo"
+    with pytest.raises(ValueError, match="revela"):
+        ca._etiquetar([("cambia el 2019-08-20", None, "cambiará en 2019")], primeras["zz:A"], primeras)
+
+
+def test_fechas_citadas():
+    def dias(texto):
+        return [d.date().isoformat() for d in tools.fechas_citadas(texto)]
+    assert dias("el 2011-11-01, en 2007-11 y en febrero de 2008") == ["2011-11-01", "2007-11-30", "2008-02-29"]
+    assert dias("2012-2019, 2024-25") == ["2012-12-31", "2019-12-31", "2025-12-31"]
+    assert dias("2020.HK, faltan 2039 días, 2,2019") == []
+
+
+def test_derivadas_avisan_de_la_fecha_por_regla():
+    for sid in ("deriv:DBAA-DAAA", "deriv:DBAA-DGS10", "deriv:DGS10-DFF", "deriv:DGS5-DFF"):
+        assert "fecha de publicación por regla" in tools.aviso_componentes(sid)
+    assert "antes de ALFRED" in tools.aviso_componentes("deriv:DBAA-DAAA")      # C2-B
+    assert "antes de ALFRED" not in tools.aviso_componentes("deriv:DGS10-DFF")
+    assert tools.aviso_componentes("fred:DGS10") is None
+
+
+_CITA = re.compile(r"(?<![\w.,^])(?:19|20)\d\d(?:-\d\d(?:-\d\d)?)?(?![\w,]|\.[A-Z]| días)")
+
+
+@pytest.mark.parametrize("fecha", ["1995-06-30", "2003-06-30", "2008-09-15", "2013-05-22", "2020-03-16"])
+def test_ninguna_ficha_cita_una_fecha_futura(monkeypatch, fecha):
+    monkeypatch.setattr(ca, "LIMITE_MAX", 10_000)
+    malas = []
+    for tipo in ca.TIPOS:                                  # por tipo: así salen también los gemelos serie/precio
+        r = buscar_series(None, fecha, tipo=tipo, limite=10_000)
+        malas += r.loc[r["desde"] > fecha, "id"].tolist()
+        for campo in ("nombre", "descripcion", "unidad", "avisos"):
+            for sid, texto in zip(r["id"], r[campo].fillna(""), strict=True):
+                texto = texto.replace("Russell 2000", "Russell")
+                malas += [(sid, campo, c) for c in _CITA.findall(texto) if c > fecha[:len(c)]]
+    assert not malas
 
 
 def test_buscar_timegate_de_avisos_y_desde(cat):
@@ -298,7 +339,7 @@ def test_csv_cuadra_con_la_curada_real(cat, corpus):
     assert manifiesto["resumen"]["series_curada"] == len(series) == 410
     tickers = {t for prov in ("yahoo", "coinbase")
                for t in almacen.tickers_guardados(prov, corpus / almacen.CARPETA_PRECIOS_CURADOS / prov)}
-    assert len(tickers) == 1491
+    assert len(tickers) == 1488
     por_tipo = cat.groupby("tipo")["id"].apply(set)
     assert por_tipo["serie"] == series and por_tipo["proyeccion"] == proy and por_tipo["precio"] == tickers
 

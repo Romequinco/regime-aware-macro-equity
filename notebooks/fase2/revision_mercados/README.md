@@ -1,23 +1,23 @@
 # Revisión externa del Tema 1 · PRUEBA, no es parte del pipeline
 
-> **Esto es una prueba de revisión.** Ni `src/`, ni los tests, ni la CI, ni las tools de los agentes importan nada de
-> esta carpeta, y esta carpeta **no escribe nunca** en el corpus (`INGESTA_CORPUS_DIR`) ni en `results/`. Se guarda
+> **Esto es una prueba de revisión.** Las tools de los agentes no usan nada de esta carpeta (solo la orden
+> `pasada-definitiva` y un test), y esta carpeta **no escribe nunca** en el corpus (`INGESTA_CORPUS_DIR`) ni en `results/`. Se guarda
 > para la memoria del TFM: es el examen de los datos numéricos del Tema 1 antes de darlos por cerrados y subirlos a AWS.
 
 ## Qué hay
 
 | Fichero | Qué es |
 |---|---|
-| `01_boceto_10_variables.ipynb` | Boceto con **10 variables**, una sección por variable. Validó el diseño |
-| `02_examen_completo.ipynb` | **El examen completo**: las 413 series (410 de la curada y 3 proyecciones del SEP) y los 1.491 tickers en agregado, en unos 60 minutos de lectura. Solo dibuja: lee `resultados/` y la caché |
-| `resultados/` | Las tablas del examen, **sin valores** (recuentos, fechas, días, % y tamaños en desviaciones robustas); se versionan |
+| `02_examen_completo.ipynb` | **El examen completo**: las 413 series (410 de la curada y 3 proyecciones del SEP) y los 1.488 tickers en agregado, en unos 60 minutos de lectura. Solo dibuja: lee `resultados/` y la caché |
+| `resultados/` | Las tablas del examen, **sin valores** (recuentos, fechas, días, % y tamaños en desviaciones robustas). Se versionan los resúmenes; el detalle por periodo (`familia_*.csv`) se regenera con el examen |
+| `informe_precios_A11.md` | La revisión uno a uno de los tickers de precios en ámbar y sus decisiones |
 | `examen/` | Código de la revisión, solo lectura. El notebook lo importa con `sys.path`; no es un paquete instalable |
 
 Código del examen completo (`examen/`):
 
 | Fichero | Qué hace |
 |---|---|
-| `universo.py` | Las series de la curada (413) con su **familia** (1 FRED con ALFRED · 2 FRED con calendario · 3 zona euro con la RTD · 4 OCDE · 5 otras oficiales · 6 académicas · 7 derivadas · 8 precios), si su licencia es **publicable** y su importancia (las 58 series clave de los agentes y las del backtest primero) |
+| `universo.py` | Las series de la curada (413) con su **familia** (1 FRED con ALFRED · 2 FRED con calendario · 3 zona euro con la RTD · 4 OCDE · 5 otras oficiales · 6 académicas · 7 derivadas · 8 precios), si su licencia es **publicable** y su importancia (las series clave de los agentes y las del backtest primero) |
 | `examen_serie.py` | Las medidas genéricas de `generico.py` a escala, con las dos ventanas (historia completa y 2007 → corte): cobertura, huecos, nulos, saltos y picos aislados, retraso, métodos, revisión de la variación (vectorizada) e invariantes del TimeGate con la tool real `get_serie` |
 | `familias/fred*.py` | Familias 1, 2 y 7: ALFRED (formulario público), fecha oficial del H.15 y la H.10, revisiones, fuga de valor, cambios de base, derivadas recalculadas (amplía `muestra_eeuu.py`: `lag_fijo` y `cierre_mercado`) |
 | `familias/oficiales*.py` | Familias 3, 4 y 5: RTD del BCE (con el relleno del paro de Eurostat), ediciones de la OCDE, Eurostat, BCE, BIS, Banco Mundial (archivo del WDI), bancos centrales y curvas; notas de prensa de `lags.yaml`, ALFRED como segunda referencia |
@@ -26,29 +26,17 @@ Código del examen completo (`examen/`):
 | `motivos.py`, `conocidos.py` | Los motivos del semáforo con código y la clase **«ámbar conocido»**: lo ya declarado en L1–L17, en el catálogo o en la lista curada |
 | `ejecutar.py` | **El cálculo**: `python -m examen.ejecutar --muestra|--corpus` deja las tablas en `resultados/` |
 | `informe.py`, `hallazgos.py`, `cuaderno.py` | La presentación (solo lee), los hallazgos E01…E12 con sus opciones y la plantilla que genera el notebook |
-| `picos_revisados.csv` (en `examen/`) | La revisión uno a uno de los 389 picos aislados (sin valores): real, error o indeterminado |
+| `picos_revisados.csv` (en `examen/`) | La revisión uno a uno de 400 picos aislados, con las cifras que justifican cada decisión: real, error o indeterminado |
 | `c2_visibles_tarde.py` | Las series que la curada deja ver tarde por C2 (`resultados/c2_visibles_tarde.csv`) |
-| `informe_precios_A11.md` | La revisión uno a uno de los tickers de precios en ámbar y sus decisiones |
 
-Del boceto siguen `contrato.py`, `datos.py`, `generico.py`, `alfred.py`, `no_eeuu.py`, `muestra_*.py`, `especificos.py`,
-`ficha.py`, `graficos.py`, `vista.py`, `precios.py` y `variables.py` (el boceto se sigue ejecutando).
+Las piezas comunes son `contrato.py`, `datos.py`, `generico.py`, `alfred.py`, `no_eeuu.py`, `muestra_*.py`, `graficos.py` y
+`precios.py`. El boceto de 10 variables que validó el diseño se retiró el 2026-12-26 (sigue en los commits de la PR 15).
 
-## Resultado vigente (2026-12-24, corpus, corte 2026-11-13)
+## Resultado vigente (2026-12-26, corpus, corte 2026-11-13)
 
 Las 413 series se examinan con la base curada real: **ningún rojo, ningún ámbar nuevo, 154 ámbar conocido y 259 verdes**
-en 2007 → corte. En 24 series de la OCDE falta el contraste externo, porque su web responde 403.
-
-### Resultado anterior (2026-12-23, muestra pública, corte 2026-12-18)
-
-413 series (410 de la curada y 3 del SEP): 374 examinadas y 39 pendientes del corpus (26 de Yahoo, la volatilidad
-realizada del S&P 500 y 12 curvas del BoE, que da 403). **Ningún rojo y fuga de valor 0 en ninguna ventana.** En
-2007 → corte: **322 verdes, 51 ámbar conocido y 1 ámbar** (un pico de la curva del BCE a 3 meses del 2012-05-22, sin
-causa documentada: no se toca). Los ámbar conocidos son series paradas (13), encuestas y proyecciones que se publican
-antes de acabar su periodo (17), fechas por regla sin referencia con que medirlas (23: las 22 de C2-B y los tipos
-oficiales del BIS) y 2 con huecos. Precios: 1.246 verdes, 32 ámbar y 213 ámbar conocido (con el corpus se aplican las
-reglas del A11). Además, cinco auditorías independientes (look-ahead de las series y de precios y catálogo, pruebas,
-limpieza y ensayo de la pasada del PC) no encontraron ninguna fuga de valor en las series; sus defectos (fechas,
-saneado de precios y metadatos del catálogo) están arreglados.
+en 2007 → corte. En 24 series de la OCDE falta el contraste externo, porque su web responde 403. Precios: 1.271 tickers
+verdes y 217 en ámbar conocido, ninguno en ámbar nuevo.
 
 ### Historial de pasadas
 
@@ -61,6 +49,7 @@ saneado de precios y metadatos del catálogo) están arreglados.
 | 5.ª (2026-12-23) | 413 | 374 | 0 | 1 | 51 | 322 | C2-B, días sin prueba, picos, paradas, A11, Bund |
 | 6.ª (2026-12-24, **corpus**) | 413 | 410 | 0 | 7 | 147 | 256 | Primera con la base curada real; el examen descuenta lo que la curada cambia y declara |
 | 7.ª (2026-12-24, **corpus**) | 413 | 413 | 0 | 0 | 154 | 259 | Auditoría variable a variable: 143 hallazgos corregidos o avisados |
+| 8.ª (2026-12-26, **corpus**) | 413 | 413 | 0 | 0 | 154 | 259 | Cierre: índices de Cboe desde su lanzamiento, `^SKEW` con Cboe, ediciones defectuosas, textos sin fechas futuras, 20 dividendos de `MRO.L` anulados y `EP` fuera |
 
 (Ventana 2007 → corte.)
 
@@ -86,7 +75,7 @@ Qué se corrigió: `src/ingesta/mercados_series/README.md`, «Auditoría variabl
 | E08 / A4 · cambios de base | `unidad_por_vintage` | `catalogo_series.yaml` |
 | E09 · Bund | serie propia otra vez | `lista_curada.yaml` |
 | E11 / A11 · precios | fuera PARA; dividendos y recortes | `curada_precios.aplicar_reglas_a11` |
-| E12 · errores de dato y 389 picos | día anterior en los 11 errores | `curada.ERRORES_DATO`, `examen/picos_revisados.csv` |
+| E12 · errores de dato y 400 picos | día anterior en los 33 días con error (11 de la revisión y 22 de la auditoría) | `curada.ERRORES_DATO`, `examen/picos_revisados.csv` |
 | A3 · correcciones de ALFRED en las series con regla | versiones de ALFRED | `fuentes.alfred.aplicar_revisiones` |
 | R8 · nulos de la fuente | no cuentan | examen |
 | C1 · fuga por revisiones sin vintages | arreglar (F3M con el archivo oficial) o quitar (79 + 15 alias + LONGRATE) | `fuentes.academicos`, `lista_curada.yaml` |
@@ -100,7 +89,7 @@ Qué se corrigió: `src/ingesta/mercados_series/README.md`, «Auditoría variabl
 
 1. **En el PC con el corpus** (`INGESTA_CORPUS_DIR` apunta a `D:/tfm_corpus`): `--corpus` examina la **base curada**
    (lo que ven los agentes) y la contrasta con las referencias públicas (ALFRED, RTD, OCDE, WDI...).
-2. **Sin el corpus** (esta pasada): `--muestra` usa la **muestra pública**: las mismas series bajadas de las APIs
+2. **Sin el corpus**: `--muestra` usa la **muestra pública**: las mismas series bajadas de las APIs
    abiertas y fechadas con el código del repo. Mide las referencias y el diseño, pero **no es la base curada**
    (no replica el solo-añadir, las historias previas ni la homogeneización de unidades).
 
@@ -116,7 +105,7 @@ S&P, FTSE, Wilshire, Yahoo, CRSP, Shiller, BoE, BoC, MoF...) salen en gris con �
 `resultados/` no llevan valores. `REVISION_MODO=completo` lo pinta todo: **ese notebook no se sube** (ejecútalo con
 `--output` a otro fichero fuera del repo).
 
-## Cómo se ejecuta aquí (sin corpus)
+## Cómo se ejecuta sin el corpus
 
 ```bash
 python -m pip install -e ".[dev,ingesta-mercados]" -c constraints.txt
@@ -141,19 +130,6 @@ python -m ingesta.mercados_series pasada-definitiva            # descargas, base
 Incluye el examen con el corpus (`examen.ejecutar --corpus --descargar`), el notebook público (aquí) y el completo
 (`<corpus>/revision_mercados/02_examen_completo_LOCAL.ipynb`, nunca en el repo). **Tiempo estimado:** 3-5 horas casi
 desatendidas (ALFRED y la RTD, en torno a una hora cada una; la base y el curado, otra).
-
-**Qué cambia del notebook al pasar de la muestra al corpus:**
-
-- Portada y §1: origen `corpus_curada`; los recuentos del semáforo y la frase del veredicto se recalculan solos; los
-  **hallazgos** (`hallazgos.py`) están redactados con la muestra: E03, E05, E07 y E11 hay que confirmarlos con la
-  curada y retocar el texto si cambian.
-- Las 39 pendientes pasan a examinarse (Yahoo y el BoE): crecen §2, §3 y los
-  anexos, y en modo público siguen sin valores (licencia).
-- §4-§6: lo que la muestra no replica (solo-añadir, historias previas, homogeneización de unidades, reglas de la
-  curada) aparecerá en las genéricas y en `NOTA_FUGA`/`NOTA_NO_MEDIBLE`.
-- §7: con el corpus, `familias.precios` añade las medidas sobre las velas curadas (huecos, saltos, ajuste a fecha);
-  ese camino está escrito pero **sin probar** (no había corpus).
-- §8: las 10 fichas (`hallazgos.FICHAS`) se mantienen; si el corpus cambia el semáforo, conviene revisar la lista.
 
 ## Cómo se hizo
 

@@ -3234,7 +3234,7 @@ series:
     verificado: false
   yf:^MOVE:
     alias: MOVE
-    nombre: Índice ICE BofA MOVE (volatilidad implícita de los Treasuries)
+    nombre: Índice MOVE (volatilidad implícita de los Treasuries)
     fuente: yfinance
     id_origen: ^MOVE
     fichero_fase1: yfinance/MOVE.parquet:MOVE
@@ -8333,7 +8333,7 @@ series:
     verificado: false
   fred:CSUSHPISA:
     alias: null
-    nombre: Índice nacional de precios de la vivienda S&P Cotality Case-Shiller (desestacionalizado)
+    nombre: Índice nacional de precios de la vivienda Case-Shiller (desestacionalizado)
     fuente: fred_alfred
     id_origen: CSUSHPISA
     frecuencia: mensual

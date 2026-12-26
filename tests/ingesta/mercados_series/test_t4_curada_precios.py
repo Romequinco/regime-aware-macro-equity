@@ -12,6 +12,8 @@ cura unos pocos tickers reales en una carpeta temporal y, si ya existen, mira la
 """
 from __future__ import annotations
 
+from dataclasses import replace
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -354,8 +356,7 @@ def test_a11_factor_anulacion_recorte_y_sin_regla(entorno_a11):
 
 
 def test_a11_verificaciones_solo_admiten_lo_de_la_regla(entorno_a11, monkeypatch):
-    """Sin aplicar las reglas, o con otro número de anulaciones del esperado, las verificaciones fallan; un
-    dividendo cambiado en un ticker sin regla, también."""
+    """Sin aplicar las reglas, las verificaciones fallan; un dividendo cambiado en un ticker sin regla, también."""
     e = entorno_a11
     original = curada_precios.curar_ticker
 
@@ -372,15 +373,6 @@ def test_a11_verificaciones_solo_admiten_lo_de_la_regla(entorno_a11, monkeypatch
     assert ver.loc["recortes_validos", "n_fallos"] == 25
     monkeypatch.setattr(curada_precios, "curar_ticker", original)
 
-    # otro número de anulaciones del que dice el informe
-    regla = curada_precios.CORRECCIONES_DIVIDENDO["ANU"]
-    monkeypatch.setitem(curada_precios.CORRECCIONES_DIVIDENDO, "ANU",
-                        curada_precios.ReglaDividendo(regla.motivo, regla.antes_de, desde=regla.desde,
-                                                      umbral=regla.umbral, n_esperado=2))
-    ver = _a11(e, escribir=False)["verificaciones"].set_index("verificacion")
-    assert ver.loc["correcciones_dividendo_validas", "n_fallos"] == 1
-    assert ver.loc["recortes_validos", "estado"] == "ok"
-
     # un dividendo cambiado sin regla: resto_intacto
     o = _con_dividendos("AAA", 0)
     c = curada_precios.curar_ticker(o, CORTE)
@@ -389,19 +381,41 @@ def test_a11_verificaciones_solo_admiten_lo_de_la_regla(entorno_a11, monkeypatch
     assert f["resto_intacto"] == 1 and f["correcciones_dividendo_validas"] == 0
 
 
+@pytest.mark.parametrize("n_esperado", [0, 2])
+def test_a11_descuadre_solo_afecta_a_su_ticker(entorno_a11, monkeypatch, n_esperado):
+    """Otro número de anulaciones del que dice el informe: se publica todo, con la ventana entera de ese ticker a 0 y
+    su aviso; los demás tickers no cambian."""
+    e = entorno_a11
+    regla = curada_precios.CORRECCIONES_DIVIDENDO["ANU"]
+    monkeypatch.setitem(curada_precios.CORRECCIONES_DIVIDENDO, "ANU", replace(regla, n_esperado=n_esperado))
+    r = _a11(e)
+    assert r["ok"] and r["tickers"] == 5, r["verificaciones"]
+    anu = _div(e, "ANU")
+    assert (anu[pd.to_datetime(["2026-07-15", "2026-08-20", "2026-09-15"])] == 0.0).all()
+    assert anu[pd.Timestamp("2026-10-15")] == 30.0                       # fuera de la ventana de la regla
+    av = r["avisos"]
+    assert list(av.loc[av["tipo"] == "dividendo_descuadre", "ticker"]) == ["ANU"]
+    assert f"informe A11 dice {n_esperado}" in av.loc[av["tipo"] == "dividendo_descuadre", "nota"].iloc[0]
+    assert _div(e, "FAC")[pd.Timestamp("2026-08-20")] == 15.0 and _div(e, "AAA")[pd.Timestamp("2026-08-20")] == 30.0
+
+
 def test_a11_reglas_del_informe():
     """Las reglas validadas por el usuario (informe A11 §3)."""
     C, R = curada_precios.CORRECCIONES_DIVIDENDO, curada_precios.RECORTES_HISTORIA
     assert C["SREN.SW"].factor == 1 / 20 and C["SREN.SW"].antes_de == pd.Timestamp("2001-08-17")
     for tk in ("MB.MI", "REC.MI", "SPM.MI", "UNI.MI"):
         assert C[tk].factor == 1 / 1936.27 and C[tk].antes_de == pd.Timestamp("2002-01-01") and C[tk].umbral is None
-    assert (C["MRO.L"].factor, C["MRO.L"].umbral, C["MRO.L"].n_esperado) == (0.0, 0.2, 8)
-    assert (C["MRO.L"].desde, C["MRO.L"].antes_de) == (pd.Timestamp("2006-01-01"), pd.Timestamp("2012-01-01"))
+    assert (C["MRO.L"].factor, C["MRO.L"].umbral, C["MRO.L"].n_esperado) == (0.0, 0.08, 20)
+    assert (C["MRO.L"].desde, C["MRO.L"].antes_de) == (pd.Timestamp("2006-01-01"), pd.Timestamp("2016-01-28"))
     assert (C["002030.KS"].factor, C["002030.KS"].umbral, C["002030.KS"].n_esperado) == (0.0, 0.2, 5)
     assert (C["002030.KS"].desde, C["002030.KS"].antes_de) == (pd.Timestamp("2001-01-01"), pd.Timestamp("2005-01-01"))
-    assert {tk: f for tk, (f, _) in R.items()} == {"IBTM.L": pd.Timestamp("2013-01-02"),
-                                                   "ETHE": pd.Timestamp("2019-07-01"),
-                                                   "BATS.L": pd.Timestamp("1998-09-08")}
+    assert {tk: f"{f:%Y-%m-%d}" for tk, (f, _) in R.items() if tk[0] != "^"} == {
+        "IBTM.L": "2013-01-02", "ETHE": "2019-07-01", "BATS.L": "1998-09-08"}
+    # índices de Cboe: el precio empieza el mismo día en que la serie empieza a verse
+    cboe = {tk: f"{f:%Y-%m-%d}" for tk, (f, _) in R.items() if tk[0] == "^"}
+    from ingesta.mercados_series import preprocesado as pp
+    desde = pp.publicado_desde(pp.cargar_plan(), [f"yf:{tk}" for tk in cboe])
+    assert len(cboe) == 5 and cboe == {tk: desde[f"yf:{tk}"] for tk in cboe}
     assert curada_precios.COMPROBAR_CORPUS["DECK"][0] == ("1998-10-13", "1998-10-14")
     assert {"correcciones_dividendo_validas", "recortes_validos"} <= set(curada_precios.VERIFICACIONES)
 

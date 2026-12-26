@@ -370,7 +370,7 @@ fred:TB3SMFFM,2008-09-01,real,mantener,septiembre de 2008: letras hundidas por l
 fred:TB3SMFFM,2022-07-01,real,mantener,"julio de 2022: las letras descuentan la subida de +75 pb del 27-07 y el fondos federales medio va por detrás (TB3MS 2,23 frente a FF 1,68)"
 fred:VIXCLS,2011-08-08,real,mantener,"lunes tras la rebaja del rating de EE. UU. por S&P: VIX cierra en 48,00 (Cboe)"
 fred:VXEEMCLS,2021-04-22,error,corregir_dia_anterior,"Cboe VXEEM_History: apertura 19,71, mínimo 19,16, cierre = máximo = 53,51 (último tick anómalo); VIX 17,5→18,7; ya en curada.ERRORES_DATO (E12)"
-fred:VXEEMCLS,2021-06-23,error,corregir_dia_anterior,"Cboe VXEEM_History: apertura 18,93, mínimo 18,24, cierre = máximo = 39,15 (mismo fallo de último tick que el 22-04-2021); VIX 16,66→16,32; NO está en ERRORES_DATO"
+fred:VXEEMCLS,2021-06-23,error,corregir_dia_anterior,"Cboe VXEEM_History: apertura 18,93, mínimo 18,24, cierre = máximo = 39,15 (mismo fallo de último tick que el 22-04-2021); VIX 16,66→16,32"
 fred:W875RX1,1992-12-01,real,mantener,primas adelantadas a diciembre de 1992 ante la subida de impuestos de 1993 (BEA)
 fred:W875RX1,2004-12-01,real,mantener,"dividendo extraordinario de Microsoft, diciembre 2004 (BEA)"
 mof:JGB.2Y,2011-03-14,real,mantener,primer día hábil tras el terremoto de Tohoku; inyección del BoJ de 15 billones de yenes; 1Y y 3Y caen igual

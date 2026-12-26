@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from ingesta.mercados_series import catalogo, correcciones, curada
+from ingesta.mercados_series import catalogo, correcciones, curada, tools
 from ingesta.mercados_series.contrato import COLUMNAS_SERIES
 from ingesta.mercados_series.fuentes import alfred, bce, oecd
 
@@ -80,6 +80,17 @@ def test_sesiones_de_cboe_solo_rellenan_dias_de_bolsa_sin_dato(tmp_path):
     assert out.loc[out["nota"].notna(), "fecha_publicacion"].tolist() == [pd.Timestamp("2021-02-01")]
 
 
+def test_manda_cboe_cambia_el_valor_y_no_la_fecha(tmp_path):
+    (tmp_path / "S.csv").write_text("DATE,S\n01/02/2020,120.5\n01/03/2020,131.004\n")
+    t = _t([("2020-01-02", "2020-01-03", "unico", 118.0), ("2020-01-03", "2020-01-06", "unico", 131.0),
+            ("2020-01-06", "2020-01-07", "unico", 9.0)], "yf:^S")
+    regla = {"fichero": "S.csv", "columna": "S", "manda_cboe": True}
+    out, info = correcciones.aplicar(t, {"sesiones_de_cboe": {"yf:^S": regla}}, carpeta_cboe=tmp_path)
+    assert out["valor"].tolist() == [120.5, 131.0, 9.0] and info["manda_cboe"] == {"yf:^S": 1}   # sin Cboe, Yahoo
+    assert out["fecha_publicacion"].tolist() == t["fecha_publicacion"].tolist()
+    assert "Yahoo daba 118.00" in out["nota"].iloc[0] and out["nota"].iloc[1:].isna().all()
+
+
 def test_el_skew_no_se_ve_antes_de_su_lanzamiento_tampoco_lo_completado():
     c = correcciones.cargar()["sesiones_de_cboe"]["yf:^SKEW"]
     assert c["no_antes_de"] == curada.pp.publicado_desde(curada.pp.cargar_plan(), ["yf:^SKEW"])["yf:^SKEW"]
@@ -133,6 +144,15 @@ def test_cada_correccion_declarada_nombra_una_serie_de_la_curada():
     assert all(r.get("motivo") for r in c["ediciones_descartadas"])
 
 
-@pytest.mark.parametrize("serie", ["yf:^SKEW", "ecb:YC.AAA.2Y"])
+@pytest.mark.parametrize("serie", ["yf:^SKEW", "ecb:YC.AAA.2Y", "yf:^VVIX", "yf:^VIX9D", "fred:VXTYN"])
 def test_indices_reconstruidos_nuevos_estan_en_el_plan(serie):
-    assert curada.pp.publicado_desde(curada.pp.cargar_plan(), [serie])[serie] in ("2011-02-23", "2007-07-10")
+    assert curada.pp.publicado_desde(curada.pp.cargar_plan(), [serie])[serie] in (
+        "2011-02-23", "2007-07-10", "2012-03-14", "2013-10-01", "2013-05-23")
+
+
+def test_una_fecha_citada_a_medias_se_puede_nombrar_y_una_futura_no():
+    f = pd.Timestamp("2025-06-15")
+    citas = tools.fechas_citadas
+    assert all(d <= f for d in citas("retirada en 2025, edición 2025-06", inicio=True))
+    assert not all(d <= f for d in citas("vintage 2025-07-01", inicio=True))
+    assert not all(d <= f for d in citas("retirada en 2025"))
