@@ -51,6 +51,9 @@ from ingesta.mercados_series.contrato import (
 MARGEN_CIERRE = pd.Timedelta(minutes=30)
 RUTA_MERCADOS = Path(__file__).resolve().parent / "config" / "mercados.yaml"
 RUTA_PUBLICACIONES = Path(__file__).resolve().parent / "config" / "publicaciones.yaml"
+#: fechas oficiales de publicación de las releases de la Fed que el calendario no prevé (cierres de Washington por
+#: nieve o por una toma de posesión, ediciones que salen en martes): ``publicador, fecha, origen``. Solo fechas.
+RUTA_FECHAS_OFICIALES = Path(__file__).resolve().parent / "config" / "fechas_oficiales_fed.csv"
 
 FechaLike = date | str | pd.Timestamp
 
@@ -63,7 +66,7 @@ _PATRON_HORA = re.compile(r"^(?:[01]\d|2[0-3]):[0-5]\d$")
 _CLAVES_MERCADO = {"nombre", "huso", "cierres", "fuente", "verificado"}
 _CLAVES_MERCADO_OPC = {"notas"}
 _CLAVES_PUBLICADOR = {"hora", "huso", "dia", "fuente", "verificado"}
-_CLAVES_PUBLICADOR_OPC = {"habiles", "margen_min", "notas", "festivos_moviles", "previo"}
+_CLAVES_PUBLICADOR_OPC = {"habiles", "margen_min", "notas", "festivos_moviles", "previo", "fechas_oficiales"}
 # Festivos que un publicador añade a su calendario de hábiles (SIFMA cierra en Viernes Santo).
 FESTIVOS_MOVILES = ("viernes_santo",)
 _UTC = "datetime64[ns, UTC]"
@@ -517,11 +520,19 @@ def _validar_publicaciones(crudo: Any, origen: str) -> dict[str, Any]:
         if previo is not None:
             _claves(previo, {"hasta", "publicador"}, set(), f"{donde}, previo")
             previo = {"hasta": _fecha_cfg(previo["hasta"], f"{donde}, previo"), "publicador": str(previo["publicador"])}
+        oficiales = entrada.get("fechas_oficiales")
+        if oficiales is not None:
+            if not isinstance(oficiales, dict):
+                raise ValueError(f"{donde}: 'fechas_oficiales' debe ser {{desde: AAAA-MM-DD}} (o {{}})")
+            _claves(oficiales, set(), {"desde"}, f"{donde}, fechas_oficiales")
+            oficiales = {"desde": _fecha_cfg(oficiales["desde"], f"{donde}, fechas_oficiales")
+                         if oficiales.get("desde") else None}
         publicadores[str(clave)] = {
             "hora": _hora(entrada["hora"], donde), "huso": _huso(entrada["huso"], donde),
             "dia": entrada["dia"], "habiles": habiles, "margen_min": margen,
             "fuente": entrada["fuente"], "verificado": entrada["verificado"],
-            "notas": list(entrada.get("notas") or []), "festivos_moviles": moviles, "previo": previo}
+            "notas": list(entrada.get("notas") or []), "festivos_moviles": moviles, "previo": previo,
+            "fechas_oficiales": oficiales}
     for clave, pub in publicadores.items():
         previo = pub["previo"]
         if previo is not None and (previo["publicador"] not in publicadores or previo["publicador"] == clave
@@ -635,6 +646,41 @@ def _cierres_extraordinarios(calendario: str, publicaciones: dict[str, Any] | No
     return frozenset(e["fecha"] for e in (cfg.get("cierres_extraordinarios") or {}).get(calendario, []))
 
 
+@lru_cache(maxsize=4)
+def _fechas_oficiales_cache(ruta: str, _firma: tuple) -> dict[str, tuple[date, ...]]:
+    p = Path(ruta)
+    if not p.is_file():
+        return {}
+    t = pd.read_csv(p, dtype=str, comment="#")
+    if not {"publicador", "fecha"} <= set(t.columns):
+        raise ValueError(f"{p.name}: faltan las columnas 'publicador' y 'fecha'")
+    out: dict[str, tuple[date, ...]] = {}
+    for pub, g in t.groupby("publicador"):
+        out[str(pub)] = tuple(sorted({pd.Timestamp(f).date() for f in g["fecha"]}))
+    return out
+
+
+def fechas_oficiales(publicador: str, ruta: Path | None = None) -> tuple[date, ...]:
+    """Fechas oficiales de publicación de ``publicador`` (``config/fechas_oficiales_fed.csv``), ordenadas."""
+    r = Path(ruta) if ruta is not None else RUTA_FECHAS_OFICIALES
+    return _fechas_oficiales_cache(str(r.resolve()), firma(r) if r.is_file() else (0, 0, ""))\
+        .get(publicador, ())
+
+
+def ajustar_fecha_oficial(publicador: str, d: date, desde: date | None = None, ruta: Path | None = None) -> date:
+    """Primera fecha oficial de publicación >= ``d`` (la regla del calendario). Solo retrasa, nunca adelanta.
+
+    Aplica dentro del tramo que cubre el fichero (``desde`` → su última fecha): un día que el calendario da por
+    hábil y en el que la Fed NO publicó (Washington cerrado por nieve, una toma de posesión, una edición que salió
+    en martes) pasa a la siguiente publicación real. Fuera del tramo, la regla sin cambios.
+    """
+    fechas = fechas_oficiales(publicador, ruta)
+    if not fechas or d > fechas[-1] or (desde is not None and d < desde) or d < fechas[0]:
+        return d
+    from bisect import bisect_left
+    return fechas[bisect_left(fechas, d)]
+
+
 def es_habil(fecha: FechaLike, calendario: str, festivos: Iterable[FechaLike] = (),
              publicaciones: dict[str, Any] | None = None) -> bool:
     """True si ``fecha`` es día hábil en ``calendario`` (``semana``, ``us_federal`` o ``target``).
@@ -698,4 +744,6 @@ def disponible_publicador(clave: str, fecha: FechaLike, publicaciones: dict[str,
         d = _siguiente_habil(d + timedelta(days=1), pub["habiles"], festivos, cfg)
     elif pub["dia"] == "lunes_siguiente":
         d = _siguiente_habil(d + timedelta(days=7 - d.weekday()), pub["habiles"], festivos, cfg)
+    if pub.get("fechas_oficiales") is not None:
+        d = ajustar_fecha_oficial(clave, d, pub["fechas_oficiales"].get("desde"))
     return disponible_publicacion(d, pub["hora"], pub["huso"], pd.Timedelta(minutes=pub["margen_min"]))

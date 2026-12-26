@@ -9,6 +9,9 @@
 - ``academicos``  Ken French, Shiller y Goyal-Welch con vintage por edición, OFR FSI y JST
                   (``tabla_academicos``, ``tabla_jst``, ``descargar``, ``archivar_ediciones``; fichas
                   ken_french, shiller, goyal_welch, ofr_fsi, jst_macrohistory).
+- ``bce_rtd``     Real-Time Database del BCE: PIB, HICP y paro de la zona euro por vintage desde 2001
+                  (``descargar``, ``tabla_rtd``, ``interanual_por_vintage``; verificación en
+                  ``bce_rtd_verificacion``).
 
 ``ingesta.mercados_series.base`` las une en la base de series (``construir_base``).
 """

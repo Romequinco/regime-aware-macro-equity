@@ -7,6 +7,7 @@ curados, solo lectura) y se saltan si falta, como el resto de tests de datos del
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import pandas as pd
@@ -15,7 +16,7 @@ import pyarrow.parquet as pq
 import pytest
 
 from ingesta.comun import rutas
-from ingesta.mercados_series import almacen, catalogo_agentes as ca, curada_precios, preprocesado
+from ingesta.mercados_series import almacen, catalogo_agentes as ca, curada_precios, preprocesado, tools
 from ingesta.mercados_series.catalogo_agentes import buscar_series
 
 
@@ -50,7 +51,7 @@ def test_csv_columnas_y_sin_valores(cat):
 
 def test_csv_cuadra_con_la_lista_curada(cat, lista):
     series, proyecciones, precios = lista
-    assert len(series) == 506 and len(precios) == 1494 and len(proyecciones) == 3
+    assert len(series) == 410 and len(precios) == 1488 and len(proyecciones) == 3
     por_tipo = cat.groupby("tipo")["id"].apply(set)
     assert por_tipo["serie"] == series
     assert por_tipo["proyeccion"] == proyecciones
@@ -78,7 +79,7 @@ def test_reglas_de_agentes(cat):
     d = cat.set_index("id")["agentes"].str.split(ca.SEP)
     assert {"macro", "portfolio"} <= set(d["fred:FEDFUNDS"])
     assert {"risk", "cio"} <= set(d["fred:VIXCLS"])
-    assert "equity" in d["ff:F3D.HML"] and "equity" in d["AAPL"]
+    assert "equity" in d["ff:F3M.Mkt-RF"] and "equity" in d["AAPL"]
     assert "portfolio" in d["SPY"] and "portfolio" in d["ecb:EXR.D.USD.EUR"]
     assert "macro" in d["ecb:EXR.D.USD.EUR"] and "macro" in d["fred:DEXJPUS"]   # bilaterales también para macro
     assert "risk" in d["HYG"] and "risk" in d["fred:NFCI"] and "cio" in d["fred:NFCI"]
@@ -129,8 +130,9 @@ def test_buscar_columnas_y_orden():
 
 
 @pytest.mark.parametrize(("texto", "fecha", "esperado", "n"), [
-    ("inflación eurozona", "2026-11-20", "ecb:HICP.M.U2.N.000000.4D0.ANR", 3),
-    ("inflación eurozona", "2024-06-28", "eurostat:HICP_EMP.EA", 3),     # el canónico aún no se publicaba
+    # Desde el 2026-12-22, HICP_EA es la serie por vintage del RTD del BCE (visible desde 2001)
+    ("inflación eurozona", "2026-11-20", "ecbrtd:M.S0.N.P_C_OV.A", 3),
+    ("inflación eurozona", "2024-06-28", "ecbrtd:M.S0.N.P_C_OV.A", 3),
     ("bono 10 años", "2024-06-28", "fred:DGS10", 1),
     ("volatilidad", "2024-06-28", "fred:VIXCLS", 3),
     ("paro", "2024-06-28", "fred:UNRATE", 1),
@@ -138,7 +140,7 @@ def test_buscar_columnas_y_orden():
     ("EURUSD del BCE", "2024-06-28", "ecb:EXR.D.USD.EUR", 1),
     ("spread high yield", "2024-06-28", "HYG", 2),
     ("curva invertida", "2024-06-28", "fred:T10Y2Y", 2),
-    ("estrés financiero", "2024-06-28", "ofr:FSI", 3),
+    ("estrés financiero", "2024-06-28", "fred:STLFSI4", 3),   # la OFR salió (C1)
     ("DGS10", "2024-06-28", "fred:DGS10", 1),
     ("fred:DGS10", "2024-06-28", "fred:DGS10", 1),
     ("VIX", "2024-06-28", "fred:VIXCLS", 2),
@@ -155,7 +157,7 @@ def test_buscar_sinonimos(texto, fecha, esperado, n):
 
 def test_buscar_paro_por_zona():
     r = buscar_series("paro", "2024-06-28", zona="ea", limite=10)
-    assert (r["zona"] == "EA").all() and r["id"].iloc[0] == "ecb:LFSI.M.U2.S.UNEHRT.TOTAL0.15_74.T"
+    assert (r["zona"] == "EA").all() and r["id"].iloc[0] == "ecbrtd:M.S0.S.L_UNETO.F"
     pd.testing.assert_frame_equal(r, buscar_series("paro", "2024-06-28", zona="zona euro", limite=10))
     assert (buscar_series(None, "2024-06-28", zona="de", limite=50)["zona"] == "DE").all()
     assert (buscar_series(None, "2024-06-28", zona="EE. UU.", limite=50)["zona"] == "US").all()
@@ -172,7 +174,7 @@ def test_buscar_timegate(cat):
     assert "fred:SOFR" in _ids("SOFR", "2024-06-28")
     assert "fred:SOFR" not in _ids("SOFR", "2010-01-01", 50)
     assert "cb:BTC-USD" not in _ids("bitcoin", "2012-01-01", 50)
-    assert "ecb:ESTR" not in _ids("€STR", "2019-01-01", 50)
+    assert "ecb:ESTR" not in _ids("€STR", "1998-12-01", 50)   # con la EONIA empalmada delante (C4)
     assert "fred:VIXCLS" not in _ids("vix", "1985-01-01", 50)
     publicada = cat.set_index("id")["primera_publicacion"]
     for fecha in ("1990-01-01", "2000-06-30", "2015-03-02"):
@@ -194,11 +196,51 @@ def test_avisos_en_fecha_quita_lo_que_aun_no_se_sabia():
     assert ca.avisos_en_fecha("solo [visible desde 2030-01-01]", pd.Timestamp("2020-01-01")) is None
     assert ca.avisos_en_fecha(None, pd.Timestamp("2020-01-01")) is None
     primeras = {"zz:A": pd.Timestamp("2000-01-01"), "zz:B": pd.Timestamp("2010-05-01")}
-    out = ca._etiquetar([("historia previa de zz:B", None, False), ("tramo antes de 2014-01-27", None, False),
-                         ("parado el 2026-10-13", None, True), ("retirada", pd.Timestamp("2022-01-01"), False)],
-                        primeras["zz:A"], primeras)
-    assert out == ("historia previa de zz:B [visible desde 2010-05-01]; tramo antes de 2014-01-27; "
-                   "parado el 2026-10-13 [visible desde 2026-10-13]; retirada [visible desde 2022-01-01]")
+    out = ca._etiquetar([("historia previa de zz:B", None, None), ("tramo antes de 2014-01-27", None, "tramo prudente"),
+                         ("cambia el 2019-08-20; desde entonces, otro", None, None), ("1979 falta", None, None),
+                         ("retirada", pd.Timestamp("2022-01-01"), None)], primeras["zz:A"], primeras)
+    assert out == ("historia previa de zz:B [visible desde 2010-05-01]; tramo prudente [visible hasta 2014-01-27]; "
+                   "tramo antes de 2014-01-27 [visible desde 2014-01-27]; cambia el 2019-08-20 [visible desde 2019-08-20]; "
+                   "desde entonces, otro [visible desde 2019-08-20]; 1979 falta; retirada [visible desde 2022-01-01]")
+    assert ca.avisos_en_fecha(out, pd.Timestamp("2014-01-26")) == "historia previa de zz:B; tramo prudente; 1979 falta"
+    assert "prudente" not in ca.avisos_en_fecha(out, pd.Timestamp("2014-01-27"))
+    # Sin etiqueta tampoco sale lo que cita una fecha posterior; y el texto de antes no puede revelarla.
+    assert ca.avisos_en_fecha("hueco del 2014-09-08; repite cierres desde 2023; fijo", pd.Timestamp("2008-09-15")) == "fijo"
+    with pytest.raises(ValueError, match="revela"):
+        ca._etiquetar([("cambia el 2019-08-20", None, "cambiará en 2019")], primeras["zz:A"], primeras)
+
+
+def test_fechas_citadas():
+    def dias(texto):
+        return [d.date().isoformat() for d in tools.fechas_citadas(texto)]
+    assert dias("el 2011-11-01, en 2007-11 y en febrero de 2008") == ["2011-11-01", "2007-11-30", "2008-02-29"]
+    assert dias("2012-2019, 2024-25") == ["2012-12-31", "2019-12-31", "2025-12-31"]
+    assert dias("2020.HK, faltan 2039 días, 2,2019") == []
+
+
+def test_derivadas_avisan_de_la_fecha_por_regla():
+    for sid in ("deriv:DBAA-DAAA", "deriv:DBAA-DGS10", "deriv:DGS10-DFF", "deriv:DGS5-DFF"):
+        assert "fecha de publicación por regla" in tools.aviso_componentes(sid)
+    assert "antes de ALFRED" in tools.aviso_componentes("deriv:DBAA-DAAA")      # C2-B
+    assert "antes de ALFRED" not in tools.aviso_componentes("deriv:DGS10-DFF")
+    assert tools.aviso_componentes("fred:DGS10") is None
+
+
+_CITA = re.compile(r"(?<![\w.,^])(?:19|20)\d\d(?:-\d\d(?:-\d\d)?)?(?![\w,]|\.[A-Z]| días)")
+
+
+@pytest.mark.parametrize("fecha", ["1995-06-30", "2003-06-30", "2008-09-15", "2013-05-22", "2020-03-16"])
+def test_ninguna_ficha_cita_una_fecha_futura(monkeypatch, fecha):
+    monkeypatch.setattr(ca, "LIMITE_MAX", 10_000)
+    malas = []
+    for tipo in ca.TIPOS:                                  # por tipo: así salen también los gemelos serie/precio
+        r = buscar_series(None, fecha, tipo=tipo, limite=10_000)
+        malas += r.loc[r["desde"] > fecha, "id"].tolist()
+        for campo in ("nombre", "descripcion", "unidad", "avisos"):
+            for sid, texto in zip(r["id"], r[campo].fillna(""), strict=True):
+                texto = texto.replace("Russell 2000", "Russell")
+                malas += [(sid, campo, c) for c in _CITA.findall(texto) if c > fecha[:len(c)]]
+    assert not malas
 
 
 def test_buscar_timegate_de_avisos_y_desde(cat):
@@ -294,10 +336,10 @@ def test_csv_cuadra_con_la_curada_real(cat, corpus):
     proy = set(pc.unique(pq.read_table(corpus / "series" / almacen.FICHERO_PROYECCIONES,
                                        columns=["serie"])["serie"]).to_pylist())
     manifiesto = json.loads((corpus / "series" / "curada_manifiesto.json").read_text(encoding="utf-8"))
-    assert manifiesto["resumen"]["series_curada"] == len(series) == 506
+    assert manifiesto["resumen"]["series_curada"] == len(series) == 410
     tickers = {t for prov in ("yahoo", "coinbase")
                for t in almacen.tickers_guardados(prov, corpus / almacen.CARPETA_PRECIOS_CURADOS / prov)}
-    assert len(tickers) == 1494
+    assert len(tickers) == 1488
     por_tipo = cat.groupby("tipo")["id"].apply(set)
     assert por_tipo["serie"] == series and por_tipo["proyeccion"] == proy and por_tipo["precio"] == tickers
 

@@ -1039,7 +1039,7 @@ pista_A:
     url: "https://fred.stlouisfed.org/series/TB3SMFFM"
 
   - nombre_interno: LIBOR_3M_QUARTERLY
-    descripcion: "3-month USD LIBOR (trimestral, serie superviviente en FRED tras la retirada de las diarias)."
+    descripcion: "Tipo interbancario a 3 meses del Reino Unido (libras, no USD), trimestral; Banco de Inglaterra vía FRED."
     fuente: fred
     id: "LIOR3M"
     auth: FRED_API_KEY

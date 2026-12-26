@@ -292,10 +292,12 @@ class ClienteFred:
         params = {"series_id": series_id, "realtime_start": realtime_start, "realtime_end": realtime_end}
         return [str(x) for x in self._paginado("series/vintagedates", params, "vintage_dates", LIMITE_FECHAS)]
 
-    def fechas_release(self, release_id: int, *, realtime_start: str, realtime_end: str) -> list[str]:
-        """Fechas de publicación del release ``release_id`` (``fred/release/dates``)."""
+    def fechas_release(self, release_id: int, *, realtime_start: str, realtime_end: str,
+                       con_sin_datos: bool = True) -> list[str]:
+        """Fechas de publicación del release ``release_id`` (``fred/release/dates``). ``con_sin_datos=False``: solo
+        los días en que salió algún dato (los de un cierre de Washington no salen)."""
         params = {"release_id": release_id, "realtime_start": realtime_start, "realtime_end": realtime_end,
-                  "include_release_dates_with_no_data": "true", "sort_order": "asc"}
+                  "include_release_dates_with_no_data": "true" if con_sin_datos else "false", "sort_order": "asc"}
         return [d["date"] for d in self._paginado("release/dates", params, "release_dates", LIMITE_FECHAS)]
 
     # -- archivo --
@@ -442,7 +444,7 @@ def ids_sustitutos(cat: dict[str, dict] | None = None) -> list[str]:
     return [sid for sid in ids_fred_vivo(cat) if not cat[sid]["fichero_fase1"]]
 
 
-_cache_publicador: dict[tuple[str, pd.Timestamp, tuple[int, int, str]], pd.Timestamp] = {}
+_cache_publicador: dict[tuple[str, pd.Timestamp, tuple], pd.Timestamp] = {}
 
 
 def _disponible_publicador_vec(publicador: str, fechas: pd.Series,
@@ -451,7 +453,9 @@ def _disponible_publicador_vec(publicador: str, fechas: pd.Series,
     res = {}
     # La clave lleva la firma de contenido de publicaciones.yaml (no solo el mtime, que en Windows puede
     # repetirse en dos escrituras seguidas): editar el YAML invalida la caché (notebooks).
-    version = visibilidad.firma(visibilidad.RUTA_PUBLICACIONES)
+    version = (visibilidad.firma(visibilidad.RUTA_PUBLICACIONES),
+               visibilidad.firma(visibilidad.RUTA_FECHAS_OFICIALES) if visibilidad.RUTA_FECHAS_OFICIALES.is_file()
+               else None)
     for d in pd.unique(fechas.dropna()):
         d = pd.Timestamp(d)
         k = (publicador, d, version)
@@ -833,6 +837,35 @@ def contrastar_fase1(vivo: pd.DataFrame, fase1: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(filas, columns=["serie", "inicio_fred", "fin_fred", "inicio_fase1", "fin_fase1", "fechas_comunes",
                                         "valores_distintos", "dif_max", "fecha_dif_max", "solo_fred", "solo_fase1",
                                         "publicacion_distinta"])
+
+
+#: releases de la Fed cuyas fechas oficiales mandan sobre el calendario (``visibilidad.ajustar_fecha_oficial``):
+#: publicador → (release de FRED, desde). El H.15 oficial es diario desde 2014-03-31 (antes, semanal).
+RELEASES_OFICIALES = {"fed_h15": (18, "2014-03-31"), "fed_h10": (17, "1999-01-01")}
+
+
+def descargar_fechas_oficiales(cliente: ClienteFred, ruta: Path | None = None) -> pd.DataFrame:
+    """Reescribe ``config/fechas_oficiales_fed.csv`` con las fechas de publicación de ``RELEASES_OFICIALES``
+    (``fred/release/dates``, solo días con datos). Solo fechas. Una petición por release (caché del día)."""
+    destino = Path(ruta) if ruta is not None else visibilidad.RUTA_FECHAS_OFICIALES
+    filas = []
+    for pub, (rid, desde) in RELEASES_OFICIALES.items():
+        fechas = cliente.fechas_release(rid, realtime_start=INICIO_ALFRED, realtime_end=FIN_ALFRED,
+                                        con_sin_datos=False)
+        hoy = cliente.hoy.strftime("%Y-%m-%d")
+        filas += [(pub, f, f"FRED release {rid} ({hoy})") for f in sorted(set(fechas)) if desde <= f <= hoy]
+    t = pd.DataFrame(filas, columns=["publicador", "fecha", "origen"])
+    if t.empty:
+        raise ErrorFred("FRED no devolvió fechas oficiales: no se reescribe el fichero")
+    cabecera = ("# Fechas oficiales de publicación de las releases de la Fed (solo fechas). Las usa "
+                "visibilidad.ajustar_fecha_oficial.\n# Regenerar: python -m ingesta.mercados_series fechas-oficiales-fed "
+                "(también lo hace excepciones-alfred)\n")
+    tmp = destino.with_suffix(".tmp")
+    with tmp.open("w", encoding="utf-8", newline="\n") as fh:
+        fh.write(cabecera)
+        t.to_csv(fh, index=False, lineterminator="\n")
+    tmp.replace(destino)
+    return t
 
 
 def _iso(valor: Any) -> str | None:

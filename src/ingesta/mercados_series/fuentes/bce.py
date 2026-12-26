@@ -47,6 +47,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+import warnings
+
 import pandas as pd
 import yaml
 
@@ -77,6 +79,8 @@ NOTA_FX_RETIRADA = "divisa retirada del fijado de referencia del BCE (sin datos 
 PERIODO_INICIO = "1999-01-01"
 
 # id -> especificación. 'clave' = flujo/clave SDMX; 'previa' = lag_clave de lags.yaml (vintage_exacto).
+NOTA_MBR = ("tipo mínimo de puja (clave MRR_MBR): entre 2000-06-28 y 2008-10-14 las subastas del BCE fueron a tipo "
+            "variable y este era el tipo oficial")
 SERIES_BCE: dict[str, dict[str, Any]] = {
     "ecb:ESTR": {"clave": "EST/B.EU000A2X2A25.WT", "nombre": "€STR (euro short-term rate), media recortada",
                  "frecuencia": "diaria", "unidad": "% anual", "metodo": "calendario", "publicador": "ecb_estr",
@@ -91,7 +95,10 @@ SERIES_BCE: dict[str, dict[str, Any]] = {
     "ecb:MRO": {"clave": "FM/B.U2.EUR.4F.KR.MRR_FR.LEV",
                 "nombre": "Tipo de las operaciones principales de financiación del BCE (fecha de efecto)",
                 "frecuencia": "diaria", "unidad": "% anual", "metodo": "calendario",
-                "publicador": "ecb_tipos_oficiales", "revisable": False, "estado": "activa"},
+                "publicador": "ecb_tipos_oficiales", "revisable": False, "estado": "activa",
+                # Auditoría 2026-12-24: entre 2000-06-28 y 2008-10-14 las subastas fueron a tipo variable y el tipo
+                # oficial es el mínimo de puja (otra clave); sin él la serie se quedaba clavada en 4,25.
+                "tramo": {"clave": "FM/B.U2.EUR.4F.KR.MRR_MBR.LEV", "nota": NOTA_MBR}},
     "ecb:HICP.M.U2.N.000000.4D0.ANR": {
         "clave": "HICP/M.U2.N.000000.4D0.ANR", "nombre": "HICP zona euro (composición cambiante), general, tasa anual",
         "frecuencia": "mensual", "unidad": "% interanual", "metodo": "vintage_exacto", "publicador": "eurostat",
@@ -313,6 +320,16 @@ def tabla_calendario(sid: str, obs: pd.DataFrame, espec: dict[str, Any], *,
     return _filas(sid, ref, primera_decision_vec(disp), disp, "unico", df["OBS_VALUE"], espec, "calendario", None)
 
 
+def anadir_tramo(t: pd.DataFrame, tramo: pd.DataFrame, nota: str) -> pd.DataFrame:
+    """``t`` más las fechas de ``tramo`` que ``t`` no tiene, con su nota (otra clave de la misma serie oficial)."""
+    f = tramo[~tramo["fecha_referencia"].isin(t["fecha_referencia"])].assign(nota=nota)
+    return pd.concat([t, f], ignore_index=True).sort_values("fecha_referencia", kind="mergesort").reset_index(drop=True)
+
+
+AVISO_SIN_VALID_FROM = ("includeHistory=true respondió sin VALID_FROM: la serie no se actualiza (sus filas guardadas "
+                        "siguen como estaban)")
+
+
 def tabla_versiones(sid: str, hist: pd.DataFrame, espec: dict[str, Any]) -> pd.DataFrame:
     """Historial de versiones (``includeHistory=true``) → filas ``vintage_exacto``.
 
@@ -369,11 +386,14 @@ def series_fx(cliente: ClienteBce) -> pd.DataFrame:
     return df[["id", "KEY", "divisa", "TITLE", "ultimo"]].sort_values("id").reset_index(drop=True)
 
 
-def entradas_bce(fx: pd.DataFrame | None = None) -> dict[str, dict[str, Any]]:
-    """Especificación de todas las series del BCE (``SERIES_BCE`` + una por divisa de ``fx``)."""
+def entradas_bce(fx: pd.DataFrame | None = None, *, hoy: Any = None) -> dict[str, dict[str, Any]]:
+    """Especificación de todas las series del BCE (``SERIES_BCE`` + una por divisa de ``fx``).
+
+    Una divisa es ``retirada`` si su último dato tiene más de 60 días respecto a ``hoy`` (el ``hoy`` del cliente que
+    descargó ``fx``; por defecto, hoy en Nueva York): así una relectura sin red da el mismo estado que la descarga."""
     out = {k: dict(v, fuente=FUENTE, divisa=v.get("divisa")) for k, v in SERIES_BCE.items()}
     if fx is not None:
-        hoy = _hoy_ny()
+        hoy = pd.Timestamp(hoy).normalize() if hoy is not None else _hoy_ny()
         for r in fx.itertuples(index=False):
             retirada = pd.Timestamp(r.ultimo) < hoy - pd.Timedelta(days=60)
             out[r.id] = {"clave": f"EXR/{r.KEY.split('.', 1)[1]}", "nombre": f"{r.TITLE} ({r.divisa} por 1 EUR)",
@@ -393,7 +413,7 @@ def tabla_bce(cliente: ClienteBce | None = None, *, sin_red: bool = False,
     """
     cli = cliente or ClienteBce(sin_red=sin_red)
     fx = series_fx(cli)
-    espec = entradas_bce(fx)
+    espec = entradas_bce(fx, hoy=cli.hoy)
     partes: list[pd.DataFrame] = []
     med: dict[str, Any] = {}
     todo_fx = cli.datos(CLAVE_FX, detail="dataonly", startPeriod=PERIODO_INICIO)
@@ -405,10 +425,16 @@ def tabla_bce(cliente: ClienteBce | None = None, *, sin_red: bool = False,
         elif e["metodo"] == "calendario":
             obs = cli.datos(e["clave"], detail="dataonly")
             t = tabla_calendario(sid, obs, e, publicaciones=publicaciones)
+            if e.get("tramo"):
+                t = anadir_tramo(t, tabla_calendario(sid, cli.datos(e["tramo"]["clave"], detail="dataonly"), e,
+                                                     publicaciones=publicaciones), e["tramo"]["nota"])
         else:
             hist = cli.datos(e["clave"], detail="dataonly", includeHistory="true")
             t = tabla_versiones(sid, hist, e)
             med[sid] = {"include_history": _resumen_historial(hist)}
+            if len(hist) and "VALID_FROM" not in hist:   # revisión externa A9: no se deja de actualizar en silencio
+                med[sid]["aviso"] = AVISO_SIN_VALID_FROM
+                warnings.warn(f"{sid}: {AVISO_SIN_VALID_FROM}", stacklevel=2)
         partes.append(t)
         med.setdefault(sid, {}).update(_resumen_tabla(t))
     df = validar_series(pd.concat([p for p in partes if len(p)], ignore_index=True))
@@ -557,7 +583,7 @@ def main(argv: list[str] | None = None) -> None:
     if a.fichas:
         ih = medir_include_history(cli)
         ficha_bce(df, med, ih)
-        espec = entradas_bce(series_fx(cli))
+        espec = entradas_bce(series_fx(cli), hoy=cli.hoy)
         carpeta = resultados_dir(TEMA) / "tablas"
         carpeta.mkdir(parents=True, exist_ok=True)
         tabla_metadatos(espec, med["series"]).to_csv(carpeta / "bce_series.csv", index=False)

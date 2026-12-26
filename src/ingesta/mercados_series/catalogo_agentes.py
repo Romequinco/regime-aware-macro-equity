@@ -28,7 +28,8 @@ vacío si no), ``primera_publicacion`` (mínima ``fecha_publicacion``: la del Ti
 vivo de los últimos ``ANIOS_RETRASO`` años antes del corte, ver ``_fechas_series``; precios: mediana de
 ``fecha_publicacion`` menos la sesión, 0 o 1 según el mercado; proyecciones: vacío; **metadato fijo**, no se
 recalcula a la fecha de la decisión: orientativo); ``agentes`` (``|``), ``avisos`` (``; ``; los que solo se saben
-desde una fecha llevan « [visible desde AAAA-MM-DD]», ver ``_etiquetar``), ``licencia``, ``palabras_clave`` (``|``),
+desde una fecha llevan « [visible desde AAAA-MM-DD]» y su versión de antes, « [visible hasta …]», ver
+``_etiquetar``), ``licencia``, ``palabras_clave`` (``|``),
 ``rol`` (de la lista curada), ``descripcion_manual`` e ``indices`` (``|``; ``<índice>@<desde>@<hasta>``: tramos en que el
 ticker era componente del índice TAL COMO SE SABÍA en cada fecha. S&P 500: de ``max(alta, su publicación)`` a
 ``max(baja, su publicación)``; los otros 10 índices solo tienen la foto de su ``fecha_publicacion`` (2026-10-13), así
@@ -52,7 +53,7 @@ import pandas as pd
 import pyarrow.parquet as pq
 
 from ingesta.comun.rutas import RESULTS_INGESTA
-from ingesta.mercados_series import almacen, timegate, visibilidad
+from ingesta.mercados_series import almacen, timegate, tools, visibilidad
 from ingesta.mercados_series.timegate import FechaLike
 
 TEMA = "mercados_series"
@@ -296,8 +297,6 @@ def _desde_y_ultima(p: pd.DataFrame, clave: str) -> pd.DataFrame:
     ``desde``: una historia ampliada hacia atrás después; nulo si coincide con la primera), ``primera_publicacion``,
     ``ultima_publicacion`` y ``dias_retirada`` (``tools.dias_sin_publicar_retirada``). Las dos últimas no se
     escriben: sirven para fechar los avisos (``_etiquetar``)."""
-    from ingesta.mercados_series import tools
-
     g = p.groupby(clave)
     pp = g["fecha_publicacion"].transform("min")
     desde = g["ref"].min()
@@ -386,8 +385,6 @@ def indices_en_fecha(texto: Any, fecha: FechaLike) -> list[str]:
 # --- Construcción -----------------------------------------------------------------------------------------
 def _alias_por_canonico(cat: dict[str, dict], alias_curada: pd.DataFrame, canonicos: set[str]) -> dict[str, list[str]]:
     """Ids que resuelven a cada canónico: alias de la curada y alias de la Fase 1 (también los de un alias)."""
-    from ingesta.mercados_series import tools
-
     curada = dict(zip(alias_curada["alias"].astype(str), alias_curada["canonico"].astype(str), strict=True))
     out: dict[str, set[str]] = {}
     for a, c in curada.items():
@@ -402,13 +399,14 @@ def _alias_por_canonico(cat: dict[str, dict], alias_curada: pd.DataFrame, canoni
 
 # --- Avisos con fecha (TimeGate del catálogo) --------------------------------------------------------------
 # Un aviso que solo se sabe desde una fecha (la retirada de una serie, una serie o un ticker que nombra y que aún no
-# existía, una nota con una fecha posterior) se guarda en el CSV con la etiqueta « [visible desde AAAA-MM-DD]» y
-# ``buscar_series`` solo lo sirve, sin la etiqueta, en una fecha igual o posterior.
+# existía, un texto que cita una fecha posterior) se guarda en el CSV con la etiqueta « [visible desde AAAA-MM-DD]» y
+# ``buscar_series`` solo lo sirve, sin la etiqueta, en una fecha igual o posterior. Si tiene un texto para antes (sin
+# la fecha), ese va con « [visible hasta AAAA-MM-DD]» (ese día ya no sale).
 ETIQUETA_VISIBLE = " [visible desde {}]"
-_PATRON_ETIQUETA = re.compile(r"\s*\[visible desde (\d{4}-\d{2}-\d{2})\]$")
-_PATRON_FECHA = re.compile(r"\b(\d{4}-\d{2}-\d{2})\b")
+ETIQUETA_HASTA = " [visible hasta {}]"
+_PATRON_ETIQUETA = re.compile(r"\s*\[visible (desde|hasta) (\d{4}-\d{2}-\d{2})\]$")
 _PATRON_ID = re.compile(r"[\w.^=:\-&]+")
-Aviso = tuple[str, "pd.Timestamp | None", bool]   # (texto, visible desde, ¿cuentan sus fechas ISO?)
+Aviso = tuple[str, "pd.Timestamp | None", "str | None"]   # (texto, visible desde, texto mientras no se vea)
 
 
 def _retirada_en(f: pd.Series) -> pd.Timestamp:
@@ -418,80 +416,146 @@ def _retirada_en(f: pd.Series) -> pd.Timestamp:
 
 def _etiquetar(avisos: list[Aviso], propia: pd.Timestamp, primeras: dict[str, pd.Timestamp]) -> str:
     """Avisos unidos por ``'; '``, con la etiqueta de visibilidad en los que se saben después de ``propia`` (la
-    primera publicación de la fila): la fecha dada, las fechas ISO del texto (si cuentan) y la primera publicación
-    de los ids del catálogo que nombra."""
+    primera publicación de la fila): la fecha dada, las que cita el texto (``tools.fechas_citadas``) y la primera
+    publicación de los ids del catálogo que nombra. Un texto con ``'; '`` son varios avisos con la misma fecha."""
+    def sabido(texto: str) -> list[pd.Timestamp]:
+        ids = (t.rstrip(".,;:)") for t in _PATRON_ID.findall(texto))
+        return tools.fechas_citadas(texto) + [primeras[t] for t in ids if t in primeras]
+
     out = []
-    for texto, desde, con_fechas in avisos:
-        fechas = [desde] if desde is not None else []
-        if con_fechas:
-            fechas += [pd.Timestamp(d) for d in _PATRON_FECHA.findall(texto)]
-        fechas += [primeras[t.rstrip(".,;:)")] for t in _PATRON_ID.findall(texto) if t.rstrip(".,;:)") in primeras]
-        visible = max(fechas) if fechas else None
-        out.append(texto + (ETIQUETA_VISIBLE.format(visible.date().isoformat())
-                            if visible is not None and visible > propia else ""))
+    for texto, desde, antes in avisos:
+        visible = max([propia, *sabido(texto), *([desde] if desde is not None else [])])
+        dia = visible.date().isoformat()
+        if visible > propia and antes:
+            if max([propia, *sabido(antes)]) > propia:
+                raise ValueError(f"el texto de antes revela algo posterior a {propia.date()}: {antes!r}")
+            out += [a + ETIQUETA_HASTA.format(dia) for a in antes.split("; ")]
+        out += [a + (ETIQUETA_VISIBLE.format(dia) if visible > propia else "") for a in texto.split("; ")]
     return _unir(out, "; ")
 
 
 def avisos_en_fecha(avisos: Any, fecha: pd.Timestamp) -> str | None:
-    """Los avisos de una fila del CSV que se sabían en ``fecha``, sin las etiquetas de visibilidad."""
+    """Los avisos de una fila del CSV que se sabían en ``fecha``, sin las etiquetas de visibilidad. Uno que cita una
+    fecha posterior no sale nunca, aunque le falte la etiqueta."""
     if avisos is None or (isinstance(avisos, float) and np.isnan(avisos)) or not str(avisos):
         return None
     quedan = []
     for a in str(avisos).split("; "):
         m = _PATRON_ETIQUETA.search(a)
-        if m is None:
+        if m is not None:
+            if (pd.Timestamp(m.group(2)) <= fecha) != (m.group(1) == "desde"):
+                continue
+            a = a[:m.start()]
+        if all(d <= fecha for d in tools.fechas_citadas(a)):
             quedan.append(a)
-        elif pd.Timestamp(m.group(1)) <= fecha:
-            quedan.append(a[:m.start()])
     return "; ".join(quedan) or None
+
+
+_BASE_100 = re.compile(r"\b(?:base )?(?:[a-z]+-)?(\d{4})(?:-\w+)? = 100")
+_USD_DE = re.compile(r"\b(encadenados|USD) de (\d{4})\b")
+
+
+def sin_base_futura(texto: str | None, fecha: FechaLike) -> str | None:
+    """Nombre, descripción o unidad sin el año base de hoy («2017 = 100», «USD de 2017») si en ``fecha`` aún no había
+    acabado ese año."""
+    if not isinstance(texto, str):
+        return texto
+    anio = pd.Timestamp(fecha).year
+    texto = _BASE_100.sub(lambda m: "base = 100" if int(m.group(1)) >= anio else m.group(0), texto)
+    return _USD_DE.sub(lambda m: m.group(1) if int(m.group(2)) >= anio else m.group(0), texto)
 
 
 def _avisos_a_mano(fila: dict[str, Any], cfg: dict[str, Any]) -> list[Aviso]:
     """Avisos de ``avisos_reglas`` del YAML que cumple la fila (qué usar antes de una serie que se ve tarde)."""
-    return [(str(r["aviso"]), None, True) for r in cfg.get("avisos_reglas", []) if _cumple(fila, r.get("si"))]
+    return [(str(r["aviso"]), pd.Timestamp(r["desde"]) if r.get("desde") else None, r.get("antes"))
+            for r in cfg.get("avisos_reglas", []) if _cumple(fila, r.get("si"))]
+
+
+# Aviso de las vintage_exacto según la fuente de sus vintages (la revisión externa encontró «de ALFRED» en series de
+# la OCDE y del BCE, que no vienen de ALFRED). Las que no están aquí (fred_alfred, calculo_propio) son de ALFRED.
+AVISO_VINTAGES = {
+    "bce_rtd": ("vintages del RTD del BCE (Real-Time Database, desde 2001-01-03; lo anterior, valor de la primera "
+                "vintage, ya publicado entonces: sin fuga)"),
+    "oecd": "ediciones de la OCDE (DF_STES_REVISIONS; fecha = fin del mes de la edición)",
+    "bce": "versiones del Data Portal del BCE (VALID_FROM)",
+}
+
+
+def _aviso_vintages(fuente: Any) -> str:
+    return AVISO_VINTAGES.get(str(fuente), "vintages exactos de ALFRED")
+
+
+def _de_archivo_wdi(sid: str) -> bool:
+    """Serie del Banco Mundial que la base carga con las ediciones del archivo del WDI (``fuentes.wdi_archivo``)."""
+    if not sid.startswith("wb:"):
+        return False
+    from ingesta.mercados_series.fuentes import wdi_archivo
+    pais, _, ind = sid[3:].partition(".")
+    return pais in wdi_archivo.PAISES and ind in wdi_archivo.INDICADORES
 
 
 def _avisos_serie(sid: str, e: dict[str, Any], lc: dict[str, Any], historia_de: dict[str, list[str]],
-                  homogeneizadas: set[str], fechas: pd.Series) -> list[Aviso]:
+                  homogeneizadas: set[str], fechas: pd.Series, empalmes: set[str] | None = None) -> list[Aviso]:
     av: list[Aviso] = []
 
-    def poner(texto: str, desde: pd.Timestamp | None = None, con_fechas: bool = False) -> None:
-        av.append((texto, desde, con_fechas))
+    def poner(texto: str, desde: pd.Timestamp | None = None, antes: str | None = None) -> None:
+        av.append((texto, desde, antes))
 
     if lc.get("decision") == "proyecciones":
         poner("proyección: se pide con get_proyeccion (última edición visible por año)")
     if lc.get("rol") == "historia_previa" and lc.get("completa_a"):
-        poner(f"historia previa de {lc['completa_a']}")          # visible desde la primera publicación de completa_a
+        poner(f"historia previa de {lc['completa_a']}"           # visible desde la primera publicación de completa_a
+              + (" (empalmada al principio de esa serie)" if lc.get("empalme") else ""))
     elif lc.get("rol") == "validacion":
         poner("serie de validación: hay otra canónica del mismo concepto")
     for previa in historia_de.get(sid, []):
-        poner(f"su historia anterior está en {previa}")
+        poner(f"su historia anterior es la de {previa}, empalmada tal cual (sin ajustar el nivel)"
+              if previa in (empalmes or set()) else f"su historia anterior está en {previa}")
     if lc.get("canonico_dudoso"):
         poner("canónico dudoso")
     if e.get("estado") == "retirada":
-        poner("retirada: la fuente dejó de publicarla" + (f" (sucesora {e['sucesor']})" if e.get("sucesor") else ""),
+        # solo una sucesora que siga en la curada
+        suc = e.get("sucesor") if (tools._lista_curada()[0].get(e.get("sucesor") or "") or {}).get("decision") in (
+            "queda", "proyecciones") else None
+        poner("retirada: la fuente dejó de publicarla" + (f" (sucesora {suc})" if suc else ""),
               _retirada_en(fechas))
     elif e.get("estado") == "capada":
         poner("historia recortada por la fuente")
     if e.get("publicado_desde"):
         poner(f"reconstruida hacia atrás: no se publicaba antes de {e['publicado_desde']}")
-    if lc.get("aviso_fecha") in _AVISO_FECHA:
+    # revisión externa C3: el Banco Mundial del archivo del WDI va con la fecha de cada edición, no con la regla
+    if lc.get("aviso_fecha") in _AVISO_FECHA and not _de_archivo_wdi(sid):
         poner(_AVISO_FECHA[lc["aviso_fecha"]])
     tramo = lc.get("tramo_conservador_antes_de")
     if tramo:
         poner("fechas conservadoras en toda la historia" if str(tramo) == "toda"
-              else f"tramo conservador antes de {tramo}")
+              else f"tramo conservador antes de {tramo}",
+              antes="tramo conservador: fechas de publicación retrasadas por regla")
+    if por_regla := tools.aviso_componentes(sid):
+        poner(por_regla)
     if e.get("metodo") == "vintage_exacto":
         previa = (e.get("regla_previa_alfred") or {}).get("primer_vintage")
-        poner("vintages exactos de ALFRED" + (f" (antes de {previa}, valor del primer vintage: posible fuga de "
-                                              "revisiones)" if previa else ""))
+        # revisión externa C2: lo anterior al primer vintage se ve desde ese vintage (sin fuga)
+        poner(_aviso_vintages(e.get("fuente")) + (f" (los periodos anteriores a {previa} se ven desde ese primer "
+                                                  "vintage)" if previa else ""))
+    elif e.get("revisiones_alfred"):
+        # revisión externa A3: primera publicación por regla con el valor de ALFRED; correcciones como versiones
+        poner("versiones de ALFRED: el valor publicado entonces y cada corrección desde el día en que salió")
+        if e.get("previa_por_regla"):   # revisión externa C2-B
+            poner("anterior a ALFRED: cierre de mercado con la fecha de la regla (casi no se corrige)")
+    elif e.get("revisable") and _de_archivo_wdi(sid):
+        # revisión externa A5 y C3: el Banco Mundial por ediciones del archivo del WDI (P23), con su fecha
+        poner("vintages por edición del archivo del WDI (fecha de cada edición)")
+    elif e.get("revisable") and e.get("fuente") == "ken_french":
+        # revisión externa C1: ediciones del archivo oficial de French (una al año) y las del pipeline
+        poner("vintages por edición (archivo oficial de French, una al año: los meses nuevos se ven con "
+              "la edición siguiente)")
     elif e.get("revisable"):
         poner("revisable sin vintages: posible fuga de revisiones")
     if sid in homogeneizadas:
         poner("escala homogeneizada en la curada")
     if lc.get("nota"):
-        for parte in str(lc["nota"]).split("; "):                # una nota con «; » son varios avisos
-            poner(parte, con_fechas=True)
+        poner(str(lc["nota"]))
     return av
 
 
@@ -502,6 +566,9 @@ def _filas_series(cfg: dict[str, Any], *, ruta_curada: Path, ruta_proyecciones: 
     cat = catalogo.cargar_catalogo()
     lista = preprocesado.cargar_lista()
     manifiesto = json.loads(ruta_manifiesto.read_text(encoding="utf-8"))
+    # la unidad con que la sirve la curada (VOLREAL21: % y no tanto por uno), no la de la fuente
+    unidades = {s: x["unidad_nueva"] for x in preprocesado.cargar_plan()["homogeneizacion"]["escalas"] or []
+                for s in x["series"]}
     homogeneizadas = set(manifiesto.get("resumen", {}).get("homogeneizadas", []))
     quedan = sorted(s for s, v in lista.items() if v.get("decision") == "queda")
     proyecciones = sorted(s for s, v in lista.items() if v.get("decision") == "proyecciones")
@@ -532,14 +599,16 @@ def _filas_series(cfg: dict[str, Any], *, ruta_curada: Path, ruta_proyecciones: 
             e, lc = cat[sid], lista[sid]
             comp = e.get("componentes") or []
             fila = {
-                "id": sid, "tipo": tipo, "alias": SEP.join(alias.get(sid, [])), "nombre": e["nombre"],
-                "frecuencia": e["frecuencia"], "unidad": e["unidad"], "divisa": e.get("divisa"),
+                "id": sid, "tipo": tipo, "alias": SEP.join(alias.get(sid, [])),
+                "nombre": cfg.get("nombres", {}).get(sid, e["nombre"]),
+                "frecuencia": e["frecuencia"], "unidad": unidades.get(sid, e["unidad"]), "divisa": e.get("divisa"),
                 "fuente": e["fuente"], "clase": None, "licencia": e.get("licencia"), "rol": lc.get("rol"),
                 "grupo": e.get("grupo"), "clave": sid in manuales,
                 "_pais": inventario.pais_zona(sid, e["fuente"], [inventario.pais_zona(c, cat.get(c, {}).get("fuente"))
                                                                 for c in comp]),
                 **_columnas_fechas(f.loc[sid]),
-                "_avisos": _avisos_serie(sid, e, lc, historia_de, homogeneizadas, f.loc[sid]),
+                "_avisos": _avisos_serie(sid, e, lc, historia_de, homogeneizadas, f.loc[sid],
+                                         {p for p, x in lista.items() if x.get("empalme")}),
             }
             _clasificar(fila, cfg)
             fila["_avisos"] += _avisos_a_mano(fila, cfg)
@@ -584,31 +653,35 @@ def _columnas_fechas(f: pd.Series) -> dict[str, Any]:
 
 # Avisos del curado de precios que dicen cómo ACABA la historia: solo se saben cuando ya ha acabado.
 _AVISOS_PRECIO_FINAL = ("no_llega_corte",)
+FECHA_KID = pd.Timestamp("2018-01-01")   # PRIIPs: desde ese día hace falta el documento KID
 
 
 def _avisos_precio(tk: str, lp: dict[str, Any], u: dict[str, Any] | None, avisos_curado: dict[str, list[str]],
-                   fechas: pd.Series) -> list[Aviso]:
+                   fechas: pd.Series, en_curada: set[str] = frozenset()) -> list[Aviso]:
+    """``en_curada``: tickers que se sirven; un equivalente UCITS que no está entre ellos no se nombra."""
     av: list[Aviso] = []
     if lp.get("aviso"):
         for parte in str(lp["aviso"]).split("; "):
-            av.append((parte, None, True))
+            # sin la cifra de la correlación: está medida con toda la historia, también la posterior a la consulta
+            av.append((re.sub(r" \(-?\d+,\d+ < \d+,\d+\)$", "", parte), None, None))
     if lp.get("truncado"):
-        av.append(("historia recortada", None, False))
+        av.append(("historia recortada", None, None))
     if lp.get("deslistado"):
-        av.append(("deslistado", _retirada_en(fechas), False))
+        av.append(("deslistado", _retirada_en(fechas), None))
     for tipo in avisos_curado.get(tk, []):
-        av.append((AVISOS_PRECIO[tipo], _retirada_en(fechas) if tipo in _AVISOS_PRECIO_FINAL else None, False))
+        av.append((AVISOS_PRECIO[tipo], _retirada_en(fechas) if tipo in _AVISOS_PRECIO_FINAL else None, None))
     clase = lp.get("clase")
     if clase in ("indice", "volatilidad"):
-        av.append(("índice: no invertible (señal y contexto)", None, False))
+        av.append(("índice: no invertible (señal y contexto)", None, None))
     elif clase == "futuro":
-        av.append(("futuro continuo de Yahoo sin roll documentado: solo contexto", None, False))
+        av.append(("futuro continuo de Yahoo sin roll documentado: solo contexto", None, None))
     elif u is not None and clase in ("etf", "etp", "fondo") and u.get("invertible_minorista_ue") is False:
-        av.append(("no invertible para un minorista de la UE (sin KID): señal y referencia", None, False))
-        if u.get("equivalente_ucits"):     # visible desde la primera sesión del equivalente (_etiquetar)
-            av.append((f"equivalente UCITS {str(u['equivalente_ucits']).removeprefix('yf:')}", None, False))
+        av.append(("no invertible para un minorista de la UE (sin KID): señal y referencia", FECHA_KID,
+                   "ETF de EE. UU.: señal y referencia"))
+        if u.get("equivalente_ucits") and str(u["equivalente_ucits"]).removeprefix("yf:") in en_curada:     # visible desde la primera sesión del equivalente (_etiquetar)
+            av.append((f"equivalente UCITS {str(u['equivalente_ucits']).removeprefix('yf:')}", None, None))
     if lp.get("alias_de"):
-        av.append((f"alias informativo de {lp['alias_de']}", None, False))
+        av.append((f"alias informativo de {lp['alias_de']}", None, None))
     return av
 
 
@@ -660,7 +733,7 @@ def _filas_precios(cfg: dict[str, Any], *, carpeta_precios: Path, carpeta_consti
                 "grupo": None, "clave": tk in manuales, "bucket": r.get("bucket") or None,
                 "mercado": r.get("mercado") or (u or {}).get("mercado"),
                 **_columnas_fechas(fechas.loc[tk]),
-                "_avisos": _avisos_precio(tk, lp, u, avisos_curado, fechas.loc[tk]),
+                "_avisos": _avisos_precio(tk, lp, u, avisos_curado, fechas.loc[tk], quedan),
             }
             _clasificar(fila, cfg)
             fila["_avisos"] += _avisos_a_mano(fila, cfg)
@@ -857,12 +930,14 @@ def _conceptos(texto: str, cfg: dict[str, Any]) -> list[list[tuple[str, float]]]
 
 
 def _puntuar(idx: dict[str, Any], filas: np.ndarray, texto: str, cfg: dict[str, Any],
-             df: pd.DataFrame) -> np.ndarray:
+             df: pd.DataFrame, fecha: pd.Timestamp | None = None) -> np.ndarray:
     p = cfg["busqueda"]["pesos"]
     conceptos = _conceptos(texto, cfg)
     n = len(filas)
-    if not conceptos:
-        return np.zeros(n)
+    if not conceptos:   # solo palabras vacías («O», «ON», «EL»…): aún puede ser un id exacto
+        entera = _frase(texto)
+        exacto = np.where([f"|{entera}|" in x for x in idx["exactos"][filas]], float(p["exacto_total"]), 0.0)
+        return np.round(exacto, 3)
     total = np.zeros(n)
     aciertos = np.zeros(n)
     campos = (("nombre", p["nombre"]), ("palabras", p["palabras_clave"]), ("indices", p["palabras_clave"]),
@@ -885,8 +960,25 @@ def _puntuar(idx: dict[str, Any], filas: np.ndarray, texto: str, cfg: dict[str, 
     # otro concepto (la curva AAA) se colaba en cabeza de muchas búsquedas.
     clave = df["descripcion_manual"].to_numpy()[filas] & (aciertos == len(conceptos))
     secundaria = df["rol"].isin(ROLES_SECUNDARIOS).to_numpy()[filas]
+    if fecha is not None:   # revisión de look-ahead: una historia previa no es «secundaria» antes de que exista su serie
+        secundaria = secundaria & _destino_visible(df, filas, fecha)
     puntos = puntos + hay * (clave * float(p["clave"]) + secundaria * float(p["secundaria"]))
     return np.where(hay, np.round(puntos, 3), 0.0)
+
+
+def _destino_visible(df: pd.DataFrame, filas: np.ndarray, fecha: pd.Timestamp) -> np.ndarray:
+    """Por fila: la serie que completa una historia previa (``completa_a``) ya se ve en ``fecha`` (las de validación,
+    siempre). Sin esto, la resta de «secundaria» revelaría que la serie de destino va a existir."""
+    lista, _ = tools._lista_curada()
+    primera = dict(zip(df["id"], pd.to_datetime(df["primera_publicacion"]), strict=True))
+    out = np.ones(len(filas), dtype=bool)
+    for k, i in enumerate(filas):
+        sid = df["id"].iat[i]
+        destino = (lista.get(sid) or {}).get("completa_a")
+        if df["rol"].iat[i] == "historia_previa" and destino:
+            p = primera.get(destino)
+            out[k] = p is not None and pd.notna(p) and p <= fecha
+    return out
 
 
 def _validar_opcion(valor: Any, validos: Iterable[str], nombre: str) -> None:
@@ -934,7 +1026,8 @@ def buscar_series(texto: str | None = None, fecha: FechaLike | EllipsisType = ..
     ``AAAA-MM-DD``. Lee el CSV del repo: no necesita el corpus ni la red.
 
     TimeGate también en los metadatos: los ``avisos`` con etiqueta « [visible desde D]» solo salen (sin ella) si
-    ``D <= fecha`` (``avisos_en_fecha``), y ``desde`` es ``desde_inicial`` mientras la historia ampliada hacia atrás
+    ``D <= fecha`` (``avisos_en_fecha``), el año base de una unidad solo si ya había acabado
+    (``sin_base_futura``) y ``desde`` es ``desde_inicial`` mientras la historia ampliada hacia atrás
     (``desde_completo_en``) aún no se había publicado. ``retraso_tipico_dias`` es un metadato fijo (últimos
     ``ANIOS_RETRASO`` años antes del corte): orientativo, no se recalcula a la fecha.
     """
@@ -966,9 +1059,9 @@ def buscar_series(texto: str | None = None, fecha: FechaLike | EllipsisType = ..
         mascara &= df["agentes"].fillna("").str.split(SEP).apply(lambda a: agente in a).to_numpy()
     filas = np.flatnonzero(mascara)
     sub = df.iloc[filas].copy()
-    if texto is not None and texto.strip() and _conceptos(texto, cfg):
+    if texto is not None and texto.strip():
         idx_f = {**idx, "indices": _campo_indices(idx, len(df), f)}   # pertenencia a índices sabida en f
-        sub["puntuacion"] = _puntuar(idx_f, filas, texto, cfg, df)
+        sub["puntuacion"] = _puntuar(idx_f, filas, texto, cfg, df, f)
         sub = sub[sub["puntuacion"] > 0].sort_values(["puntuacion", "id"], ascending=[False, True], kind="mergesort")
     else:
         sub["puntuacion"] = 0.0
@@ -988,6 +1081,8 @@ def buscar_series(texto: str | None = None, fecha: FechaLike | EllipsisType = ..
     sub = sub[quedan_].assign(tambien_como=gem[quedan_]).head(int(limite)).copy()
     # TimeGate de los metadatos: avisos que aún no se sabían fuera, y ``desde`` de la historia ya publicada en f.
     sub["avisos"] = [avisos_en_fecha(a, f) for a in sub["avisos"]]
+    for c in ("nombre", "descripcion", "unidad"):
+        sub[c] = [sin_base_futura(x, f) for x in sub[c]]
     ampliada = pd.to_datetime(sub["desde_completo_en"])
     sub["desde"] = sub["desde"].where(~(ampliada > f), sub["desde_inicial"])
     return sub[list(COLUMNAS_BUSQUEDA)].reset_index(drop=True)

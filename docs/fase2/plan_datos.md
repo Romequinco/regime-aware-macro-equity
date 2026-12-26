@@ -14,7 +14,7 @@ exploración que no se publica; el código definitivo se escribe en cada tema (`
 tests. Las cifras de este documento son las de las sondas (octubre de 2026) y valen como orden de magnitud.
 
 Marcas de estado: **[Tema 1 ✔]** = resuelto e implementado en
-[`src/ingesta/mercados_series`](../../src/ingesta/mercados_series/README.md) (rama `fase2/t1-mercados-series`);
+[`src/ingesta/mercados_series`](../../src/ingesta/mercados_series/README.md);
 **[propuesta]** = decisión del plan pendiente de implementar; **[abierta]** = sin decidir.
 
 ---
@@ -171,8 +171,8 @@ para un robot o vetadas por sus términos; **no se usan** (ni se intenta rodearl
 Dos avisos más:
 
 - **Yahoo** (`query1/query2.finance.yahoo.com`, el endpoint de yfinance) tiene `Disallow: /` en su robots.txt y sus
-  términos limitan el uso a fines personales. Es la única fuente central en esa situación y sigue como pregunta
-  abierta (Q1).
+  términos limitan el uso a fines personales. Es la única fuente central en esa situación; se asume, con los datos
+  solo en local (Q1).
 - **El `Last-Modified` de los PDF antiguos no vale como fecha de publicación:** cambia cada vez que el PDF se vuelve
   a subir. Un PDF sin fecha propia se fecha con la página que lo publica o con una regla conservadora (que nunca
   adelante la fecha real) y se marca `fecha_estimada`.
@@ -396,7 +396,7 @@ Las once preguntas del plan, con su estado a octubre de 2026. Se numeran Q1–Q1
 
 | # | Pregunta | Estado |
 |:---:|---|---|
-| Q1 | **Yahoo y robots.txt.** El endpoint del que descarga yfinance lo prohíbe en `robots.txt`. ¿Se asume para el corpus de precios o se usa una fuente de pago (EODHD, unos 20 €/mes, y un mes basta para la descarga inicial; Tiingo) o CRSP si llega la licencia? | **Abierta.** El Tema 1 usa Yahoo y deja la fuente de la versión final como pregunta abierta |
+| Q1 | **Yahoo y robots.txt.** El endpoint del que descarga yfinance lo prohíbe en `robots.txt`. ¿Se asume para el corpus de precios o se usa una fuente de pago (EODHD, unos 20 €/mes, y un mes basta para la descarga inicial; Tiingo) o CRSP si llega la licencia? | **Resuelta (Tema 1, 2026-11-19):** solo Yahoo, sin fuentes de pago; los deslistados quedan como limitación declarada |
 | Q2 | **Hora de decisión y divisa base.** ¿Después del cierre de EE. UU. o antes de la apertura? ¿Cliente en EUR, con cobertura FX simulada, o en USD? | **Resuelta en parte (Tema 1):** decisión a las 16:30 de Nueva York; datos en su divisa con conversión al leer, hoy a USD (divisa base del Tema 1). Queda la divisa de referencia del cliente: EUR es una opción (el plan LaTeX la proponía) que exigiría salida en EUR en las tools (§6) |
 | Q3 | **Universo del minorista europeo.** Por PRIIPs no puede comprar ETF domiciliados en EE. UU. ¿UCITS equivalentes en la cartera del cliente y los de EE. UU. solo para el análisis? | **Resuelta en datos (Tema 1):** universo con equivalentes UCITS mapeados y empalme con el proxy de EE. UU. Falta confirmarlo con el tutor |
 | Q4 | **Claves gratuitas** (NYT, Guardian, EDINET, OpenDART, Alpha Vantage, BEA, BLS v2): ¿se registran? Abrirían noticias con texto anteriores a 2016, Japón, Corea y transcripciones | Abierta (Temas 3 y 4) |
@@ -510,12 +510,10 @@ resuelto por un tema no se repite aquí; las deudas propias del Tema 1 están en
 
 **Tema 1 · Mercados y series**
 
-- Fuente de precios de la versión final: Yahoo, EODHD o Tiingo, o WRDS/CRSP si llega la licencia (Q1, Q6).
+- WRDS/CRSP, si llega la licencia, para corregir el sesgo de supervivencia (Q6).
 - Universo de emergentes: el top 200 por capitalización de la propuesta o índices nacionales.
 - Fechas de vintage aproximadas (OCDE: fin de mes de la edición; RTDSM: día 15): ¿bastan para el backtest o se
   cruzan con calendarios oficiales?
-- Previsiones (WEO, Economic Outlook de la OCDE, SEP): el TimeGate filtra por edición, no por año de referencia; falta
-  decidir si van a una tabla de proyecciones aparte.
 - Cobertura de China y emergentes: la NBS no tiene API automatizable; FMI, OCDE y BIS (abiertos) o CEIC (de pago).
 - Licencias de redistribución: las series de Moody's, ICE y CBOE en FRED permiten el uso, no la redistribución; la
   base de series vive solo en local.

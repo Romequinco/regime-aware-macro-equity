@@ -288,11 +288,14 @@ def get_serie(entrada: EntradaSerie, fecha: date) -> SalidaSerie:
     ventana = historia if entrada.desde is None else _tools.get_serie(
         entrada.id, fecha, desde=entrada.desde, divisa=entrada.divisa)
     filas, omitidas = _filas_serie(ventana.datos, entrada.max_filas)
+    from ingesta.mercados_series.catalogo_agentes import sin_base_futura   # perezoso, como en buscar_series
+
     ficha = _ficha_catalogo(historia.serie)
     ultima_pub = _fecha(historia.datos["fecha_publicacion"].max()) if len(historia.datos) else None
     return SalidaSerie(
         **comun, id_servido=historia.serie, encontrado=True, citas=[_cita_series(ultima_pub)],
-        avisos=list(ventana.avisos), nombre=_texto(ficha.get("nombre")), unidad=historia.unidad,
+        avisos=list(ventana.avisos), nombre=sin_base_futura(_texto(ficha.get("nombre")), fecha),
+        unidad=sin_base_futura(historia.unidad, fecha),
         frecuencia=_texto(ficha.get("frecuencia")), divisa=historia.divisa,
         resumen=resumir_serie(historia.datos, ventana.datos, historia.unidad), filas=filas, filas_omitidas=omitidas)
 

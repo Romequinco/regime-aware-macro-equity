@@ -64,6 +64,7 @@ series:
     metodo: calendario
     publicador: fed_h15
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: enricher
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -83,6 +84,7 @@ series:
     metodo: calendario
     publicador: fed_h15
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: core
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -102,6 +104,7 @@ series:
     metodo: calendario
     publicador: fed_h15
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: enricher
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -121,6 +124,7 @@ series:
     metodo: calendario
     publicador: fed_h15
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: enricher
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -140,6 +144,7 @@ series:
     metodo: calendario
     publicador: fed_h15
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: core
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -159,6 +164,7 @@ series:
     metodo: calendario
     publicador: fed_h15
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: enricher
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -178,6 +184,7 @@ series:
     metodo: calendario
     publicador: fed_h15
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: core
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -197,6 +204,7 @@ series:
     metodo: calendario
     publicador: fed_h15
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: enricher
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -216,6 +224,7 @@ series:
     metodo: calendario
     publicador: fed_h15
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: spine
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -255,6 +264,7 @@ series:
     metodo: calendario
     publicador: fed_h15
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: core
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -274,6 +284,7 @@ series:
     metodo: calendario
     publicador: fed_h15
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: spine
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -293,6 +304,7 @@ series:
     metodo: calendario
     publicador: fed_h15
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: enricher
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -333,6 +345,7 @@ series:
     metodo: calendario
     publicador: fed_h15
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: enricher
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -352,6 +365,7 @@ series:
     metodo: calendario
     publicador: fed_h15
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: core
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -371,6 +385,7 @@ series:
     metodo: calendario
     publicador: fed_h15
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: fallback
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -390,6 +405,7 @@ series:
     metodo: calendario
     publicador: fed_h15
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: spine
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -410,6 +426,7 @@ series:
     metodo: calendario
     publicador: fed_h15
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: fallback
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -429,6 +446,7 @@ series:
     metodo: calendario
     publicador: fed_h15
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: fallback
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -472,6 +490,8 @@ series:
     metodo: calendario
     publicador: nyfed_effr
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
+    previa_por_regla: true   # revisión externa C2-B (2026-12-23): cierre de mercado; 0.04 % de periodos corregidos tras ALFRED
     rol_fase1: core
     licencia: 'Bancos de la Reserva Federal (uso libre con cita); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -493,6 +513,7 @@ series:
     metodo: calendario
     publicador: nyfed_effr
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: enricher
     licencia: 'Bancos de la Reserva Federal (uso libre con cita); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -511,6 +532,7 @@ series:
     metodo: calendario
     publicador: nyfed_sofr
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: core
     licencia: 'Bancos de la Reserva Federal (uso libre con cita); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -529,6 +551,8 @@ series:
     metodo: calendario
     publicador: fred_tesoro_calculadas
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
+    previa_por_regla: true   # revisión externa C2-B (2026-12-23): cierre de mercado; 0.06 % de periodos corregidos tras ALFRED
     rol_fase1: core
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -548,6 +572,8 @@ series:
     metodo: calendario
     publicador: fred_tesoro_calculadas
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
+    previa_por_regla: true   # revisión externa C2-B (2026-12-23): cierre de mercado; 0.06 % de periodos corregidos tras ALFRED
     rol_fase1: core
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -567,6 +593,8 @@ series:
     metodo: calendario
     publicador: fred_tesoro_calculadas
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
+    previa_por_regla: true   # revisión externa C2-B (2026-12-23): cierre de mercado; 0.06 % de periodos corregidos tras ALFRED
     rol_fase1: core
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -585,6 +613,8 @@ series:
     metodo: calendario
     publicador: fred_tesoro_calculadas
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
+    previa_por_regla: true   # revisión externa C2-B (2026-12-23): cierre de mercado; 0.06 % de periodos corregidos tras ALFRED
     rol_fase1: enricher
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -603,6 +633,8 @@ series:
     metodo: calendario
     publicador: fred_tesoro_calculadas
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
+    previa_por_regla: true   # revisión externa C2-B (2026-12-23): cierre de mercado; 0.09 % de periodos corregidos tras ALFRED
     rol_fase1: enricher
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -687,6 +719,8 @@ series:
     metodo: calendario
     publicador: moodys
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
+    previa_por_regla: true   # revisión externa C2-B (2026-12-23): cierre de mercado; 0.41 % de periodos corregidos tras ALFRED
     rol_fase1: null
     licencia: 'copyright Moody''s; vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -705,6 +739,8 @@ series:
     metodo: calendario
     publicador: moodys
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
+    previa_por_regla: true   # revisión externa C2-B (2026-12-23): cierre de mercado; 0.44 % de periodos corregidos tras ALFRED
     rol_fase1: null
     licencia: 'copyright Moody''s; vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -724,6 +760,8 @@ series:
     metodo: calendario
     publicador: fed_h10
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
+    previa_por_regla: true   # revisión externa C2-B (2026-12-23): cierre de mercado; 0.16 % de periodos corregidos tras ALFRED
     rol_fase1: core
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -743,6 +781,8 @@ series:
     metodo: calendario
     publicador: fed_h10
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
+    previa_por_regla: true   # revisión externa C2-B (2026-12-23): cierre de mercado; 0.35 % de periodos corregidos tras ALFRED
     rol_fase1: null
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -762,6 +802,8 @@ series:
     metodo: calendario
     publicador: fed_h10
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
+    previa_por_regla: true   # revisión externa C2-B (2026-12-23): cierre de mercado; 0.22 % de periodos corregidos tras ALFRED
     rol_fase1: null
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -782,6 +824,8 @@ series:
     metodo: calendario
     publicador: fed_h10
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
+    previa_por_regla: true   # revisión externa C2-B (2026-12-23): cierre de mercado; 0.13 % de periodos corregidos tras ALFRED
     rol_fase1: core
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -802,6 +846,8 @@ series:
     metodo: calendario
     publicador: fed_h10
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
+    previa_por_regla: true   # revisión externa C2-B (2026-12-23): cierre de mercado; 0.13 % de periodos corregidos tras ALFRED
     rol_fase1: core
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -822,6 +868,8 @@ series:
     metodo: calendario
     publicador: fed_h10
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
+    previa_por_regla: true   # revisión externa C2-B (2026-12-23): cierre de mercado; 0.13 % de periodos corregidos tras ALFRED
     rol_fase1: null
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -903,6 +951,8 @@ series:
     metodo: calendario
     publicador: fred_calculadas_dia_siguiente
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
+    previa_por_regla: true   # revisión externa C2-B (2026-12-23): cierre de mercado; 0.87 % de periodos corregidos tras ALFRED
     rol_fase1: null
     licencia: 'copyright ICE Benchmark Administration (LIBOR); vía FRED: solo local, sin redistribuir'
     estado: retirada
@@ -1164,6 +1214,8 @@ series:
     metodo: cierre_mercado
     mercado: CBOE_IDX
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
+    previa_por_regla: true   # revisión externa C2-B (2026-12-23): cierre de mercado; 0.27 % de periodos corregidos tras ALFRED
     rol_fase1: core
     licencia: 'copyright Cboe Global Markets; vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -1203,6 +1255,8 @@ series:
     metodo: cierre_mercado
     mercado: CBOE_IDX
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
+    previa_por_regla: true   # revisión externa C2-B (2026-12-23): cierre de mercado; 0.41 % de periodos corregidos tras ALFRED
     rol_fase1: enricher
     licencia: 'copyright Cboe Global Markets; vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -1221,6 +1275,8 @@ series:
     metodo: cierre_mercado
     mercado: CBOE_IDX
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
+    previa_por_regla: true   # revisión externa C2-B (2026-12-23): cierre de mercado; 0.19 % de periodos corregidos tras ALFRED
     rol_fase1: enricher
     licencia: 'copyright Cboe Global Markets; vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -1239,6 +1295,8 @@ series:
     metodo: cierre_mercado
     mercado: CBOE_IDX
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
+    previa_por_regla: true   # revisión externa C2-B (2026-12-23): cierre de mercado; 0.47 % de periodos corregidos tras ALFRED
     rol_fase1: enricher
     licencia: 'copyright Cboe Global Markets; vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -1257,6 +1315,7 @@ series:
     metodo: cierre_mercado
     mercado: CBOE_IDX
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: enricher
     licencia: 'copyright Cboe Global Markets; vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -1275,6 +1334,7 @@ series:
     metodo: cierre_mercado
     mercado: CBOE_IDX
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: enricher
     licencia: 'copyright Cboe Global Markets; vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -1293,6 +1353,7 @@ series:
     metodo: cierre_mercado
     mercado: CBOE_IDX
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: enricher
     licencia: 'copyright Cboe Global Markets; vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -1311,6 +1372,7 @@ series:
     metodo: cierre_mercado
     mercado: CBOE_IDX
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: fallback
     licencia: 'copyright Cboe Global Markets; vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -1329,6 +1391,7 @@ series:
     metodo: cierre_mercado
     mercado: CBOE_IDX
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: enricher
     licencia: 'copyright Cboe Global Markets; vía FRED: solo local, sin redistribuir'
     estado: retirada
@@ -1349,6 +1412,8 @@ series:
     metodo: cierre_mercado
     mercado: CBOE_IDX
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
+    previa_por_regla: true   # revisión externa C2-B (2026-12-23): cierre de mercado; 0.07 % de periodos corregidos tras ALFRED
     rol_fase1: fallback
     licencia: 'copyright Cboe Global Markets; vía FRED: solo local, sin redistribuir'
     estado: retirada
@@ -1388,6 +1453,7 @@ series:
     metodo: lag_fijo
     lag_clave: GS10
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: spine
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -1407,6 +1473,7 @@ series:
     metodo: lag_fijo
     lag_clave: GS5
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: enricher
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -1426,6 +1493,7 @@ series:
     metodo: lag_fijo
     lag_clave: GS1
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: enricher
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -1445,6 +1513,7 @@ series:
     metodo: lag_fijo
     lag_clave: TB3MS
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: spine
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -1464,6 +1533,7 @@ series:
     metodo: lag_fijo
     lag_clave: FEDFUNDS
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: enricher
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -1482,6 +1552,8 @@ series:
     metodo: lag_fijo
     lag_clave: TBILL3M_MINUS_FEDFUNDS
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
+    previa_por_regla: true   # revisión externa C2-B (2026-12-23): cierre de mercado; 0.67 % de periodos corregidos tras ALFRED
     rol_fase1: enricher
     licencia: 'dominio público (Gobierno de EE. UU.: Fed, Tesoro); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -1501,6 +1573,7 @@ series:
     metodo: lag_fijo
     lag_clave: MOODYS_BAA
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: spine
     licencia: 'copyright Moody''s; vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -1516,14 +1589,22 @@ series:
     frecuencia: mensual
     unidad: '% anual'
     divisa: null
-    metodo: lag_fijo
-    lag_clave: MOODYS_AAA
-    revisable: false
+    metodo: vintage_exacto
+    publicador: moodys_alfred
+    regla_previa_alfred:
+      lag_clave: MOODYS_AAA
+      primer_vintage: '1996-12-03'
+    revisable: true
     rol_fase1: spine
+    grupo: dinero_credito
+    agentes:
+    - risk
+    release: Moody's Daily Corporate Bond Yield Averages
     licencia: 'copyright Moody''s; vía FRED: solo local, sin redistribuir'
     estado: activa
     notas:
     - 'FRED (2026-10-12): ''Moody''s Seasoned Aaa Corporate Bond Yield'', Percent, Monthly, NSA, 1919-01-01 a 2026-09-01'
+    - 'desde el 2026-12-22, por vintage de ALFRED (revisión externa E04): Moody''s corrigió medias ya publicadas (4 meses de 2007 en adelante, 1,7 %) y la serie de hoy las servía con la fecha antigua'
     verificado: false
   fred:BAAFFM:
     alias: BAAFFM
@@ -1537,6 +1618,7 @@ series:
     metodo: lag_fijo
     lag_clave: BAAFFM
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: enricher
     licencia: 'copyright Moody''s; vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -1556,6 +1638,7 @@ series:
     metodo: lag_fijo
     lag_clave: WTI_SPOT_MONTHLY
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
     rol_fase1: spine
     licencia: 'FRB St. Louis con datos de EIA/Dow Jones; vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -1700,6 +1783,7 @@ series:
       lag_clave: CPIAUCSL
       primer_vintage: '1972-07-21'
     revisable: true
+    unidad_por_vintage: true   # revisión externa A4 (2026-12-23): la vintage del 1988-02-26 pasa de base 1967=100 a 1982-84=100
     rol_fase1: core
     licencia: 'dominio público (Gobierno de EE. UU.: BLS); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -2326,7 +2410,7 @@ series:
     verificado: false
   fred:LIOR3M:
     alias: LIBOR_3M_QUARTERLY
-    nombre: LIBOR a 3 meses en USD, trimestral (OCDE)
+    nombre: Tipo interbancario a 3 meses del Reino Unido (libras), trimestral (Banco de Inglaterra)
     fuente: fred_alfred
     id_origen: LIOR3M
     fichero_fase1: fred/LIBOR_3M_QUARTERLY.parquet:LIBOR_3M_QUARTERLY
@@ -2336,11 +2420,14 @@ series:
     metodo: lag_fijo
     lag_clave: LIBOR_3M_QUARTERLY
     revisable: false
+    revisiones_alfred: true   # revisión externa A3 (2026-12-23): correcciones por vintage de ALFRED
+    previa_por_regla: true   # revisión externa C2-B (2026-12-23): cierre de mercado; 0.00 % de periodos corregidos tras ALFRED
     rol_fase1: fallback
     licencia: 'copyright ICE Benchmark Administration (LIBOR); vía FRED: solo local, sin redistribuir'
     estado: retirada
-    sucesor: deriv:DCPF3M-DFF
     notas:
+    - 'auditoría 2026-12-24: FRED la publica dentro de «A Millennium of Macroeconomic Data for the UK» (Bank of England) y sus
+      valores son británicos (1976T4: 14,56 % frente a 4,35-4,92 % de la letra de EE. UU.); no es un tipo en dólares'
     - última observación 2016-10-01; las series LIBOR diarias de FRED devuelven HTTP 400
     - 'FRED (2026-10-12): ''3-month London Interbank Offered Rate (LIBOR)'', Percent per Annum, Quarterly, NSA, 1970-01-01
       a 2016-10-01'
@@ -3147,7 +3234,7 @@ series:
     verificado: false
   yf:^MOVE:
     alias: MOVE
-    nombre: Índice ICE BofA MOVE (volatilidad implícita de los Treasuries)
+    nombre: Índice MOVE (volatilidad implícita de los Treasuries)
     fuente: yfinance
     id_origen: ^MOVE
     fichero_fase1: yfinance/MOVE.parquet:MOVE
@@ -5077,6 +5164,7 @@ series:
     id_origen: USPHCI
     frecuencia: mensual
     unidad: índice (2007 = 100)
+    unidad_por_vintage: true   # auditoría 2026-12-24: antes del 2018-04-03 usaba otra escala (×0,66)
     divisa: null
     metodo: vintage_exacto
     publicador: philly_fed_coincidentes
@@ -5439,6 +5527,7 @@ series:
       lag_clave: CENSUS_VENTAS_MINORISTAS
       primer_vintage: '2001-06-15'
     revisable: true
+    unidad_por_vintage: true   # revisión externa A4 (2026-12-23): la vintage del 2025-04-25 reescala toda la historia un 2,1 % (revisión de referencia del Census)
     rol_fase1: null
     licencia: 'dominio público (Gobierno de EE. UU.: Census y BLS; cálculo de FRED); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -5467,6 +5556,8 @@ series:
       lag_clave: CENSUS_VENTAS_MINORISTAS
       primer_vintage: '2001-06-13'
     revisable: true
+    nivel_por_vintage: true
+    unidad_por_vintage: true   # revisión externa A4 (2026-12-23): la vintage del 2025-04-25 reescala toda la historia un 2,1 % (revisión de referencia del Census)
     rol_fase1: null
     licencia: 'dominio público (Gobierno de EE. UU.: Census); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -6649,8 +6740,8 @@ series:
     - 'ALFRED (lista del bloque 3): 25 vintages desde 2011-02-02, observaciones desde 1949-01-01; vintage_exacto (cada fila
       = valor nuevo o revisado, vintage = realtime_start)'
     - 'lista del bloque 3: Paro no cíclico (CBO): brecha de desempleo; reestimado en cada informe; incluye proyecciones hasta
-      2036: recortar a fecha_referencia <= vintage'
-    - 'incluye proyecciones (hasta 2036 en el vintage vigente): recortar a fecha_referencia <= vintage'
+      2036: cada trimestre se ve desde que empieza, con el último informe (auditoría 2026-12-24)'
+    - 'incluye proyecciones (hasta 2036 en el vintage vigente): cada trimestre se ve desde que empieza, con el último informe (auditoría 2026-12-24)'
     - 'FRED (2026-10-13): ''Noncyclical Rate of Unemployment'', Percent, Quarterly, NSA, 1949-01-01 a 2036-10-01'
     verificado: false
   fred:OPHNFB:
@@ -7315,6 +7406,7 @@ series:
       lag_clave: GDPC1
       primer_vintage: '1991-12-04'
     revisable: true
+    unidad_por_vintage: true   # revisión externa A4 (2026-12-23): la revisión integral del 2013-07-31 reescala toda la historia un 3,2 %
     rol_fase1: null
     licencia: 'dominio público (Gobierno de EE. UU.: BEA); vía FRED: solo local, sin redistribuir'
     estado: activa
@@ -7383,10 +7475,10 @@ series:
     - 'ALFRED (lista del bloque 3): 60 vintages desde 1991-01-30, observaciones desde 1949-01-01; vintage_exacto (cada fila
       = valor nuevo o revisado, vintage = realtime_start)'
     - 'lista del bloque 3: PIB potencial (CBO): brecha de producción; reestimado en cada informe; incluye proyecciones hasta
-      2036: recortar a fecha_referencia <= vintage'
+      2036: cada trimestre se ve desde que empieza, con el último informe (auditoría 2026-12-24)'
     - 'unidad del vintage vigente: los vintages antiguos usan otro año base o dólares encadenados de otro año (comparar niveles
       solo dentro de un vintage)'
-    - 'incluye proyecciones (hasta 2036 en el vintage vigente): recortar a fecha_referencia <= vintage'
+    - 'incluye proyecciones (hasta 2036 en el vintage vigente): cada trimestre se ve desde que empieza, con el último informe (auditoría 2026-12-24)'
     - 'FRED (2026-10-13): ''Real Potential Gross Domestic Product'', Billions of Chained 2017 Dollars, Quarterly, NSA, 1949-01-01
       a 2036-10-01'
     verificado: false
@@ -8241,7 +8333,7 @@ series:
     verificado: false
   fred:CSUSHPISA:
     alias: null
-    nombre: Índice nacional de precios de la vivienda S&P Cotality Case-Shiller (desestacionalizado)
+    nombre: Índice nacional de precios de la vivienda Case-Shiller (desestacionalizado)
     fuente: fred_alfred
     id_origen: CSUSHPISA
     frecuencia: mensual
@@ -9367,6 +9459,8 @@ series:
     regla_previa_alfred:
       lag_clave: CPIAUCSL
       primer_vintage: '2026-02-04'
+    notas:
+    - 'RTD (2026-12-22): ya no es la canónica de la curada: su historia lleva el valor revisado de hoy (posible fuga de revisiones); la canónica es ecbrtd:M.S0.N.P_C_OV.A (HICP_EA), por vintage del RTD del BCE. Se queda en la base de trabajo para auditar'
   ecb:HICP.M.U2.N.XEF000.4D0.ANR:
     alias: null
     nombre: HICP zona euro (composición cambiante) sin energía, alimentos, alcohol ni tabaco, tasa anual
@@ -9387,7 +9481,7 @@ series:
       lag_clave: CPILFESL
       primer_vintage: '2026-01-28'
   ecb:LFSI.M.U2.S.UNEHRT.TOTAL0.15_74.T:
-    alias: [PARO_EA]
+    alias: null
     nombre: Tasa de paro de la zona euro (composición cambiante), 15-74 años, desestacionalizada
     fuente: bce
     id_origen: LFSI/M.U2.S.UNEHRT.TOTAL0.15_74.T
@@ -9405,6 +9499,8 @@ series:
     regla_previa_alfred:
       lag_clave: EUROSTAT_PARO
       primer_vintage: '2026-09-01'
+    notas:
+    - 'RTD (2026-12-22): ya no es la canónica de la curada: su historia lleva el valor revisado de hoy (posible fuga de revisiones); la canónica es ecbrtd:M.S0.S.L_UNETO.F (PARO_EA), por vintage del RTD del BCE. Se queda en la base de trabajo para auditar'
   ecb:MNA.Q.Y.I10.W2.S1.S1.B.B1GQ._Z._Z._Z.EUR.LR.GY:
     alias: null
     nombre: PIB real de la zona euro 21 (composición fija), tasa interanual
@@ -9425,7 +9521,102 @@ series:
       lag_clave: EUROSTAT_PIB
       primer_vintage: '2026-09-07'
     notas:
+    - 'RTD (2026-12-22): ya no es la canónica de la curada: su historia lleva el valor revisado de hoy (posible fuga de revisiones); la canónica es deriv:PIB_EA_VINTAGES (PIB_EA), por vintage del RTD del BCE. Se queda en la base de trabajo para auditar'
     - 'MNA no tiene la zona euro de composición cambiante (U2): se usa I10 (EA21 fija desde 2026)'
+  # --- Real-Time Database del BCE: zona euro por vintage (fuentes.bce_rtd; 2026-12-22) ---
+  # Por qué: Eurostat y el BCE (Data Portal) solo dan el valor de hoy y la base las guardaba con solo-añadir desde
+  # 2026-10-13. Medido (revisión externa, notebooks/fase2/revision_mercados/): en el PIB_EA de Eurostat el 88,5 % de los
+  # trimestres de 2007→ tiene hoy un valor distinto del primero publicado (0,43 puntos de media, máximo 1,6, sesgo
+  # +0,27; 2008T4 publicado −1,3 %, hoy −2,1 %). Fecha: hábil TARGET siguiente al VALID_FROM (publicador ecb_rtd).
+  ecbrtd:Q.S0.S.G_GDPM_TO_C.E:
+    alias: null
+    nombre: PIB real de la zona euro (composición cambiante), volumen encadenado, nivel por vintage (RTD del BCE)
+    fuente: bce_rtd
+    id_origen: RTD/Q.S0.S.G_GDPM_TO_C.E
+    frecuencia: trimestral
+    unidad: millones de euros, volumen encadenado (año base del vintage)
+    divisa: null
+    metodo: vintage_exacto
+    publicador: ecb_rtd
+    revisable: true
+    rol_fase1: null
+    licencia: 'BCE: reutilización libre con cita de la fuente (ecb.europa.eu, «Reuse of ECB statistics»)'
+    estado: activa
+    verificado: true
+    grupo: pib
+    agentes:
+    - macro
+    unidad_por_vintage: true
+    notas:
+    - 'vintages del RTD del BCE (versiones SDMX, VALID_FROM) desde 2001-01-03; la primera trae toda la historia (nota «anterior al RTD»: ya publicada en 2001, sin fuga)'
+    - 'NIVEL en el año base de cada vintage: comparar tasas dentro de un mismo vintage (deriv:PIB_EA_VINTAGES), no niveles entre vintages'
+  deriv:PIB_EA_VINTAGES:
+    alias: [PIB_EA]
+    nombre: PIB real de la zona euro (composición cambiante), tasa interanual por vintage (RTD del BCE)
+    fuente: bce_rtd
+    id_origen: 'interanual dentro de cada vintage de ecbrtd:Q.S0.S.G_GDPM_TO_C.E'
+    frecuencia: trimestral
+    unidad: '% interanual'
+    divisa: null
+    metodo: vintage_exacto
+    publicador: ecb_rtd
+    revisable: true
+    rol_fase1: null
+    licencia: 'BCE: reutilización libre con cita de la fuente (ecb.europa.eu, «Reuse of ECB statistics»)'
+    estado: activa
+    verificado: true
+    grupo: pib
+    agentes:
+    - macro
+    coherente_con:
+    - ecbrtd:Q.S0.S.G_GDPM_TO_C.E
+    notas:
+    - 'tasa interanual calculada dentro de cada vintage del RTD (base.derivar_pib_ea_vintages con fuentes.bce_rtd.interanual_por_vintage): nivel(t)/nivel(t-4) de la misma instantánea, así el cambio de año base no afecta'
+    - 'sustituye a eurostat:namq_10_gdp.Q.CLV_PCH_SM.SCA.B1GQ.EA como PIB_EA: aquella lleva el valor revisado de hoy (88,5 % de los trimestres de 2007→ distintos del primero publicado)'
+    - 'frescura: el RTD guarda niveles y su primera vintage del trimestre es la estimación t+65 (no el flash de la tasa, t+30/t+45): llega más tarde que la de Eurostat a cambio de valores correctos (mediana de 2007→: 67 días tras el fin del trimestre frente a 42)'
+    - 'hueco del RTD en 2022: sin vintages del 2022-04-14 al 2022-07-20 (2022T1 visible el 2022-07-21, 168 días sin trimestres nuevos)'
+  ecbrtd:M.S0.N.P_C_OV.A:
+    alias: [HICP_EA]
+    nombre: HICP general de la zona euro (composición cambiante), tasa anual, por vintage (RTD del BCE)
+    fuente: bce_rtd
+    id_origen: RTD/M.S0.N.P_C_OV.A
+    frecuencia: mensual
+    unidad: '% interanual'
+    divisa: null
+    metodo: vintage_exacto
+    publicador: ecb_rtd
+    revisable: true
+    rol_fase1: null
+    licencia: 'BCE: reutilización libre con cita de la fuente (ecb.europa.eu, «Reuse of ECB statistics»)'
+    estado: activa
+    verificado: true
+    grupo: precios
+    agentes:
+    - macro
+    notas:
+    - 'vintages del RTD del BCE desde 2001-01-03 (recoge el flash del HICP en muchos meses); sustituye a eurostat:HICP_EMP.EA y ecb:HICP.M.U2.N.000000.4D0.ANR como HICP_EA'
+    - 'el HICP subyacente de la curada (sin energía, alimentos, alcohol ni tabaco, ecb:HICP.M.U2.N.XEF000.4D0.ANR) NO está en el RTD: el RTD tiene P_C_XEFUN (sin energía ni alimentos no elaborados), otro concepto; no se sustituye'
+  ecbrtd:M.S0.S.L_UNETO.F:
+    alias: [PARO_EA]
+    nombre: Tasa de paro estandarizada de la zona euro (composición cambiante), por vintage (RTD del BCE)
+    fuente: bce_rtd
+    id_origen: RTD/M.S0.S.L_UNETO.F
+    frecuencia: mensual
+    unidad: '% población activa'
+    divisa: null
+    metodo: vintage_exacto
+    publicador: ecb_rtd
+    revisable: true
+    rol_fase1: null
+    licencia: 'BCE: reutilización libre con cita de la fuente (ecb.europa.eu, «Reuse of ECB statistics»)'
+    estado: activa
+    verificado: true
+    grupo: empleo
+    agentes:
+    - macro
+    notas:
+    - 'vintages del RTD del BCE (copia de LFSI.M.I10.S.UNEHRT.TOTAL0.15_74.T en cada instantánea); sustituye a ecb:LFSI.M.U2.S.UNEHRT.TOTAL0.15_74.T como PARO_EA'
+    - 'huecos del RTD rellenados con vintages de Eurostat (fuentes.bce_rtd.rellenar_huecos): el RTD no tiene vintages del paro del 2024-03-06 al 2025-07-23 (504 días), del 2022-04-13 al 2022-07-20 ni del 2026-06-10 al 2026-09-09; en esos tramos (más de 75 días entre vintages) entran las vintages de la base de vintages de Eurostat (ei_lm_m_vtg, EA), cada una fechada el día de su publicación (revdate, 11:00 de Luxemburgo). Hueco más largo que queda: 71 días'
   ecb:MRO:
     alias: null
     nombre: Tipo de las operaciones principales de financiación del BCE (fecha de efecto)
@@ -9570,7 +9761,7 @@ series:
     - 'valores de la última edición del fichero: posible fuga de revisiones (archivo de ediciones propio desde 2026-10-12; ALFRED
       no tiene esta fuente)'
   eurostat:namq_10_gdp.Q.CLV_PCH_SM.SCA.B1GQ.EA:
-    alias: [PIB_EA]
+    alias: null
     nombre: PIB real, tasa interanual (desestacionalizado) (EA)
     fuente: eurostat
     id_origen: namq_10_gdp/Q.CLV_PCH_SM.SCA.B1GQ.EA
@@ -9585,6 +9776,7 @@ series:
     verificado: false
     lag_clave: EUROSTAT_PIB
     notas:
+    - 'RTD (2026-12-22): ya no es la canónica de la curada: su historia lleva el valor revisado de hoy (posible fuga de revisiones); la canónica es deriv:PIB_EA_VINTAGES (PIB_EA), por vintage del RTD del BCE. Se queda en la base de trabajo para auditar'
     - 'valores de la última edición del fichero: posible fuga de revisiones (archivo de ediciones propio desde 2026-10-12; ALFRED
       no tiene esta fuente)'
   eurostat:namq_10_gdp.Q.CLV_PCH_SM.SCA.B1GQ.EA20:
@@ -21121,7 +21313,7 @@ series:
     - Valet BD.CDN.LONG.DQ.YLD (grupo bond_yields_benchmark)
   boc:BOND.RRB:
     alias: null
-    nombre: Rendimiento del bono de referencia del Gobierno de Canadá, RRB
+    nombre: Rendimiento real del bono canadiense ligado a la inflación (RRB)
     fuente: boc_curva
     id_origen: BOND.RRB
     frecuencia: diaria
@@ -21434,8 +21626,7 @@ series:
     agentes:
     - macro
   eurostat:HICP_EMP.EA:
-    alias:
-    - HICP_EA
+    alias: null
     nombre: HICP general empalmado v1→v2 por fecha de publicación (EA)
     fuente: eurostat
     id_origen: HICP_EMP/EA
@@ -21450,6 +21641,7 @@ series:
     verificado: false
     lag_clave: CPIAUCSL
     notas:
+    - 'RTD (2026-12-22): ya no es la canónica de la curada: su historia lleva el valor revisado de hoy (posible fuga de revisiones); la canónica es ecbrtd:M.S0.N.P_C_OV.A (HICP_EA), por vintage del RTD del BCE. Se queda en la base de trabajo para auditar'
     - 'valores de la última edición del fichero: posible fuga de revisiones (archivo de ediciones propio desde 2026-10-12;
       ALFRED no tiene esta fuente)'
     - 'HICP empalmado por fecha de publicación: ECOICOP v1 (prc_hicp_manr) en los periodos publicados antes de la primera

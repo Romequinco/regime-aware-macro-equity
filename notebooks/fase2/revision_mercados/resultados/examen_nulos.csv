@@ -1,0 +1,151 @@
+tipo,en_filas,en_vista_al_corte,serie
+hueco de la fuente,258,0,fred:CPIAUCSL
+hueco de la fuente,239,0,fred:GDPC1
+hueco de la fuente,2,0,fred:ICSA
+hueco de la fuente,600,0,fred:INDPRO
+hueco de la fuente,963,0,fred:PCEPI
+hueco de la fuente,963,0,fred:PCEPILFE
+hueco de la fuente,302,210,fred:UMCSENT
+hueco de la fuente,4,4,fred:RECPROUSM156N
+hueco de la fuente,60,0,fred:USALOLITOAASTSAM
+hueco de la fuente,18,18,fred:BCNSDODNS
+hueco de la fuente,182,0,fred:BUSLOANS
+hueco de la fuente,18,18,fred:CMDEBT
+hueco de la fuente,353,4,fred:CP
+hueco de la fuente,182,0,fred:CONSUMER
+hueco de la fuente,697,4,fred:CPATAX
+hueco de la fuente,182,0,fred:REALLN
+hueco de la fuente,1,0,fred:RNUSBIS
+hueco de la fuente,100,100,fred:TDSP
+hueco de la fuente,120,0,fred:TOTALSL
+hueco de la fuente,36,0,fred:AWHAETP
+hueco de la fuente,84,84,fred:AWHMAN
+hueco de la fuente,340,0,fred:TOTLL
+hueco de la fuente,133,133,fred:BUSINV
+hueco de la fuente,479,0,fred:CBIC1
+hueco de la fuente,340,0,fred:TOTBKCR
+hueco de la fuente,36,0,fred:CES0500000003
+hueco de la fuente,30,0,fred:CE16OV
+retirado en un vintage posterior,6,6,fred:CE16OV
+hueco de la fuente,18,0,fred:CLF16OV
+retirado en un vintage posterior,6,6,fred:CLF16OV
+hueco de la fuente,1,1,fred:CORESTICKM159SFRBATL
+hueco de la fuente,144,144,fred:CSUSHPISA
+hueco de la fuente,408,408,fred:DGORDER
+hueco de la fuente,963,0,fred:DSPIC96
+hueco de la fuente,239,0,fred:EXPGSC1
+hueco de la fuente,683,0,fred:FINSLC1
+hueco de la fuente,1,0,fred:FRBKCLMCILA
+hueco de la fuente,1,0,fred:FRBKCLMCIM
+hueco de la fuente,245,4,fred:GDP
+hueco de la fuente,287,0,fred:GCEC1
+hueco de la fuente,237,0,fred:GDPDEF
+hueco de la fuente,287,0,fred:GPDIC1
+hueco de la fuente,239,0,fred:IMPGSC1
+hueco de la fuente,42,42,fred:IQ
+hueco de la fuente,50,50,fred:IR
+hueco de la fuente,528,528,fred:ISRATIO
+hueco de la fuente,18,18,fred:NCBEILQ027S
+hueco de la fuente,521,92,fred:NETEXC
+hueco de la fuente,288,288,fred:NEWORDER
+hueco de la fuente,596,0,fred:OPHNFB
+hueco de la fuente,287,0,fred:PCECC96
+hueco de la fuente,963,0,fred:PCE
+hueco de la fuente,1035,576,fred:PCEC96
+hueco de la fuente,639,240,fred:PNFIC1
+hueco de la fuente,1275,156,fred:PI
+hueco de la fuente,1,0,fred:PPIACO
+hueco de la fuente,639,240,fred:PRFIC1
+hueco de la fuente,963,0,fred:PSAVERT
+hueco de la fuente,18,18,fred:TNWBSHNO
+hueco de la fuente,611,0,fred:ULCNFB
+hueco de la fuente,3,0,fred:DEXUSEU
+hueco de la fuente,1,0,fred:DGS10
+hueco de la fuente,1,0,fred:DFII10
+hueco de la fuente,2,0,fred:DGS2
+hueco de la fuente,2,0,fred:DGS3MO
+hueco de la fuente,996,0,fred:DGS30
+hueco de la fuente,3,0,fred:VIXCLS
+hueco de la fuente,1,0,fred:DTB3
+hueco de la fuente,3,0,fred:DEXCHUS
+hueco de la fuente,3,0,fred:DEXTAUS
+hueco de la fuente,3,0,fred:DEXJPUS
+hueco de la fuente,3,0,fred:DEXSZUS
+hueco de la fuente,3,0,fred:DEXUSAL
+hueco de la fuente,1,0,fred:DFII5
+hueco de la fuente,1,0,fred:DGS1MO
+hueco de la fuente,1,0,fred:DGS1
+hueco de la fuente,2,0,fred:DGS3
+hueco de la fuente,1,0,fred:DGS6MO
+hueco de la fuente,2,0,fred:DGS5
+hueco de la fuente,49,0,fred:DPCREDIT
+hueco de la fuente,1,0,fred:DGS7
+hueco de la fuente,1,0,fred:DTB6
+hueco de la fuente,1,0,fred:DFII30
+hueco de la fuente,2,0,fred:RVXCLS
+hueco de la fuente,1,0,fred:DBAA
+hueco de la fuente,1,0,fred:DAAA
+hueco de la fuente,3,0,fred:VXNCLS
+hueco de la fuente,3,0,fred:VXDCLS
+hueco de la fuente,3,0,fred:GVZCLS
+hueco de la fuente,3,0,fred:EVZCLS
+hueco de la fuente,17,0,fred:TEDRATE
+hueco de la fuente,3,0,fred:OVXCLS
+otro: observación borrada o vacía en el rtd (sin reposición): sin ,144,72,ecbrtd:M.S0.N.P_C_OV.A
+hueco de la fuente,2,0,fred:VXEEMCLS
+hueco de la fuente,2,0,fred:VXEWZCLS
+otro: tasa interanual calculada dentro de cada vintage del rtd del,32,16,deriv:PIB_EA_VINTAGES
+otro: observación borrada o vacía en el rtd (sin reposición): sin ,32,16,ecbrtd:Q.S0.S.G_GDPM_TO_C.E
+otro: observación borrada o vacía en el rtd (sin reposición): sin ,153,114,ecbrtd:M.S0.S.L_UNETO.F
+otro: la edición 2010-12 de la ocde ya no trae este periodo (estab,84,84,oecd:LI_AA.CHN
+otro: la edición 2020-04 de la ocde ya no trae este periodo (estab,28,28,oecd:LI_AA.CHN
+otro: la edición 2011-11 de la ocde ya no trae este periodo (estab,48,48,oecd:LI_AA.CAN
+otro: la edición 2005-09 de la ocde ya no trae este periodo (estab,12,12,oecd:LI_AA.DEU
+otro: la edición 2008-12 de la ocde ya no trae este periodo (estab,28,28,oecd:LI_AA.FRA
+otro: la edición 2008-12 de la ocde ya no trae este periodo (estab,11,11,oecd:LI_AA.G4E
+otro: la edición 2011-11 de la ocde ya no trae este periodo (estab,132,132,oecd:CP.CAN
+otro: la edición 2011-11 de la ocde ya no trae este periodo (estab,25,25,oecd:LI_AA.GBR
+otro: la edición 2011-11 de la ocde ya no trae este periodo (estab,60,60,oecd:CP.DEU
+otro: la edición 2011-11 de la ocde ya no trae este periodo (estab,60,60,oecd:CP.FRA
+otro: la edición 2018-06 de la ocde ya no trae este periodo (estab,60,60,oecd:CP.GBR
+otro: la edición 2011-11 de la ocde ya no trae este periodo (estab,60,60,oecd:CP.ITA
+otro: la edición 2011-11 de la ocde ya no trae este periodo (estab,60,60,oecd:CP.JPN
+otro: la edición 2011-11 de la ocde ya no trae este periodo (estab,48,48,oecd:UNEMP.CAN
+otro: la edición 2011-11 de la ocde ya no trae este periodo (estab,60,60,oecd:CP.USA
+otro: la edición 2011-11 de la ocde ya no trae este periodo (estab,156,156,oecd:UNEMP.DEU
+otro: la edición 2012-06 de la ocde ya no trae este periodo (estab,60,60,oecd:UNEMP.FRA
+otro: la edición 2011-11 de la ocde ya no trae este periodo (estab,12,12,oecd:LI_AA.JPN
+otro: la edición 2012-06 de la ocde ya no trae este periodo (estab,144,144,oecd:UNEMP.GBR
+otro: la edición 2011-11 de la ocde ya no trae este periodo (estab,60,60,oecd:UNEMP.JPN
+otro: la edición 2012-06 de la ocde ya no trae este periodo (estab,37,37,oecd:UNEMP.ITA
+otro: la edición 2011-11 de la ocde ya no trae este periodo (estab,23,23,oecd:UNEMP.ITA
+hueco de la fuente,15,15,boe:NOM.1Y
+hueco de la fuente,1731,1731,boe:NOM.20Y
+hueco de la fuente,1298,1298,boe:NOM.25Y
+hueco de la fuente,2446,2446,boe:NOM.6M
+hueco de la fuente,648,648,mof:JGB.1Y
+hueco de la fuente,361,361,mof:JGB.2Y
+hueco de la fuente,76,76,mof:JGB.3Y
+otro: la edición 201404 del wdi ya no da este año,11,11,wb:CAN.SL.UEM.TOTL.ZS
+otro: la edición 201404 del wdi ya no da este año,11,11,wb:CHN.SL.UEM.TOTL.ZS
+otro: la edición 200004 del wdi ya no da este año,1,1,wb:CHN.SL.UEM.TOTL.ZS
+otro: la edición 201204 del wdi ya no da este año,5,5,wb:EMU.SL.UEM.TOTL.ZS
+otro: la edición 201104 del wdi ya no da este año,2,2,wb:EMU.SL.UEM.TOTL.ZS
+otro: la edición 200504 del wdi ya no da este año,1,1,wb:EMU.SL.UEM.TOTL.ZS
+otro: la edición 200604 del wdi ya no da este año,1,1,wb:EMU.SL.UEM.TOTL.ZS
+otro: la edición 200704 del wdi ya no da este año,1,1,wb:EMU.SL.UEM.TOTL.ZS
+otro: la edición 201404 del wdi ya no da este año,1,1,wb:EMU.SL.UEM.TOTL.ZS
+otro: la edición 201404 del wdi ya no da este año,11,11,wb:FRA.SL.UEM.TOTL.ZS
+otro: la edición 200004 del wdi ya no da este año,10,10,wb:FRA.SL.UEM.TOTL.ZS
+otro: la edición 201404 del wdi ya no da este año,7,7,wb:GBR.SL.UEM.TOTL.ZS
+otro: la edición 200604 del wdi ya no da este año,3,3,wb:GBR.SL.UEM.TOTL.ZS
+otro: la edición 201104 del wdi ya no da este año,1,1,wb:GBR.SL.UEM.TOTL.ZS
+otro: la edición 201404 del wdi ya no da este año,11,11,wb:ITA.SL.UEM.TOTL.ZS
+otro: la edición 200004 del wdi ya no da este año,10,10,wb:ITA.SL.UEM.TOTL.ZS
+otro: la edición 200004 del wdi ya no da este año,11,11,wb:JPN.SL.UEM.TOTL.ZS
+otro: la edición 201404 del wdi ya no da este año,11,11,wb:JPN.SL.UEM.TOTL.ZS
+otro: la edición 202507 del wdi ya no da este año,2,2,wb:LMY.FP.CPI.TOTL.ZG
+otro: la edición 201810 del wdi ya no da este año,2,2,wb:LMY.FP.CPI.TOTL.ZG
+otro: la edición 201712 del wdi ya no da este año,1,1,wb:LMY.FP.CPI.TOTL.ZG
+otro: la edición 201810 del wdi ya no da este año,3,3,wb:WLD.FP.CPI.TOTL.ZG
+otro: la edición 201607 del wdi ya no da este año,1,1,wb:WLD.FP.CPI.TOTL.ZG

@@ -98,5 +98,12 @@ results/sinteticos/aumento/filas/
 results/sinteticos/aumento/.ejecutando
 results/sinteticos/aumento/estado_*.txt
 
+# Examen del Tema 1: detalle periodo a periodo, se regenera con pasada-definitiva. EXCEPCIÓN: la que lee el notebook
+notebooks/fase2/revision_mercados/resultados/familia_*.csv
+!notebooks/fase2/revision_mercados/resultados/familia_2_fechas_anuales.csv
+
 # Documentación interna del TFM: solo local, nunca se versiona
 docs/tfm/internos/
+
+# Corpus por defecto (rutas.corpus_dir sin INGESTA_CORPUS_DIR): nunca al repo
+/corpus/

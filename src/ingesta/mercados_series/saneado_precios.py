@@ -21,7 +21,7 @@ ningún valor corregido usa un dato posterior y ninguna ``fecha_publicacion``/``
      de la mitad del salto del nuevo nivel) con una razón ``cierre previo / cierre`` a menos de ``TOLERANCIA_RATIO``
      (log) de un split limpio (``RATIOS_LIMPIOS`` y sus inversas: 2, 3, 4, 5, 10, 20, 25, 50, 100), sin ningún
      split registrado a ``VENTANA_CONFIRMACION`` sesiones y, si hay volumen a los dos lados, con el volumen mediano
-     de las ``VENTANA_VOLUMEN`` sesiones siguientes frente a las anteriores a menos de x/÷``TOLERANCIA_VOLUMEN`` del
+     de la sesión del salto hasta la que confirma frente a las ``VENTANA_VOLUMEN`` anteriores a menos de x/÷``TOLERANCIA_VOLUMEN`` del
      factor (un split multiplica las acciones; un rally como el de GME del 2021-02-24 no) → acción corporativa no
      registrada (bonus indio, agrupación, cambio de unidad): **se mantiene el precio** y se registra el factor en la
      columna ``split`` de esa sesión (las rentabilidades ajustadas salen bien). Límite declarado: una caída real de
@@ -35,13 +35,16 @@ ningún valor corregido usa un dato posterior y ninguna ``fecha_publicacion``/``
 
   TimeGate: (a) y (b) solo se saben al ver las sesiones siguientes, así que las sesiones corregidas (a) y la
   ventana de confirmación (b) toman la ``fecha_publicacion`` y el ``disponible_utc`` de la sesión que lo confirma
-  (la de vuelta en a, la ``VENTANA_CONFIRMACION``-ésima en b): no se ven antes de que se pudiera saber.
+  (la de vuelta en a, la ``VENTANA_CONFIRMACION``-ésima en b): no se ven antes de que se pudiera saber. Revisión de
+  look-ahead (2026-12-23): ver o no la vela del salto el mismo día revelaría su clase, así que todo salto de estas
+  clases (también los ``real``) se publica en la ``max(VENTANA_PICO, VENTANA_CONFIRMACION)``-ésima sesión del
+  calendario tras el salto (``_retrasar_saltos``): un salto real se ve 3 sesiones tarde.
 - **P28 · huecos de calendario** (``rellenar_huecos``): sesiones del calendario del mercado (el del EDA,
   ``eda.CALENDARIO_MERCADO`` desde ``eda.INICIO_CALENDARIO``) sin vela entre la primera y la última sesión. Los
   huecos de hasta ``MAX_HUECO`` sesiones seguidas se rellenan hacia atrás con la última vela: ``close`` = cierre
   anterior, ``open``/``high``/``low`` nulos (vela plana), volumen 0, dividendo 0, split 1 y la ``fecha_publicacion``
-  y ``disponible_utc`` de la regla normal de su sesión (``visibilidad.disponible_cierre_serie``; nunca antes que la
-  vela anterior). Un ticker con algún hueco más largo sale de la curada («fuera» en la lista,
+  y ``disponible_utc`` de la primera vela real tras el hueco (antes no se sabe que el valor vuelve a cotizar;
+  revisión de look-ahead, 2026-12-23). Un ticker con algún hueco más largo sale de la curada («fuera» en la lista,
   ``marcar_fuera_en_lista``).
 - **P02 · tickers reutilizados**: los de la lista curada con aviso «ticker reutilizado» salen («fuera», motivo
   ``MOTIVO_REUTILIZADO``): sus precios son de otra empresa. El crudo no se toca.
@@ -99,11 +102,24 @@ EXCEPCIONES_HUECO: frozenset[str] = frozenset({"^SKEW", "BZ=F", "ZC=F", "ZN=F", 
 REGLA_EXCEPCION_HUECO = "saneado_P28_excepcion"
 MOTIVO_EXCEPCION_HUECO = ("queda por decisión del usuario pese a un hueco de más de 5 sesiones (aviso hueco_largo; "
                           "saneado P28, 2026-11-21)")
-#: P11 (decisión del usuario, 2026-11-21): saltos que la regla registraba como split y son movimientos reales
-#: conocidos (revisados a mano): se mantienen tal cual.
+#: P11: saltos revisados a mano como movimientos reales: se mantienen tal cual. Los cuatro primeros, que la regla
+#: registraba como split, por decisión del usuario (2026-11-21).
 SALTOS_REALES: frozenset[tuple[str, str]] = frozenset({
     ("AES", "2001-09-26"), ("HIG", "2008-12-05"), ("NKTR", "2023-02-24"), ("NWG.L", "2009-01-19"),
-})
+}) | frozenset((tk, dia) for tk, dias in {
+    # «No persisten», con fuente del día o del episodio (informe A11) y contrastados con el corpus (2026-12-26).
+    "AIG": ("2008-09-15", "2009-03-16", "2009-08-05"), "C": ("2008-11-24",), "CBRE": ("2009-03-25",),
+    "CVNA": ("2023-06-08",), "FMCC": ("2008-09-19", "2008-09-22", "2008-09-23"),
+    "FNMA": ("2008-09-23", "2008-11-26", "2008-11-28"), "GNW": ("2008-09-19", "2008-11-13"),
+    "GME": ("2021-01-13", "2021-01-22", "2021-01-26", "2021-01-27", "2021-01-29", "2021-02-02", "2024-05-13",
+            "2024-05-14"),
+    "HIG": ("2008-10-30",), "LVS": ("2008-10-29",), "NKTR": ("2026-02-10",), "PBI": ("2021-01-26",),
+    "WMB": ("2002-07-22", "2002-07-29"),
+    # Sin noticia localizada del día: el corpus muestra negociación real (volumen alto y velas contiguas coherentes).
+    "0285.HK": ("2008-10-02",), "0981.HK": ("2009-11-11",), "COO": ("1993-09-30",), "DECK": ("1998-10-13",),
+    "EQIX": ("2001-04-09",), "NBR": ("1987-05-18",), "MTG": ("2008-09-18",), "SLR.MC": ("2012-06-05",),
+    "UIS": ("2009-04-16",),
+}.items() for dia in dias)
 
 # --- P02 -------------------------------------------------------------------------------------------------------
 AVISO_REUTILIZADO = "ticker reutilizado"
@@ -121,6 +137,7 @@ class Saneado:
     rellenas: set = field(default_factory=set)          # P28: sesiones añadidas
     huecos_largos: list = field(default_factory=list)   # P28: (desde, hasta, n) de más de MAX_HUECO
     saltos: list = field(default_factory=list)          # filas del registro (sin ticker ni proveedor)
+    tras_corte: set = field(default_factory=set)        # retrasadas por P11 más allá del corte: fuera de la curada
 
 
 # --- P21 -------------------------------------------------------------------------------------------------------
@@ -150,10 +167,13 @@ def _ratio_limpio(r: float) -> float | None:
 
 
 def _volumen_coherente(v: np.ndarray, i: int, factor: float) -> bool:
-    """El volumen mediano de las ``VENTANA_VOLUMEN`` sesiones desde ``i`` frente al de las anteriores está a menos de
-    x/÷``TOLERANCIA_VOLUMEN`` de ``factor`` (sin volumen a algún lado no se puede mirar y vale)."""
+    """El volumen mediano de las sesiones ``i`` a ``i + VENTANA_CONFIRMACION`` frente al de las ``VENTANA_VOLUMEN``
+    anteriores está a menos de x/÷``TOLERANCIA_VOLUMEN`` de ``factor`` (sin volumen a algún lado no se puede mirar y
+    vale)."""
     antes = v[max(0, i - VENTANA_VOLUMEN):i]
-    despues = v[i:i + VENTANA_VOLUMEN]
+    # solo hasta la sesión que confirma: el volumen posterior aún no se conoce cuando se publica la decisión
+    # (revisión de look-ahead, 2026-12-23)
+    despues = v[i:i + VENTANA_CONFIRMACION + 1]
     a = np.nanmedian(antes) if np.isfinite(antes).any() else np.nan
     b = np.nanmedian(despues) if np.isfinite(despues).any() else np.nan
     if not (np.isfinite(a) and np.isfinite(b) and a > 0 and b > 0):
@@ -226,8 +246,7 @@ def clasificar_saltos(p: pd.DataFrame, clase: str | None = None) -> list[dict[st
         factor = _ratio_limpio(base / c[i])
         volumen_ok = factor is not None and _volumen_coherente(vol, i, factor)
         if (ticker, f"{pd.Timestamp(s):%Y-%m-%d}") in SALTOS_REALES:
-            filas.append({**fila, "tipo": REAL, "nota": "movimiento real revisado a mano (excepción del usuario, "
-                                                        "saneado P11): se mantiene"})
+            filas.append({**fila, "tipo": REAL, "nota": "movimiento real revisado a mano (saneado P11): se mantiene"})
             continue
         if persiste and factor is not None and not cerca.any() and volumen_ok:
             filas.append({**fila, "tipo": SPLIT, "factor": factor,
@@ -245,8 +264,8 @@ def _copiar_publicacion(out: pd.DataFrame, filas: list[int], de: int) -> None:
         out.iloc[filas, out.columns.get_loc(col)] = out.iloc[de][col]
 
 
-def sanear_saltos(p: pd.DataFrame, s: Saneado | None = None,
-                  clase: str | None = None) -> tuple[pd.DataFrame, Saneado]:
+def sanear_saltos(p: pd.DataFrame, s: Saneado | None = None, clase: str | None = None,
+                  mercado: str | None = None, sesiones_cal: np.ndarray | None = None) -> tuple[pd.DataFrame, Saneado]:
     """Aplica ``clasificar_saltos`` a ``p`` (ordenada por sesión): (a) vela plana del cierre anterior, (b) factor en
     ``split``; en los dos, la publicación de la sesión que lo confirma. Devuelve la tabla y ``s`` actualizado."""
     s = s or Saneado()
@@ -273,7 +292,40 @@ def sanear_saltos(p: pd.DataFrame, s: Saneado | None = None,
                          "factor_split": f["factor"], "sesiones_tocadas": len(f["tocadas"]),
                          "confirmada_en": pd.Timestamp(ses.iloc[f["confirma"]]) if f["confirma"] is not None else None,
                          "nota": f["nota"]})
+    _retrasar_saltos(out, s, clase, mercado, sesiones_cal)
     return out, s
+
+
+def _retrasar_saltos(out: pd.DataFrame, s: Saneado, clase: str | None, mercado: str | None,
+                     sesiones_cal: np.ndarray | None) -> None:
+    """Revisión de look-ahead (2026-12-23): ver o no la vela de un salto el mismo día revelaría su clase, que se decide
+    con las sesiones siguientes. Todo salto de las clases de P11 (salvo los que se deciden sin mirar el futuro) se
+    publica en la ``max(VENTANA_PICO, VENTANA_CONFIRMACION)``-ésima sesión DEL CALENDARIO tras el salto, haya vela o
+    no (así un valor que deja de cotizar no se distingue de uno que sigue). Nunca adelanta."""
+    if (clase or "") not in CLASES_P11 or not s.saltos or out.empty:
+        return
+    cal = calendario(mercado, sesiones_cal)
+    if cal is None:
+        return
+    horizonte = max(VENTANA_PICO, VENTANA_CONFIRMACION)
+    ses = out["sesion"].to_numpy().astype("datetime64[D]")
+    pos = {pd.Timestamp(x): k for k, x in enumerate(out["sesion"])}
+    c_disp, c_pub = out.columns.get_loc("disponible_utc"), out.columns.get_loc("fecha_publicacion")
+    for r in s.saltos:
+        nota = r.get("nota") or ""
+        if "parte del pico" in nota or "cierre <= 0" in nota:
+            continue                                     # decididos sin mirar el futuro
+        i = pos[pd.Timestamp(r["sesion"])]
+        k = int(np.searchsorted(cal, ses[i])) + horizonte
+        if k >= len(cal):
+            continue
+        disp = visibilidad.disponible_cierre_serie(pd.Series([pd.Timestamp(cal[k])]), out["mercado"].iloc[i]).iloc[0]
+        pub = primera_decision_vec(pd.Series([disp])).iloc[0]
+        filas = [j for j in range(i, len(out)) if ses[j] < cal[k]]
+        for col, ref in ((c_disp, disp), (c_pub, pub)):
+            cur = out.iloc[filas, col]
+            out.iloc[filas, col] = cur.where(cur >= ref, ref).to_numpy()
+        s.retrasadas.update(pd.Timestamp(out["sesion"].iloc[j]) for j in filas)
 
 
 # --- P28 -------------------------------------------------------------------------------------------------------
@@ -328,7 +380,9 @@ def rellenar_huecos(p: pd.DataFrame, mercado: str | None, sesiones_cal: np.ndarr
         previa, siguiente = p.iloc[i], p.iloc[i + 1]
         dias = pd.Series(pd.to_datetime(faltan.astype("datetime64[ns]")))
         disp = visibilidad.disponible_cierre_serie(dias, mercado)
-        tope = pd.Timestamp(previa["disponible_utc"])
+        # el relleno se publica con la primera vela real tras el hueco: antes no se sabe que el valor vuelve a
+        # cotizar (revisión de look-ahead, 2026-12-23)
+        tope = max(pd.Timestamp(previa["disponible_utc"]), pd.Timestamp(siguiente["disponible_utc"]))
         disp = disp.where(disp >= tope, tope)
         nuevas.append(pd.DataFrame({
             "ticker": previa["ticker"], "sesion": dias.to_numpy(), "mercado": previa["mercado"],
@@ -346,7 +400,7 @@ def rellenar_huecos(p: pd.DataFrame, mercado: str | None, sesiones_cal: np.ndarr
 def sanear(p: pd.DataFrame, mercado: str | None, sesiones_cal: np.ndarray | None = None,
            clase: str | None = None) -> tuple[pd.DataFrame, Saneado]:
     """P11 y después P28 sobre una tabla ya curada por el EDA (ordenada por sesión); ``clase``: la de la lista."""
-    out, s = sanear_saltos(p, clase=clase)
+    out, s = sanear_saltos(p, clase=clase, mercado=mercado, sesiones_cal=sesiones_cal)
     return rellenar_huecos(out, mercado, sesiones_cal, s)
 
 

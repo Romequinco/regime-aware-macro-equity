@@ -480,7 +480,7 @@ PRIMER_VINTAGE_MEDIDO = {"fred:USREC": "2011-05-02"}
 
 def test_t1_catalogo_lista_alfred_completa(lista_alfred):
     cat = c.cargar_catalogo()
-    assert len(lista_alfred) == 161 and (lista_alfred["en_catalogo"] == "False").sum() == 128
+    assert len(lista_alfred) == 162 and (lista_alfred["en_catalogo"] == "False").sum() == 128   # + AAA (revisión externa)
     # Las vintage_exacto de ALFRED (las de los bloques 4-6 tienen su propio prefijo: ecb:, oecd:, imf:...).
     assert {s for s in c.filtrar(cat, metodo="vintage_exacto") if s.startswith("fred:")}         == {f"fred:{i}" for i in lista_alfred["id"]}
     pubs = v.cargar_publicaciones(catalogo=False)["publicadores"]
@@ -524,7 +524,8 @@ def test_t1_catalogo_avisos_de_la_lista_alfred():
         "fred:FEDTARMD": "conservar", "fred:UNRATEMD": "conservar", "fred:PCECTPIMD": "conservar",
         "fred:NROU": "recortar", "fred:GDPPOT": "recortar"}
     assert cat["fred:GDPC1"]["unidad_por_vintage"] and cat["fred:INDPRO"]["unidad_por_vintage"]
-    assert not cat["fred:CPIAUCSL"]["unidad_por_vintage"]                  # base 1982-84 fija
+    # CPIAUCSL: la vintage del 1988-02-26 pasa de base 1967=100 a 1982-84=100 (revisión externa A4, 2026-12-23)
+    assert cat["fred:CPIAUCSL"]["unidad_por_vintage"]
     # Las que eran revisable: false y ALFRED sí revisa.
     assert cat["fred:UMCSENT"]["revisable"] and cat["fred:JHDUSRGDPBR"]["revisable"]
 
@@ -571,7 +572,8 @@ def test_t1_derivadas_de_los_diferenciales_de_fred():
         assert c.origenes(d) == ("derivadas",)
         if fred_id != "CPFF":
             assert c.resolver(fred_id) == deriv                          # el alias de la Fase 1 pasa a la derivada
-    assert cat["fred:TEDRATE"]["sucesor"] == cat["fred:LIOR3M"]["sucesor"] == "deriv:DCPF3M-DFF"
+    assert cat["fred:TEDRATE"]["sucesor"] == "deriv:DCPF3M-DFF"
+    assert not cat["fred:LIOR3M"].get("sucesor")   # es un tipo británico (auditoría 2026-12-24): sin sucesora en dólares
 
 
 def test_t1_fuente_viva_y_origenes():

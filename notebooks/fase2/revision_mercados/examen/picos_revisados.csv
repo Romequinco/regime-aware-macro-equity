@@ -1,0 +1,401 @@
+serie,fecha,veredicto,accion,evidencia
+bis:WS_CBPOL.M.US,1954-10-01,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Friday"
+bis:WS_CBPOL.M.US,1960-11-01,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Tuesday"
+bis:WS_CBPOL.M.US,1964-09-01,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Tuesday"
+boj:FM01.STRDCLUCON,1998-06-18,real,mantener,patrón: tipo a un día de 1-5 pb en torno al día 15 (fin del periodo de reservas) o a tensiones (11-S); escala ~0 con tipo cero
+boj:FM01.STRDCLUCON,1998-07-17,real,mantener,patrón: tipo a un día de 1-5 pb en torno al día 15 (fin del periodo de reservas) o a tensiones (11-S); escala ~0 con tipo cero
+boj:FM01.STRDCLUCON,1999-01-14,real,mantener,patrón: tipo a un día de 1-5 pb en torno al día 15 (fin del periodo de reservas) o a tensiones (11-S); escala ~0 con tipo cero
+boj:FM01.STRDCLUCON,2000-12-19,real,mantener,patrón: tipo a un día de 1-5 pb en torno al día 15 (fin del periodo de reservas) o a tensiones (11-S); escala ~0 con tipo cero
+boj:FM01.STRDCLUCON,2001-01-15,real,mantener,patrón: tipo a un día de 1-5 pb en torno al día 15 (fin del periodo de reservas) o a tensiones (11-S); escala ~0 con tipo cero
+boj:FM01.STRDCLUCON,2001-01-22,real,mantener,patrón: tipo a un día de 1-5 pb en torno al día 15 (fin del periodo de reservas) o a tensiones (11-S); escala ~0 con tipo cero
+boj:FM01.STRDCLUCON,2001-05-15,real,mantener,patrón: tipo a un día de 1-5 pb en torno al día 15 (fin del periodo de reservas) o a tensiones (11-S); escala ~0 con tipo cero
+boj:FM01.STRDCLUCON,2001-09-12,real,mantener,patrón: tipo a un día de 1-5 pb en torno al día 15 (fin del periodo de reservas) o a tensiones (11-S); escala ~0 con tipo cero
+boj:FM01.STRDCLUCON,2008-10-15,real,mantener,día 15 = último día del periodo de mantenimiento de reservas del BoJ (16→15) en plena crisis de octubre de 2008
+boj:FM01.STRDCLUCON,2023-08-15,real,mantener,día 15 = último día del periodo de mantenimiento de reservas del BoJ (16→15)
+deriv:DGS10-DFF,1962-01-04,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Thursday"
+deriv:DGS10-DFF,1962-01-16,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Tuesday"
+deriv:DGS10-DFF,1962-02-13,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Tuesday"
+deriv:DGS10-DFF,1962-03-07,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS10-DFF,1962-03-08,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Thursday"
+deriv:DGS10-DFF,1962-03-19,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Monday"
+deriv:DGS10-DFF,1962-03-27,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Tuesday"
+deriv:DGS10-DFF,1962-04-04,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS10-DFF,1962-04-24,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Tuesday"
+deriv:DGS10-DFF,1962-05-16,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS10-DFF,1962-05-18,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Friday"
+deriv:DGS10-DFF,1962-05-22,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Tuesday"
+deriv:DGS10-DFF,1962-06-22,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Friday"
+deriv:DGS10-DFF,1962-07-02,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Monday"
+deriv:DGS10-DFF,1962-07-25,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS10-DFF,1962-08-03,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Friday"
+deriv:DGS10-DFF,1962-08-17,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Friday"
+deriv:DGS10-DFF,1962-10-09,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Tuesday"
+deriv:DGS10-DFF,1962-10-10,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS10-DFF,1963-01-02,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS10-DFF,1963-04-03,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS10-DFF,1963-04-17,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS10-DFF,1963-06-25,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Tuesday"
+deriv:DGS10-DFF,1963-09-18,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS10-DFF,1963-11-13,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS10-DFF,1963-12-04,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS10-DFF,1964-01-21,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Tuesday"
+deriv:DGS10-DFF,1964-02-19,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS10-DFF,1964-03-04,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS10-DFF,1964-03-18,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS10-DFF,1964-09-09,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS10-DFF,1964-09-16,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS10-DFF,1964-10-07,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS10-DFF,1964-10-14,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS10-DFF,1964-10-27,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Tuesday"
+deriv:DGS10-DFF,1964-12-02,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS10-DFF,1965-02-10,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS10-DFF,1965-02-24,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS10-DFF,1965-06-23,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS10-DFF,1965-11-09,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Tuesday"
+deriv:DGS10-DFF,1965-12-08,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS10-DFF,1966-04-27,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS10-DFF,1970-01-07,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS10-DFF,1973-07-03,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Tuesday"
+deriv:DGS10-DFF,1975-11-05,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS10-DFF,1991-01-23,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS5-DFF,1962-01-03,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS5-DFF,1962-01-04,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Thursday"
+deriv:DGS5-DFF,1962-01-16,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Tuesday"
+deriv:DGS5-DFF,1962-02-13,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Tuesday"
+deriv:DGS5-DFF,1962-03-07,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS5-DFF,1962-03-08,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Thursday"
+deriv:DGS5-DFF,1962-03-19,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Monday"
+deriv:DGS5-DFF,1962-03-27,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Tuesday"
+deriv:DGS5-DFF,1962-04-04,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS5-DFF,1962-04-24,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Tuesday"
+deriv:DGS5-DFF,1962-05-09,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS5-DFF,1962-05-16,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS5-DFF,1962-05-18,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Friday"
+deriv:DGS5-DFF,1962-05-22,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Tuesday"
+deriv:DGS5-DFF,1962-07-02,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Monday"
+deriv:DGS5-DFF,1962-07-25,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS5-DFF,1962-08-03,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Friday"
+deriv:DGS5-DFF,1962-08-17,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Friday"
+deriv:DGS5-DFF,1962-10-09,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Tuesday"
+deriv:DGS5-DFF,1962-10-10,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS5-DFF,1963-01-02,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS5-DFF,1963-04-03,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS5-DFF,1963-04-17,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS5-DFF,1963-06-25,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Tuesday"
+deriv:DGS5-DFF,1963-09-18,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS5-DFF,1963-11-13,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS5-DFF,1963-12-04,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS5-DFF,1964-01-21,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Tuesday"
+deriv:DGS5-DFF,1964-02-19,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS5-DFF,1964-03-04,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS5-DFF,1964-03-18,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS5-DFF,1964-09-09,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS5-DFF,1964-10-07,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS5-DFF,1964-10-14,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS5-DFF,1964-12-02,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS5-DFF,1965-02-10,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS5-DFF,1965-02-24,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS5-DFF,1965-06-23,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS5-DFF,1965-12-08,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS5-DFF,1966-04-27,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS5-DFF,1970-01-07,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS5-DFF,1973-12-26,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS5-DFF,1975-11-05,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:DGS5-DFF,1991-01-23,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+deriv:SOFR-EFFR,2019-09-17,real,mantener,"crisis del repo del 17-09-2019 (SOFR 5,25 %; NY Fed)"
+ecb:EONIA,1999-04-23,real,mantener,patrón: fin del periodo de mantenimiento del BCE o turbulencia de 2007-2008
+ecb:EONIA,2000-03-23,real,mantener,patrón: fin del periodo de mantenimiento del BCE o turbulencia de 2007-2008
+ecb:EONIA,2000-04-20,real,mantener,patrón: fin del periodo de mantenimiento del BCE o turbulencia de 2007-2008
+ecb:EONIA,2002-04-23,real,mantener,patrón: fin del periodo de mantenimiento del BCE o turbulencia de 2007-2008
+ecb:EONIA,2002-06-21,real,mantener,patrón: fin del periodo de mantenimiento del BCE o turbulencia de 2007-2008
+ecb:EONIA,2002-09-23,real,mantener,patrón: fin del periodo de mantenimiento del BCE o turbulencia de 2007-2008
+ecb:EONIA,2003-02-21,real,mantener,patrón: fin del periodo de mantenimiento del BCE o turbulencia de 2007-2008
+ecb:EONIA,2003-05-23,real,mantener,patrón: fin del periodo de mantenimiento del BCE o turbulencia de 2007-2008
+ecb:EONIA,2003-07-23,real,mantener,patrón: fin del periodo de mantenimiento del BCE o turbulencia de 2007-2008
+ecb:EONIA,2003-08-22,real,mantener,patrón: fin del periodo de mantenimiento del BCE o turbulencia de 2007-2008
+ecb:EONIA,2003-10-23,real,mantener,patrón: fin del periodo de mantenimiento del BCE o turbulencia de 2007-2008
+ecb:EONIA,2004-06-08,real,mantener,patrón: fin del periodo de mantenimiento del BCE o turbulencia de 2007-2008
+ecb:EONIA,2004-07-06,real,mantener,patrón: fin del periodo de mantenimiento del BCE o turbulencia de 2007-2008
+ecb:EONIA,2005-08-09,real,mantener,patrón: fin del periodo de mantenimiento del BCE o turbulencia de 2007-2008
+ecb:EONIA,2007-09-10,real,mantener,patrón: fin del periodo de mantenimiento del BCE o turbulencia de 2007-2008
+ecb:EONIA,2008-09-09,real,mantener,patrón: fin del periodo de mantenimiento del BCE o turbulencia de 2007-2008
+ecb:EONIA,2008-09-16,real,mantener,día siguiente a Lehman: tensión en el interbancario
+ecb:EONIA,2009-11-10,real,mantener,"fin del periodo de mantenimiento de reservas del BCE (operación de ajuste del último día; Cassola y Huetl, ECB WP 1247): patrón repetido cada mes; valor confirmado en la API del BCE"
+ecb:EONIA,2009-12-07,real,mantener,"fin del periodo de mantenimiento de reservas del BCE (operación de ajuste del último día; Cassola y Huetl, ECB WP 1247): patrón repetido cada mes; valor confirmado en la API del BCE"
+ecb:EONIA,2010-02-09,real,mantener,"fin del periodo de mantenimiento de reservas del BCE (operación de ajuste del último día; Cassola y Huetl, ECB WP 1247): patrón repetido cada mes; valor confirmado en la API del BCE"
+ecb:EONIA,2010-03-09,real,mantener,"fin del periodo de mantenimiento de reservas del BCE (operación de ajuste del último día; Cassola y Huetl, ECB WP 1247): patrón repetido cada mes; valor confirmado en la API del BCE"
+ecb:EONIA,2010-04-13,real,mantener,"fin del periodo de mantenimiento de reservas del BCE (operación de ajuste del último día; Cassola y Huetl, ECB WP 1247): patrón repetido cada mes; valor confirmado en la API del BCE"
+ecb:EONIA,2010-05-11,real,mantener,"fin del periodo de mantenimiento de reservas del BCE (operación de ajuste del último día; Cassola y Huetl, ECB WP 1247): patrón repetido cada mes; valor confirmado en la API del BCE"
+ecb:EONIA,2010-06-15,real,mantener,"fin del periodo de mantenimiento de reservas del BCE (operación de ajuste del último día; Cassola y Huetl, ECB WP 1247): patrón repetido cada mes; valor confirmado en la API del BCE"
+ecb:EONIA,2010-07-13,real,mantener,"fin del periodo de mantenimiento de reservas del BCE (operación de ajuste del último día; Cassola y Huetl, ECB WP 1247): patrón repetido cada mes; valor confirmado en la API del BCE"
+ecb:EONIA,2010-09-07,real,mantener,"fin del periodo de mantenimiento de reservas del BCE (operación de ajuste del último día; Cassola y Huetl, ECB WP 1247): patrón repetido cada mes; valor confirmado en la API del BCE"
+ecb:EONIA,2011-09-13,real,mantener,"fin del periodo de mantenimiento de reservas del BCE (operación de ajuste del último día; Cassola y Huetl, ECB WP 1247): patrón repetido cada mes; valor confirmado en la API del BCE"
+ecb:EONIA,2019-06-07,real,mantener,"valor oficial (API del BCE y global-rates: máximo del año −0,252); volumen del panel de 611 M€ frente a unos 1.400 los días vecinos: fixing con poco volumen"
+ecb:EONIA,2019-11-20,real,mantener,"EONIA = €STR + 8,5 pb; movimiento real del €STR del 20-11-2019 (RaboResearch)"
+ecb:ESTR,1999-04-23,real,mantener,patrón: fin del periodo de mantenimiento del BCE o turbulencia de 2007-2008 (examen guardado: historia empalmada con EONIA; la serie actual empieza en 2019)
+ecb:ESTR,2000-03-23,real,mantener,patrón: fin del periodo de mantenimiento del BCE o turbulencia de 2007-2008 (examen guardado: historia empalmada con EONIA; la serie actual empieza en 2019)
+ecb:ESTR,2000-04-20,real,mantener,patrón: fin del periodo de mantenimiento del BCE o turbulencia de 2007-2008 (examen guardado: historia empalmada con EONIA; la serie actual empieza en 2019)
+ecb:ESTR,2002-04-23,real,mantener,patrón: fin del periodo de mantenimiento del BCE o turbulencia de 2007-2008 (examen guardado: historia empalmada con EONIA; la serie actual empieza en 2019)
+ecb:ESTR,2002-06-21,real,mantener,patrón: fin del periodo de mantenimiento del BCE o turbulencia de 2007-2008 (examen guardado: historia empalmada con EONIA; la serie actual empieza en 2019)
+ecb:ESTR,2002-09-23,real,mantener,patrón: fin del periodo de mantenimiento del BCE o turbulencia de 2007-2008 (examen guardado: historia empalmada con EONIA; la serie actual empieza en 2019)
+ecb:ESTR,2003-02-21,real,mantener,patrón: fin del periodo de mantenimiento del BCE o turbulencia de 2007-2008 (examen guardado: historia empalmada con EONIA; la serie actual empieza en 2019)
+ecb:ESTR,2003-05-23,real,mantener,patrón: fin del periodo de mantenimiento del BCE o turbulencia de 2007-2008 (examen guardado: historia empalmada con EONIA; la serie actual empieza en 2019)
+ecb:ESTR,2003-07-23,real,mantener,patrón: fin del periodo de mantenimiento del BCE o turbulencia de 2007-2008 (examen guardado: historia empalmada con EONIA; la serie actual empieza en 2019)
+ecb:ESTR,2003-08-22,real,mantener,patrón: fin del periodo de mantenimiento del BCE o turbulencia de 2007-2008 (examen guardado: historia empalmada con EONIA; la serie actual empieza en 2019)
+ecb:ESTR,2003-10-23,real,mantener,patrón: fin del periodo de mantenimiento del BCE o turbulencia de 2007-2008 (examen guardado: historia empalmada con EONIA; la serie actual empieza en 2019)
+ecb:ESTR,2004-06-08,real,mantener,patrón: fin del periodo de mantenimiento del BCE o turbulencia de 2007-2008 (examen guardado: historia empalmada con EONIA; la serie actual empieza en 2019)
+ecb:ESTR,2004-07-06,real,mantener,patrón: fin del periodo de mantenimiento del BCE o turbulencia de 2007-2008 (examen guardado: historia empalmada con EONIA; la serie actual empieza en 2019)
+ecb:ESTR,2004-11-04,real,mantener,patrón: fin del periodo de mantenimiento del BCE o turbulencia de 2007-2008 (examen guardado: historia empalmada con EONIA; la serie actual empieza en 2019)
+ecb:ESTR,2005-08-09,real,mantener,patrón: fin del periodo de mantenimiento del BCE o turbulencia de 2007-2008 (examen guardado: historia empalmada con EONIA; la serie actual empieza en 2019)
+ecb:ESTR,2007-09-10,real,mantener,patrón: fin del periodo de mantenimiento del BCE o turbulencia de 2007-2008 (examen guardado: historia empalmada con EONIA; la serie actual empieza en 2019)
+ecb:ESTR,2008-09-09,real,mantener,patrón: fin del periodo de mantenimiento del BCE o turbulencia de 2007-2008 (examen guardado: historia empalmada con EONIA; la serie actual empieza en 2019)
+ecb:ESTR,2008-09-16,real,mantener,día siguiente a Lehman: tensión en el interbancario (examen guardado: historia empalmada con EONIA)
+ecb:ESTR,2009-11-10,real,mantener,"fin del periodo de mantenimiento de reservas del BCE (operación de ajuste del último día; Cassola y Huetl, ECB WP 1247): patrón repetido cada mes; valor confirmado en la API del BCE (examen guardado: historia empalmada con EONIA; la serie actual empieza en 2019)"
+ecb:ESTR,2009-12-07,real,mantener,"fin del periodo de mantenimiento de reservas del BCE (operación de ajuste del último día; Cassola y Huetl, ECB WP 1247): patrón repetido cada mes; valor confirmado en la API del BCE (examen guardado: historia empalmada con EONIA; la serie actual empieza en 2019)"
+ecb:ESTR,2010-02-09,real,mantener,"fin del periodo de mantenimiento de reservas del BCE (operación de ajuste del último día; Cassola y Huetl, ECB WP 1247): patrón repetido cada mes; valor confirmado en la API del BCE (examen guardado: historia empalmada con EONIA; la serie actual empieza en 2019)"
+ecb:ESTR,2010-03-09,real,mantener,"fin del periodo de mantenimiento de reservas del BCE (operación de ajuste del último día; Cassola y Huetl, ECB WP 1247): patrón repetido cada mes; valor confirmado en la API del BCE (examen guardado: historia empalmada con EONIA; la serie actual empieza en 2019)"
+ecb:ESTR,2010-04-13,real,mantener,"fin del periodo de mantenimiento de reservas del BCE (operación de ajuste del último día; Cassola y Huetl, ECB WP 1247): patrón repetido cada mes; valor confirmado en la API del BCE (examen guardado: historia empalmada con EONIA; la serie actual empieza en 2019)"
+ecb:ESTR,2010-05-11,real,mantener,"fin del periodo de mantenimiento de reservas del BCE (operación de ajuste del último día; Cassola y Huetl, ECB WP 1247): patrón repetido cada mes; valor confirmado en la API del BCE (examen guardado: historia empalmada con EONIA; la serie actual empieza en 2019)"
+ecb:ESTR,2010-06-15,real,mantener,"fin del periodo de mantenimiento de reservas del BCE (operación de ajuste del último día; Cassola y Huetl, ECB WP 1247): patrón repetido cada mes; valor confirmado en la API del BCE (examen guardado: historia empalmada con EONIA; la serie actual empieza en 2019)"
+ecb:ESTR,2010-07-13,real,mantener,"fin del periodo de mantenimiento de reservas del BCE (operación de ajuste del último día; Cassola y Huetl, ECB WP 1247): patrón repetido cada mes; valor confirmado en la API del BCE (examen guardado: historia empalmada con EONIA; la serie actual empieza en 2019)"
+ecb:ESTR,2010-09-07,real,mantener,"fin del periodo de mantenimiento de reservas del BCE (operación de ajuste del último día; Cassola y Huetl, ECB WP 1247): patrón repetido cada mes; valor confirmado en la API del BCE (examen guardado: historia empalmada con EONIA; la serie actual empieza en 2019)"
+ecb:ESTR,2011-09-13,real,mantener,"fin del periodo de mantenimiento de reservas del BCE (operación de ajuste del último día; Cassola y Huetl, ECB WP 1247): patrón repetido cada mes; valor confirmado en la API del BCE (examen guardado: historia empalmada con EONIA; la serie actual empieza en 2019)"
+ecb:ESTR,2019-06-07,real,mantener,"valor oficial (API del BCE y global-rates: máximo del año −0,252); volumen del panel de 611 M€ frente a unos 1.400 los días vecinos: fixing con poco volumen (examen guardado: historia empalmada con EONIA)"
+ecb:ESTR,2019-11-20,real,mantener,"movimiento real del fixing del €STR los días 13 y 20-11-2019 (RaboResearch, 22-11-2019); FRED ECBESTRVOLWGTTRMDMNRT da −0,511 igual; EONIA = €STR + 8,5 pb igual"
+ecb:EXR.D.ARS.EUR,2002-03-26,real,mantener,patrón: crisis del peso argentino de 2002 (ya fuera del universo)
+ecb:EXR.D.BGN.EUR,2005-04-04,error,corregir_dia_anterior,"API del BCE: 1,9441 es un valor único en 2005-2015 (2.607 días en 1,9558, el resto ±1-7 pb); imposible con la caja de conversión; ya en ERRORES_DATO (E12)"
+ecb:EXR.D.BGN.EUR,2005-05-24,error,corregir_dia_anterior,"API del BCE: 1,9620 es un valor único en 2005-2015; imposible con la caja de conversión; ya en ERRORES_DATO (E12)"
+ecb:EXR.D.BGN.EUR,2007-10-04,real,mantener,"API del BCE: el tipo de referencia del lev se mueve ±1-2 pips (1,9559 en 114 días, 1,9560 en 19, 1,9557 en 28); |z| enorme porque la escala es ~0"
+ecb:EXR.D.BGN.EUR,2010-04-08,real,mantener,"API del BCE: el tipo de referencia del lev se mueve ±1-2 pips (1,9559 en 114 días, 1,9560 en 19, 1,9557 en 28); |z| enorme porque la escala es ~0"
+ecb:EXR.D.BGN.EUR,2013-06-24,real,mantener,"API del BCE: el tipo de referencia del lev se mueve ±1-2 pips (1,9559 en 114 días, 1,9560 en 19, 1,9557 en 28); |z| enorme porque la escala es ~0"
+ecb:EXR.D.BGN.EUR,2015-06-05,real,mantener,"API del BCE: el tipo de referencia del lev se mueve ±1-2 pips (1,9559 en 114 días, 1,9560 en 19, 1,9557 en 28); |z| enorme porque la escala es ~0"
+ecb:YC.ALL.3M,2011-11-25,real,mantener,"25-11-2011: subasta de BOT a 6 meses de Italia al 6,5 %; 6M y 1Y suben igual"
+ecb:YC.ALL.3M,2012-05-22,indeterminado,investigar,curva Svensson ajustada por el BCE (no es un dato observado): +31 pb en el 3M y +16 en el 6M que se deshacen; sin hecho documentado ese día
+ecb:YC.ALL.3M,2018-05-29,real,mantener,"29-05-2018: crisis política italiana, el 2 años italiano sube más de 150 pb en el día; 6M y 1Y igual"
+fred:AWHMAN,1982-01-01,real,mantener,ola de frío y temporales de enero de 1982 (BLS)
+fred:CPILFESL,1960-06-01,real,mantener,"patrón: índice redondeado a 1 decimal con variación ~0; ±0,1 puntos dan |z| alto"
+fred:CPILFESL,1962-12-01,real,mantener,"patrón: índice redondeado a 1 decimal con variación ~0; ±0,1 puntos dan |z| alto"
+fred:CPILFESL,1963-01-01,real,mantener,"patrón: índice redondeado a 1 decimal con variación ~0; ±0,1 puntos dan |z| alto"
+fred:CUSR0000SACL1E,1965-02-01,real,mantener,"patrón: índice redondeado a 1 decimal con variación ~0; ±0,1 puntos dan |z| alto"
+fred:CUSR0000SACL1E,1965-03-01,real,mantener,"patrón: índice redondeado a 1 decimal con variación ~0; ±0,1 puntos dan |z| alto"
+fred:DEXCHUS,1981-02-17,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1981-03-04,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1981-04-07,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1981-06-10,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1981-07-14,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1981-07-15,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1981-08-21,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1981-08-25,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1981-09-09,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1981-11-19,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1982-01-05,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1982-02-18,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1982-03-23,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1982-04-16,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1982-06-11,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1982-08-03,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1982-08-25,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1982-09-22,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1982-12-14,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1983-03-14,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1983-04-18,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1983-04-19,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1983-05-11,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1983-06-27,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1983-07-11,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1983-07-25,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1983-09-20,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1984-01-26,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1984-05-24,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1984-05-25,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1984-06-18,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1984-07-26,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1984-09-11,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1984-09-12,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1984-09-25,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1984-10-03,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1985-03-06,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1985-03-20,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1985-05-16,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1985-05-23,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1985-11-18,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1986-06-12,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1991-10-29,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1994-01-07,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1994-01-25,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1994-04-25,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1994-05-12,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1994-06-03,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1994-06-06,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1995-08-04,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1995-09-19,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1995-09-21,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1995-12-11,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1996-05-29,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1997-06-27,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1997-08-13,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1997-08-14,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1997-08-15,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1997-10-08,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1998-01-07,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1998-02-02,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1998-02-09,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1998-03-06,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1998-03-16,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,1998-04-03,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,2001-05-15,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,2001-12-27,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,2002-03-13,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,2002-06-14,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,2003-01-03,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,2003-01-06,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,2003-01-14,indeterminado,mantener,"tipo gestionado con escala ~0; saltos de ±0,01 que se deshacen (posibles erratas de dígito) sin segunda fuente diaria anterior a 2005; fuera del backtest"
+fred:DEXCHUS,2008-09-12,error,corregir_dia_anterior,"BCE (CNY/EUR ÷ USD/EUR) da 6,845 y el Banco de Inglaterra (XUDLBK73) 6,837 ese día; FRED/H.10 6,781 (−1 %) y vuelve a 6,848"
+fred:DEXSZUS,1972-03-13,indeterminado,mantener,anterior a 2007; sin segunda fuente diaria a mano (el BoE no tiene ese día); fuera del backtest
+fred:DEXSZUS,1972-04-10,indeterminado,mantener,anterior a 2007; sin segunda fuente diaria a mano (el BoE no tiene ese día); fuera del backtest
+fred:DEXTAUS,1992-11-13,indeterminado,mantener,anterior a 2007; sin segunda fuente diaria a mano (el BoE no tiene ese día); fuera del backtest
+fred:DEXTAUS,2000-01-06,error,corregir_dia_anterior,"Banco de Inglaterra XUDLTWD 06-01-2000 = 30,78 (FRED 31,75: errata de +1,00 entre 30,80 y 30,85); mismo fallo que el 01-02-2000 ya corregido en E12"
+fred:DEXUSAL,1974-05-17,indeterminado,mantener,anterior a 2007; sin segunda fuente diaria a mano (el BoE no tiene ese día); fuera del backtest
+fred:DEXUSAL,1974-10-03,indeterminado,mantener,anterior a 2007; sin segunda fuente diaria a mano (el BoE no tiene ese día); fuera del backtest
+fred:DFF,1969-06-11,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:DFF,1969-07-02,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:DFF,1969-09-10,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:DFF,1969-11-19,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:DFF,1970-01-07,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:DFF,1973-09-05,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:DFF,1973-11-14,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:DFF,1973-12-26,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:DFF,1974-07-24,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:DFF,1974-12-04,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:DFF,1975-01-08,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:DFF,1975-02-05,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:DFF,1975-03-12,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:DFF,1975-11-05,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:DFF,1977-11-16,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:DFF,1978-07-05,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:DFF,1979-09-05,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:DFF,1979-10-09,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Tuesday"
+fred:DFF,1979-10-22,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Monday"
+fred:DFF,1979-10-24,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:DFF,1980-02-06,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:DFF,1980-02-19,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Tuesday"
+fred:DFF,1980-04-16,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:DFF,1984-10-24,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:DFF,1987-12-16,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:DFF,1988-11-14,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Monday"
+fred:DFF,1988-11-16,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:DFF,1989-04-19,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:DFF,1990-05-16,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:DFF,1990-08-22,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:DFF,1990-09-05,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:DFF,1990-09-19,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:DFF,1990-11-14,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:DFF,1991-01-23,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:DFF,1994-01-18,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Tuesday"
+fred:DFF,1995-07-05,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:DFF,1995-12-20,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:DFF,1996-06-19,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:DFF,2004-08-17,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Tuesday"
+fred:DFF,2005-10-12,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:DFF,2008-09-15,real,mantener,quiebra de Lehman (15-17/09/2008): el EFFR oscila alrededor del objetivo del 2 % (NY Fed)
+fred:DFF,2008-09-16,real,mantener,quiebra de Lehman (15-17/09/2008): el EFFR oscila alrededor del objetivo del 2 % (NY Fed)
+fred:DFF,2008-09-17,real,mantener,quiebra de Lehman (15-17/09/2008): el EFFR oscila alrededor del objetivo del 2 % (NY Fed)
+fred:DFF,2008-10-02,real,mantener,octubre de 2008: el EFFR cotiza muy por debajo del objetivo (2 %) por el exceso de reservas antes del pago de intereses del 9-10 (NY Fed)
+fred:DGS1,2022-06-14,real,mantener,"víspera del FOMC de +75 pb (15-06-2022) tras el IPC del 10-06; el DGS2 marca el máximo el mismo día (3,45) y cae el 15"
+fred:DGS1MO,2017-09-05,real,mantener,"techo de deuda: letras de vencimiento 05-10-2017 tras la fecha X del 29-09; 0,96→1,30 (Wolf Street 05-09-2017) y se deshace con el acuerdo del 06-09 (Bloomberg)"
+fred:DGS3MO,2008-09-24,real,mantener,"huida a la calidad tras Lehman/AIG; DTB3 igual (0,50) y días vecinos 0,23-1,28 (H.15)"
+fred:DGS6MO,2008-10-10,real,mantener,"semana del pánico de octubre de 2008; DTB6 igual (0,82) y DGS3MO 0,60→0,25→0,34 (H.15)"
+fred:DSPIC96,1987-04-01,real,mantener,pago de impuestos de abril de 1987 por las plusvalías realizadas antes de la reforma fiscal de 1986
+fred:DSPIC96,2004-12-01,real,mantener,dividendo extraordinario de Microsoft (32.000 M$) en diciembre de 2004 (BEA)
+fred:DSPIC96,2021-01-01,real,mantener,"cheques de ayuda de la ley de diciembre de 2020 (BEA, renta personal enero 2021)"
+fred:DSPIC96,2021-03-01,real,mantener,"cheques de 1.400 $ del American Rescue Plan (BEA, renta personal marzo 2021)"
+fred:DTB3,2007-08-20,real,mantener,20-08-2007: mayor caída de la letra a 3 meses desde 1987 (−66 pb al cierre; Bloomberg vía prensa)
+fred:DTB3,2008-09-24,real,mantener,"huida a la calidad tras Lehman/AIG; DGS3MO igual (0,49) y días vecinos 0,23-1,28 (H.15)"
+fred:DTB6,2008-10-10,real,mantener,"semana del pánico de octubre de 2008; DGS6MO igual (0,84) (H.15)"
+fred:EFFR,1954-12-15,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:EFFR,1956-01-04,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:EFFR,1957-01-02,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:EFFR,1957-09-04,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:EFFR,1958-01-29,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:EFFR,1958-12-02,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Tuesday"
+fred:EFFR,1959-09-16,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:EFFR,1960-11-17,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Thursday"
+fred:EFFR,1961-04-05,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:EFFR,1961-05-12,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Friday"
+fred:EFFR,1961-08-03,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Thursday"
+fred:EFFR,1962-02-13,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Tuesday"
+fred:EFFR,1962-07-25,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:EFFR,1963-04-03,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:EFFR,1963-04-17,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:EFFR,1963-12-04,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:EFFR,1964-03-04,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:EFFR,1964-10-07,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:EFFR,1964-10-14,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:EFFR,1965-06-23,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:EFFR,1965-12-08,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:EFFR,1966-04-27,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:EFFR,1966-07-13,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:EFFR,1966-09-14,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:EFFR,1968-11-20,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:EFFR,1969-06-11,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:EFFR,1969-07-02,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:EFFR,1969-09-10,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:EFFR,1969-11-19,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:EFFR,1970-01-07,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:EFFR,1991-01-23,real,mantener,"patrón: día de liquidación de reservas (miércoles, hasta 1998) o escala de los años 50-90; este cae en Wednesday"
+fred:EFFR,2008-09-15,real,mantener,quiebra de Lehman (15-17/09/2008): el EFFR oscila alrededor del objetivo del 2 % (NY Fed)
+fred:EFFR,2008-09-16,real,mantener,quiebra de Lehman (15-17/09/2008): el EFFR oscila alrededor del objetivo del 2 % (NY Fed)
+fred:EFFR,2008-09-17,real,mantener,quiebra de Lehman (15-17/09/2008): el EFFR oscila alrededor del objetivo del 2 % (NY Fed)
+fred:EFFR,2008-10-02,real,mantener,octubre de 2008: el EFFR cotiza muy por debajo del objetivo (2 %) por el exceso de reservas (NY Fed)
+fred:ICSA,1992-07-25,real,mantener,patrón administrativo: reactivación de solicitudes con la ley de prestaciones de emergencia (EUC) de julio de 1992
+fred:OVXCLS,2011-11-25,error,corregir_dia_anterior,"Black Friday (media sesión): OVX +53 % y vuelta al día siguiente con VIX 33,98→34,47, GVZ y EVZ a la baja y WTI +0,8 %; EIA STEO dic-2011: «OVX remained fairly flat»; Cboe repite el valor (fallo de cálculo, no mercado)"
+fred:PCEPILFE,2001-09-01,real,mantener,11-S: los siniestros asegurados se registran como precio negativo de los servicios de seguros (BEA)
+fred:PI,2004-12-01,real,mantener,"dividendo extraordinario de Microsoft, diciembre 2004 (BEA)"
+fred:PSAVERT,1987-04-01,real,mantener,pago de impuestos de abril de 1987 (plusvalías de la reforma fiscal de 1986)
+fred:PSAVERT,2004-12-01,real,mantener,"dividendo extraordinario de Microsoft, diciembre 2004 (BEA)"
+fred:PSAVERT,2021-01-01,real,mantener,cheques de ayuda de enero de 2021 (BEA)
+fred:PSAVERT,2021-03-01,real,mantener,"cheques del American Rescue Plan, marzo 2021 (BEA)"
+fred:RECPROUSM156N,1970-01-01,real,mantener,patrón: probabilidad del modelo de Chauvet-Piger ante un mes de datos atípico
+fred:RECPROUSM156N,1974-01-01,real,mantener,patrón: probabilidad del modelo de Chauvet-Piger ante un mes de datos atípico
+fred:RECPROUSM156N,1978-01-01,real,mantener,temporales de enero de 1978 en el modelo
+fred:RECPROUSM156N,1979-04-01,real,mantener,huelga de transportistas (Teamsters) de abril de 1979 en el modelo
+fred:RECPROUSM156N,1987-01-01,real,mantener,patrón: probabilidad del modelo de Chauvet-Piger ante un mes de datos atípico
+fred:RECPROUSM156N,1996-01-01,real,mantener,temporal y cierre del Gobierno de enero de 1996 en el modelo
+fred:RECPROUSM156N,2005-09-01,real,mantener,huracán Katrina (caída de la producción en septiembre de 2005) en el modelo de Chauvet-Piger
+fred:RECPROUSM156N,2008-10-01,real,mantener,"probabilidad del modelo de Chauvet-Piger: rebote de la producción industrial en octubre de 2008 tras los huracanes Gustav e Ike; FRED muestra hoy 88,40"
+fred:SOFR,2019-09-17,real,mantener,"crisis del repo del 17-09-2019 (SOFR 5,25 %, máximo intradía 10 %; NY Fed)"
+fred:TB3MS,1937-04-01,real,mantener,subida del coeficiente de reservas de 1937
+fred:TB3MS,1939-09-01,real,mantener,estallido de la Segunda Guerra Mundial
+fred:TB3SMFFM,2008-09-01,real,mantener,septiembre de 2008: letras hundidas por la huida a la calidad (medias mensuales H.15)
+fred:TB3SMFFM,2022-07-01,real,mantener,"julio de 2022: las letras descuentan la subida de +75 pb del 27-07 y el fondos federales medio va por detrás (TB3MS 2,23 frente a FF 1,68)"
+fred:VIXCLS,2011-08-08,real,mantener,"lunes tras la rebaja del rating de EE. UU. por S&P: VIX cierra en 48,00 (Cboe)"
+fred:VXEEMCLS,2021-04-22,error,corregir_dia_anterior,"Cboe VXEEM_History: apertura 19,71, mínimo 19,16, cierre = máximo = 53,51 (último tick anómalo); VIX 17,5→18,7; ya en curada.ERRORES_DATO (E12)"
+fred:VXEEMCLS,2021-06-23,error,corregir_dia_anterior,"Cboe VXEEM_History: apertura 18,93, mínimo 18,24, cierre = máximo = 39,15 (mismo fallo de último tick que el 22-04-2021); VIX 16,66→16,32"
+fred:W875RX1,1992-12-01,real,mantener,primas adelantadas a diciembre de 1992 ante la subida de impuestos de 1993 (BEA)
+fred:W875RX1,2004-12-01,real,mantener,"dividendo extraordinario de Microsoft, diciembre 2004 (BEA)"
+mof:JGB.2Y,2011-03-14,real,mantener,primer día hábil tras el terremoto de Tohoku; inyección del BoJ de 15 billones de yenes; 1Y y 3Y caen igual
+mof:JGB.30Y,2016-03-08,real,mantener,"8-03-2016: el 30 años cae 21 pb (mayor caída en 3 años) y el 9-03 sube 20 pb (Business Recorder / Reuters); 20Y, 25Y y 40Y igual"
+mof:JGB.3Y,1975-05-21,indeterminado,mantener,datos del MoF de los años 70-80 con escala ~0 (−2 a −15 pb que se deshacen); fuera del backtest
+mof:JGB.3Y,1976-08-11,indeterminado,mantener,datos del MoF de los años 70-80 con escala ~0 (−2 a −15 pb que se deshacen); fuera del backtest
+mof:JGB.3Y,1978-02-08,indeterminado,mantener,datos del MoF de los años 70-80 con escala ~0 (−2 a −15 pb que se deshacen); fuera del backtest
+mof:JGB.40Y,2016-03-08,real,mantener,mismo movimiento del tramo superlargo del 8-9 de marzo de 2016 (Business Recorder / Reuters)
+mof:JGB.4Y,1975-05-21,indeterminado,mantener,datos del MoF de los años 70-80 con escala ~0 (−2 a −15 pb que se deshacen); fuera del backtest
+mof:JGB.4Y,1976-08-04,indeterminado,mantener,datos del MoF de los años 70-80 con escala ~0 (−2 a −15 pb que se deshacen); fuera del backtest
+mof:JGB.4Y,1976-08-11,indeterminado,mantener,datos del MoF de los años 70-80 con escala ~0 (−2 a −15 pb que se deshacen); fuera del backtest
+mof:JGB.4Y,1979-02-22,indeterminado,mantener,datos del MoF de los años 70-80 con escala ~0 (−2 a −15 pb que se deshacen); fuera del backtest
+mof:JGB.4Y,1979-11-22,indeterminado,mantener,datos del MoF de los años 70-80 con escala ~0 (−2 a −15 pb que se deshacen); fuera del backtest
+mof:JGB.6Y,1975-08-21,indeterminado,mantener,datos del MoF de los años 70-80 con escala ~0 (−2 a −15 pb que se deshacen); fuera del backtest
+mof:JGB.6Y,1978-11-21,indeterminado,mantener,datos del MoF de los años 70-80 con escala ~0 (−2 a −15 pb que se deshacen); fuera del backtest
+mof:JGB.7Y,1980-04-14,indeterminado,mantener,datos del MoF de los años 70-80 con escala ~0 (−2 a −15 pb que se deshacen); fuera del backtest
+wb:CHN.NY.GDP.MKTP.KD.ZG,2021-01-01,real,mantener,"rebote tras la COVID: 2,2-2,3 % en 2020, 8,4-8,6 % en 2021 y 3 % en 2022 (Banco Mundial/NBS)"
+fred:VXEEMCLS,2021-08-10,error,corregir_dia_anterior,"Cboe VXEEM_History: cierre = máximo muy por encima de la apertura y del día siguiente (último tick anómalo, como el 2021-04-22)"
+fred:VXEEMCLS,2022-03-28,error,corregir_dia_anterior,"Cboe VXEEM_History: cierre = máximo muy por encima de la apertura y del día siguiente (último tick anómalo, como el 2021-04-22)"
+yf:^VIX9D,2011-08-08,real,mantener,"el S&P 500 cayó un 6,7 % ese día y el VIX pasó de 32 a 48 (auditoría 2026-12-24)"
+yf:^IXIC,1987-10-16,real,mantener,"crac de octubre de 1987: ^GSPC cayó un 20,5 % el día 19 (auditoría 2026-12-24)"
+yf:^IXIC,1987-10-19,real,mantener,"crac de octubre de 1987: ^GSPC cayó un 20,5 % el día 19 (auditoría 2026-12-24)"
+yf:^IXIC,1987-10-20,real,mantener,"crac de octubre de 1987: ^GSPC cayó un 20,5 % el día 19 (auditoría 2026-12-24)"
+yf:^IXIC,1987-10-21,real,mantener,"crac de octubre de 1987: ^GSPC cayó un 20,5 % el día 19 (auditoría 2026-12-24)"
+yf:^RUT,1987-10-16,real,mantener,"crac de octubre de 1987: ^GSPC cayó un 20,5 % el día 19 (auditoría 2026-12-24)"
+yf:^RUT,1987-10-19,real,mantener,"crac de octubre de 1987: ^GSPC cayó un 20,5 % el día 19 (auditoría 2026-12-24)"
+yf:^RUT,1987-10-20,real,mantener,"crac de octubre de 1987: ^GSPC cayó un 20,5 % el día 19 (auditoría 2026-12-24)"
+yf:^RUT,1987-10-21,real,mantener,"crac de octubre de 1987: ^GSPC cayó un 20,5 % el día 19 (auditoría 2026-12-24)"

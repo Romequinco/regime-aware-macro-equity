@@ -13,7 +13,7 @@
   "coste": "0 €",
   "licencia_y_terminos": "Banco de Japón: uso libre citando la fuente",
   "cobertura_inicio": "1998-01-05",
-  "cobertura_fin": "2026-11-17",
+  "cobertura_fin": "2026-12-21",
   "frecuencia": "diaria",
   "retraso_publicacion": "medido en la sonda: días naturales del último dato a la fecha de la sonda: FM01.STRDCLUCON 2. Regla conservadora: hábil siguiente a las 12:00 locales",
   "formato": "json",
@@ -24,27 +24,22 @@
     "series": {
       "boj:FM01.STRDCLUCON": {
         "inicio": "1998-01-05",
-        "fin": "2026-11-17",
-        "n_obs": 7076,
-        "filas_contrato": 7076,
-        "bytes": 222250,
+        "fin": "2026-12-21",
+        "inicio_tabla_vigente": "1998-01-05",
+        "filas_tramo_historico": 0,
+        "n_obs": 7099,
+        "filas_contrato": 7099,
+        "bytes": 222749,
         "dias_naturales_ultimo_dato_a_sonda": 2,
         "fecha_publicacion_mediana_menos_fecha_dias": 1.0
       }
     },
-    "descarga": {
-      "boj:FM01.STRDCLUCON": {
-        "estado": "ok",
-        "bytes": 222250,
-        "segundos": 4.63,
-        "ruta": "D:\\tfm_corpus\\mercados_series\\crudo\\boj\\boj_FM01.STRDCLUCON.json"
-      }
-    }
+    "descarga": {}
   },
   "notas": [
     "vintage 'unico': series de mercado/política monetaria sin revisiones",
     "huecos de la fuente (festivos, '.') descartados: no se inventan filas",
     "IPC de Japón: no lo publica el BoJ (MIC/e-Stat); se usa oecd:CP.JPN"
   ],
-  "fecha_sonda": "2026-11-19"
+  "fecha_sonda": "2026-12-23"
 }

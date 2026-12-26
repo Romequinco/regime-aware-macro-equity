@@ -45,8 +45,6 @@ temas:
 # --- Temas ----------------------------------------------------------------------------------------------------
 temas_reglas:
   # Factores y carteras de Ken French
-  - {si: {id: '~^ff:F3D\.RF$'}, tema: tipos_interes, subtema: libre_riesgo}
-  - {si: {id: '~^ff:IND'}, tema: factores, subtema: sectores}
   - {si: {id: '~^ff:'}, tema: factores, subtema: fama_french}
   # Volatilidad (series y precios)
   - {si: {id: '~^(yf:)?\^MOVE$|^fred:VXTYN$'}, tema: volatilidad, subtema: tipos}
@@ -54,14 +52,11 @@ temas_reglas:
   - {si: {id: '~^(yf:)?\^SKEW$'}, tema: volatilidad, subtema: riesgo_de_cola}
   - {si: {id: '~^deriv:VOLREAL|^gw:M\.svar$'}, tema: volatilidad, subtema: realizada}
   - {si: {id: '~VIX|^fred:(VXNCLS|VXDCLS|VXEEMCLS|VXEWZCLS|RVXCLS)$|^\^VXN$'}, tema: volatilidad, subtema: renta_variable}
-  - {si: {bucket: volatilidad}, tema: volatilidad, subtema: renta_variable}
-  - {si: {bucket: volatilidad_tipos}, tema: volatilidad, subtema: tipos}
   # Condiciones financieras y estrés
   - {si: {id: '~^ofr:|^fred:(NFCI|ANFCI|NFCICREDIT|NFCILEVERAGE|NFCIRISK|STLFSI4|KCFSI|CFSI)$'}, tema: condiciones_financieras, subtema: estres}
   # Crédito y diferenciales
   - {si: {id: '~^fred:(AAA|BAA|DAAA|DBAA|BAAFFM)$|^deriv:DBAA|^gw:M\.corpr$'}, tema: credito_spreads, subtema: corporativo}
-  - {si: {id: '~^fred:(TEDRATE|DED3|DCPF3M|LIOR3M)$|^deriv:DCPF3M'}, tema: credito_spreads, subtema: financiacion}
-  - {si: {id: '~^bis:WS_(CREDIT_GAP|DSR)\.'}, tema: credito_spreads, subtema: credito_privado}
+  - {si: {id: '~^fred:(TEDRATE|DED3|DCPF3M)$|^deriv:DCPF3M'}, tema: credito_spreads, subtema: financiacion}
   - {si: {id: '~^fred:(DRALACBS|DRCCLACBS|DRSFRMACBS|CORCCACBS)$'}, tema: credito_spreads, subtema: morosidad}
   - {si: {id: '~^fred:(BUSLOANS|CONSUMER|REALLN|TOTBKCR|TOTLL|TOTALSL|REVOLSL|BCNSDODNS|CMDEBT|TDSP)$'}, tema: credito_spreads, subtema: credito_bancario}
   # Monetario
@@ -75,10 +70,9 @@ temas_reglas:
   - {si: {id: '~^fred:DFII'}, tema: curva, subtema: real}
   - {si: {id: '~^fred:(DGS\d+|DGS\d+MO|GS\d+)$|^ust:|^(yf:)?\^(TNX|TYX|FVX)$|^shiller:LONGRATE$|^gw:M\.(lty|ltr)$'}, tema: curva, subtema: soberana}
   - {si: {id: '~^(boe|mof|boc|bbk|rba):|^ecb:YC\.'}, tema: curva, subtema: soberana}
-  - {si: {fuente: [boe_curvas, mof_jgb, boc_curva, bce_curvas, ust_curva, bundesbank]}, tema: curva, subtema: soberana}
   # Tipos de interés a corto (oficiales, interbancarios y letras)
   - {si: {id: '~^fred:(FEDFUNDS|DFF|EFFR|IORB|DPCREDIT|FEDTARMD)$|^ecb:(DFR|MRO)$|^bis:WS_CBPOL\.'}, tema: tipos_interes, subtema: oficial}
-  - {si: {id: '~^fred:(SOFR|OBFR)$|^ecb:(ESTR|EONIA)$|^boj:|^deriv:SOFR-EFFR$'}, tema: tipos_interes, subtema: interbancario}
+  - {si: {id: '~^fred:(SOFR|OBFR|LIOR3M)$|^ecb:(ESTR|EONIA)$|^boj:|^deriv:SOFR-EFFR$'}, tema: tipos_interes, subtema: interbancario}
   - {si: {id: '~^fred:(DTB\w+|TB3MS|TB3SMFFM)$|^(yf:)?\^IRX$|^gw:M\.(tbl|Rfree)$'}, tema: tipos_interes, subtema: letras}
   # Divisas
   - {si: {id: '~^ecb:EXR\.|^fred:DEX'}, tema: divisas, subtema: bilateral}
@@ -91,8 +85,7 @@ temas_reglas:
   - {si: {id: '~^fred:(PPI\w+|WPU\w+|WPSFD\w+)$'}, tema: inflacion, subtema: produccion}
   - {si: {id: '~^fred:(IQ|IR)$'}, tema: inflacion, subtema: comercio_exterior}
   - {si: {id: '~^fred:GDPDEF$'}, tema: inflacion, subtema: deflactor}
-  - {si: {id: '~^fred:(CPI|CUSR)|^ecb:HICP\.|^eurostat:HICP|^oecd:CP\.|FP\.CPI|^gw:M\.infl$|^shiller:CPI$'}, tema: inflacion, subtema: ipc}
-  - {si: {grupo: precios}, tema: inflacion, subtema: ipc}
+  - {si: {id: '~^fred:(CPI|CUSR)|^ecb:HICP\.|^ecbrtd:M\.S0\.N\.P_C_|^eurostat:HICP|^oecd:CP\.|FP\.CPI|^gw:M\.infl$|^shiller:CPI$'}, tema: inflacion, subtema: ipc}
   # Materias primas
   - {si: {id: '~^fred:WTISPLC$|^(yf:)?(GC=F|\^BCOM|\^SPGSCI)$'}, tema: materias_primas, subtema: precios}
   - {si: {bucket: oro}, tema: materias_primas, subtema: oro}
@@ -104,11 +97,10 @@ temas_reglas:
   - {si: {id: '~^shiller:(CAPE|E|D)$|^gw:M\.(bm|ntis)$|^fred:NCBEILQ027S$'}, tema: valoracion, subtema: bolsa}
   - {si: {id: '~^fred:(CP|CPATAX)$'}, tema: valoracion, subtema: beneficios}
   # Renta variable (series de índices y de rentabilidad)
-  - {si: {id: '~^shiller:P$|^gw:M\.(Index|CRSP_SPvw|CRSP_SPvwx)$'}, tema: renta_variable, subtema: indices}
   - {si: {tipo: serie, fuente: yfinance}, tema: renta_variable, subtema: indices}
   # Empleo
   - {si: {id: '~^fred:(ICSA|CCSA)$'}, tema: empleo, subtema: peticiones_subsidio}
-  - {si: {id: '~^fred:(UNRATE|U6RATE|NROU|UEMP27OV|UNRATEMD)$|UNEMP|une_rt|UNEHRT|SL\.UEM'}, tema: empleo, subtema: paro}
+  - {si: {id: '~^fred:(UNRATE|U6RATE|NROU|UEMP27OV|UNRATEMD)$|UNEMP|une_rt|UNEHRT|L_UNETO|SL\.UEM'}, tema: empleo, subtema: paro}
   - {si: {id: '~^fred:JTS'}, tema: empleo, subtema: vacantes_y_rotacion}
   - {si: {id: '~^fred:(AHETPI|CES0500000003|ECIALLCIV|ULCNFB)$'}, tema: empleo, subtema: salarios}
   - {si: {id: '~^fred:(PAYEMS|USPRIV|MANEMP|USCONS|TEMPHELPS|CE16OV|CLF16OV)$'}, tema: empleo, subtema: empleo}
@@ -119,11 +111,10 @@ temas_reglas:
   - {si: {id: '~^fred:NETEXC$'}, tema: sector_exterior, subtema: comercio}
   # Actividad
   - {si: {grupo: recesion}, tema: actividad, subtema: recesion}
-  - {si: {id: '~^fred:USRECD$'}, tema: actividad, subtema: recesion}
   - {si: {id: '~BS-ESI|^fred:UMCSENT$'}, tema: actividad, subtema: encuestas}
   - {si: {grupo: encuestas}, tema: actividad, subtema: encuestas}
   - {si: {id: '~^oecd:LI_|^fred:(USALOLITOAASTSAM|BBKMLEIX|CFNAI|CFNAIMA3|USPHCI|WEI)$'}, tema: actividad, subtema: indicadores_ciclicos}
-  - {si: {id: '~namq_10_gdp|^ecb:MNA\.|NY\.GDP|^fred:(GDPNOW|BBKMGDP)$'}, tema: actividad, subtema: pib}
+  - {si: {id: '~namq_10_gdp|^ecb:MNA\.|^ecbrtd:Q\.S0\.S\.G_GDPM|^deriv:PIB_EA_VINTAGES$|NY\.GDP|^fred:(GDPNOW|BBKMGDP)$'}, tema: actividad, subtema: pib}
   - {si: {grupo: pib}, tema: actividad, subtema: pib}
   - {si: {grupo: consumo}, tema: actividad, subtema: consumo}
   - {si: {id: '~^fred:TNWBSHNO$'}, tema: actividad, subtema: hogares}
@@ -225,6 +216,7 @@ zona_mercado:
 
 zonas:
   # Excepciones por id
+  - {si: {id: '~^fred:LIOR3M$'}, zona: GB}                 # tipo británico (auditoría 2026-12-24)
   - {si: {id: '~^(yf:)?\^W5000$'}, zona: US}          # Yahoo lo da en XLON (saneado P21)
   - {si: {id: '~^6E=F$'}, zona: EA}
   - {si: {id: '~^AUDUSD=X$'}, zona: AU}
@@ -261,7 +253,6 @@ zonas:
   - {si: {bucket: '~desarrollados'}, zona: WLD}
   - {si: {bucket: '~eeuu$|^rf_municipal$|^rf_titulizaciones$|^rf_credito_|^rf_ligada_inflacion$|^liquidez_usd$|^volatilidad'}, zona: US}
   - {si: {bucket: rv_europa}, zona: EU}
-  - {si: {bucket: rv_japon}, zona: JP}
   - {si: {bucket: rv_china}, zona: CN}
   - {si: {bucket: '~emergentes$'}, zona: EM}
   - {si: {bucket: rv_asia_pacifico}, zona: APAC}
@@ -299,15 +290,75 @@ agentes_reglas:
 # previa en lista_curada.yaml: qué usar para fechas anteriores. Se suman a los avisos de TODAS las reglas que
 # cumplen; si nombran un id del catálogo publicado después que la fila, llevan su etiqueta de visibilidad.
 # (Las que sí tienen historia previa ya lo dicen: «su historia anterior está en ...».)
+# Un aviso no sale hasta la última fecha que cita (un mes o un año, cuando acaba). Opcional: 'desde', si se supo más
+# tarde, y 'antes', el texto que se ve mientras tanto (no puede revelar nada posterior). Con «; », son varios avisos
+# con la misma fecha; los hechos independientes van en reglas aparte.
+# Nombres propios de una serie (las del Banco Mundial salen de un patrón del catálogo)
+nombres:
+  wb:EMU.FP.CPI.TOTL.ZG: Banco Mundial (WDI), inflación de la zona euro (no es el IPCA oficial), variación anual
+
 avisos_reglas:
-  - {si: {id: '~^ofr:FSI'}, aviso: 'publicada desde 2017-10-25: antes, fred:KCFSI o fred:CFSI'}
   - {si: {id: '~^fred:STLFSI4$'}, aviso: 'versión 4 publicada desde 2022-11-10: antes, fred:KCFSI, fred:CFSI o fred:NFCI'}
   - {si: {id: '~^fred:(SOFR|OBFR)$|^deriv:SOFR-EFFR$'}, aviso: 'antes de su primera publicación, el tipo a un día en dólares es fred:EFFR (o fred:DFF)'}
   - {si: {id: '~^fred:IORB$'}, aviso: 'antes de 2021-07-29 la Fed remuneraba las reservas con IOER (no está en la base): fred:EFFR o fred:DFF'}
-  - {si: {id: '~^fred:SAHM'}, aviso: 'reconstruida desde 2019: para fechas anteriores, calcularla con fred:UNRATE'}
-  - {si: {id: '~^eurostat:ei_bssi_m_r2\.M\.BS-ESI-I\.SA\.EA2[01]$'}, aviso: 'el ESI de la zona euro solo se ve desde 2023: antes, eurostat:ei_bssi_m_r2.M.BS-ESI-I.SA.EU27_2020 o los de DE, FR e IT'}
-  - {si: {id: '~^ecb:HICP\.M\.U2\.N\.XEF000'}, aviso: 'sin historia previa en la base: antes de 2026-01-28 no hay inflación subyacente de la zona euro (solo la general, eurostat:HICP_EMP.EA)'}
+  - {si: {id: '~^fred:SAHM'}, aviso: 'reconstruida hacia atrás: para fechas anteriores a su publicación, calcularla con fred:UNRATE'}
   - {si: {id: '~^ust:PAR\.(6W|2M|4M)$'}, aviso: 'plazo nuevo del Tesoro: antes, fred:DTB3 o fred:DGS1MO'}
+  # Auditoría variable a variable (2026-12-24)
+  - {si: {id: '~^ecb:YC\.'}, aviso: 'el BCE empezó a publicar sus curvas el 2007-07-10: lo anterior se ve desde ese día'}
+  - {si: {id: '~^yf:\^SKEW$'}, aviso: 'Cboe lanzó el índice el 2011-02-23: lo anterior se ve desde ese día'}
+  - {si: {id: '~^yf:\^VIX3M$'}, aviso: 'Cboe lanzó el índice el 2007-12-11: lo anterior se ve desde ese día'}
+  - {si: {id: '~^yf:\^VVIX$'}, aviso: 'Cboe lanzó el índice el 2012-03-14: lo anterior se ve desde ese día'}
+  - {si: {id: '~^yf:\^VIX9D$'}, aviso: 'Cboe lanzó el índice el 2013-10-01: lo anterior se ve desde ese día'}
+  - {si: {id: '~^yf:\^VIX6M$'}, aviso: 'Cboe lanzó el índice el 2013-11-27: lo anterior se ve desde ese día'}
+  - {si: {id: '~^fred:VXTYN$'}, aviso: 'Cboe lanzó el índice el 2013-05-23: lo anterior se ve desde ese día'}
+  - {si: {id: '~^fred:LIOR3M$'}, aviso: 'tipo británico en libras, no en dólares: para el dólar, fred:TEDRATE', antes: 'tipo británico en libras, no en dólares'}
+  - {si: {id: '~^bis:WS_CBPOL\.M\.XM$'}, aviso: 'cambia de instrumento en septiembre de 2024 (del tipo principal al de la facilidad de depósito): el paso de 4,25 a 3,50 no es una bajada de 0,75; para medir movimientos, ecb:DFR', antes: 'es el tipo principal de financiación; el de la facilidad de depósito es ecb:DFR'}
+  - {si: {id: '~^bis:WS_CBPOL\.M\.CN$'}, aviso: 'cambia de instrumento el 2019-08-20: antes, tipo de préstamo oficial; desde entonces, LPR a un año', antes: 'es el tipo de préstamo oficial'}
+  - {si: {id: '~^bis:WS_CBPOL\.M\.US$'}, aviso: 'hasta diciembre de 1985 es el tipo efectivo de un solo día, no el objetivo: para historia larga, fred:FEDFUNDS'}
+  - {si: {id: '~^boc:BOND\.RRB$'}, aviso: 'es un rendimiento real (descontada la inflación): no se compara con un bono nominal'}
+  - {si: {id: '~^(yf:)?\^BCOM$'}, aviso: 'hueco del 2014-09-08'}
+  - {si: {id: '~^(yf:)?\^BCOM$'}, aviso: 'sin segunda fuente con que contrastarla'}
+  - {si: {id: '~^(yf:)?\^MOVE$'}, aviso: 'huecos de Yahoo: 62 sesiones sin dato en 2003 y 2012-2019, sin rellenar', antes: 'puede traer huecos de Yahoo, sin rellenar'}
+  - {si: {id: '~^(yf:)?\^RUA$'}, aviso: 'huecos de Yahoo: 29 sesiones de 2018-2021 sin dato, sin rellenar', antes: 'puede traer huecos de Yahoo, sin rellenar'}
+  - {si: {id: '~^yf:\^SKEW$'}, aviso: 'valores oficiales de Cboe; el día que Cboe no trae, el valor de Yahoo'}
+  - {si: {id: '~^\^SKEW$'}, aviso: 'precios de Yahoo, con huecos rellenados con el cierre anterior: para el dato oficial de Cboe, get_serie("yf:^SKEW")', antes: 'precios de Yahoo, con huecos rellenados con el cierre anterior'}
+  - {si: {id: '~^(yf:)?\^W5000$'}, aviso: 'huecos de Yahoo: sin dato en algunos festivos de Londres'}
+  - {si: {id: '~^(yf:)?\^W5000$'}, aviso: 'salto permanente de +2,1 % el 2023-05-31: para rentabilidades diarias, yf:^RUA'}
+  - {si: {id: '~^(yf:)?\^RUI$'}, aviso: 'cierres retrasados un día en 2009 y 2011 (notas de yf:^RUI): para rentabilidades diarias, yf:^RUA o yf:^GSPC'}
+  - {si: {id: '~^(yf:)?\^RUI$'}, aviso: 'cierres retrasados un día también en 2022'}
+  - {si: {id: '~^(yf:)?\^NYA$'}, aviso: 'cierre dudoso el 2011-08-10'}
+  - {si: {id: '~^(yf:)?\^NYA$'}, aviso: 'cierres repetidos el 2020-07-14, 2020-09-04 y 2020-09-21'}
+  - {si: {id: '~^(yf:)?\^SP500TR$'}, aviso: 'cierre dudoso el 1990-01-24'}
+  - {si: {id: '~^(yf:)?\^SP500TR$'}, aviso: 'cierres dudosos el 2019-03-12 y 2019-07-03'}
+  - {si: {id: '~^yf:\^(FVX|TNX|IRX)$'}, aviso: 'huecos conocidos, antes de 2017: festivos del mercado de deuda en que la bolsa abrió', antes: 'sin dato en los festivos del mercado de deuda en que la bolsa abre'}
+  - {si: {id: '~^fred:EVZCLS$'}, aviso: 'desde 2023 repite muchos cierres (59 de 252 en 2024): no usarla como señal diaria'}
+  - {si: {id: '~^fred:EVZCLS$'}, aviso: 'hueco de 8 sesiones entre 2007-11 y 2008-01'}
+  - {si: {id: '~^fred:(MICH|UMCSENT)$'}, aviso: 'FRED la sirve con cerca de un mes de retraso: el último mes puede faltar aunque ya sea público'}
+  - {si: {id: '~^fred:DGS30$'}, aviso: 'entre 2002-02-19 y 2006-02-08 el Tesoro no emitía a 30 años: para ese tramo, yf:^TYX', antes: 'desde el 2002-02-19 el Tesoro no emite a 30 años y la serie no trae dato: usar yf:^TYX'}
+  - {si: {id: '~^fred:DGS30$'}, aviso: 'el dato de 2002-02-19 a 2006-02-08 es una estimación publicada el 2020-07-22 (0,11 puntos por encima de yf:^TYX de media)'}
+  - {si: {id: '~^fred:DFII5$'}, aviso: 'escalón sin explicar entre el 2008-11-28 y el 2008-12-02 (de 4,17 a 1,73), en plena falta de liquidez de los TIPS'}
+  - {si: {id: '~^fred:DEXSZUS$'}, aviso: 'posibles erratas de la fuente el 1972-03-13 y el 1972-04-10'}
+  - {si: {id: '~^fred:CP(IAUCSL|ILFESL)$'}, desde: 2025-12-18, aviso: 'octubre de 2025 no se publicó: es un relleno con el valor de septiembre'}
+  - {si: {id: '~^fred:RRSFS$'}, desde: 2026-01-15, aviso: 'octubre de 2025 no se publicó: es un relleno con el valor de septiembre'}
+  - {si: {id: '~^ecb:YC\.ALL\.'}, aviso: 'en otoño de 2010 los plazos de 20 y 30 años son poco fiables'}
+  - {si: {id: '~^ecb:YC\.ALL\.'}, aviso: 'día dudoso el 2011-11-01 (fallo de un día en el ajuste de la curva)'}
+  - {si: {id: '~^ecb:YC\.ALL\.'}, aviso: 'días dudosos el 2012-02-01 y el 2012-05-22 (fallo de un día en el ajuste de la curva)'}
+  - {si: {id: '~^ecb:EXR\.D\.THB\.EUR$'}, aviso: 'escalón a finales de febrero de 2008, al retirarse los controles de capital de Tailandia (causa supuesta, sin confirmar)'}
+  - {si: {id: '~^boe:NOM\.'}, aviso: 'el 1982-03-31 la curva británica cambia de forma de un día para otro: no usar su pendiente ese año'}
+  - {si: {id: '~^oecd:CP\.CHN$'}, aviso: 'solo ediciones desde 2009-11: las anteriores daban inflación interanual, no nivel de precios'}
+  - {si: {id: '~^oecd:UNEMP\.DEU$'}, desde: 2007-12-01, aviso: 'la edición 2007-11 cambia la definición (agosto de 2007 pasa de 6,3 a 8,3 %): no comparar valores vistos antes y después'}
+  - {si: {id: '~^(ecbrtd:M\.S0\.N\.P_C_OV\.A|oecd:CP\.EA20)$'}, aviso: 'wb:EMU.FP.CPI.TOTL.ZG no es la misma medida: no unirlas en una sola serie'}
+  - {si: {id: '~^wb:EMU\.FP\.CPI\.TOTL\.ZG$'}, aviso: 'no es la inflación oficial (IPCA): parece la mediana de los países; para la oficial, ecbrtd:M.S0.N.P_C_OV.A'}
+  - {si: {id: '~^wb:GBR\.FP\.CPI\.TOTL\.ZG$'}, aviso: 'el índice británico cambia de definición entre ediciones: para inflación reciente, oecd:CP.GBR'}
+  - {si: {id: '~^wb:USA\.FP\.CPI\.TOTL\.ZG$'}, desde: 2026-08-01, aviso: 'el Banco Mundial no da 2025 para EE. UU.: usar fred:CPIAUCSL'}
+  - {si: {id: '~^wb:CAN\.NY\.GDP'}, aviso: 'valores anteriores a 1971 poco fiables en las ediciones antiguas'}
+  - {si: {id: '~^wb:GBR\.NY\.GDP'}, aviso: 'el valor de 1970 cambia mucho de una edición a otra: no usarlo'}
+  - {si: {id: '~^MRO\.L$'}, aviso: 'dividendos de los primeros años anulados por un error de escala de Yahoo: la rentabilidad total de esos años no los incluye'}
+  - {si: {id: '~^wb:'}, aviso: 'una edición incompleta no borra lo ya publicado: se mantiene el último valor conocido'}
+  - {si: {id: '~^wb:CHN\.SL\.UEM'}, aviso: 'hueco: 1979 no aparece en ninguna edición'}
+  - {si: {id: '~^ff:F3M\.'}, aviso: 'cada edición trae varios meses a la vez: un mes nuevo se ve de media unos 185 días después de acabar'}
+  - {si: {id: '~^deriv:(DBAA-DGS10|DGS10-DFF)$'}, aviso: 'el 1991-01-29 difiere en 0,02 del diferencial de FRED: aquí se aplica la revisión del bono de 2020-07-21'}
+  - {si: {id: '~^fred:(FEDTARMD|PCECTPIMD|UNRATEMD)$'}, aviso: 'cada previsión se ve desde la reunión en que se publicó, también la de los años siguientes'}
 
 # --- Descripciones --------------------------------------------------------------------------------------------
 # Plantillas (castellano sencillo, 1-2 frases): {nombre}, {unidad}, {frecuencia}, {fuente}, {clase}, {mercado},
@@ -320,6 +371,7 @@ plantillas:
 nombres_fuente:
   fred_alfred: FRED/ALFRED
   bce: BCE
+  bce_rtd: BCE (Real-Time Database)
   bce_curvas: curvas del BCE
   bis: BIS
   worldbank: Banco Mundial
@@ -432,14 +484,13 @@ palabras_por_id:
   yf:^GSPC: [sp500, s&p 500, spx, bolsa eeuu]
   ecb:EXR.D.USD.EUR: [eurusd, eur usd, dolar euro]
   fred:DEXUSEU: [eurusd, eur usd, dolar euro]
-  ecb:HICP.M.U2.N.000000.4D0.ANR: [ipc zona euro, inflacion zona euro, hicp]
-  ecb:HICP.M.U2.N.XEF000.4D0.ANR: [inflacion subyacente zona euro, core hicp]
+  ecbrtd:M.S0.N.P_C_OV.A: [ipc zona euro, inflacion zona euro, hicp]
+  ecbrtd:M.S0.S.L_UNETO.F: [paro zona euro, desempleo zona euro]
+  deriv:PIB_EA_VINTAGES: [pib zona euro, crecimiento zona euro, pib real zona euro]
   ecb:DFR: [tipo de deposito, tipo oficial bce]
   ecb:MRO: [tipo oficial bce, tipo de intervencion]
-  shiller:CAPE: [per de shiller, per ajustado al ciclo]
   yf:^MOVE: [vix de los bonos]
   yf:DX-Y.NYB: [dxy, indice dolar]
-  ecb:LFSI.M.U2.S.UNEHRT.TOTAL0.15_74.T: [paro zona euro, desempleo zona euro]
   fred:UMCSENT: [sentimiento del consumidor, confianza del consumidor, consumer sentiment, michigan]
   bbk:BBSIS.D.I.ZST.ZI.EUR.S1311.B.A604.R10XX.R.A.A._Z._Z.A: [bund, bono aleman, bund 10 anos]
   HYG: [spread high yield, credito high yield, bono basura]
@@ -471,27 +522,21 @@ descripciones:
   fred:ICSA: Peticiones iniciales de subsidio de paro en EE. UU., número semanal desestacionalizado. Es el dato de empleo más rápido y una subida sostenida avisa de deterioro.
   fred:NFCI: Índice nacional de condiciones financieras de la Fed de Chicago, en desviaciones típicas (semanal). Por encima de 0 las condiciones son más tensas que la media y por debajo más holgadas.
   fred:STLFSI4: Índice de estrés financiero de la Fed de St. Louis (versión 4), 0 = normal (semanal). Valores positivos indican más estrés que la media.
-  deriv:DBAA-DGS10: Diferencial entre los bonos corporativos Baa de Moody's y el Tesoro a 10 años, en puntos porcentuales (diario, cálculo propio). Mide el riesgo de crédito corporativo desde 1986 (las OAS de ICE BofA no están en la base curada, porque solo había desde 2023).
+  deriv:DBAA-DGS10: Diferencial entre los bonos corporativos Baa de Moody's y el Tesoro a 10 años, en puntos porcentuales (diario, cálculo propio). Mide el riesgo de crédito corporativo desde 1986.
   yf:^GSPC: Índice S&P 500 (solo precio, sin dividendos), en puntos (diario). Es la referencia de la bolsa de EE. UU. y de la renta variable mundial.
   yf:^SP500TR: S&P 500 con los dividendos reinvertidos (total return), en puntos (diario). Sirve para medir la rentabilidad total de la bolsa de EE. UU.
   yf:^MOVE: Índice MOVE, volatilidad implícita a un mes de los bonos del Tesoro de EE. UU., en puntos básicos (diario). Es el «VIX de los bonos» y sube cuando hay incertidumbre sobre los tipos.
   ecb:EXR.D.USD.EUR: Tipo de cambio de referencia del BCE, dólares por euro (EURUSD), diario. Es la referencia para convertir entre euros y dólares.
   fred:DEXUSEU: Dólares por euro al mediodía de Nueva York (H.10 de la Fed), diario. Es la alternativa americana al EURUSD del BCE.
-  fred:DTWEXBGS: Índice nominal amplio del dólar frente a las divisas de sus socios comerciales (Fed, enero de 2006 = 100, diario). Sube cuando el dólar se aprecia.
   yf:DX-Y.NYB: Índice dólar DXY de ICE, el dólar frente a una cesta de seis divisas dominada por el euro, en puntos (diario). Es la medida rápida y más seguida de la fuerza del dólar.
-  ecb:HICP.M.U2.N.000000.4D0.ANR: Inflación general de la zona euro (HICP), tasa interanual en % (mensual, con la composición de cada fecha). El BCE fija su objetivo del 2 % sobre esta medida.
-  ecb:HICP.M.U2.N.XEF000.4D0.ANR: Inflación subyacente de la zona euro (HICP sin energía, alimentos, alcohol ni tabaco), tasa interanual en % (mensual). Muestra la tendencia de fondo de los precios en el euro.
   ecb:DFR: Tipo de la facilidad de depósito del BCE, en % anual (con su fecha de efecto). Con exceso de liquidez en el sistema es el tipo oficial que guía el corto plazo del euro.
-  ecb:MRO: Tipo de las operaciones principales de financiación del BCE, en % anual (con su fecha de efecto). Fue el tipo de referencia del euro cuando no sobraba liquidez.
+  ecb:MRO: Tipo de las operaciones principales de financiación del BCE, en % anual (con su fecha de efecto). Es el tipo de referencia del euro cuando no sobra liquidez.
   ecb:ESTR: €STR, tipo a un día sin garantía del mercado monetario del euro, en % anual (diario, desde 2019). Sustituye al EONIA como referencia del corto plazo en euros.
   ecb:YC.AAA.10Y: Tipo al contado a 10 años de la curva de bonos AAA de la zona euro (BCE, modelo Svensson), en % anual (diario). Es la referencia del tipo largo sin riesgo en euros, cercana al Bund alemán.
-  ecb:LFSI.M.U2.S.UNEHRT.TOTAL0.15_74.T: Tasa de paro de la zona euro (15-74 años), en % de la población activa (mensual, desestacionalizada, composición de cada fecha). Es el indicador clave del mercado laboral del euro.
-  eurostat:namq_10_gdp.Q.CLV_PCH_SM.SCA.B1GQ.EA: Crecimiento interanual del PIB real de la zona euro (Eurostat), en % (trimestral, desestacionalizado). Mide el ciclo económico del área del euro.
-  ff:F3D.Mkt-RF: Factor mercado de Fama-French, rentabilidad diaria de la bolsa de EE. UU. menos el tipo libre de riesgo, en %. Es la prima de riesgo de la renta variable día a día.
-  ff:F3D.SMB: Factor tamaño (SMB) de Fama-French, rentabilidad diaria de las empresas pequeñas menos las grandes, en %. Indica si las de baja capitalización lo hacen mejor que las grandes.
-  ff:F3D.HML: Factor valor (HML) de Fama-French, rentabilidad diaria de las empresas baratas (valor contable alto) menos las caras, en %. Mide si el estilo valor gana al de crecimiento.
-  ff:MOMD.Mom: Factor momentum de Ken French, rentabilidad diaria de las acciones que más han subido en el último año menos las que más han bajado, en %. Mide la tendencia a seguir lo que ya subió.
-  shiller:CAPE: CAPE de Shiller, precio real del S&P 500 entre la media de 10 años de los beneficios reales (ratio, mensual). Valores altos indican una bolsa cara y rentabilidades a largo plazo más bajas.
+  ecbrtd:M.S0.N.P_C_OV.A: Inflación general de la zona euro (HICP), tasa interanual en % (mensual, con la composición de cada fecha), tal como se publicó en cada fecha (vintages del RTD del BCE). El BCE fija su objetivo del 2 % sobre esta medida.
+  ecbrtd:M.S0.S.L_UNETO.F: Tasa de paro de la zona euro, en % de la población activa (mensual, desestacionalizada, composición de cada fecha), tal como se publicó en cada fecha (vintages del RTD del BCE). Es el indicador clave del mercado laboral del euro.
+  deriv:PIB_EA_VINTAGES: Crecimiento interanual del PIB real de la zona euro, en % (trimestral, desestacionalizado, composición de cada fecha), tal como se conocía en cada fecha (calculado dentro de cada vintage del RTD del BCE). Mide el ciclo económico del área del euro.
+  ecbrtd:Q.S0.S.G_GDPM_TO_C.E: PIB real de la zona euro en volumen encadenado (millones de euros del año base de cada vintage), trimestral, por vintage del RTD del BCE. Para el crecimiento, usar deriv:PIB_EA_VINTAGES (PIB_EA).
   fred:T10YIE: Inflación implícita a 10 años (breakeven), Tesoro nominal a 10 años menos el TIPS a 10 años, en % anual (diario). Es la inflación media que descuenta el mercado.
   fred:T5YIFR: Inflación esperada a 5 años dentro de 5 años (5y5y), en % anual (diario). Sirve para saber si las expectativas de inflación a largo plazo siguen ancladas.
   fred:DFII10: Rendimiento real del bono ligado a la inflación (TIPS) a 10 años, en % anual (diario). Es el tipo de interés real; cuando sube endurece las condiciones financieras.
@@ -499,10 +544,8 @@ descripciones:
   fred:A191RL1Q225SBEA: Crecimiento del PIB real de EE. UU., variación trimestral anualizada en %. Es el titular del dato de PIB; dos trimestres negativos se asocian a una recesión.
   fred:INDPRO: Índice de producción industrial de EE. UU. (2017 = 100, mensual). Indicador coincidente del ciclo que cubre industria, minería y suministros.
   fred:SAHMREALTIME: Regla de Sahm en tiempo real, en puntos porcentuales (mensual). Si la media de 3 meses del paro sube 0,5 puntos sobre su mínimo de 12 meses, suele indicar que ya ha empezado una recesión.
-  fred:USRECD: Indicador diario de recesión del NBER (1 = recesión, 0 = expansión). El NBER fecha las recesiones con muchos meses de retraso, así que hay que usarlo con cuidado en tiempo real.
   fred:WTISPLC: Precio al contado del petróleo WTI, media mensual en dólares por barril. Es la referencia del precio de la energía y mueve una parte de la inflación.
   yf:GC=F: Futuro continuo del oro en COMEX, en dólares por onza troy (diario). Activo refugio que suele subir con tipos reales bajos o en momentos de miedo.
-  ofr:FSI: Índice de estrés financiero de la OFR (diario; 0 = estrés medio). Resume crédito, bolsa, financiación, tipos y volatilidad en un solo número.
   fred:UMCSENT: Confianza del consumidor de la Universidad de Michigan (índice, primer trimestre de 1966 = 100, mensual). Anticipa el gasto de los hogares.
   fred:WALCL: Activos totales de la Reserva Federal (H.4.1), en millones de dólares (semanal). Mide el tamaño del balance de la Fed, que sube con las compras de bonos (QE) y baja con su reducción (QT).
   fred:M2SL: Masa monetaria M2 de EE. UU. (H.6), en miles de millones de dólares (mensual, desestacionalizada). Mide el dinero en manos del público (efectivo, depósitos y fondos del mercado monetario).

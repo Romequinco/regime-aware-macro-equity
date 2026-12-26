@@ -119,6 +119,7 @@ publicadores:
     huso: America/New_York
     dia: siguiente_habil
     habiles: us_federal
+    fechas_oficiales: {desde: "2014-03-31"}   # revisión externa E01: el calendario no prevé los cierres de Washington
     fuente: https://www.federalreserve.gov/releases/h15/
     verificado: true
     notas:
@@ -126,7 +127,11 @@ publicadores:
       - "Medido en ALFRED (bloque 2): DGS10 y DTB3 15/15 y DFF 15/15 días hábiles de sep-oct 2026 con realtime_start = hábil siguiente; FRED last_updated 16:16 NY (DGS10, DTB3, DFF, DFII10, DPCREDIT)"
       - "DFF trae sábados y domingos (el tipo del viernes): salen con el dato del lunes, el martes (medido 6/6). Regla de siguiente_habil: hábil posterior al primer hábil >= D"
       - "FRED release 18: 444 fechas de publicación de 2025-01-02 a 2026-10-09, todas de lunes a viernes"
-      - "Histórico (sonda del bloque 2, sin reproducir): en mar-jun de 2012 ALFRED registra DGS10 y DTB3 con 1 a 3 días de retraso sobre el hábil siguiente en 8 de 86 días (DFF 10 de 122); en 2026, 0. Supuesto: es la carga de FRED, no la Fed, que publicaba el H.15 diario en su web; no se aplican excepciones a H.15 diario"
+      - "Histórico (sonda del bloque 2, sin reproducir): en mar-jun de 2012 ALFRED registra DGS10 y DTB3 con 1 a 3 días de retraso sobre el hábil siguiente en 8 de 86 días (DFF 10 de 122); en 2026, 0"
+      - "Medido (revisión externa, 2026-12-22, notebooks/fase2/revision_mercados): de 2005-07 a 2012-03 ALFRED registra DGS10 y DTB3 UN hábil después de esta regla en el 98,8 % de los días; desde 2012-04, en el 1-3 %. El cambio es el mismo mes en las dos series: es un cambio de proceso de FRED, no de la Fed"
+      - "Fechas oficiales (revisión externa E01, 2026-12-22): desde 2014-03-31 el H.15 oficial es diario y la fecha de cada dato es la primera publicación oficial >= la regla (config/fechas_oficiales_fed.csv, «Release Dates» de ALFRED). Corrige 9 días hábiles en que la Fed no publicó: 2015-02-17, 2015-03-05, 2016-01-25, 2016-01-26, 2018-03-02, 2019-01-14 y 2019-02-20 (Washington cerrado: archivo de la OPM) y 2017-01-20 y 2021-01-20 (toma de posesión: festivo legal en Washington). Solo retrasa"
+      - "Quién acierta (misma revisión): hasta 2014-03 el H.15 oficial era semanal (lunes, o martes tras festivo; fechas de ALFRED, release 18). En 332 viernes de 2005-07 a 2012-03 cuya publicación semanal cae el hábil siguiente, ALFRED registra el dato 1 día después de esa publicación oficial en 325, el mismo día en 3, 2 o más después en 4 y ANTES en 0. La ayuda de ALFRED: 'New and revised observations are added to ALFRED as soon as possible following their release- typically within one business day'. Conclusión: ALFRED va un día por detrás de la publicación; esta regla es la correcta y no se aplican excepciones a H.15 diario"
+      - "Pendiente de verificar a mano (web.archive.org no responde desde la sesión en la nube): la captura de la página diaria del 2008-09-16 20:56 NY (https://web.archive.org/web/20080917005603/http://www.federalreserve.gov:80/Releases/H15/update/) debería traer ya el dato del 2008-09-15"
       - "Antes de 2005-06-28 (primera vintage de DGS10 en ALFRED) no se puede medir; antes de 2017 el H.15 impreso era semanal: la regla 'hábil siguiente' supone la edición diaria en la web (pendiente de contrastar en el bloque 3)"
       - "Sondas: results/ingesta/mercados_series/tablas/sondas_horas_bloque2.csv"
       - "Horas históricas (cierre, 2026-10-13): el archivo de federalreserve.gov/releases/h15/ solo guarda la edición semanal (lunes: 1997-01-06, 2005-01-03 'For immediate release'; martes 2012-01-03 tras festivo) y da 404 en los demás días (1997-01-07, 2001-01-09, 2005-01-04, 2012-01-04). La actualización diaria de la web no está archivada: la regla diaria antes de 2005-06-28 sigue sin verificar (deuda; son cotizaciones de mercado públicas el mismo día)"
@@ -136,12 +141,14 @@ publicadores:
     huso: America/New_York
     dia: lunes_siguiente
     habiles: us_federal
+    fechas_oficiales: {}                      # revisión externa E02: ediciones que salieron en martes o miércoles
     fuente: https://www.federalreserve.gov/releases/h10/
     verificado: true
     notas:
       - "Página oficial (2026-10-12): 'On Mondays at 4:15 p.m. the Federal Reserve Board releases daily...'"
       - "Medido en ALFRED (bloque 2): DEXUSEU, 25/25 observaciones de ago-oct 2026 publicadas el lunes siguiente o el martes 2026-09-08 (lunes 7 festivo); FRED last_updated 16:16 NY (DEXUSEU, DTWEXBGS)"
       - "FRED release 17: 92 fechas de 2025-01-06 a 2026-10-05 (83 lunes, 9 martes tras festivo)"
+      - "Fechas oficiales (revisión externa E02, 2026-12-22): la fecha de cada semana es la primera edición oficial >= el lunes de la regla (config/fechas_oficiales_fed.csv). Corrige 28 días: ediciones del 2015-02-18 y 2016-01-27 (cierres de Washington), 2016-03-29, 2018-07-31, 2018-08-28 y 2019-01-15 (martes sin festivo ni cierre que lo prevea). Solo retrasa"
 
   moodys:
     hora: "12:00"
@@ -154,6 +161,15 @@ publicadores:
       - "Rendimientos diarios de Moody's (DBAA, DAAA) en FRED: el dato de D aparece el hábil siguiente (ALFRED, DBAA 15/15 en sep-oct 2026)"
       - "Hora: una muestra de FRED last_updated (DBAA y DAAA, 2026-10-09 11:31 NY); Moody's no publica calendario. Cualquier hora <= 16:30 da la misma fecha de decisión (D+1)"
       - "FRED es la vía pública de Moody's: su retraso es el real. Moody's dejó de estar en FRED de oct-2016 a mar-2017 (todo publicado el 2017-03-22) y hay días sueltos en D+2/D+3 (2026: 7 de 193): excepciones por observación con la primera vintage de ALFRED (config/excepciones_publicacion.csv)"
+
+  moodys_alfred:
+    hora: "23:59"
+    huso: America/New_York
+    dia: mismo
+    fuente: https://alfred.stlouisfed.org/series?seid=AAA
+    verificado: false
+    notas:
+      - "Medias mensuales de Moody's (AAA) cargadas por vintage de ALFRED (revisión externa, 2026-12-23): la vintage es el día en que FRED publicó o corrigió la media; sin hora medida, 23:59 (la decisión es la del día siguiente: conservador)"
 
   fred_tesoro_calculadas:
     hora: "17:05"
@@ -269,6 +285,18 @@ publicadores:
     verificado: false
     notas:
       - "Indicadores del euro (Euro indicators) a las 11:00 CET"
+
+  ecb_rtd:
+    hora: "00:00"
+    huso: Europe/Berlin
+    dia: siguiente_habil
+    habiles: target
+    fuente: https://data.ecb.europa.eu/methodology/real-time-database
+    verificado: true
+    notas:
+      - "Real-Time Database del BCE (fuentes.bce_rtd): la fecha dada es el día de VALID_FROM (carga de la vintage en el BCE, en Fráncfort); el dato se ve a las 00:00 de Fráncfort del hábil TARGET SIGUIENTE (decisión de ese día a las 16:30 NY): un hábil de margen"
+      - "Por qué el margen: VALID_FROM es casi siempre posterior a la nota de prensa de Eurostat, pero hay cargas un día ANTES (PIB 2020T1 y HICP 2020-04 y 2026-04 el día 29, con la nota el 30: datos que el BCE recibe antes de su reunión). Con VALID_FROM a secas se verían antes de su publicación"
+      - "Verificado (2026-12-22) contra las notas de prensa de lags.yaml y ALFRED (HICP EA19 desde 2015, PIB EA19 desde 2016): 0 periodos visibles antes de su publicación real en 2007→ (results/ingesta/mercados_series/tablas/bce_rtd_verificacion.csv)"
 
   umich:
     hora: "10:00"

@@ -1,0 +1,46 @@
+id,nombre,mercado,divisa,desde,ucits_lanzamiento,ucits_dias_recorte,ucits_verificado,aviso_lista,semaforo
+IBTM.L,iShares $ Treasury Bond 7-10yr UCITS ETF,XLON,GBP,2013-01-02,2006-12-08,2217.0,True,"historia recortada por Yahoo: faltan 390 días desde el lanzamiento; alias UCITS con correlación semanal baja con IEF (0,254 < 0,90)",ámbar conocido
+IUAA.L,iShares US Aggregate Bond UCITS ETF (Dist),XLON,USD,2017-04-13,2011-09-13,2039.0,True,historia recortada por Yahoo: faltan 2039 días desde el lanzamiento,ámbar conocido
+LQDE.L,iShares $ Corp Bond UCITS ETF,XLON,USD,2008-01-02,2003-05-16,1692.0,True,"historia recortada por Yahoo: faltan 1692 días desde el lanzamiento; alias UCITS con correlación semanal baja con LQD (0,896 < 0,90)",ámbar conocido
+FXC.L,iShares China Large Cap UCITS ETF,XLON,GBp,2009-01-02,2004-10-21,1534.0,True,historia recortada por Yahoo: faltan 1534 días desde el lanzamiento,ámbar conocido
+IBZL.L,iShares MSCI Brazil UCITS ETF (Dist),XLON,GBp,2009-01-02,2005-11-18,1141.0,True,historia recortada por Yahoo: faltan 1141 días desde el lanzamiento,ámbar conocido
+IWDP.L,iShares Developed Markets Property Yield UCITS ETF,XLON,GBp,2009-01-02,2006-10-20,805.0,True,"historia recortada por Yahoo: faltan 805 días desde el lanzamiento; alias UCITS con correlación semanal baja con VNQI (0,567 < 0,90)",ámbar conocido
+IUSP.L,iShares US Property Yield UCITS ETF,XLON,GBp,2009-01-02,2006-11-03,791.0,True,"historia recortada por Yahoo: faltan 791 días desde el lanzamiento; alias UCITS con correlación semanal baja con VNQ (0,638 < 0,90)",ámbar conocido
+IBTS.L,iShares $ Treasury Bond 1-3yr UCITS ETF,XLON,GBP,2008-01-02,2006-06-02,579.0,True,"serie sospechosa; limitación declarada (F3); historia recortada por Yahoo: faltan 579 días desde el lanzamiento; alias UCITS con correlación semanal baja con SHY (-0,033 < 0,90)",ámbar conocido
+XCS6.DE,Xtrackers MSCI China UCITS ETF 1C,XETR,EUR,2011-10-04,2010-06-24,467.0,True,historia recortada por Yahoo: faltan 467 días desde el lanzamiento,ámbar conocido
+CRUD.L,WisdomTree WTI Crude Oil,XLON,USD,2008-01-02,2006-09-27,462.0,True,historia recortada por Yahoo: faltan 462 días desde el lanzamiento,ámbar conocido
+COPA.L,WisdomTree Copper,XLON,USD,2008-01-02,2006-09-27,462.0,True,"historia recortada por Yahoo: faltan 462 días desde el lanzamiento; alias UCITS con correlación semanal baja con CPER (0,888 < 0,90)",ámbar conocido
+CPXJ.L,iShares Core MSCI Pacific ex Japan UCITS ETF,XLON,USD,2010-09-28,2010-01-12,259.0,True,"historia recortada por Yahoo: faltan 259 días desde el lanzamiento; alias UCITS con correlación semanal baja con VPL (0,821 < 0,90)",ámbar conocido
+CNDX.L,iShares Nasdaq 100 UCITS ETF (Acc),XLON,USD,2010-09-15,2010-01-26,232.0,True,historia recortada por Yahoo: faltan 232 días desde el lanzamiento,ámbar conocido
+ZPRR.DE,SPDR Russell 2000 US Small Cap UCITS ETF,XETR,EUR,2014-11-10,2014-06-30,133.0,True,"historia recortada por Yahoo: faltan 133 días desde el lanzamiento; alias UCITS con correlación semanal baja con IWM (0,880 < 0,90)",ámbar conocido
+CSPX.L,iShares Core S&P 500 UCITS ETF USD (Acc),XLON,USD,2010-09-15,2010-05-19,119.0,True,historia recortada por Yahoo: faltan 119 días desde el lanzamiento,ámbar conocido
+XDEW.DE,Xtrackers S&P 500 Equal Weight UCITS ETF 1C,XETR,EUR,2014-08-15,2014-06-10,66.0,True,"historia recortada por Yahoo: faltan 66 días desde el lanzamiento; alias UCITS con correlación semanal baja con RSP (0,828 < 0,90)",ámbar conocido
+EUNK.DE,iShares Core MSCI Europe UCITS ETF EUR (Acc),XETR,EUR,2009-10-20,2009-09-25,25.0,True,"alias UCITS con correlación semanal baja con VGK (0,839 < 0,90)",ámbar conocido
+NDIA.L,iShares MSCI India UCITS ETF,XLON,USD,2018-05-29,2018-05-24,5.0,True,,verde
+IWSZ.L,iShares MSCI World Mid-Cap Equal Weight UCITS ETF (antes Edge MSCI World Size Factor),XLON,USD,2014-10-06,2014-10-03,3.0,True,"alias UCITS con correlación semanal baja con SIZE (0,881 < 0,90)",ámbar conocido
+IWQU.L,iShares Edge MSCI World Quality Factor UCITS ETF,XLON,USD,2014-10-06,2014-10-03,3.0,True,,verde
+IWVL.L,iShares Edge MSCI World Value Factor UCITS ETF,XLON,USD,2014-10-06,2014-10-03,3.0,True,"alias UCITS con correlación semanal baja con VLUE (0,874 < 0,90)",ámbar conocido
+IWMO.L,iShares Edge MSCI World Momentum Factor UCITS ETF,XLON,USD,2014-10-06,2014-10-03,3.0,True,"alias UCITS con correlación semanal baja con MTUM (0,897 < 0,90)",ámbar conocido
+IDTL.L,iShares $ Treasury Bond 20+yr UCITS ETF,XLON,USD,2015-01-21,2015-01-20,1.0,True,,verde
+IHYU.L,iShares $ High Yield Corp Bond UCITS ETF,XLON,USD,2011-09-13,2011-09-13,0.0,True,,verde
+IGLN.L,iShares Physical Gold ETC,XLON,USD,2011-04-08,2011-04-08,0.0,True,,verde
+EIMI.L,iShares Core MSCI EM IMI UCITS ETF (Acc),XLON,USD,2014-05-30,2014-05-30,0.0,True,,verde
+EUNA.DE,iShares Core Global Aggregate Bond UCITS ETF EUR Hedged (Acc),XETR,EUR,2017-11-21,2017-11-21,0.0,True,"alias UCITS con correlación semanal baja con BNDX (0,898 < 0,90)",ámbar conocido
+IEMB.L,iShares J.P. Morgan $ EM Bond UCITS ETF,XLON,USD,2008-02-15,2008-02-15,0.0,True,"alias UCITS con correlación semanal baja con EMB (0,890 < 0,90)",ámbar conocido
+IB01.L,iShares $ Treasury Bond 0-1yr UCITS ETF,XLON,USD,2019-02-20,2019-02-20,0.0,True,"alias UCITS con correlación semanal baja con SHV (0,783 < 0,90)",ámbar conocido
+ICOM.L,iShares Diversified Commodity Swap UCITS ETF,XLON,USD,2017-07-18,2017-07-18,0.0,True,"alias UCITS con correlación semanal baja con PDBC (0,891 < 0,90)",ámbar conocido
+SJPA.L,iShares Core MSCI Japan IMI UCITS ETF (Acc),XLON,GBp,2009-09-25,2009-09-25,0.0,True,"serie sospechosa; limitación declarada (F3); alias UCITS con correlación semanal baja con EWJ (0,176 < 0,90)",ámbar conocido
+SWDA.L,iShares Core MSCI World UCITS ETF (Acc),XLON,GBp,2009-09-25,2009-09-25,0.0,True,"alias UCITS con correlación semanal baja con ACWI (0,498 < 0,90)",ámbar conocido
+VWRA.L,Vanguard FTSE All-World UCITS ETF (USD) Accumulating,XLON,USD,2019-07-23,2019-07-23,0.0,True,,verde
+MVOL.L,iShares Edge MSCI World Minimum Volatility UCITS ETF,XLON,USD,2012-11-30,2012-11-30,0.0,True,"alias UCITS con correlación semanal baja con USMV (0,873 < 0,90)",ámbar conocido
+SSLN.L,iShares Physical Silver ETC,XLON,GBp,2011-04-08,2011-04-08,0.0,True,"serie sospechosa; limitación declarada (F3); alias UCITS con correlación semanal baja con SLV (0,804 < 0,90)",ámbar conocido
+SXLB.L,SPDR S&P U.S. Materials Select Sector UCITS ETF,XLON,USD,2015-07-07,2015-07-07,0.0,True,,verde
+SXLC.L,SPDR S&P U.S. Communication Services Select Sector UCITS ETF,XLON,USD,2018-08-15,2018-08-15,0.0,True,,verde
+SXLE.L,SPDR S&P U.S. Energy Select Sector UCITS ETF,XLON,USD,2015-07-07,2015-07-07,0.0,True,,verde
+SXLF.L,SPDR S&P U.S. Financials Select Sector UCITS ETF,XLON,USD,2015-07-07,2015-07-07,0.0,True,,verde
+SXLI.L,SPDR S&P U.S. Industrials Select Sector UCITS ETF,XLON,USD,2015-07-07,2015-07-07,0.0,True,,verde
+SXLK.L,SPDR S&P U.S. Technology Select Sector UCITS ETF,XLON,USD,2015-07-07,2015-07-07,0.0,True,,verde
+SXLP.L,SPDR S&P U.S. Consumer Staples Select Sector UCITS ETF,XLON,USD,2015-07-07,2015-07-07,0.0,True,,verde
+SXLU.L,SPDR S&P U.S. Utilities Select Sector UCITS ETF,XLON,USD,2015-07-07,2015-07-07,0.0,True,,verde
+SXLV.L,SPDR S&P U.S. Health Care Select Sector UCITS ETF,XLON,USD,2015-07-07,2015-07-07,0.0,True,,verde
+SXLY.L,SPDR S&P U.S. Consumer Discretionary Select Sector UCITS ETF,XLON,USD,2015-07-07,2015-07-07,0.0,True,,verde

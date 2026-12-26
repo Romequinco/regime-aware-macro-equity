@@ -141,3 +141,14 @@ def test_paquetes_de_src_documentados() -> None:
     for paquete in paquetes:
         assert f"src/{paquete}/__init__.py" in versionados, f"src/{paquete} sin __init__.py"
         assert f"src/{paquete}/README.md" in versionados, f"src/{paquete} sin README.md"
+
+
+def test_nada_de_src_ni_tests_importa_el_examen_de_mercados() -> None:
+    """La carpeta de prueba de la revisión externa (notebooks/fase2/revision_mercados) está separada: ningún módulo
+    de src/ ni de tests/ la importa (revisión del 2026-12-23)."""
+    import re
+
+    patron = re.compile(r"^\s*(from|import)\s+(examen|revision_mercados)\b", re.MULTILINE)
+    malos = [str(p.relative_to(rutas.ROOT)) for d in ("src", "tests") for p in (rutas.ROOT / d).rglob("*.py")
+             if patron.search(p.read_text(encoding="utf-8", errors="ignore"))]
+    assert not malos, malos

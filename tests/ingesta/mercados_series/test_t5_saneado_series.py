@@ -128,11 +128,13 @@ def test_p29_relleno_del_mes_no_publicado_y_variaciones():
                  metodo="vintage_exacto")
     cat = {"fred:UNRATE": {"frecuencia": "mensual", "fuente": "fred_alfred"}}
     cur2, r = curada.rellenar_meses_no_publicados(cur, cat)
-    assert len(r) == 1 and cur2.equals(cur)
+    assert len(r) == 2 and cur2.equals(cur)
     f = r.iloc[0]
     assert f["fecha_referencia"] == pd.Timestamp("2025-10-01") and f["valor"] == 4.4   # septiembre visible el 16-dic
     assert f["fecha_publicacion"] == pd.Timestamp("2025-12-16") and f["vintage"] == "2025-12-16"
     assert "relleno: mes no publicado" in f["nota"]
+    g = r.iloc[1]                                       # la revisión de septiembre rehace el relleno ese mismo día
+    assert g["valor"] == 4.5 and g["fecha_publicacion"] == pd.Timestamp("2026-01-09") and g["vintage"] == "2026-01-09"
     todo = validar_series(pd.concat([cur, r], ignore_index=True))
     from ingesta.mercados_series import timegate
     antes = timegate.as_of_series(todo, "fred:UNRATE", "2025-12-15")
@@ -146,7 +148,8 @@ def test_p29_relleno_del_mes_no_publicado_y_variaciones():
                    metodo="vintage_exacto", nota="ALFRED sin valor ('.') en este vintage")
     con = pd.concat([cur, vacia], ignore_index=True)
     con2, r2 = curada.rellenar_meses_no_publicados(con, cat)
-    assert r2.empty and len(con2) == len(con)
+    assert len(con2) == len(con) and len(r2) == 1                                      # solo se añade la revisión
+    assert r2.iloc[0]["valor"] == 4.5 and r2.iloc[0]["fecha_publicacion"] == pd.Timestamp("2026-01-09")
     f2 = con2[con2["fecha_referencia"] == "2025-10-01"].iloc[0]
     assert f2["valor"] == 4.4 and f2["fecha_publicacion"] == pd.Timestamp("2025-12-16") and "relleno" in f2["nota"]
 
@@ -172,8 +175,9 @@ def test_p20_p22_avisos_de_la_lista():
     assert any("composición fija" in a for a in avisos)
     assert not any("composición fija" in a for a in tools._avisos_lista("bis:WS_CBPOL.M.XM"))
     bbk = "bbk:BBSIS.D.I.ZST.ZI.EUR.S1311.B.A604.R10XX.R.A.A._Z._Z.A"
-    assert any("historia previa de ecb:YC.AAA.10Y" in a for a in tools._avisos_lista(bbk))
-    assert any(bbk in a for a in tools._avisos_lista("ecb:YC.AAA.10Y"))
+    # revisión externa (punto 6, 2026-12-23): el Bundesbank vuelve a responder: el Bund es serie propia otra vez
+    assert not any("historia previa de ecb:YC.AAA.10Y" in a for a in tools._avisos_lista(bbk))
+    assert not any(bbk in a for a in tools._avisos_lista("ecb:YC.AAA.10Y"))
 
 
 # --- P12: calendario del DOL y F1 del RBA -----------------------------------------------------------------------------
@@ -196,8 +200,8 @@ def test_lista_saneada():
     cat = catalogo.cargar_catalogo()
     assert not any(e["decision"] in ("queda", "proyecciones") for s, e in lista.items() if s.startswith("imf:"))  # P16
     assert lista["fred:DEXTAUS"]["decision"] == lista["fred:DEXCHUS"]["decision"] == "queda"              # P03
-    assert lista["eurostat:ei_bssi_m_r2.M.BS-ESI-I.SA.EA21"]["rol"] == "canonico"                         # P09
-    assert lista["eurostat:ei_bssi_m_r2.M.BS-ESI-I.SA.EA20"]["completa_a"].endswith("EA21")
+    # P09: el ESI de Eurostat salió en la revisión externa (C1, 2026-12-23): sin vintages
+    assert lista["eurostat:ei_bssi_m_r2.M.BS-ESI-I.SA.EA21"]["decision"] == "fuera"
     assert lista["fred:DFF"]["rol"] == "historia_previa" and lista["fred:DFF"]["completa_a"] == "fred:EFFR"  # P24
     assert lista["philly:ROUTPUT"]["decision"] == "fuera"                                                   # P10
     for s, e in lista.items():                                       # ningún alias ni historia previa sin destino
