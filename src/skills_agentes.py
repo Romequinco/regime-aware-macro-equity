@@ -12,7 +12,9 @@ import pandas as pd
 
 
 PREFIJO_BANCOS = "bancos_literatura"
-CATALOGO_S3 = f"s3://tfm-rag-multiagent/{PREFIJO_BANCOS}/catalogo/documentos.csv"
+BUCKET_BANCOS = "tfm-rag-multiagent-327438741574"
+CATALOGO_S3 = f"s3://{BUCKET_BANCOS}/{PREFIJO_BANCOS}/catalogo/documentos.csv"
+PREFIJO_S3_ANTERIOR = f"s3://tfm-rag-multiagent/{PREFIJO_BANCOS}/"
 ModoLectura = Literal["ninguna", "si_falta", "confirmar"]
 
 _PALABRAS_COMUNES = set("a al de del el en la las los por que se un una y and for in of on the to".split())
@@ -65,10 +67,19 @@ def listar_publicaciones(
     if corte_anterior_utc is not None and corte_utc is None:
         raise ValueError("corte_anterior_utc requiere corte_utc")
 
-    if str(origen).startswith("s3://"):
-        origen = BytesIO(_leer_s3(str(origen)))
+    origen_s3 = str(origen)
+    if origen_s3.startswith("s3://"):
+        origen = BytesIO(_leer_s3(origen_s3))
 
     catalogo = pd.read_csv(origen, encoding="utf-8-sig", dtype=str, keep_default_na=False)
+    prefijo_s3 = f"s3://{BUCKET_BANCOS}/{PREFIJO_BANCOS}/"
+    if origen_s3.startswith(prefijo_s3):
+        for columna in ("s3_original", "s3_texto"):
+            if columna in catalogo:
+                anterior = catalogo[columna].str.startswith(PREFIJO_S3_ANTERIOR)
+                catalogo.loc[anterior, columna] = catalogo.loc[anterior, columna].str.replace(
+                    PREFIJO_S3_ANTERIOR, prefijo_s3, n=1, regex=False
+                )
     if "fecha_publicacion" not in catalogo:
         raise ValueError("El catálogo debe incluir la columna fecha_publicacion")
 
