@@ -37,3 +37,15 @@ def pytest_terminal_summary(terminalreporter, exitstatus, config):  # noqa: ARG0
         f"No está la base real en {_base_real()}: los tests de datos del Tema 1 se han saltado "
         f"({saltados} tests saltados en total). Si esta máquina tiene el corpus, pon INGESTA_CORPUS_DIR en .env "
         "o lanza con T1_EXIGIR_CORPUS=1 para que falle.")
+
+
+@pytest.fixture(autouse=True)
+def _sin_revisiones_alfred_en_construir_base(monkeypatch):
+    """Las tablas de los tests de ``construir_base`` son sintéticas, sin archivo de ALFRED: sin el paso de la revisión
+    externa A3 (que quitaría las series de FRED con regla). Ese paso tiene sus tests en test_t1_revision_externa.py,
+    que llaman a ``fuentes.alfred`` directamente."""
+    import types
+
+    from ingesta.mercados_series import base
+    monkeypatch.setattr(base, "alfred_mod", types.SimpleNamespace(
+        aplicar_revisiones_base=lambda tabla, *_a, **_k: (tabla, {})))

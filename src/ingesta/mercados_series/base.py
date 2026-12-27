@@ -28,6 +28,11 @@ publicación y los periodos que solo tenía el PNB se retiran con una fila nula)
 ``NOTA_EMPALME_PIB_USA`` y el tramo (PNB o PIB). Unidad: dólares
 constantes de la base de CADA vintage (``unidad_por_vintage``): comparar tasas, no niveles.
 
+PIB de la zona euro por vintage (``derivar_pib_ea_vintages``, id ``PIB_EA_VINTAGES``, alias ``PIB_EA``): tasa
+interanual calculada dentro de cada vintage del nivel del RTD del BCE (``ecbrtd:Q.S0.S.G_GDPM_TO_C.E``, cargador
+``bce_rtd``), con la fecha de las filas del nivel de esa vintage. El RTD trae su propia historia de vintages (como
+ALFRED): ``bce_rtd`` no está en el solo-añadir.
+
 Antes de derivar: ``catalogo.aplicar_excepciones`` (fecha = max(regla, primera vintage de ALFRED),
 ``config/excepciones_publicacion.csv``; solo filas ``unico``, idempotente), así las derivadas heredan
 las fechas medidas. Después: ``catalogo.anotar_reconstruidas`` (índices publicados desde
@@ -54,7 +59,7 @@ antes que ella (``NOTA_MISMO_VALOR``); una clave que vuelve con otro valor (vint
 sitio) conserva el guardado. Así la vista as-of de cada fecha es la de entonces y la base no pierde filas.
 Se aplica siempre: también desde cero, con ``permitir_perdidas`` y en los ``errores_propios`` declarados
 (en esos, además, una fila guardada puede retrasar su fecha: corrección de un fechado propio). Desglose por serie en ``tablas/solo_anadir_ultima.csv``.
-OCDE y RTDSM traen todas sus ediciones o vintages (como ALFRED) y no entran.
+OCDE, RTDSM y el RTD del BCE traen todas sus ediciones o vintages (como ALFRED) y no entran.
 This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis.
 """
 from __future__ import annotations
@@ -72,10 +77,12 @@ import pandas as pd
 
 from ingesta.comun.rutas import resultados_dir
 from ingesta.mercados_series import almacen
+from ingesta.mercados_series.fuentes import alfred as alfred_mod
 from ingesta.mercados_series import catalogo as cat_mod
 from ingesta.mercados_series.contrato import (
     CLAVE_SERIES,
     COLUMNAS_SERIES,
+    FECHA,
     HUSO_DECISION,
     ErrorContrato,
     fecha_publicacion_derivada,
@@ -85,18 +92,18 @@ from ingesta.mercados_series.contrato import (
 )
 
 TEMA = "mercados_series"
-CARGADORES = ("fase1", "philly_rtdsm", "curvas", "bancos_centrales", "oecd", "worldbank", "imf", "bis", "eurostat",
+CARGADORES = ("fase1", "bce_rtd", "philly_rtdsm", "curvas", "bancos_centrales", "oecd", "worldbank", "imf", "bis", "eurostat",
               "bce", "fred", "academicos", "alfred")
 # Bloques 4 y 6: cargadores de fuentes oficiales (``catalogo.CARGADOR_POR_FUENTE``). Leen los crudos o las
 # tablas ya descargadas en el corpus; las descargas van por la CLI (``descargar-<fuente>``).
 CARGADORES_OFICIALES = ("bce", "eurostat", "bis", "imf", "worldbank", "oecd", "bancos_centrales", "curvas",
-                        "philly_rtdsm")
+                        "philly_rtdsm", "bce_rtd")
 # Paso 3b: oficiales SIN historia de revisiones (solo-añadir, ``conservar_revisiones``). Cada descarga trae
 # solo los valores de hoy (el BCE, con ``includeHistory``, una versión por observación; el FMI, solo las
 # ediciones vigentes del WEO, medido: una en la base; el resto, vintage ``unico``): lo guardado es lo único
 # que queda de lo que se sabía antes. Fuera: ``oecd`` (todas las ediciones de ``DF_STES_REVISIONS``, medido:
 # 35-331 por serie) y ``philly_rtdsm`` (matrices con todos los vintages del RTDSM), que traen su historia de
-# vintages, como ALFRED.
+# vintages, como ALFRED. Tampoco ``bce_rtd`` (Real-Time Database del BCE: todas las vintages desde 2001).
 CARGADORES_SOLO_ANADIR = ("bce", "eurostat", "bis", "imf", "worldbank", "bancos_centrales", "curvas")
 NOTA_VALOR_ANTERIOR = "valor anterior a una revisión observada el"
 NOTA_REVISION_OBSERVADA = ("revisión de un valor ya guardado (fuente sin historia de revisiones): visible desde "
@@ -110,6 +117,8 @@ CARGADOR_DERIVADAS = "derivadas"
 EMPALME_PIB_USA = "deriv:PIB_REAL_USA_VINTAGES"
 NOTA_EMPALME_PIB_USA = ("empalme por vintage: RTDSM (philly:ROUTPUT) antes del primer vintage de ALFRED de fred:GDPC1 "
                         "y ALFRED desde él; nivel en dólares constantes de la base de cada vintage (comparar tasas)")
+# PIB de la zona euro por vintage (RTD del BCE): tasa interanual dentro de cada vintage (derivar_pib_ea_vintages).
+PIB_EA_VINTAGES = "deriv:PIB_EA_VINTAGES"
 TRAMO_PNB = "tramo PNB real (GNP, vintages RTDSM anteriores a 1991-12)"
 TRAMO_PIB = "tramo PIB real (GDP, vintages de ALFRED)"
 NOTA_RETIRADA_EMPALME = ("sin valor en el primer vintage de ALFRED: el periodo solo existía como PNB del RTDSM y "
@@ -141,7 +150,7 @@ __all__ = [
     "CARGADORES", "CARGADORES_OFICIALES", "CARGADORES_SOLO_ANADIR", "NOTA_VALOR_ANTERIOR",
     "NOTA_REVISION_OBSERVADA", "NOTA_MISMO_VALOR", "conservar_revisiones", "escribir_solo_anadir",
     "SUFIJO_PREVIA", "SUFIJO_PREVIA_2", "EMPALME_PIB_USA", "empalmar_pib_real_usa", "tabla_oficial", "PRIORIDAD", "RESPALDO", "ResumenBase", "tablas_fuentes", "unir", "fechas_solo_respaldo",
-    "derivar_diferencias",
+    "derivar_diferencias", "PIB_EA_VINTAGES", "derivar_pib_ea_vintages",
     "catalogo_efectivo", "construir_base", "cobertura", "escribir_cobertura", "resumen_base",
     "anotar_anomalias", "NOTA_PICO", "NOTA_FIN_DE_SEMANA", "NOTA_RACHA",
 ]
@@ -309,6 +318,14 @@ def tabla_oficial(nombre: str, *, sin_red: bool = True, registro: Callable[[str]
         else:
             from ingesta.mercados_series.fuentes import curvas
             partes.append(curvas.tabla_curvas(registro=log))
+    elif nombre == "bce_rtd":
+        # RTD del BCE: trae su propia historia de vintages (no va en el solo-añadir). Solo lee la última descarga
+        # completa del crudo: la descarga (larga, reanudable) va por la CLI (descargar-bce-rtd), como ALFRED.
+        from ingesta.mercados_series.fuentes import bce_rtd
+        try:
+            partes.append(bce_rtd.tabla_rtd())
+        except FileNotFoundError as e:
+            log(f"  aviso: bce_rtd: {e}")
     elif nombre == "philly_rtdsm":
         from ingesta.mercados_series.fuentes import philly_rtdsm as ph
         for v in ph.MAPEO:
@@ -378,6 +395,57 @@ def _es_diferencia(sid: str, entrada: dict[str, Any]) -> bool:
             and str(entrada.get("id_origen", "")).replace(" ", "") == f"{comp[0]}-{comp[1]}")
 
 
+def diferencia_por_versiones(comp: pd.DataFrame, a: str, b: str) -> pd.DataFrame:
+    """``A − B`` por versiones: para cada ``fecha_referencia`` con las dos, una fila por cada día en que se publica
+    una versión de alguno (desde que existen los dos), con la última versión de cada uno visible ese día; los días
+    en que el resultado no cambia no dan fila. ``fecha_publicacion`` = ese día; ``disponible_utc`` = la máxima de las
+    dos versiones vigentes (nula si alguna lo es), coherente con la regla de ``contrato.fecha_publicacion_derivada``;
+    ``vintage`` = la mayor de las etiquetas de vintage de las dos versiones vigentes (no depende de las fechas: la
+    curada las retrasa y la clave tiene que seguir siendo la misma). Columnas: ``fecha_referencia, fecha_publicacion, disponible_utc, vintage,
+    valor``. Sin componentes con versiones, el resultado es el mismo que el cálculo de siempre (una fila por periodo).
+    """
+    cols = ["fecha_referencia", "fecha_publicacion", "disponible_utc", "valor", "vintage"]
+    ca = comp[comp["serie"] == a][cols].sort_values(["fecha_publicacion"], kind="mergesort")
+    cb = comp[comp["serie"] == b][cols].sort_values(["fecha_publicacion"], kind="mergesort")
+    comunes = pd.Index(ca["fecha_referencia"].unique()).intersection(pd.Index(cb["fecha_referencia"].unique()))
+    ca, cb = ca[ca["fecha_referencia"].isin(comunes)], cb[cb["fecha_referencia"].isin(comunes)]
+    ev = pd.concat([ca[["fecha_referencia", "fecha_publicacion"]], cb[["fecha_referencia", "fecha_publicacion"]]])
+    ev = ev.drop_duplicates().sort_values(["fecha_publicacion"], kind="mergesort").reset_index(drop=True)
+    def _vigente(c: pd.DataFrame, suf: str) -> pd.DataFrame:
+        c = c.rename(columns={"fecha_publicacion": "pub" + suf, "disponible_utc": "disp" + suf, "valor": "val" + suf,
+                              "vintage": "vin" + suf})
+        # empate de fecha: la última fila (la corrección) manda
+        c = c.drop_duplicates(["fecha_referencia", "pub" + suf], keep="last")
+        return pd.merge_asof(ev, c, left_on="fecha_publicacion", right_on="pub" + suf, by="fecha_referencia",
+                             direction="backward")
+    m = _vigente(ca, "_a")
+    m = m.merge(_vigente(cb, "_b")[["fecha_referencia", "fecha_publicacion", "pub_b", "disp_b", "val_b", "vin_b"]],
+                on=["fecha_referencia", "fecha_publicacion"])
+    m = m[m["val_a"].notna() & m["val_b"].notna()].copy()
+    m["valor"] = m["val_a"].to_numpy(float) - m["val_b"].to_numpy(float)
+    m = m.sort_values(["fecha_referencia", "fecha_publicacion"], kind="mergesort").reset_index(drop=True)
+    igual = m["fecha_referencia"].eq(m["fecha_referencia"].shift()) & np.isclose(
+        m["valor"].to_numpy(float), m["valor"].shift().to_numpy(float), rtol=0, atol=TOLERANCIA_DERIVADA)
+    m = m[~igual.to_numpy()].reset_index(drop=True)
+    da, db = pd.to_datetime(m["disp_a"], utc=True), pd.to_datetime(m["disp_b"], utc=True)
+    disp = da.where(da >= db, db).where(da.notna() & db.notna())
+    # un componente sin versiones ('unico', p. ej. DCPF3M): su única versión se etiqueta con su fecha de publicación
+    va = m["vin_a"].astype(str).where(m["vin_a"].astype(str) != "unico", pd.to_datetime(m["pub_a"]).dt.strftime("%Y-%m-%d"))
+    vb = m["vin_b"].astype(str).where(m["vin_b"].astype(str) != "unico", pd.to_datetime(m["pub_b"]).dt.strftime("%Y-%m-%d"))
+    out = pd.DataFrame({"fecha_referencia": m["fecha_referencia"].astype(FECHA).to_numpy(),
+                        "fecha_publicacion": m["fecha_publicacion"].astype(FECHA).to_numpy(),
+                        "disponible_utc": disp.to_numpy(), "vintage": va.where(va >= vb, vb).to_numpy(),
+                        "valor": m["valor"].to_numpy(float)})
+    return out.drop_duplicates(["fecha_referencia", "vintage"], keep="last").reset_index(drop=True)
+
+
+def _primera_y_ultima(t: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Primera y última versión publicada de cada ``fecha_referencia`` (indexadas por ella)."""
+    t = t.sort_values("fecha_publicacion", kind="mergesort")
+    return tuple(t.drop_duplicates("fecha_referencia", keep=k).set_index("fecha_referencia")  # type: ignore[return-value]
+                 for k in ("first", "last"))
+
+
 def derivar_diferencias(base: pd.DataFrame, catalogo: dict[str, dict]) -> tuple[pd.DataFrame, dict[str, dict]]:
     """Recalcula las derivadas ``A − B`` del catálogo cuyos componentes están en ``base``.
 
@@ -398,29 +466,39 @@ def derivar_diferencias(base: pd.DataFrame, catalogo: dict[str, dict]) -> tuple[
         a, b = e["componentes"]
         comp = base[base["serie"].isin([a, b]) & base["valor"].notna()]
         presentes = set(comp["serie"])
-        if presentes != {a, b} or (comp["vintage"] != "unico").any():
-            motivo = ("componentes sin datos: " + ", ".join(sorted({a, b} - presentes)) if presentes != {a, b}
-                      else "componentes con vintages")
-            info[sid] = {"recalculada": False, "motivo": motivo}
+        if presentes != {a, b}:
+            info[sid] = {"recalculada": False, "motivo": "componentes sin datos: " + ", ".join(sorted({a, b} - presentes))}
             continue
-        fechado = fecha_publicacion_derivada(comp, [a, b]).set_index("fecha_referencia")
-        va = comp[comp["serie"] == a].set_index("fecha_referencia")["valor"]
-        vb = comp[comp["serie"] == b].set_index("fecha_referencia")["valor"]
-        valor = (va.reindex(fechado.index) - vb.reindex(fechado.index)).to_numpy()
         nota = cat_mod.NOTA_REVISABLE if e["revisable"] else None
-        filas = pd.DataFrame({
-            "serie": sid, "fecha_referencia": fechado.index, "fecha_publicacion": fechado["fecha_publicacion"].to_numpy(),
-            "disponible_utc": fechado["disponible_utc"].to_numpy(), "vintage": "unico", "valor": valor,
-            "unidad": e["unidad"], "divisa": e["divisa"], "fuente": e["fuente"], "metodo_publicacion": e["metodo"],
-            "nota": nota,
-        })[list(COLUMNAS_SERIES)]
+        if (comp["vintage"] != "unico").any():
+            # componentes con versiones (correcciones de ALFRED, revisión externa A3): una versión de la derivada por
+            # cada día en que cambia alguno de los dos, con lo que se veía ese día (``diferencia_por_versiones``)
+            ver = diferencia_por_versiones(comp, a, b)
+            filas = pd.DataFrame({
+                "serie": sid, "fecha_referencia": ver["fecha_referencia"].to_numpy(),
+                "fecha_publicacion": ver["fecha_publicacion"].to_numpy(), "disponible_utc": ver["disponible_utc"].to_numpy(),
+                "vintage": ver["vintage"].to_numpy(), "valor": ver["valor"].to_numpy(), "unidad": e["unidad"],
+                "divisa": e["divisa"], "fuente": e["fuente"], "metodo_publicacion": e["metodo"], "nota": nota,
+            })[list(COLUMNAS_SERIES)]
+        else:
+            fechado = fecha_publicacion_derivada(comp, [a, b]).set_index("fecha_referencia")
+            va = comp[comp["serie"] == a].set_index("fecha_referencia")["valor"]
+            vb = comp[comp["serie"] == b].set_index("fecha_referencia")["valor"]
+            valor = (va.reindex(fechado.index) - vb.reindex(fechado.index)).to_numpy()
+            filas = pd.DataFrame({
+                "serie": sid, "fecha_referencia": fechado.index, "fecha_publicacion": fechado["fecha_publicacion"].to_numpy(),
+                "disponible_utc": fechado["disponible_utc"].to_numpy(), "vintage": "unico", "valor": valor,
+                "unidad": e["unidad"], "divisa": e["divisa"], "fuente": e["fuente"], "metodo_publicacion": e["metodo"],
+                "nota": nota,
+            })[list(COLUMNAS_SERIES)]
         medida: dict[str, Any] = {"recalculada": True, "componentes": [a, b], "n_filas": int(len(filas)),
                                   "inicio": _iso(filas["fecha_referencia"].min()),
                                   "fin": _iso(filas["fecha_referencia"].max())}
         copia = base[base["serie"] == sid]
         if len(copia):
-            c = copia[copia["valor"].notna()].set_index("fecha_referencia")
-            f = filas.set_index("fecha_referencia")
+            # Con versiones hay varias filas por fecha: el valor se compara en la última y la publicación en la primera
+            c1, c = _primera_y_ultima(copia[copia["valor"].notna()])
+            f1, f = _primera_y_ultima(filas)
             comunes = c.index.intersection(f.index)
             dif = (c.loc[comunes, "valor"] - f.loc[comunes, "valor"]).abs()
             medida["copia_fase1"] = {
@@ -429,8 +507,8 @@ def derivar_diferencias(base: pd.DataFrame, catalogo: dict[str, dict]) -> tuple[
                 "dif_max": float(dif.max()) if len(dif) else None,
                 "solo_copia": int(len(c.index.difference(f.index))),
                 "solo_calculo": int(len(f.index.difference(c.index))),
-                "publicacion_distinta": int((c.loc[comunes, "fecha_publicacion"]
-                                             != f.loc[comunes, "fecha_publicacion"]).sum()),
+                "publicacion_distinta": int((c1.loc[comunes, "fecha_publicacion"]
+                                             != f1.loc[comunes, "fecha_publicacion"]).sum()),
             }
             quitar.append(sid)
         info[sid] = medida
@@ -521,6 +599,25 @@ def empalmar_pib_real_usa(base: pd.DataFrame, catalogo: dict[str, dict]) -> tupl
     emp = emp.drop(columns="_tramo").assign(serie=EMPALME_PIB_USA, unidad=e["unidad"], divisa=e["divisa"],
                                             fuente=e["fuente"])
     return pd.concat([base, emp[list(COLUMNAS_SERIES)]], ignore_index=True), int(len(emp))
+
+
+def derivar_pib_ea_vintages(base: pd.DataFrame, catalogo: dict[str, dict]) -> tuple[pd.DataFrame, int]:
+    """Añade ``PIB_EA_VINTAGES`` (tasa interanual del PIB de la zona euro por vintage) si está en el catálogo y el
+    nivel del RTD (``ecbrtd:Q.S0.S.G_GDPM_TO_C.E``) está en la base. Mismo patrón que ``empalmar_pib_real_usa``:
+    una serie propia por vintage construida tras unir. La tasa se calcula DENTRO de cada vintage
+    (``fuentes.bce_rtd.interanual_por_vintage``): nivel(t)/nivel(t−4) de la misma instantánea, con la fecha de
+    las filas del nivel de esa vintage. Devuelve ``(base, filas)``."""
+    from ingesta.mercados_series.fuentes import bce_rtd
+
+    e = catalogo.get(PIB_EA_VINTAGES)
+    if e is None:
+        return base, 0
+    base = base[base["serie"] != PIB_EA_VINTAGES]
+    nivel = base[(base["serie"] == bce_rtd.ID_PIB_NIVEL) & (base["metodo_publicacion"] == "vintage_exacto")]
+    if nivel.empty:
+        return base, 0
+    tasa = bce_rtd.interanual_por_vintage(nivel, PIB_EA_VINTAGES, unidad=e["unidad"], fuente=e["fuente"])
+    return pd.concat([base, tasa[list(COLUMNAS_SERIES)]], ignore_index=True), int(len(tasa))
 
 
 def anotar_anomalias(base: pd.DataFrame, catalogo: dict[str, dict]) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -947,11 +1044,20 @@ def construir_base(*, sin_red: bool = False, escribir: bool = True, ruta: Path |
     respaldo_fechas = fechas_solo_respaldo(tablas, elegido)
     union, n_exc = cat_mod.aplicar_excepciones(union, excepciones, catalogo=cat)
     log(f"excepciones de publicación (ALFRED) aplicadas: {n_exc} filas")
+    # Revisión externa A3: el valor de la primera publicación y las correcciones de ALFRED en las series con regla
+    union, info_rev = alfred_mod.aplicar_revisiones_base(union, cat, cliente_alfred, descargar=not sin_red,
+                                                         registro=log)
+    log(f"correcciones de ALFRED (revisiones_alfred): {sum(v.get('correcciones', 0) for v in info_rev.values())} "
+        f"filas nuevas en {len(info_rev)} series")
     union, derivadas = derivar_diferencias(union, cat)
     union, n_emp = empalmar_pib_real_usa(union, cat)
     if n_emp:
         log(f"empalme del PIB real de EE. UU. por vintage: {n_emp} filas")
         elegido[EMPALME_PIB_USA] = CARGADOR_DERIVADAS  # sin esto, el resumen falla tras escribir la base
+    union, n_pib_ea = derivar_pib_ea_vintages(union, cat)
+    if n_pib_ea:
+        log(f"PIB de la zona euro por vintage (RTD del BCE): {n_pib_ea} filas")
+        elegido[PIB_EA_VINTAGES] = CARGADOR_DERIVADAS
     union = cat_mod.anotar_reconstruidas(union, cat)
     union, anomalias = anotar_anomalias(union, cat)
     for sid, d in derivadas.items():

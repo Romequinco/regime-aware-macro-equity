@@ -134,7 +134,9 @@ def test_t1_b_alias_zona_euro_por_defecto():
     cat = c.cargar_catalogo()
     for a, sid in eurostat.ALIAS_ZONA_EURO.items():
         assert c.resolver(a, cat) == sid and sid in cat
-    assert c.por_id("HICP_EA", cat)["lag_clave"] == "CPIAUCSL"
+    # Desde el 2026-12-22, por vintage del RTD del BCE (fuentes.bce_rtd), no la de Eurostat (valor revisado de hoy).
+    assert c.por_id("HICP_EA", cat)["fuente"] == "bce_rtd" and c.por_id("HICP_EA", cat)["metodo"] == "vintage_exacto"
+    assert c.por_id("PIB_EA", cat)["publicador"] == "ecb_rtd"
     assert eurostat.CREACION_GEO == {"EA20": "2023-03-01", "EA21": "2026-03-01"}
 
 

@@ -108,7 +108,7 @@ def test_t1_b4_id_fx_coincide_con_divisas():
 def test_t1_b4_fx_mismo_dia_y_estr_habil_target(tmp_path):
     obs = bce.parsear_csv(_exr_todo())
     cli = bce.ClienteBce(transporte=transporte_bce, carpeta=tmp_path, hoy="2026-10-13")
-    e = bce.entradas_bce(bce.series_fx(cli))["ecb:EXR.D.USD.EUR"]
+    e = bce.entradas_bce(bce.series_fx(cli), hoy=cli.hoy)["ecb:EXR.D.USD.EUR"]
     t = bce.tabla_calendario("ecb:EXR.D.USD.EUR", obs[obs["KEY"].str.contains("USD")], e)
     validar_series(t)
     assert len(t) == 2  # el día sin valor se descarta
@@ -145,12 +145,12 @@ def test_t1_b4_versiones_regla_previa_y_valid_from():
 def test_t1_b4_tabla_bce_completa_y_cache(tmp_path):
     cli = bce.ClienteBce(transporte=transporte_bce, carpeta=tmp_path, hoy="2026-10-13")
     df, med = bce.tabla_bce(cli)
-    assert cli.peticiones == 2 + 4 + 4
+    assert cli.peticiones == 2 + 4 + 4 + 1   # + el tramo de subastas a tipo variable de ecb:MRO
     assert {"ecb:EXR.D.USD.EUR", "ecb:EXR.D.ZZZ.EUR", "ecb:ESTR", "ecb:EONIA", "ecb:DFR", "ecb:MRO"} <= set(df["serie"])
     assert med["series"]["ecb:HICP.M.U2.N.000000.4D0.ANR"]["include_history"]["acciones"] == {"Replace": 3, "Delete": 1}
-    espec = bce.entradas_bce(bce.series_fx(cli))
+    espec = bce.entradas_bce(bce.series_fx(cli), hoy=cli.hoy)
     assert espec["ecb:EXR.D.ZZZ.EUR"]["estado"] == "retirada" and espec["ecb:EXR.D.USD.EUR"]["estado"] == "activa"
-    assert len(list(tmp_path.rglob("*.csv"))) == 10
+    assert len(list(tmp_path.rglob("*.csv"))) == 11
     sin_red = bce.ClienteBce(carpeta=tmp_path, sin_red=True, hoy="2026-10-20")
     df2, _ = bce.tabla_bce(sin_red)
     assert sin_red.peticiones == 0

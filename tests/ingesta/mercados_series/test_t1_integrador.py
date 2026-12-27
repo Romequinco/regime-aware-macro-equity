@@ -113,7 +113,7 @@ def test_t1_integrador_cli_ordenes(monkeypatch):
     monkeypatch.setattr("importlib.import_module", lambda nombre: Falso)
     assert cli.main(["descargar-oecd"]) == 0 and llamadas[-1] == ["--descargar", "--ficha"]
     assert cli.main(["descargar-bis", "--sin-red"]) == 0 and llamadas[-1] == ["--sin-red"]
-    assert set(cli.FUENTES_CLI) == {"bce", "eurostat", "bis", "imf", "worldbank", "oecd", "philly", "bancos",
+    assert set(cli.FUENTES_CLI) == {"bce", "bce-rtd", "eurostat", "bis", "imf", "worldbank", "oecd", "philly", "bancos",
                                     "curvas", "cripto"}
     from ingesta.mercados_series.proveedores import yahoo
 

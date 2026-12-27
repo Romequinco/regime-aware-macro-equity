@@ -74,6 +74,7 @@ NOTA_REVISIONES_CLI = ("CLI revisado en parte en cada edición (mediana 44-48 % 
 MEDIDAS = {"LI_AA": "índice (100 = tendencia de largo plazo)", "CP": "índice (año base de la edición)",
            "UNEMP": "% de la población activa"}
 NOTA_EDICION = "OCDE, edición {edicion}: fecha conservadora = fin del mes de la edición"
+NOTA_RETIRADO = "la edición {edicion} de la OCDE ya no trae este periodo (estaba en otra base): se deja de mostrar"
 NOTA_DBNOMICS = ("DBnomics (última edición de la OCDE): vintage = mes de descarga; valores del último vintage: "
                  "posible fuga de revisiones")
 # Pares que la OCDE no publica (paso 3b-2, medido el 2026-11-20 con la edición 202610): no se piden.
@@ -143,20 +144,47 @@ def _filtrar_medida(d: pd.DataFrame, medida: str) -> pd.DataFrame:
     return d
 
 
+def periodos_retirados(d: pd.DataFrame) -> pd.DataFrame:
+    """``periodo, orden`` (edición) de los periodos anteriores al primero de la última edición: dejan de verse con la
+    primera edición que ya no los trae (auditoría 2026-12-24). Sin esto se quedaban con el valor de una edición vieja, en
+    otra base, y dibujaban un escalón falso en el empalme."""
+    vacio = pd.DataFrame({"periodo": pd.Series(dtype="datetime64[ns]"), "orden": pd.Series(dtype="datetime64[ns]")})
+    if d.empty:
+        return vacio
+    eds = sorted(d["edicion"].unique())
+    inicio = d.loc[d["edicion"] == eds[-1], "periodo"].min()
+    ultima = d[d["periodo"] < inicio].groupby("periodo")["edicion"].max()
+    if ultima.empty:
+        return vacio
+    siguiente = dict(zip(eds[:-1], eds[1:], strict=True))
+    return pd.DataFrame({"periodo": ultima.index, "orden": [siguiente[e] for e in ultima]})
+
+
 def tabla_oecd(area: str, medida: str, crudo: pd.DataFrame, *,
                publicaciones: dict[str, Any] | None = None) -> pd.DataFrame:
     """Filas del contrato de ``oecd:<medida>.<area>`` (una por valor nuevo o revisado en cada edición)."""
     d = _filtrar_medida(crudo[crudo["area"] == area], medida)
     largo = pd.DataFrame({"periodo": d["periodo"], "orden": d["edicion"], "valor": d["valor"]})
     largo = compactar_vintages(largo)
+    retirados = periodos_retirados(d)
     fin_mes = largo["orden"] + pd.offsets.MonthEnd(0)
     largo = largo[largo["periodo"] <= fin_mes]
     fin_mes = largo["orden"] + pd.offsets.MonthEnd(0)
     edicion = largo["orden"].dt.strftime("%Y-%m").reset_index(drop=True)
-    return tabla_contrato(
+    t = tabla_contrato(
         f"oecd:{medida}.{area}", largo["periodo"], fin_mes, largo["valor"], vintage=edicion,
         unidad=MEDIDAS[medida], divisa=None, fuente=FUENTE, metodo="vintage_exacto", publicador=PUBLICADOR,
         nota=edicion.map(lambda e: NOTA_EDICION.format(edicion=e)), publicaciones=publicaciones)
+    if retirados.empty:
+        return t
+    ed = retirados["orden"].dt.strftime("%Y-%m").reset_index(drop=True)
+    r = tabla_contrato(
+        f"oecd:{medida}.{area}", retirados["periodo"], retirados["orden"] + pd.offsets.MonthEnd(0),
+        [float("nan")] * len(retirados), vintage=ed, unidad=MEDIDAS[medida], divisa=None, fuente=FUENTE,
+        metodo="vintage_exacto", publicador=PUBLICADOR, nota=ed.map(lambda e: NOTA_RETIRADO.format(edicion=e)),
+        publicaciones=publicaciones)
+    return pd.concat([t, r], ignore_index=True).sort_values(["fecha_referencia", "fecha_publicacion"],
+                                                            kind="mergesort").reset_index(drop=True)
 
 
 def descargar(areas: Iterable[str] = AREAS, medidas: Iterable[str] = tuple(MEDIDAS), *, desde: str | None = None,

@@ -324,3 +324,29 @@ las dos pistas, y además las dos `-excl` en B.
 - **`get_regimen`:** sigue con D06 en A y D05 en B hasta la decisión de CP2.
 - **Para el TFM:** el pool sin comprimir aporta formalmente con D18-P y D10-R, pero no desplaza a los detectores
   simples sobre N.
+
+### 9.6 Sensibilidad posterior: índices de Cboe antes de su lanzamiento (26-12-2026)
+
+Los menús T y P de la pista B usan `VVIX` desde 2007 y `VIX3M` desde 2006, pero Cboe los lanzó el 2012-03-14 y el
+2007-12-11: los años anteriores los calculó hacia atrás. Se han repetido las 12 variantes afectadas sin esos años (en T,
+las dos series empiezan en su lanzamiento; en P, `VVIX_z` sale entera, porque el protocolo no admite huecos). Antes se
+comprobó que, sin tapar nada, D02-T y D03-T reproducen lo publicado.
+
+| Variante (B) | Publicado | Sin los años previos | Par en N |
+|---|---|---|---|
+| D02-T | 0,506 | 0,488 | 0,501 |
+| D03-T | 0,283 | 0,265 | 0,241 |
+| D04-T | 0,419 | 0,372 | 0,497 |
+| D08-T | 0,296 | 0,172 | 0,274 |
+| D09-T | 0,053 | 0,063 | 0,000 |
+| D10-T | 0,510 | 0,493 | 0,457 |
+| D10-P | 0,370 | 0,268 | 0,457 |
+| D18-P | 0,140 | 0,240 | 0,000 (D09) |
+| D16-P / D16-P-excl | 0,142 / 0,286 | 0,256 / 0,430 | 0,441 |
+| D17-P / D17-P-excl | 0,057 / 0,392 | 0,056 / 0,364 | 0,414 |
+
+- **No cambia ningún veredicto.** El menú N no usa estas series: `get_regimen` (D06 y D05) y el ranking de N quedan
+  igual. El menú T mejora 3 de 6 en B en vez de 5, así que su descarte (ADR-008) sale reforzado. D18-P sigue por encima
+  de su par y D10-P por debajo.
+- **No medido:** los MCS, las ablaciones de la ADR-009 y las fusiones de la ADR-011 que incluyen D10-P o D18-P en B.
+  Las cifras publicadas de la pista A no están afectadas.
