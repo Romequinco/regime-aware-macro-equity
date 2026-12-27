@@ -2,6 +2,7 @@
 
 Responde a lo que se pidió en la reunión: **desde cuándo empieza cada tipo de dato (sobre todo noticias)** y **qué
 opciones hay para el detector de régimen**. Las cifras salen del repositorio; al final de cada bloque se indica dónde.
+Las de series y precios están actualizadas al 27 de diciembre, tras cerrar la revisión de esos datos.
 
 ## Resumen
 
@@ -9,7 +10,7 @@ opciones hay para el detector de régimen**. Las cifras salen del repositorio; a
    hechos diarios, y los datasets de texto de esa época (FNSPID, Bloomberg 2006-13) no están medidos. **La crisis de
    2008 no tiene texto de noticias medido.**
 2. **El resto de datos empieza bastante antes:** series macro y de mercado desde 2000 o antes (con vintages de
-   ALFRED), precios desde 1985–1997, filings de la SEC desde 1994 (XBRL desde 2009) y bancos centrales desde
+   ALFRED; ver en §2 desde cuándo se pueden usar), acciones desde 1992–2000 (mediana), filings de la SEC desde 1994 (XBRL desde 2009) y bancos centrales desde
    1993–1996.
 3. **Por eso la ventana del backtest de los agentes sigue abierta.** Proponemos una ventana escalonada dentro de
    2007–2026 (§3) y queremos contrastarla con el tutor.
@@ -45,9 +46,9 @@ Fuentes: `src/ingesta/noticias_alt/README.md` (cifras principales), `results/ing
 
 | Tipo | Fuente | Desde | Estado | Ojo con |
 |---|---|---|---|---|
-| **Series macro y de mercado** | FRED/ALFRED, BCE, Eurostat, OCDE, Banco Mundial, BIS, Ken French, Shiller, Goyal-Welch… | Dato desde 1854–1995 según la fuente; el 65 % de las series es visible desde 2000 | **Descargado y curado:** 506 series en la base curada (corte del 13-11-2026) | ALFRED da los vintages de 161 series revisables (~135.000 vintages): el agente ve el dato como se publicó, no el revisado |
-| **Precios** | Yahoo (acciones, ETF e índices) | 1927 (S&P 500); inicio mediano 1985 en EE. UU. y 1997 fuera | **Descargado:** 1.494 tickers curados | Sesgo de supervivencia medido y sin corregir: la cartera principal usa índices y ETF |
-| **Composición del S&P 500** | Pertenencia punto en el tiempo | 1996-01 → 2026-08 | Descargado | Cubre el 68 % de los días-miembro (79 % desde 2007, 89 % desde 2016) |
+| **Series macro y de mercado** | FRED/ALFRED, BCE, Eurostat, OCDE, Banco Mundial, BIS, Ken French… | El 82 % de las series tiene datos de 2000 o antes, pero solo el 41 % se puede usar ya a finales de 2000, el 55 % a finales de 2006 y el 73 % a finales de 2012 | **Descargado, curado y revisado:** 410 series y 3 proyecciones de la Fed (corte del 13-11-2026) | Un dato solo se muestra desde que consta su publicación, así que parte de la macro de EE. UU. aparece después de 2007. El agente ve el dato como se publicó, no el revisado |
+| **Precios** | Yahoo (acciones, ETF e índices) | 1927 (S&P 500); inicio mediano de las acciones: 1992 en dólares y 2000 en el resto | **Descargado, curado y revisado:** 1.488 tickers | Sesgo de supervivencia medido y sin corregir: la cartera principal usa índices y ETF |
+| **Composición del S&P 500** | Pertenencia punto en el tiempo | 1996-01 → 2026-08 | Descargado | Con precio, el 68 % de los días-miembro (78 % desde 2007, 88 % desde 2016) |
 | **ETF UCITS** | Equivalentes europeos de los ETF de EE. UU. | Como pronto 2008 (mediana 2013) | 48 mapeados, empalmados con el ETF de EE. UU. | El 60/40 UCITS puro empieza en 2017-11 |
 | **Filings de la SEC** | EDGAR: 10-K, 10-Q y 8-K de resultados | 10-K y 10-Q desde 1994; 8-K de resultados desde 2003; **XBRL desde 2009** | Sonda con 10 empresas (incluidas Lehman y Enron); universo por decidir | Item 1A (riesgos) desde finales de 2005. Antes de 2009 no hay cifras XBRL |
 | **Bancos centrales** | Fed, BCE, BoE, BoJ, BIS, FSR… | Comunicados y actas desde 1993–1996; FSR del BCE desde 2004 y de la Fed desde 2018 | Sonda y piloto en S3 (73 documentos); falta la descarga histórica | Actas del FOMC visibles unas 3 semanas después de la reunión |
@@ -64,7 +65,7 @@ bancos centrales y EDGAR desde 1993–1994.
 
 | Opción | A favor | En contra |
 |---|---|---|
-| (a) **2007–2026** | Alineada con la pista B del régimen; incluye 2008, 2011, 2015, 2018, COVID y 2022 | Noticias pobres antes de 2016 (solo titulares y tono) |
+| (a) **2007–2026** | Alineada con la pista B del régimen; incluye 2008, 2011, 2015, 2018, COVID y 2022 | Noticias pobres antes de 2016 (solo titulares y tono) y poco más de la mitad de las series utilizables al empezar |
 | (b) **2016–2026** | Todas las fuentes completas | Solo dos crisis grandes (COVID y 2022) para contrastar la hipótesis |
 | (c) **Escalonada por fuente** | Aprovecha todo y declara qué ve el agente en cada época | Las épocas no son comparables entre sí |
 
