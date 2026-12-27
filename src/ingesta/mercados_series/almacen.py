@@ -155,6 +155,19 @@ def _validar_proveedor(proveedor: str) -> str:
     return proveedor
 
 
+# --- Datos ausentes -----------------------------------------------------------------------------
+class BaseNoInstalada(FileNotFoundError):
+    """Falta un fichero o una carpeta de los datos curados que leen las tools: este PC no tiene los datos."""
+
+
+def _exigir_curada(ruta: Path) -> None:
+    """``BaseNoInstalada`` si no existe ``ruta``: sin datos no se puede decir «desconocida o aún no publicada»."""
+    if not ruta.exists():
+        raise BaseNoInstalada(f"la base de datos del Tema 1 no está instalada en este PC (falta {ruta}). "
+                              "Para bajarla: python -m ingesta.mercados_series nube bajar "
+                              "(si ya la tienes, revisa INGESTA_CORPUS_DIR en .env)")
+
+
 # --- Rutas --------------------------------------------------------------------------------------
 def _carpeta_series() -> Path:
     carpeta = corpus_dir(TEMA) / "series"
@@ -379,7 +392,8 @@ def escribir_series(df: pd.DataFrame, ruta: Path | None = None, *, permitir_perd
 
 def leer_series(series: Iterable[str] | str | None = None, ruta: Path | None = None, *,
                 hasta: Any = None, validar: bool = True, curada: bool = False) -> pd.DataFrame:
-    """Tabla larga (todas las series o solo ``series``). Sin fichero: tabla vacía del contrato.
+    """Tabla larga (todas las series o solo ``series``). Sin fichero: tabla vacía del contrato
+    (la base de trabajo antes de construirla, o ``ruta``); con ``curada=True``, ``BaseNoInstalada``.
 
     Los filtros se aplican al leer el parquet (``filters`` de pyarrow: con la base ordenada por serie
     y en row groups, solo se leen los grupos de las series pedidas). ``hasta``: solo filas con
@@ -389,6 +403,8 @@ def leer_series(series: Iterable[str] | str | None = None, ruta: Path | None = N
     validar un índice re-estimado de un millón de filas cuesta segundos. ``curada=True``: lee la
     base curada del paso 4 (``ruta_series(curada=True)``); ``ruta``, si se da, manda.
     """
+    if curada and ruta is None:
+        _exigir_curada(ruta_series(curada=True))
     ruta = Path(ruta) if ruta is not None else ruta_series(curada=curada)
     if not ruta.exists():
         return vacio_series()
@@ -412,8 +428,10 @@ def leer_ultimas(serie: str, hasta: Any, ruta: Path | None = None, *, curada: bo
 
     Para las consultas de ``tools.get_serie`` sobre series de un millón de filas (índices
     re-estimados de ALFRED): solo pasa a pandas una fila por periodo. Sin validar (ver ``leer_series``).
-    ``curada=True``: de la base curada del paso 4 (``ruta``, si se da, manda).
+    ``curada=True``: de la base curada del paso 4 (``ruta``, si se da, manda); si no está, ``BaseNoInstalada``.
     """
+    if curada and ruta is None:
+        _exigir_curada(ruta_series(curada=True))
     ruta = Path(ruta) if ruta is not None else ruta_series(curada=curada)
     if not ruta.exists():
         return vacio_series()
@@ -451,8 +469,10 @@ def leer_proyecciones(serie: str | None = None, hasta: Any = None, ruta: Path | 
 
     ``serie``: solo esa; ``hasta``: solo ``fecha_publicacion <= hasta`` (truncado al leer). Sin
     validar con el contrato de series: una proyección tiene ``fecha_referencia`` posterior a su
-    publicación, que el contrato no admite. Sin fichero: tabla vacía del contrato de series.
+    publicación, que el contrato no admite. Sin fichero: ``BaseNoInstalada`` (con ``ruta``, tabla vacía).
     """
+    if ruta is None:
+        _exigir_curada(ruta_proyecciones())
     ruta = Path(ruta) if ruta is not None else ruta_proyecciones()
     if not ruta.exists():
         return vacio_series()
@@ -602,9 +622,11 @@ def leer_precios(ticker: str, proveedor: str = "yahoo", ruta: Path | None = None
     """Precios as-traded validados de ``ticker``. Sin fichero: tabla vacía del contrato.
 
     ``ruta`` sustituye a la carpeta ``precios/<proveedor>``. ``curada=True``: lee
-    ``precios_curados/<proveedor>`` (paso 4). ``ErrorContrato`` si el fichero contiene otro
-    ticker (fichero renombrado a mano).
+    ``precios_curados/<proveedor>`` (paso 4); si falta la carpeta entera, ``BaseNoInstalada``.
+    ``ErrorContrato`` si el fichero contiene otro ticker (fichero renombrado a mano).
     """
+    if curada and ruta is None:
+        _exigir_curada(_carpeta_precios(proveedor, curada=True))
     carpeta = Path(ruta) if ruta is not None else _carpeta_precios(proveedor, curada=curada)
     fichero = carpeta / f"{nombre_fichero_ticker(ticker)}.parquet"
     if not fichero.exists():
@@ -617,7 +639,11 @@ def leer_precios(ticker: str, proveedor: str = "yahoo", ruta: Path | None = None
 
 
 def tickers_guardados(proveedor: str = "yahoo", ruta: Path | None = None, *, curada: bool = False) -> list[str]:
-    """Tickers con fichero en ``precios/<proveedor>`` (``precios_curados/`` con ``curada``; o en ``ruta``), ordenados."""
+    """Tickers con fichero en ``precios/<proveedor>`` (``precios_curados/`` con ``curada``; o en ``ruta``), ordenados.
+
+    Sin carpeta: lista vacía; con ``curada=True``, ``BaseNoInstalada``."""
+    if curada and ruta is None:
+        _exigir_curada(_carpeta_precios(proveedor, curada=True))
     carpeta = Path(ruta) if ruta is not None else _carpeta_precios(proveedor, curada=curada)
     if not carpeta.exists():
         return []
@@ -625,6 +651,7 @@ def tickers_guardados(proveedor: str = "yahoo", ruta: Path | None = None, *, cur
 
 
 __all__ = [
+    "BaseNoInstalada",
     "CARACTERES_SEGUROS", "ESQUEMA_PRECIOS", "FICHERO_SERIES", "ESQUEMA_SERIES", "nombre_fichero_ticker",
     "ticker_de_fichero", "ruta_series", "ruta_precios", "escribir_series", "leer_series",
     "escribir_precios", "leer_precios", "tickers_guardados", "ruta_revisiones_precios",

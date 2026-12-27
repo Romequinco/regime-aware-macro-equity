@@ -23,6 +23,7 @@ from herramientas import series as hs
 from ingesta.comun import rutas
 from ingesta.mercados_series import almacen
 from ingesta.mercados_series import tools as t1
+from ingesta.mercados_series.contrato import vacio_series
 
 TOOLS = ("get_serie", "get_precios", "get_proyeccion", "buscar_series")
 AGENTES = {
@@ -193,7 +194,15 @@ def test_hueco_final_no_es_el_ultimo_valor() -> None:
     assert r.n_obs == len(d) - 1
 
 
+def _instalar_vacio() -> None:
+    """Datos curados instalados pero sin filas (sin ellos, las tools lanzan ``almacen.BaseNoInstalada``)."""
+    for ruta in (almacen.ruta_series(curada=True), almacen.ruta_proyecciones()):
+        almacen.escribir_parquet_atomico(vacio_series(), almacen.ESQUEMA_SERIES, ruta)
+    almacen.ruta_precios("yahoo", "X", curada=True).parent.mkdir(parents=True)
+
+
 def test_id_desconocido_no_lanza(monkeypatch) -> None:
+    _instalar_vacio()
     # Con el almacén vacío (tmp_path), el get_serie real lanza KeyError y la tool devuelve encontrado=False.
     for tool, args in (("get_serie", {"id": "zz:NO_EXISTE"}), ("get_proyeccion", {"id": "zz:NO_EXISTE"})):
         s = invocar(tool, args, fecha=F)
@@ -235,6 +244,7 @@ def test_resumen_de_precios() -> None:
 
 
 def test_get_precios_respeta_max_filas_y_desde(monkeypatch) -> None:
+    _instalar_vacio()
     datos = _precios()
 
     def falso(tk, fecha, *, desde=None, ajuste="total", divisa="USD", proveedor="yahoo", **_):
