@@ -837,7 +837,12 @@ por las licencias de Yahoo y FRED. Hace falta AWS CLI y una sesión: `aws login 
 ```bash
 python -m ingesta.mercados_series nube subir limpios      # simula; con --ejecutar, sube, comprueba y publica
 python -m ingesta.mercados_series nube subir originales   # igual, sin versión
+python -m ingesta.mercados_series nube bajar              # en otro PC: baja, verifica e instala la versión vigente
 ```
+
+`nube bajar` se niega a escribir donde esté `series/base_series.parquet` (el PC con los originales). La primera descarga
+son 640 MB; repetirla solo comprueba. Con `--comprobar` verifica lo instalado sin red. Las tools leen siempre esa copia
+local, nunca S3; si falta, dan un error claro en vez de «serie desconocida».
 
 Se compara el contenido de cada fichero con S3, no solo el tamaño, y nunca se borra nada. No se suben respaldos, cachés
 ni registros de ejecución. El corpus del PC sigue siendo el original.

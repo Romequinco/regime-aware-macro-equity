@@ -606,3 +606,12 @@ def test_datos_respuesta_identica_con_la_base_truncada(fecha: date, tmp_path: Pa
     for (t, a), completa, truncada in zip(llamadas, completas, respuestas(), strict=True):
         assert completa == truncada, (t, a)
         assert len(completa) <= hs.TOPE_CARACTERES
+
+
+@pytest.mark.parametrize(("texto", "primera"), [
+    ("inflación EE. UU.", "fred:CPIAUCSL"), ("IPC EE. UU.", "fred:CPIAUCSL"),
+    ("inflación esperada EE. UU.", "fred:T10YIE"), ("inflación zona euro", "ecbrtd:M.S0.N.P_C_OV.A"),
+    ("curva de tipos invertida EE. UU.", "fred:T10Y2Y"), ("diferencial high yield", "deriv:DBAA-DGS10"),
+])
+def test_busquedas_habituales_dan_la_ficha_correcta(texto, primera):
+    assert invocar("buscar_series", {"texto": texto}, fecha=date(2020, 3, 16)).fichas[0].id == primera
