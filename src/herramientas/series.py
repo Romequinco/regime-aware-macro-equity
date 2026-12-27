@@ -71,7 +71,8 @@ FUENTE_PROYECCIONES = "mercados_series/proyecciones.parquet"
 FUENTE_PRECIOS = "mercados_series/precios_curados"
 FUENTE_CATALOGO = "results/ingesta/mercados_series/tablas/catalogo_agentes.csv"
 FICHERO_MANIFIESTO = "curada_manifiesto.json"   # = curada.FICHERO_MANIFIESTO (sin importar el módulo de curación)
-FICHERO_VERSION = "version_instalada.json"   # lo escribe ``nube bajar``; puede no existir
+FICHERO_VERSION = "version_local.json"   # lo escribe ``nube bajar``; puede no existir
+CLAVES_VERSION = ("version", "corte", "commit", "manifiesto_sha256")   # sin la lista de ficheros (más de 200 KB)
 
 TOLERANCIA_ANUAL_DIAS = 31
 TOLERANCIA_PRECIO_DIAS = 31
@@ -116,15 +117,15 @@ def _leer_json(ruta: Path) -> dict[str, Any] | None:
 
 
 def version_datos() -> dict[str, Any] | None:
-    """Versión de la copia local (``<corpus>/mercados_series/version_instalada.json``) para la traza; None si no consta.
-    Solo los datos sueltos (versión, corte, commit...), sin la lista de ficheros."""
+    """Versión de la copia local (``<corpus>/mercados_series/version_local.json``) para la traza (``CLAVES_VERSION``);
+    None si no consta."""
     try:
         contenido = _leer_json(almacen.ruta_series(curada=True).parent.parent / FICHERO_VERSION)
     except OSError:   # sin disco: lo dirá la propia tool
         return None
     if not isinstance(contenido, dict):
         return None
-    return {k: v for k, v in contenido.items() if not isinstance(v, (list, dict))}
+    return {k: contenido[k] for k in CLAVES_VERSION if k in contenido}
 
 
 def huella_salida(nombre: str, ruta: Path) -> str | None:

@@ -60,7 +60,7 @@ pasajes en los primeros resultados. El pasaje muestra las coincidencias para que
    locales (`FileNotFoundError`) devuelven `SalidaError`, con `error` y un `mensaje` corregible. Un fallo del código sí
    se propaga.
 6. **La traza es para auditar, no para el LLM.** `salida.traza` guarda los argumentos, el sha256 de cada fichero y la
-   versión local de los datos (`<corpus>/mercados_series/version_instalada.json`, si existe). No sale en
+   versión local de los datos (`<corpus>/mercados_series/version_local.json`, si existe). No sale en
    `model_dump_json()`, porque cambia al añadir datos posteriores a la fecha.
 
 ```python
