@@ -4,10 +4,10 @@ from __future__ import annotations
 from datetime import date
 
 import pytest
-from pydantic import ValidationError
 
 from herramientas import catalogo, invocar, json_schema
-from herramientas.contrato import EntradaTool, SalidaTool
+from herramientas import registro
+from herramientas.contrato import Cita, EntradaTool, SalidaError, SalidaTool
 from herramientas.registro import registrar
 from regimenes import rutas
 
@@ -33,10 +33,51 @@ def test_registrar_rechaza_una_fecha_elegida_por_el_llm() -> None:
 
 
 def test_invocar_valida_los_argumentos_del_llm() -> None:
-    with pytest.raises(ValidationError):
-        invocar("get_regimen", {"pista": "Z"}, fecha=date(2020, 3, 16))
-    with pytest.raises(ValidationError):
-        invocar("get_regimen", {"inventado": 1}, fecha=date(2020, 3, 16))
+    """Un error del LLM no lanza: devuelve un mensaje que puede corregir."""
+    f = date(2020, 3, 16)
+    s = invocar("get_regimen", {"pista": "Z"}, fecha=f)
+    assert isinstance(s, SalidaError) and s.error == "entrada_no_valida"
+    assert "'pista'" in s.mensaje and "'A' o 'B'" in s.mensaje
+    s = invocar("get_regimen", {"inventado": 1}, fecha=f)
+    assert "'inventado' no existe" in s.mensaje and "pista" in s.mensaje
+    assert "la pone el sistema" in invocar("get_regimen", {"fecha": "2030-01-01"}, fecha=f).mensaje
+    s = invocar("get_inflacion", {}, fecha=f)
+    assert s.error == "tool_desconocida" and "get_serie" in s.mensaje
+
+
+@pytest.fixture
+def tool_de_prueba(monkeypatch):
+    monkeypatch.setattr(registro, "_CATALOGO", {})
+
+    class Entrada(EntradaTool):
+        fallo: str = ""
+
+    @registrar("prueba", Entrada, version=lambda: {"version": "v9"})
+    def prueba(entrada: Entrada, fecha: date) -> SalidaTool:
+        """Qué hace.
+
+        Cuándo no usarla."""
+        if entrada.fallo:
+            raise {"base": FileNotFoundError, "codigo": ValueError}[entrada.fallo]("C:/ruta/secreta v9")
+        return SalidaTool(tool="prueba", fecha_consulta=fecha, citas=[Cita(fuente="f", id="x", huella="ab12")])
+
+
+def test_la_descripcion_es_el_docstring_entero(tool_de_prueba) -> None:
+    assert json_schema("prueba")["description"] == "Qué hace. Cuándo no usarla."
+
+
+def test_la_traza_no_la_ve_el_llm(tool_de_prueba) -> None:
+    s = invocar("prueba", {}, fecha=date(2020, 3, 16))
+    assert s.traza.version_datos == {"version": "v9"} and s.traza.huellas == {"f": "ab12"}
+    assert not any(x in s.model_dump_json() for x in ("v9", "ab12", "traza", "huella"))
+
+
+def test_base_ausente_no_es_dato_inexistente(tool_de_prueba) -> None:
+    s = invocar("prueba", {"fallo": "base"}, fecha=date(2020, 3, 16))
+    assert s.error == "datos_no_disponibles" and "secreta" in s.traza.detalle
+    assert "secreta" not in s.model_dump_json() and "desconocid" not in s.mensaje
+    with pytest.raises(ValueError):   # un fallo del código no se disfraza
+        invocar("prueba", {"fallo": "codigo"}, fecha=date(2020, 3, 16))
 
 
 _PANELES = rutas.RESULTS_BENCHMARK / "panels"

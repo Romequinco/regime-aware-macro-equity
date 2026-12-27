@@ -4,7 +4,8 @@ Las fases 3–5 (agentes, cartera, evaluación) importan solo de aquí, nunca de
 ``ingesta.*`` directamente. Cada tool es tipada (pydantic), declara qué agentes la usan y recibe la
 fecha de la decisión del sistema, no del LLM.
 
-- ``contrato``  modelos comunes: ``Cita``, ``EntradaTool``, ``SalidaTool``.
+- ``contrato``  modelos comunes: ``Cita``, ``EntradaTool``, ``SalidaTool``, ``SalidaError``, ``Traza``.
+- ``skills/``   instrucciones para los agentes (``consultar_datos.md``).
 - ``registro``  ``registrar``, ``catalogo``, ``json_schema``, ``invocar``.
 - ``regimen``   ``get_regimen`` (Fase 1).
 - ``series``    ``get_serie``, ``get_precios``, ``get_proyeccion`` y ``buscar_series`` (Fase 2, Tema 1): resumen

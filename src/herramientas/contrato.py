@@ -7,6 +7,7 @@ citas. Los modelos prohíben campos extra para que un error de esquema falle en 
 from __future__ import annotations
 
 from datetime import date
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -21,10 +22,21 @@ class Cita(Modelo):
     """De dónde sale un dato: lo que el memo final cita."""
 
     fuente: str = Field(description="Fichero, serie o documento de origen.")
-    id: str | None = Field(default=None, description="Huella o identificador del origen (p. ej. sha256).")
+    id: str | None = Field(default=None, description="Identificador del dato en el origen (serie, ticker, versión...).")
     fecha_publicacion: date | None = Field(default=None, description="Última fecha visible del dato.")
     url: str | None = None
     fragmento: str | None = None
+    huella: str | None = Field(default=None, exclude=True, description="sha256 del fichero. No se serializa: cambia "
+                               "al añadir datos posteriores a la consulta. ``invocar`` la pasa a la traza.")
+
+
+class Traza(Modelo):
+    """Para auditar y reproducir una llamada. No la ve el LLM: puede hablar de datos posteriores a la consulta."""
+
+    argumentos: Any
+    version_datos: dict[str, Any] | None = Field(default=None, description="Versión local de los datos, si se conoce.")
+    huellas: dict[str, str] = Field(default_factory=dict, description="sha256 de cada fichero leído, por fuente.")
+    detalle: str | None = Field(default=None, description="Texto técnico de un error.")
 
 
 class EntradaTool(Modelo):
@@ -38,3 +50,11 @@ class SalidaTool(Modelo):
     fecha_consulta: date
     citas: list[Cita] = Field(default_factory=list)
     avisos: list[str] = Field(default_factory=list)
+    traza: Traza | None = Field(default=None, exclude=True, repr=False)
+
+
+class SalidaError(SalidaTool):
+    """La llamada no se pudo hacer; ``mensaje`` dice al LLM qué corregir. No es lo mismo que «no hay dato»."""
+
+    error: Literal["entrada_no_valida", "tool_desconocida", "datos_no_disponibles"]
+    mensaje: str

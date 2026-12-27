@@ -27,10 +27,20 @@ volatilidad anualizada en % de los rendimientos logarítmicos diarios de los úl
 365 en cripto; al menos ``MIN_RENDIMIENTOS_VOL``) y caída en % desde el cierre máximo de los últimos 12 meses (<= 0).
 
 Los estadísticos derivados (cambios, percentil, rentabilidades, volatilidad, caída) van redondeados a ``CIFRAS`` cifras
-significativas; los valores y cierres, tal cual.
+significativas; los precios, a ``CIFRAS_PRECIO`` (la precisión de origen); los valores de las series, tal cual.
+
+Frescura: ``dias_desde_publicacion`` son los días naturales entre la consulta y la publicación visible del último dato
+con valor. Nunca se dice hasta cuándo llega la base.
+
+Tamaño: una respuesta no pasa de ``TOPE_CARACTERES``. Si no cabe, se quitan las filas más antiguas (o las fichas peor
+puntuadas) y un aviso dice cuántas quedan y cómo pedir el resto (``_recortar``). El resumen no se recorta nunca.
+
+La respuesta que ve el LLM es la misma con la base completa que con la base truncada en la fecha: por eso la huella de
+los ficheros y la versión de los datos van solo en la traza.
 
 Errores: un id o ticker desconocido, o sin nada publicado hasta la fecha, **no lanza**: ``encontrado=False`` con un
-aviso neutro (el de ``tools.py``, que no revela si existirá) que remite a ``buscar_series``.
+aviso neutro (el de ``tools.py``, que no revela si existirá) que remite a ``buscar_series``. Si falta la base entera,
+el ``FileNotFoundError`` sube y ``invocar`` lo convierte en ``SalidaError`` («datos_no_disponibles»).
 """
 from __future__ import annotations
 
@@ -38,13 +48,14 @@ import hashlib
 import json
 import math
 import re
-from datetime import date
+from collections.abc import Callable
+from datetime import date, timedelta
 from pathlib import Path
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, TypeVar
 
 import numpy as np
 import pandas as pd
-from pydantic import Field, StringConstraints
+from pydantic import Field, StringConstraints, model_validator
 
 from herramientas.contrato import Cita, EntradaTool, Modelo, SalidaTool
 from herramientas.registro import registrar
@@ -60,6 +71,7 @@ FUENTE_PROYECCIONES = "mercados_series/proyecciones.parquet"
 FUENTE_PRECIOS = "mercados_series/precios_curados"
 FUENTE_CATALOGO = "results/ingesta/mercados_series/tablas/catalogo_agentes.csv"
 FICHERO_MANIFIESTO = "curada_manifiesto.json"   # = curada.FICHERO_MANIFIESTO (sin importar el módulo de curación)
+FICHERO_VERSION = "version_instalada.json"   # lo escribe ``nube bajar``; puede no existir
 
 TOLERANCIA_ANUAL_DIAS = 31
 TOLERANCIA_PRECIO_DIAS = 31
@@ -67,8 +79,10 @@ MIN_RENDIMIENTOS_VOL = 20
 SESIONES_ANIO = 252
 SESIONES_ANIO_CRIPTO = 365
 CIFRAS = 6   # cifras significativas de cambios, percentiles, rentabilidades y volatilidades
+CIFRAS_PRECIO = 7   # los precios vienen en coma flotante de 32 bits: más cifras son ruido
+TOPE_CARACTERES = 12_000   # del JSON que ve el LLM
 
-_AVISO_BUSCAR = "Usa buscar_series para encontrar el id correcto."
+_AVISO_BUSCAR = "Usa buscar_series para encontrar el id y la tool correctos."
 # Unidades que se comparan por diferencia (tipos, porcentajes, puntos, ratios, índices centrados): ver docstring.
 _UNIDAD_DIFERENCIA = re.compile(
     r"%|puntos porcentuales|puntos básicos|tanto por uno|ratio|0/1|difusión|desviaciones|\b0 =", re.IGNORECASE)
@@ -86,9 +100,8 @@ def _firma(ruta: Path) -> tuple[int, int] | None:
     return st.st_mtime_ns, st.st_size
 
 
-def _manifiesto() -> dict[str, Any] | None:
-    """``curada_manifiesto.json`` del paso 4 (en caché por mtime y tamaño); None si falta o no se puede leer."""
-    ruta = almacen.ruta_series(curada=True).parent / FICHERO_MANIFIESTO
+def _leer_json(ruta: Path) -> dict[str, Any] | None:
+    """Un JSON local (en caché por mtime y tamaño); None si falta o no se puede leer."""
     firma = _firma(ruta)
     if firma is None:
         return None
@@ -102,10 +115,23 @@ def _manifiesto() -> dict[str, Any] | None:
     return guardado[1]
 
 
+def version_datos() -> dict[str, Any] | None:
+    """Versión de la copia local (``<corpus>/mercados_series/version_instalada.json``) para la traza; None si no consta.
+    Solo los datos sueltos (versión, corte, commit...), sin la lista de ficheros."""
+    try:
+        contenido = _leer_json(almacen.ruta_series(curada=True).parent.parent / FICHERO_VERSION)
+    except OSError:   # sin disco: lo dirá la propia tool
+        return None
+    if not isinstance(contenido, dict):
+        return None
+    return {k: v for k, v in contenido.items() if not isinstance(v, (list, dict))}
+
+
 def huella_salida(nombre: str, ruta: Path) -> str | None:
     """sha256 de la salida ``nombre`` del manifiesto (``base_curada``, ``proyecciones``...), si su tamaño coincide
     con el del fichero en disco (si no, el manifiesto no describe ese fichero y no se cita huella)."""
-    salida = ((_manifiesto() or {}).get("salidas") or {}).get(nombre) or {}
+    manifiesto = _leer_json(almacen.ruta_series(curada=True).parent / FICHERO_MANIFIESTO)
+    salida = ((manifiesto or {}).get("salidas") or {}).get(nombre) or {}
     firma = _firma(ruta)
     if not salida.get("sha256") or firma is None or salida.get("tamano") != firma[1]:
         return None
@@ -147,15 +173,58 @@ def _texto(valor: Any) -> str | None:
     return str(valor)
 
 
-def _redondear(valor: float | None) -> float | None:
-    """Estadístico derivado a ``CIFRAS`` cifras significativas (sin ruido de coma flotante para el LLM)."""
-    return None if valor is None or not math.isfinite(valor) else float(f"{valor:.{CIFRAS}g}")
+def _redondear(valor: float | None, cifras: int = CIFRAS) -> float | None:
+    """``valor`` a ``cifras`` cifras significativas (sin ruido de coma flotante para el LLM)."""
+    return None if valor is None or not math.isfinite(valor) else float(f"{valor:.{cifras}g}")
+
+
+Salida = TypeVar("Salida", bound=SalidaTool)
+
+
+def _recortar(construir: Callable[[int], Salida], pedidas: int) -> Salida:
+    """``construir(n)`` con la mayor ``n <= pedidas`` cuyo JSON cabe en ``TOPE_CARACTERES`` (0 aunque no quepa).
+    ``construir`` pone el aviso del recorte cuando ``n < pedidas``."""
+    salida = construir(pedidas)
+    if len(salida.model_dump_json()) <= TOPE_CARACTERES:
+        return salida
+    cabe, no_cabe, mejor = 0, pedidas, construir(0)
+    while no_cabe - cabe > 1:
+        n = (cabe + no_cabe) // 2
+        salida = construir(n)
+        if len(salida.model_dump_json()) <= TOPE_CARACTERES:
+            cabe, mejor = n, salida
+        else:
+            no_cabe = n
+    return mejor
+
+
+def _acotar(datos: pd.DataFrame, columna: str, hasta: date | None) -> pd.DataFrame:
+    return datos if hasta is None else datos[datos[columna] <= pd.Timestamp(hasta)]
+
+
+def _dias(fecha: date, publicacion: date | None) -> int | None:
+    return None if publicacion is None else (fecha - publicacion).days
+
+
+class EntradaVentana(EntradaTool):
+    """Ventana de fechas común a las series y los precios."""
+
+    @model_validator(mode="after")
+    def _orden(self):
+        if self.desde is not None and self.hasta is not None and self.desde > self.hasta:
+            raise ValueError("'desde' tiene que ser anterior o igual a 'hasta'")
+        return self
 
 
 def _aviso_no_encontrado(e: KeyError, pedido: str, que: str = "serie") -> str:
     """Aviso de un id no servido. «Sin datos publicados» se reescribe con el id PEDIDO: el de ``tools.py`` nombra el
-    canónico de un alias ('fred:NFCI' (alias 'NFCI')) y así distinguiría un alias que existirá de un id que no existe."""
+    canónico de un alias ('fred:NFCI' (alias 'NFCI')) y así distinguiría un alias que existirá de un id que no existe.
+    Un id de otra tool (ya visible en la fecha) se remite a ella con el argumento exacto."""
     texto = str(e.args[0] if e.args else e)
+    if m := re.search(r"get_precios\('([^']+)'", texto):
+        return f"{pedido!r} no se sirve como serie: pídelo con get_precios, tickers=[{m.group(1)!r}]."
+    if m := re.search(r"get_proyeccion\('([^']+)'", texto):
+        return f"{pedido!r} es una proyección, no un dato observado: pídela con get_proyeccion, id={m.group(1)!r}."
     if "sin datos publicados hasta" in texto:
         fecha = texto.split("sin datos publicados hasta", 1)[1].split()[0]
         texto = f"{que} {pedido!r} sin datos publicados hasta {fecha} (desconocida o aún no publicada)"
@@ -167,15 +236,18 @@ def _ficha_catalogo(id: str) -> dict[str, Any]:
 
 
 # --- get_serie ----------------------------------------------------------------------------------
-class EntradaSerie(EntradaTool):
+class EntradaSerie(EntradaVentana):
     id: str = Field(min_length=1, description="Id de la serie con prefijo de fuente (p. ej. 'fred:DGS10') o un alias "
                                               "conocido. Si no lo sabes, búscalo antes con buscar_series.")
     desde: date | None = Field(default=None, description="Primera fecha de referencia de la ventana (AAAA-MM-DD). "
                                                          "Sin ella, toda la historia visible.")
+    hasta: date | None = Field(default=None, description="Última fecha de referencia de la ventana (AAAA-MM-DD). Sirve "
+                               "para ver filas antiguas; el último valor del resumen no cambia.")
     divisa: Literal["original", "USD"] = Field(default="original", description="'USD' convierte las series "
                                                "monetarias con el tipo de cambio del BCE visible en la fecha.")
     max_filas: int = Field(default=24, ge=0, le=260, description="Últimas filas de la ventana que se devuelven "
-                                                                 "además del resumen (0 = solo el resumen).")
+                                                                 "además del resumen (0 = solo el resumen). Si no "
+                                                                 "caben, se recortan y se avisa.")
 
 
 class FilaSerie(Modelo):
@@ -190,6 +262,7 @@ class ResumenSerie(Modelo):
     ultimo_valor: float | None = Field(description="Última observación con valor.")
     fecha_referencia: date | None = Field(description="Periodo del último valor.")
     fecha_publicacion: date | None = Field(description="Cuándo se publicó el último valor (<= fecha de la decisión).")
+    dias_desde_publicacion: int | None = Field(description="Días entre la publicación del último valor y la consulta.")
     tipo_cambio: Literal["diferencia", "porcentaje"] = Field(
         description="'diferencia' (en la unidad de la serie) para tipos, porcentajes y puntos; 'porcentaje' (%) "
                     "para niveles con historia positiva.")
@@ -235,8 +308,8 @@ def _cambio(ultimo: float, base: float | None, tipo: str) -> float | None:
     return _redondear(ultimo - base)
 
 
-def resumir_serie(historia: pd.DataFrame, ventana: pd.DataFrame, unidad: str | None) -> ResumenSerie:
-    """Resumen de ``historia`` (todo lo visible) con mínimo, máximo y n_obs de ``ventana`` (columnas de get_serie)."""
+def resumir_serie(historia: pd.DataFrame, ventana: pd.DataFrame, unidad: str | None, fecha: date) -> ResumenSerie:
+    """Resumen en ``fecha`` de ``historia`` (todo lo visible) con mínimo, máximo y n_obs de ``ventana`` (columnas de get_serie)."""
     h = historia[historia["valor"].notna()].sort_values("fecha_referencia", kind="mergesort")
     v = ventana["valor"].dropna()
     tipo = tipo_cambio(unidad, h["valor"])
@@ -244,8 +317,8 @@ def resumir_serie(historia: pd.DataFrame, ventana: pd.DataFrame, unidad: str | N
             "maximo_ventana": _real(v.max()) if len(v) else None, "n_obs": int(len(v)), "n_historia": int(len(h)),
             "tipo_cambio": tipo, "historia_desde": _fecha(h["fecha_referencia"].iloc[0]) if len(h) else None}
     if h.empty:
-        return ResumenSerie(ultimo_valor=None, fecha_referencia=None, fecha_publicacion=None, cambio_periodo=None,
-                            fecha_referencia_anterior=None, cambio_anual=None, fecha_referencia_hace_un_anio=None,
+        return ResumenSerie(ultimo_valor=None, fecha_referencia=None, fecha_publicacion=None,
+                            dias_desde_publicacion=None, cambio_periodo=None, fecha_referencia_anterior=None, cambio_anual=None, fecha_referencia_hace_un_anio=None,
                             percentil_historico=None, **base)
     ult = h.iloc[-1]
     ultimo = float(ult["valor"])
@@ -257,6 +330,7 @@ def resumir_serie(historia: pd.DataFrame, ventana: pd.DataFrame, unidad: str | N
     return ResumenSerie(
         ultimo_valor=ultimo, fecha_referencia=_fecha(ult["fecha_referencia"]),
         fecha_publicacion=_fecha(ult["fecha_publicacion"]),
+        dias_desde_publicacion=_dias(fecha, _fecha(ult["fecha_publicacion"])),
         cambio_periodo=_cambio(ultimo, _real(anterior["valor"]) if anterior is not None else None, tipo),
         fecha_referencia_anterior=_fecha(anterior["fecha_referencia"]) if anterior is not None else None,
         cambio_anual=_cambio(ultimo, _real(hace_un_anio["valor"]) if hace_un_anio is not None else None, tipo),
@@ -271,33 +345,52 @@ def _filas_serie(datos: pd.DataFrame, max_filas: int) -> tuple[list[FilaSerie], 
     return filas, len(datos) - len(filas)
 
 
-def _cita_series(fecha_publicacion: date | None) -> Cita:
-    ruta = almacen.ruta_series(curada=True)
-    return Cita(fuente=FUENTE_SERIES, id=huella_salida("base_curada", ruta), fecha_publicacion=fecha_publicacion)
+def _cita_series(id: str | None, fecha_publicacion: date | None) -> Cita:
+    return Cita(fuente=FUENTE_SERIES, id=id, fecha_publicacion=fecha_publicacion,
+                huella=huella_salida("base_curada", almacen.ruta_series(curada=True)))
 
 
-@registrar("get_serie", EntradaSerie, agentes=("macro", "equity", "risk", "portfolio", "cio"))
+@registrar("get_serie", EntradaSerie, version=version_datos,
+           agentes=("macro", "equity", "risk", "portfolio", "cio"))
 def get_serie(entrada: EntradaSerie, fecha: date) -> SalidaSerie:
-    """Serie macro o de mercado tal como se conocía en la fecha de la decisión: resumen (último dato, cambios, percentil histórico) y últimas filas."""
+    """Devuelve una serie macro o de mercado (inflación, paro, PIB, tipos, curva, diferenciales, divisas, volatilidad)
+    tal como se conocía en la fecha de consulta: resumen (último valor, cambio frente al periodo anterior y a hace un
+    año, percentil histórico, días desde su publicación) y las últimas filas.
+    Úsala cuando ya tengas el id de una ficha de tipo 'serie' de buscar_series.
+    No la uses para acciones, ETF o cripto (get_precios) ni para previsiones de la Fed (get_proyeccion), ni con un id
+    que no hayas visto en buscar_series.
+    Lee siempre unidad, frecuencia y avisos: una serie de precios en índice no es una tasa de inflación."""
     comun = {"tool": "get_serie", "fecha_consulta": fecha, "id": entrada.id}
     try:
         historia = _tools.get_serie(entrada.id, fecha, divisa=entrada.divisa)
     except KeyError as e:
-        return SalidaSerie(**comun, id_servido=None, encontrado=False, citas=[_cita_series(None)],
+        return SalidaSerie(**comun, id_servido=None, encontrado=False, citas=[_cita_series(None, None)],
                            avisos=[_aviso_no_encontrado(e, entrada.id)])
     ventana = historia if entrada.desde is None else _tools.get_serie(
         entrada.id, fecha, desde=entrada.desde, divisa=entrada.divisa)
-    filas, omitidas = _filas_serie(ventana.datos, entrada.max_filas)
+    datos = _acotar(ventana.datos, "fecha_referencia", entrada.hasta)
+    avisos = list(ventana.avisos)
+    if datos.empty and not ventana.datos.empty:
+        avisos.append(f"ningún periodo visible hasta {entrada.hasta.isoformat()} en la ventana pedida")
     from ingesta.mercados_series.catalogo_agentes import sin_base_futura   # perezoso, como en buscar_series
 
     ficha = _ficha_catalogo(historia.serie)
     ultima_pub = _fecha(historia.datos["fecha_publicacion"].max()) if len(historia.datos) else None
-    return SalidaSerie(
-        **comun, id_servido=historia.serie, encontrado=True, citas=[_cita_series(ultima_pub)],
-        avisos=list(ventana.avisos), nombre=sin_base_futura(_texto(ficha.get("nombre")), fecha),
-        unidad=sin_base_futura(historia.unidad, fecha),
-        frecuencia=_texto(ficha.get("frecuencia")), divisa=historia.divisa,
-        resumen=resumir_serie(historia.datos, ventana.datos, historia.unidad), filas=filas, filas_omitidas=omitidas)
+    fijo = {**comun, "id_servido": historia.serie, "encontrado": True,
+            "citas": [_cita_series(historia.serie, ultima_pub)],
+            "nombre": sin_base_futura(_texto(ficha.get("nombre")), fecha),
+            "unidad": sin_base_futura(historia.unidad, fecha), "frecuencia": _texto(ficha.get("frecuencia")),
+            "divisa": historia.divisa, "resumen": resumir_serie(historia.datos, datos, historia.unidad, fecha)}
+    pedidas = min(entrada.max_filas, len(datos))
+
+    def construir(n: int) -> SalidaSerie:
+        filas, omitidas = _filas_serie(datos, n)
+        recorte = [] if n == pedidas else [
+            f"respuesta recortada por tamaño: {n} filas de las {pedidas} pedidas, las más recientes de la ventana. "
+            + (f"Para las anteriores, repite con hasta='{filas[0].fecha_referencia - timedelta(days=1)}'." if filas
+               else "Acota con desde y hasta.")]
+        return SalidaSerie(**fijo, avisos=recorte + avisos, filas=filas, filas_omitidas=omitidas)
+    return _recortar(construir, pedidas)
 
 
 # --- get_proyeccion -----------------------------------------------------------------------------
@@ -323,20 +416,24 @@ class SalidaProyeccion(SalidaTool):
     unidad: str | None = None
     divisa: str | None = None
     ultima_edicion: str | None = Field(default=None, description="Edición más reciente visible en la fecha.")
+    dias_desde_publicacion: int | None = Field(default=None, description="Días entre la última edición y la consulta.")
     filas: list[FilaProyeccion] = Field(
         default_factory=list, description="Una fila por periodo proyectado, de la última edición visible que lo cubre.")
 
 
-@registrar("get_proyeccion", EntradaProyeccion, agentes=("macro", "portfolio", "cio"))
+@registrar("get_proyeccion", EntradaProyeccion, version=version_datos, agentes=("macro", "portfolio", "cio"))
 def get_proyeccion(entrada: EntradaProyeccion, fecha: date) -> SalidaProyeccion:
-    """Proyecciones de la Fed (SEP del FOMC) visibles en la fecha de la decisión: por periodo, la última edición publicada, con su horizonte."""
+    """Devuelve lo que la Fed prevé (SEP del FOMC: tipo de los fondos federales, inflación PCE y paro) según lo publicado
+    hasta la fecha de consulta: por cada año proyectado, la última edición que lo cubre y su horizonte en años.
+    Úsala para «qué espera la Fed», con el id de una ficha de tipo 'proyeccion' de buscar_series.
+    No la uses para datos observados (get_serie) ni como previsión de otros bancos centrales: solo hay de la Fed."""
     comun = {"tool": "get_proyeccion", "fecha_consulta": fecha, "id": entrada.id}
     ruta = almacen.ruta_proyecciones()
     try:
         r = _tools.get_proyeccion(entrada.id, fecha, desde=entrada.desde)
     except KeyError as e:
         return SalidaProyeccion(**comun, id_servido=None, encontrado=False,
-                                citas=[Cita(fuente=FUENTE_PROYECCIONES, id=huella_salida("proyecciones", ruta))],
+                                citas=[Cita(fuente=FUENTE_PROYECCIONES, huella=huella_salida("proyecciones", ruta))],
                                 avisos=[_aviso_no_encontrado(e, entrada.id, "proyección")])
     d = r.datos
     filas = [FilaProyeccion(fecha_referencia=_fecha(x.fecha_referencia), fecha_publicacion=_fecha(x.fecha_publicacion),
@@ -349,7 +446,9 @@ def get_proyeccion(entrada: EntradaProyeccion, fecha: date) -> SalidaProyeccion:
     ultima_pub = _fecha(d["fecha_publicacion"].max()) if len(d) else None
     return SalidaProyeccion(
         **comun, id_servido=r.serie, encontrado=True, avisos=list(r.avisos),
-        citas=[Cita(fuente=FUENTE_PROYECCIONES, id=huella_salida("proyecciones", ruta), fecha_publicacion=ultima_pub)],
+        citas=[Cita(fuente=FUENTE_PROYECCIONES, id=r.serie, fecha_publicacion=ultima_pub,
+                    huella=huella_salida("proyecciones", ruta))],
+        dias_desde_publicacion=_dias(fecha, ultima_pub),
         nombre=_texto(_ficha_catalogo(r.serie).get("nombre")), unidad=r.unidad, divisa=r.divisa,
         ultima_edicion=ultima, filas=filas)
 
@@ -358,16 +457,20 @@ def get_proyeccion(entrada: EntradaProyeccion, fecha: date) -> SalidaProyeccion:
 Ticker = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 
-class EntradaPrecios(EntradaTool):
+class EntradaPrecios(EntradaVentana):
     tickers: list[Ticker] = Field(min_length=1, max_length=10, description="Tickers de Yahoo (p. ej. 'SPY', '^GSPC', "
                                "'0001.HK') o de Coinbase con prefijo 'cb:' (p. ej. 'cb:BTC-USD'). Entre 1 y 10.")
     desde: date | None = Field(default=None, description="Primera sesión de la ventana de filas (AAAA-MM-DD).")
+    hasta: date | None = Field(default=None, description="Última sesión de la ventana de filas (AAAA-MM-DD). Sirve para "
+                               "ver sesiones antiguas; el último cierre del resumen no cambia.")
     ajuste: Literal["ninguno", "splits", "total"] = Field(
         default="total", description="'total' (splits y dividendos: rentabilidad total), 'splits' o 'ninguno' (as-traded).")
     divisa: Literal["USD", "original"] = Field(default="USD", description="'USD' convierte con el tipo de cambio del "
                                                                          "BCE visible en cada sesión.")
     max_filas: int = Field(default=20, ge=0, le=260, description="Últimas sesiones OHLCV que se devuelven por ticker "
-                                                                 "además del resumen (0 = solo el resumen).")
+                                                                 "además del resumen (0 = solo el resumen; "
+                                                                 "recomendado para comparar varios). Si no caben, "
+                                                                 "se recortan y se avisa.")
 
 
 class FilaPrecio(Modelo):
@@ -384,6 +487,8 @@ class ResumenPrecios(Modelo):
     """Resumen de un ticker sobre toda su historia visible (reglas en el docstring del módulo); todo en %."""
 
     ultima_sesion: date
+    fecha_publicacion: date | None = Field(description="Cuándo se conoció el último cierre.")
+    dias_desde_publicacion: int | None = Field(description="Días entre la publicación del último cierre y la consulta.")
     ultimo_cierre: float | None
     rentabilidad_1m: float | None = Field(description="% frente al cierre de hace 1 mes.")
     rentabilidad_3m: float | None
@@ -421,16 +526,18 @@ def _rentabilidad(cierres: pd.Series, meses: int) -> float | None:
     return _redondear(100.0 * (float(cierres.iloc[-1]) / float(previos.iloc[-1]) - 1.0))
 
 
-def resumir_precios(datos: pd.DataFrame, n_sesiones: int) -> ResumenPrecios:
+def resumir_precios(datos: pd.DataFrame, n_sesiones: int, fecha: date) -> ResumenPrecios:
     """Resumen de un ticker a partir de sus filas de get_precios (toda la historia visible, ordenada por sesión)."""
     d = datos.sort_values("sesion", kind="mergesort")
     cierres = pd.Series(d["close"].to_numpy(dtype=float), index=pd.DatetimeIndex(d["sesion"])).dropna()
     cierres = cierres[cierres > 0]
+    con_cierre = d[d["close"] > 0]
+    pub = _fecha((con_cierre if len(con_cierre) else d)["fecha_publicacion"].iloc[-1])
+    comun = {"fecha_publicacion": pub, "dias_desde_publicacion": _dias(fecha, pub), "n_sesiones": n_sesiones}
     vacio = {"rentabilidad_1m": None, "rentabilidad_3m": None, "rentabilidad_12m": None, "volatilidad_3m": None,
              "caida_desde_maximo_12m": None}
     if cierres.empty:
-        return ResumenPrecios(ultima_sesion=_fecha(d["sesion"].iloc[-1]), ultimo_cierre=None, n_sesiones=n_sesiones,
-                              **vacio)
+        return ResumenPrecios(ultima_sesion=_fecha(d["sesion"].iloc[-1]), ultimo_cierre=None, **comun, **vacio)
     ultima = cierres.index[-1]
     tres = cierres[cierres.index > ultima - pd.DateOffset(months=3)]
     previo = cierres[cierres.index <= ultima - pd.DateOffset(months=3)].tail(1)
@@ -440,7 +547,7 @@ def resumir_precios(datos: pd.DataFrame, n_sesiones: int) -> ResumenPrecios:
     vol = 100.0 * float(np.std(rend, ddof=1)) * math.sqrt(anual) if len(rend) >= MIN_RENDIMIENTOS_VOL else None
     maximo = float(cierres[cierres.index >= ultima - pd.DateOffset(months=12)].max())
     return ResumenPrecios(
-        ultima_sesion=_fecha(ultima), ultimo_cierre=float(cierres.iloc[-1]), n_sesiones=n_sesiones,
+        ultima_sesion=_fecha(ultima), ultimo_cierre=_redondear(float(cierres.iloc[-1]), CIFRAS_PRECIO), **comun,
         rentabilidad_1m=_rentabilidad(cierres, 1), rentabilidad_3m=_rentabilidad(cierres, 3),
         rentabilidad_12m=_rentabilidad(cierres, 12), volatilidad_3m=_redondear(vol),
         caida_desde_maximo_12m=_redondear(100.0 * (float(cierres.iloc[-1]) / maximo - 1.0)))
@@ -458,18 +565,25 @@ def _servido(tk: str, guardados: dict[str, list[str]]) -> str:
 
 def _filas_precios(datos: pd.DataFrame, max_filas: int) -> tuple[list[FilaPrecio], int]:
     cola = datos.tail(max_filas) if max_filas else datos.iloc[0:0]
-    filas = [FilaPrecio(sesion=_fecha(r.sesion), fecha_publicacion=_fecha(r.fecha_publicacion), open=_real(r.open),
-                        high=_real(r.high), low=_real(r.low), close=_real(r.close), volume=_real(r.volume))
+    filas = [FilaPrecio(sesion=_fecha(r.sesion), fecha_publicacion=_fecha(r.fecha_publicacion), volume=_real(r.volume),
+                        **{c: _redondear(_real(getattr(r, c)), CIFRAS_PRECIO) for c in ("open", "high", "low", "close")})
              for r in cola.itertuples(index=False)]
     return filas, len(datos) - len(filas)
 
 
-@registrar("get_precios", EntradaPrecios, agentes=("macro", "equity", "risk", "portfolio", "cio"))
+@registrar("get_precios", EntradaPrecios, version=version_datos,
+           agentes=("macro", "equity", "risk", "portfolio", "cio"))
 def get_precios(entrada: EntradaPrecios, fecha: date) -> SalidaPrecios:
-    """Precios de acciones, ETF, índices o cripto conocidos en la fecha de la decisión: por ticker, resumen (rentabilidades, volatilidad, caída desde máximos) y últimas sesiones OHLCV."""
+    """Devuelve precios de hasta 10 acciones, ETF, índices, futuros o criptomonedas conocidos en la fecha de consulta: por
+    ticker, resumen (último cierre, rentabilidad a 1, 3 y 12 meses, volatilidad, caída desde máximos, días desde su
+    publicación) y las últimas sesiones OHLCV.
+    Úsala con el ticker de una ficha de tipo 'precio' de buscar_series. Para comparar varios, pide max_filas=0: basta
+    el resumen.
+    No la uses para datos macro ni tipos de interés (get_serie). Por defecto el cierre va en USD y ajustado por splits
+    y dividendos: no es el precio que se vio en pantalla; para ese, ajuste='ninguno' y divisa='original'."""
     pedidos = list(dict.fromkeys(entrada.tickers))
     opciones = {"ajuste": entrada.ajuste, "divisa": entrada.divisa}
-    por_ticker: dict[str, PreciosTicker] = {}
+    por_ticker: dict[str, tuple[dict[str, Any], pd.DataFrame | None]] = {}   # campos fijos y filas de la ventana
     avisos: list[str] = []
     citas: list[Cita] = []
     for proveedor in ("yahoo", "coinbase"):
@@ -491,25 +605,40 @@ def get_precios(entrada: EntradaPrecios, fecha: date) -> SalidaPrecios:
         for t in lista:
             s = servidos[t]
             if s not in con_datos:
-                por_ticker[t] = PreciosTicker(ticker=t, encontrado=False)
+                por_ticker[t] = {"ticker": t, "encontrado": False}, None
                 avisos.append(f"{t}: sin sesiones publicadas hasta {fecha.isoformat()} (ticker desconocido o aún sin "
                               f"datos). Usa buscar_series para encontrar el ticker.")
                 continue
             h = historia.datos[historia.datos["ticker"] == s]
             w = ventana.datos[ventana.datos["ticker"] == s]
-            filas, omitidas = _filas_precios(w, entrada.max_filas)
+            acotada = _acotar(w, "sesion", entrada.hasta)
+            if acotada.empty and not w.empty:
+                avisos.append(f"{t}: ninguna sesión visible hasta {entrada.hasta.isoformat()} en la ventana pedida")
             ultima = h.iloc[-1]
-            por_ticker[t] = PreciosTicker(
-                ticker=t, ticker_servido=s if s != t else None, encontrado=True, mercado=_texto(ultima["mercado"]),
-                divisa=_texto(ultima["divisa"]), resumen=resumir_precios(h, len(w)), filas=filas,
-                filas_omitidas=omitidas)
+            por_ticker[t] = {
+                "ticker": t, "ticker_servido": s if s != t else None, "encontrado": True,
+                "mercado": _texto(ultima["mercado"]), "divisa": _texto(ultima["divisa"]),
+                "resumen": resumir_precios(h, len(acotada), fecha)}, acotada
             ruta = almacen.ruta_precios(proveedor, s, curada=True)
-            cita = Cita(fuente=f"{FUENTE_PRECIOS}/{proveedor}/{ruta.name}", id=huella_fichero(ruta),
+            cita = Cita(fuente=f"{FUENTE_PRECIOS}/{proveedor}/{ruta.name}", id=s, huella=huella_fichero(ruta),
                         fecha_publicacion=_fecha(h["fecha_publicacion"].max()))
             if cita not in citas:   # dos pedidos que sirven el mismo ticker ('spy' y 'SPY'): una cita
                 citas.append(cita)
-    return SalidaPrecios(tool="get_precios", fecha_consulta=fecha, citas=citas, avisos=avisos,
-                         ajuste=entrada.ajuste, divisa=entrada.divisa, tickers=[por_ticker[t] for t in pedidos])
+    pedidas = min(entrada.max_filas, max((len(w) for _, w in por_ticker.values() if w is not None), default=0))
+
+    def construir(n: int) -> SalidaPrecios:
+        tickers = []
+        for t in pedidos:
+            fijo, w = por_ticker[t]
+            filas, omitidas = _filas_precios(w, n) if w is not None else ([], 0)
+            tickers.append(PreciosTicker(**fijo, filas=filas, filas_omitidas=omitidas))
+        recorte = [] if n == pedidas else [
+            f"respuesta recortada por tamaño: como mucho {n} sesiones por ticker de las {pedidas} pedidas, las más "
+            f"recientes; el resumen de cada ticker está entero. Para más sesiones, pide menos tickers por llamada o "
+            f"las anteriores con hasta."]
+        return SalidaPrecios(tool="get_precios", fecha_consulta=fecha, citas=citas, avisos=recorte + avisos,
+                             ajuste=entrada.ajuste, divisa=entrada.divisa, tickers=tickers)
+    return _recortar(construir, pedidas)
 
 
 # --- buscar_series ------------------------------------------------------------------------------
@@ -536,14 +665,15 @@ _DESC_TEMA, _DESC_ZONA = _vocabulario()
 
 
 class EntradaBuscar(EntradaTool):
-    texto: str | None = Field(default=None, description="Palabras de búsqueda en español o inglés (concepto, país, "
-                                                        "indicador, ticker...). Sin texto, filtra solo por los campos.")
+    texto: str | None = Field(default=None, description="Pocas palabras clave en español o inglés: concepto y país "
+                                                        "(«inflación zona euro»), nombre de empresa o ticker. Sin texto, "
+                                                        "filtra solo por los campos.")
     tema: str | None = Field(default=None, description=_DESC_TEMA)
     zona: str | None = Field(default=None, description=_DESC_ZONA)
     agente: Agente | None = Field(default=None, description="Solo lo recomendado para este agente.")
     tipo: TipoCatalogo | None = Field(default=None, description="'serie' (get_serie), 'precio' (get_precios) o "
                                                                 "'proyeccion' (get_proyeccion).")
-    limite: int = Field(default=10, ge=1, le=50, description="Número máximo de resultados.")
+    limite: int = Field(default=10, ge=1, le=50, description="Número máximo de fichas, las mejor puntuadas.")
 
 
 class FichaSerie(Modelo):
@@ -597,18 +727,54 @@ def _ficha(fila: dict[str, Any]) -> FichaSerie:
                       puntuacion=_real(fila.get("puntuacion")))
 
 
-@registrar("buscar_series", EntradaBuscar, agentes=("macro", "equity", "risk", "portfolio", "cio"))
+def _sin_casar(texto: str, fichas: list[FichaSerie], fecha: date) -> list[str]:
+    """Palabras de la búsqueda que la primera ficha no recoge; vacía si alguna de ``fichas`` las recoge todas."""
+    from ingesta.mercados_series import catalogo_agentes as ca
+
+    conceptos = ca._conceptos(texto, ca.cargar_config())
+    catalogo = ca.cargar_catalogo().set_index("id")
+    primera = None
+    for f in fichas:
+        c = catalogo.loc[f.id]
+        campos = [f.id, *(c[k] for k in ("alias", "nombre", "descripcion", "tema", "subtema", "palabras_clave")),
+                  *ca.indices_en_fecha(c["indices"], fecha)]
+        recogido = f" {' '.join(ca._frase(x) for x in campos if _texto(x))} "
+        faltan = [alternativas[0][0] for alternativas in conceptos
+                  if not any(f" {a} " in recogido for a, _ in alternativas)]
+        if not faltan:
+            return []
+        primera = faltan if primera is None else primera
+    return primera or []
+
+
+@registrar("buscar_series", EntradaBuscar, version=version_datos,
+           agentes=("macro", "equity", "risk", "portfolio", "cio"))
 def buscar_series(entrada: EntradaBuscar, fecha: date) -> SalidaBuscar:
-    """Busca en el catálogo de datos del Tema 1 (series, precios, proyecciones) los ids que encajan con un texto o unos filtros, con su ficha y su puntuación."""
+    """Busca en el catálogo de datos numéricos (series macro y de mercado, precios de acciones, ETF y cripto, proyecciones
+    de la Fed) y devuelve fichas con id, unidad, frecuencia, zona y avisos, de mayor a menor puntuación.
+    Úsala siempre antes de pedir un dato cuyo id no hayas visto ya. El 'tipo' de la ficha dice la tool: 'serie' →
+    get_serie, 'precio' → get_precios, 'proyeccion' → get_proyeccion.
+    No devuelve valores y no busca noticias ni documentos. La primera ficha no siempre es la buena: compara nombre,
+    zona y unidad. Si ninguna encaja, el dato no está disponible en esta fecha."""
     from ingesta.mercados_series import catalogo_agentes   # perezoso: el paquete no depende de él al importarse
 
-    cita = Cita(fuente=FUENTE_CATALOGO, id=huella_fichero(rutas.ROOT / FUENTE_CATALOGO))
+    cita = Cita(fuente=FUENTE_CATALOGO, huella=huella_fichero(rutas.ROOT / FUENTE_CATALOGO))
     try:
         tabla = catalogo_agentes.buscar_series(entrada.texto, fecha, tema=entrada.tema, zona=entrada.zona,
                                                agente=entrada.agente, tipo=entrada.tipo, limite=entrada.limite)
     except ValueError as e:
         return SalidaBuscar(tool="buscar_series", fecha_consulta=fecha, citas=[cita], avisos=[str(e)], n=0, fichas=[])
     fichas = [_ficha(f) for f in tabla.head(entrada.limite).to_dict("records")]
-    avisos = [] if fichas else ["ningún resultado: prueba con otras palabras o con menos filtros"]
-    return SalidaBuscar(tool="buscar_series", fecha_consulta=fecha, citas=[cita], avisos=avisos, n=len(fichas),
-                        fichas=fichas)
+    avisos = [] if fichas else ["ningún resultado: prueba con otras palabras o con menos filtros; si sigue sin salir, "
+                                "el dato no está disponible en esta fecha"]
+    if fichas and entrada.texto and (faltan := _sin_casar(entrada.texto, fichas, fecha)):
+        avisos.append(f"ninguna ficha recoge toda la búsqueda; a la primera le falta: {', '.join(faltan)}. Comprueba "
+                      f"que el concepto y la zona son los que buscas; si no, el dato no está disponible en esta fecha")
+
+    def construir(n: int) -> SalidaBuscar:
+        recorte = [] if n == len(fichas) else [
+            f"respuesta recortada por tamaño: las {n} mejores fichas de {len(fichas)}. Para ver otras, concreta el texto "
+            f"o filtra por tema, zona o tipo."]
+        return SalidaBuscar(tool="buscar_series", fecha_consulta=fecha, citas=[cita], avisos=recorte + avisos, n=n,
+                            fichas=fichas[:n])
+    return _recortar(construir, len(fichas))

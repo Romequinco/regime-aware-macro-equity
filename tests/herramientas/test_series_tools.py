@@ -15,11 +15,11 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
-from pydantic import ValidationError
 
 import ingesta.mercados_series as paquete_t1
 from herramientas import catalogo, invocar, json_schema
 from herramientas import series as hs
+from herramientas.contrato import SalidaError
 from ingesta.comun import rutas
 from ingesta.mercados_series import almacen
 from ingesta.mercados_series import tools as t1
@@ -112,21 +112,28 @@ def test_el_esquema_no_tiene_fecha(nombre: str) -> None:
     json.dumps(esquema)   # serializable para el LLM
 
 
-def test_limites_de_las_entradas() -> None:
-    with pytest.raises(ValidationError):
-        invocar("get_serie", {"id": "x", "max_filas": 261}, fecha=F)
-    with pytest.raises(ValidationError):
-        invocar("get_serie", {"id": "x", "fecha": "2030-01-01"}, fecha=F)   # la fecha no la elige el LLM
-    with pytest.raises(ValidationError):
-        invocar("get_precios", {"tickers": []}, fecha=F)
-    with pytest.raises(ValidationError):
-        invocar("get_precios", {"tickers": [f"T{i}" for i in range(11)]}, fecha=F)
-    with pytest.raises(ValidationError):
-        invocar("get_precios", {"tickers": ["SPY"], "ajuste": "raro"}, fecha=F)
-    with pytest.raises(ValidationError):
-        invocar("buscar_series", {"limite": 51}, fecha=F)
-    with pytest.raises(ValidationError):
-        invocar("buscar_series", {"agente": "trader"}, fecha=F)
+@pytest.mark.parametrize("nombre", TOOLS)
+def test_la_descripcion_dice_cuando_usarla_y_cuando_no(nombre: str) -> None:
+    d = json_schema(nombre)["description"]
+    assert "Úsala" in d and ("No la uses" in d or "No devuelve" in d) and "buscar_series" in d + nombre
+
+
+@pytest.mark.parametrize(("tool", "args", "pista"), [
+    ("get_serie", {"id": "x", "max_filas": 261}, "máximo 260"),
+    ("get_serie", {"id": "x", "fecha": "2030-01-01"}, "la pone el sistema"),   # la fecha no la elige el LLM
+    ("get_serie", {"id": "x", "desde": "ayer"}, "AAAA-MM-DD"),
+    ("get_serie", {"id": "x", "desde": "2020-01-01", "hasta": "2019-01-01"}, "anterior"),
+    ("get_serie", {}, "obligatorio"),
+    ("get_precios", {"tickers": []}, "mínimo 1"),
+    ("get_precios", {"tickers": [f"T{i}" for i in range(11)]}, "máximo 10"),
+    ("get_precios", {"tickers": ["SPY"], "ajuste": "raro"}, "'total'"),
+    ("buscar_series", {"limite": 51}, "máximo 50"),
+    ("buscar_series", {"agente": "trader"}, "'macro'"),
+    ("buscar_series", {"tipo": "precios"}, "'precio'"),
+])
+def test_limites_de_las_entradas(tool: str, args: dict, pista: str) -> None:
+    s = invocar(tool, args, fecha=F)
+    assert isinstance(s, SalidaError) and s.error == "entrada_no_valida" and pista in s.mensaje
 
 
 # --- get_serie (sintético) -----------------------------------------------------------------------
@@ -152,6 +159,7 @@ def test_max_filas_y_resumen_coherente(monkeypatch) -> None:
     r = s.resumen
     assert r.ultimo_valor == s.filas[-1].valor and r.fecha_referencia == s.filas[-1].fecha_referencia
     assert r.fecha_publicacion == s.filas[-1].fecha_publicacion <= F
+    assert r.dias_desde_publicacion == (F - r.fecha_publicacion).days > 0
     assert r.tipo_cambio == "porcentaje"
     assert r.cambio_periodo == pytest.approx(100 * (s.filas[-1].valor / s.filas[-2].valor - 1), rel=1e-5)
     assert r.fecha_referencia_hace_un_anio == s.filas[0].fecha_referencia   # 13 filas mensuales: hace 12 meses
@@ -180,7 +188,7 @@ def test_regla_del_cambio() -> None:
                    "puntos de índice (volatilidad implícita anualizada, %)", None):
         assert hs.tipo_cambio(unidad, positiva) == "diferencia", unidad
     tipos = _serie_mensual(unidad="% anual", inicio=1.0, paso=0.25).datos
-    r = hs.resumir_serie(tipos, tipos, "% anual")
+    r = hs.resumir_serie(tipos, tipos, "% anual", F)
     assert r.tipo_cambio == "diferencia" and r.cambio_periodo == pytest.approx(0.25)
     assert r.cambio_anual == pytest.approx(3.0)
 
@@ -188,13 +196,23 @@ def test_regla_del_cambio() -> None:
 def test_hueco_final_no_es_el_ultimo_valor() -> None:
     d = _serie_mensual().datos.copy()
     d.loc[d.index[-1], "valor"] = np.nan
-    r = hs.resumir_serie(d, d, "índice (2020 = 100)")
+    r = hs.resumir_serie(d, d, "índice (2020 = 100)", F)
     assert r.ultimo_valor == d["valor"].iloc[-2] and r.fecha_referencia == d["fecha_referencia"].iloc[-2].date()
     assert r.n_obs == len(d) - 1
 
 
-def test_id_desconocido_no_lanza(monkeypatch) -> None:
-    # Con el almacén vacío (tmp_path), el get_serie real lanza KeyError y la tool devuelve encontrado=False.
+@pytest.fixture
+def base_vacia(monkeypatch) -> None:
+    """Base presente pero sin nada de lo pedido (que falte la base entera es otro caso: ``datos_no_disponibles``)."""
+    from ingesta.mercados_series.contrato import vacio_precios, vacio_series
+
+    monkeypatch.setattr(almacen, "leer_ultimas", lambda *a, **k: vacio_series())
+    monkeypatch.setattr(almacen, "leer_proyecciones", lambda *a, **k: vacio_series())
+    monkeypatch.setattr(almacen, "leer_precios", lambda *a, **k: vacio_precios())
+    monkeypatch.setattr(almacen, "tickers_guardados", lambda *a, **k: [])
+
+
+def test_id_desconocido_no_lanza(base_vacia) -> None:
     for tool, args in (("get_serie", {"id": "zz:NO_EXISTE"}), ("get_proyeccion", {"id": "zz:NO_EXISTE"})):
         s = invocar(tool, args, fecha=F)
         assert not s.encontrado and s.id_servido is None
@@ -205,7 +223,7 @@ def test_id_desconocido_no_lanza(monkeypatch) -> None:
     assert len(p.avisos) == 1 and "buscar_series" in p.avisos[0]
 
 
-def test_cita_con_la_huella_del_manifiesto(monkeypatch, corpus_en_tmp: Path) -> None:
+def test_la_huella_del_manifiesto_va_a_la_traza(monkeypatch, corpus_en_tmp: Path) -> None:
     monkeypatch.setattr(t1, "get_serie", _falso_get_serie(_serie_mensual()))
     carpeta = corpus_en_tmp / "mercados_series" / "series"
     carpeta.mkdir(parents=True, exist_ok=True)
@@ -214,27 +232,139 @@ def test_cita_con_la_huella_del_manifiesto(monkeypatch, corpus_en_tmp: Path) -> 
     (carpeta / hs.FICHERO_MANIFIESTO).write_text(json.dumps(manifiesto), encoding="utf-8")
     s = invocar("get_serie", {"id": "zz:NIVEL"}, fecha=F)
     assert [c.fuente for c in s.citas] == [hs.FUENTE_SERIES]
-    assert s.citas[0].id == "ab" * 32 and s.citas[0].fecha_publicacion == s.resumen.fecha_publicacion
+    assert s.citas[0].id == "zz:NIVEL" and s.citas[0].fecha_publicacion == s.resumen.fecha_publicacion
+    assert s.traza.huellas == {hs.FUENTE_SERIES: "ab" * 32} and "abab" not in s.model_dump_json()
     (carpeta / "base_curada.parquet").write_bytes(b"123456")   # el manifiesto ya no describe el fichero
-    assert invocar("get_serie", {"id": "zz:NIVEL"}, fecha=F).citas[0].id is None
+    assert invocar("get_serie", {"id": "zz:NIVEL"}, fecha=F).traza.huellas == {}
+
+
+def test_la_version_de_los_datos_es_opcional_y_va_a_la_traza(monkeypatch, corpus_en_tmp: Path) -> None:
+    monkeypatch.setattr(t1, "get_serie", _falso_get_serie(_serie_mensual()))
+    sin = invocar("get_serie", {"id": "zz:NIVEL"}, fecha=F)
+    assert sin.traza.version_datos is None
+    fichero = corpus_en_tmp / "mercados_series" / hs.FICHERO_VERSION
+    fichero.write_text(json.dumps({"version": "2099-01-01_r1", "ficheros": [{"ruta": "x"}]}), encoding="utf-8")
+    con = invocar("get_serie", {"id": "zz:NIVEL"}, fecha=F)
+    assert con.traza.version_datos == {"version": "2099-01-01_r1"}
+    assert con.model_dump_json() == sin.model_dump_json()
+    fichero.write_text("{roto", encoding="utf-8")
+    assert invocar("get_serie", {"id": "zz:NIVEL"}, fecha=F).traza.version_datos is None
+
+
+def test_base_ausente_se_dice_como_tal(monkeypatch) -> None:
+    def falta(*_a, **_k):
+        raise FileNotFoundError("no está la base")
+    for nombre in ("leer_ultimas", "leer_proyecciones", "leer_precios", "tickers_guardados"):
+        monkeypatch.setattr(almacen, nombre, falta)
+    for tool, args in (("get_serie", {"id": "fred:DGS10"}), ("get_proyeccion", {"id": "fred:FEDTARMD"}),
+                       ("get_precios", {"tickers": ["SPY"]})):
+        s = invocar(tool, args, fecha=F)
+        assert isinstance(s, SalidaError) and s.error == "datos_no_disponibles", tool
+
+
+# --- Tamaño --------------------------------------------------------------------------------------
+def test_recorte_avisado_y_resto_accesible(monkeypatch) -> None:
+    ref = pd.date_range("2020-01-01", periods=900, freq="D")
+    resp = _serie_mensual()
+    resp.datos = pd.DataFrame({"fecha_referencia": ref, "valor": np.arange(900.0), "fecha_publicacion": ref,
+                               "vintage": "x", "metodo_publicacion": "calendario", "nota": None})
+    monkeypatch.setattr(t1, "get_serie", _falso_get_serie(resp))
+    vistas, hasta, llamadas = [], None, 0
+    while len(vistas) < 260:
+        s = invocar("get_serie", {"id": "zz:NIVEL", "max_filas": 260 - len(vistas), "hasta": hasta}, fecha=F)
+        assert len(s.model_dump_json()) <= hs.TOPE_CARACTERES and s.resumen.ultimo_valor == 899.0
+        assert len(s.filas) + s.filas_omitidas == s.resumen.n_obs
+        vistas = [f.valor for f in s.filas] + vistas
+        hasta, llamadas = str(s.filas[0].fecha_referencia - pd.Timedelta(days=1)), llamadas + 1
+        assert ("recortada" in s.avisos[0]) == (len(vistas) < 260) and (len(vistas) == 260 or hasta in s.avisos[0])
+    assert vistas == list(np.arange(640.0, 900.0)) and llamadas > 1   # sin huecos ni repetidos
+
+
+def test_hasta_antes_de_la_historia_avisa(monkeypatch) -> None:
+    monkeypatch.setattr(t1, "get_serie", _falso_get_serie(_serie_mensual()))
+    s = invocar("get_serie", {"id": "zz:NIVEL", "hasta": "1990-01-01"}, fecha=F)
+    assert s.filas == [] and s.resumen.ultimo_valor is not None and "ningún periodo visible" in s.avisos[-1]
+
+
+def test_diez_tickers_caben_con_el_resumen_entero(monkeypatch, base_vacia) -> None:
+    base = _precios()
+
+    def falso(tk, fecha, **k):
+        d = pd.concat([base.assign(ticker=t) for t in tk], ignore_index=True)
+        return t1.RespuestaPrecios(tickers=list(tk), fecha=pd.Timestamp(fecha), datos=d, ajuste="total", divisa="USD")
+    monkeypatch.setattr(t1, "get_precios", falso)
+    p = invocar("get_precios", {"tickers": [f"ZZ{i}" for i in range(10)]}, fecha=F)
+    assert len(p.model_dump_json()) <= hs.TOPE_CARACTERES and "recortada" in p.avisos[0]
+    assert all(t.resumen.rentabilidad_12m is not None and len(t.filas) == len(p.tickers[0].filas) for t in p.tickers)
+    assert "recortada" not in "".join(
+        invocar("get_precios", {"tickers": ["ZZ1"]}, fecha=F).avisos)
+
+
+def test_buscar_recorta_por_tamano_y_avisa() -> None:
+    s = invocar("buscar_series", {"tema": "inflacion", "limite": 50}, fecha=F)
+    assert len(s.model_dump_json()) <= hs.TOPE_CARACTERES
+    assert s.n == len(s.fichas) < 50 and "recortada" in s.avisos[0]
+
+
+# --- El bibliotecario: preguntas reales sobre el catálogo versionado (solo ids, sin valores) ------
+@pytest.mark.parametrize(("texto", "fecha", "esperado"), [
+    ("inflación EE. UU.", date(2008, 10, 15), "fred:CPIAUCSL"),
+    ("inflación zona euro", date(2020, 3, 16), "ecbrtd:M.S0.N.P_C_OV.A"),
+    ("pendiente curva 10 años 2 años", date(2008, 10, 15), "fred:T10Y2Y"),
+    ("VIX", date(2020, 3, 16), "fred:VIXCLS"),
+    ("paro EE. UU.", date(2008, 10, 15), "fred:UNRATE"),
+    ("precio de la acción de Apple", date(2026, 11, 1), "AAPL"),
+    ("ETF de oro", date(2020, 3, 16), "GLD"),
+    ("proyección de la Fed de tipos", date(2020, 3, 16), "fred:FEDTARMD"),
+    ("SOFR", date(2020, 3, 16), "fred:SOFR"),
+])
+def test_buscar_lleva_al_id(texto: str, fecha: date, esperado: str) -> None:
+    s = invocar("buscar_series", {"texto": texto}, fecha=fecha)
+    assert esperado in [f.id for f in s.fichas] and s.avisos == []
+
+
+def test_buscar_avisa_si_nada_encaja_del_todo() -> None:
+    s = invocar("buscar_series", {"texto": "PIB España"}, fecha=date(2020, 3, 16))
+    assert s.fichas and "espana" in s.avisos[0]
+
+
+def test_buscar_no_revela_lo_que_aun_no_existe() -> None:
+    f = date(2008, 10, 15)
+    futura = invocar("buscar_series", {"texto": "SOFR"}, fecha=f)
+    nada = invocar("buscar_series", {"texto": "zzzz"}, fecha=f)
+    assert futura.model_dump_json() == nada.model_dump_json() and futura.n == 0
+
+
+def test_la_skill_solo_nombra_lo_que_existe() -> None:
+    """La skill no se queda atrás: las tools, los argumentos y los campos que cita existen en el contrato."""
+    import re
+
+    texto = (Path(hs.__file__).parent / "skills" / "consultar_datos.md").read_text(encoding="utf-8")
+    citados = {re.split(r"[=:]", c)[0] for c in re.findall(r"`([a-z_]+(?:[=:][^`]*)?)`", texto)}
+    conocidos = set(TOOLS) | {"serie", "precio", "proyeccion", "porcentaje", "diferencia", "tipo", "encontrado"}
+    for m in (hs.EntradaSerie, hs.EntradaPrecios, hs.EntradaBuscar, hs.SalidaSerie, hs.ResumenSerie, hs.FilaSerie,
+              SalidaError):
+        conocidos |= set(m.model_fields)
+    assert set(TOOLS) <= citados and citados - conocidos == set()
 
 
 # --- get_precios (sintético) ---------------------------------------------------------------------
 def test_resumen_de_precios() -> None:
     d = _precios(crecimiento=0.001)
-    r = hs.resumir_precios(d, len(d))
+    r = hs.resumir_precios(d, len(d), F)
     ultimo = d["close"].iloc[-1]
-    assert r.ultima_sesion == F and r.ultimo_cierre == pytest.approx(ultimo)
+    assert r.ultima_sesion == F and r.ultimo_cierre == pytest.approx(ultimo, rel=1e-6)
+    assert r.fecha_publicacion == F and r.dias_desde_publicacion == 0
     hace_un_mes = d[d["sesion"] <= pd.Timestamp(F) - pd.DateOffset(months=1)]["close"].iloc[-1]
     assert r.rentabilidad_1m == pytest.approx(100 * (ultimo / hace_un_mes - 1), rel=1e-5)
     assert r.rentabilidad_12m is not None and r.rentabilidad_12m > r.rentabilidad_3m > r.rentabilidad_1m > 0
     assert r.volatilidad_3m == pytest.approx(0.0, abs=1e-6)   # crecimiento constante: sin volatilidad
     assert r.caida_desde_maximo_12m == pytest.approx(0.0, abs=1e-9)
-    corta = hs.resumir_precios(d.tail(30), 30)   # sin historia de 3 ni 12 meses
+    corta = hs.resumir_precios(d.tail(30), 30, F)   # sin historia de 3 ni 12 meses
     assert corta.rentabilidad_3m is None and corta.rentabilidad_12m is None
 
 
-def test_get_precios_respeta_max_filas_y_desde(monkeypatch) -> None:
+def test_get_precios_respeta_max_filas_y_desde(monkeypatch, base_vacia) -> None:
     datos = _precios()
 
     def falso(tk, fecha, *, desde=None, ajuste="total", divisa="USD", proveedor="yahoo", **_):
@@ -276,6 +406,12 @@ def _modulo_catalogo_falso(llamadas: list) -> types.ModuleType:
         ][:limite])
     mod.buscar_series = buscar_series
     mod.temas = lambda: ["tipos", "renta variable"]
+    mod.cargar_config = dict
+    mod._conceptos = lambda texto, cfg: []
+    mod._frase = str
+    mod.cargar_catalogo = lambda: pd.DataFrame({"id": ["fred:DGS10", "SPY"], **{c: None for c in (
+        "alias", "nombre", "descripcion", "tema", "subtema", "palabras_clave", "indices")}})
+    mod.indices_en_fecha = lambda texto, fecha: []
     return mod
 
 
@@ -305,8 +441,6 @@ def test_esquema_de_buscar_con_el_vocabulario_real() -> None:
     assert props["tipo"]["anyOf"][0]["enum"] == list(get_args(hs.TipoCatalogo))
     assert all(t in props["tema"]["description"] for t in catalogo_agentes.temas())
     assert "EA (zona euro)" in props["zona"]["description"] and "US (" in props["zona"]["description"]
-    with pytest.raises(ValidationError):
-        invocar("buscar_series", {"tipo": "precios"}, fecha=F)
 
 
 def test_aviso_no_encontrado_es_neutro_con_alias() -> None:
@@ -346,11 +480,12 @@ ANTIGUA, RECIENTE = date(2007, 1, 3), date(2020, 3, 16)
 @pytest.mark.datos
 @sin_base
 def test_datos_timegate_serie_y_max_filas() -> None:
-    s = invocar("get_serie", {"id": "fred:DGS10", "max_filas": 260}, fecha=ANTIGUA)
-    assert s.encontrado and len(s.filas) == 260 and s.filas_omitidas > 0
+    s = invocar("get_serie", {"id": "fred:DGS10", "max_filas": 100}, fecha=ANTIGUA)
+    assert s.encontrado and len(s.filas) == 100 and s.filas_omitidas > 0
     assert all(f.fecha_publicacion <= ANTIGUA and f.fecha_referencia <= ANTIGUA for f in s.filas)
     assert s.resumen.fecha_publicacion <= ANTIGUA and s.citas[0].fecha_publicacion <= ANTIGUA
-    assert s.citas[0].fuente == hs.FUENTE_SERIES and s.citas[0].id and len(s.citas[0].id) == 64
+    assert s.citas[0].fuente == hs.FUENTE_SERIES and s.citas[0].id == "fred:DGS10"
+    assert len(s.traza.huellas[hs.FUENTE_SERIES]) == 64
     assert s.resumen.ultimo_valor == s.filas[-1].valor and s.resumen.tipo_cambio == "diferencia"
     assert s.resumen.minimo_ventana <= min(f.valor for f in s.filas if f.valor is not None)
     assert s.resumen.n_obs == s.resumen.n_historia   # sin desde, ventana = historia
@@ -419,7 +554,8 @@ def test_datos_timegate_precios() -> None:
     assert spy.resumen.ultima_sesion == spy.filas[-1].sesion and spy.resumen.ultimo_cierre == spy.filas[-1].close
     assert spy.resumen.rentabilidad_12m is not None and spy.resumen.volatilidad_3m > 0
     assert spy.resumen.caida_desde_maximo_12m <= 0
-    assert len(p.citas) == 1 and p.citas[0].id == hashlib.sha256(_SPY.read_bytes()).hexdigest()
+    assert len(p.citas) == 1 and p.citas[0].id == "SPY"
+    assert list(p.traza.huellas.values()) == [hashlib.sha256(_SPY.read_bytes()).hexdigest()]
     assert p.citas[0].fecha_publicacion <= ANTIGUA
     assert any(a.startswith("NO_EXISTE: ") and "buscar_series" in a for a in p.avisos)
 
@@ -433,3 +569,40 @@ def test_datos_proyeccion() -> None:
     assert r.filas and all(f.fecha_publicacion <= RECIENTE for f in r.filas)
     assert r.ultima_edicion in {f.edicion for f in r.filas}
     assert r.citas[0].fuente == hs.FUENTE_PROYECCIONES and r.citas[0].fecha_publicacion <= RECIENTE
+
+
+@pytest.mark.datos
+@sin_base
+@pytest.mark.parametrize("fecha", [date(2008, 10, 15), date(2020, 3, 16)])
+def test_datos_respuesta_identica_con_la_base_truncada(fecha: date, tmp_path: Path, monkeypatch) -> None:
+    """Lo que ve el LLM no cambia si se borra todo lo publicado después de la fecha (valores, frescura, avisos, errores)."""
+    import shutil
+
+    import pyarrow.parquet as pq
+
+    real, corte = _corpus_t1(), [("fecha_publicacion", "<=", np.datetime64(fecha, "ns"))]
+    destino = tmp_path / "truncado"
+    tickers = {"yahoo": ["SPY", "AAPL", "7203.T", "XLC"], "coinbase": ["cb:BTC-USD"]}
+    ficheros = ["series/base_curada.parquet", "series/proyecciones.parquet"] + [
+        f"precios_curados/{p}/{almacen.nombre_fichero_ticker(t)}.parquet" for p, ts in tickers.items() for t in ts]
+    for f in ficheros:
+        assert (real / f).is_file(), f
+        tabla = pq.read_table(real / f, filters=corte)
+        (destino / f).parent.mkdir(parents=True, exist_ok=True)
+        if tabla.num_rows or f.startswith("series/"):
+            pq.write_table(tabla, destino / f)
+    shutil.copy(real / "series" / "alias.parquet", destino / "series" / "alias.parquet")
+    llamadas = [("get_serie", {"id": i}) for i in (
+        "fred:DGS10", "fred:CPIAUCSL", "ecbrtd:M.S0.N.P_C_OV.A", "ecb:EONIA", "NFCI", "fred:SOFR", "yf:XLC",
+        "fred:FEDTARMD", "zz:NO_EXISTE")]
+    llamadas += [("get_serie", {"id": "fred:DGS10", "max_filas": 260, "hasta": "2006-12-31"}),
+                 ("get_proyeccion", {"id": "fred:FEDTARMD"}),
+                 ("get_precios", {"tickers": ["SPY", "AAPL", "7203.T", "XLC", "cb:BTC-USD", "NO_EXISTE"]})]
+
+    def respuestas() -> list[str]:
+        return [invocar(t, a, fecha=fecha).model_dump_json() for t, a in llamadas]
+    completas = respuestas()
+    monkeypatch.setattr(almacen, "corpus_dir", lambda tema=None: destino)
+    for (t, a), completa, truncada in zip(llamadas, completas, respuestas(), strict=True):
+        assert completa == truncada, (t, a)
+        assert len(completa) <= hs.TOPE_CARACTERES
