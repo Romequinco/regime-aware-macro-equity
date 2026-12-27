@@ -871,9 +871,16 @@ def _base_fx(divisas_necesarias: Sequence[str], curada: bool = False) -> pd.Data
 
 
 # --- get_precios --------------------------------------------------------------------------------
-def _precios_ticker(tk: str, base: pd.DataFrame | None, proveedor: str, curada: bool = False) -> pd.DataFrame:
+def _precios_ticker(tk: str, base: pd.DataFrame | None, proveedor: str, curada: bool = False,
+                    f: pd.Timestamp | None = None) -> pd.DataFrame:
+    """Base en memoria; en la curada, el histórico del S&P 500 para sus empresas; y si no, el almacén."""
     if base is not None:
         return base[base["ticker"] == tk]
+    if curada and proveedor == "yahoo" and f is not None:
+        from ingesta.mercados_series import sp500_master
+
+        if (id_ := sp500_master.identificar(tk, f)) is not None:
+            return sp500_master.leer_empresa(id_, f, tk)
     return almacen.leer_precios(tk, proveedor, curada=curada)
 
 
@@ -908,6 +915,8 @@ def get_precios(tk: str | Sequence[str], fecha: FechaLike, *, desde: FechaLike |
       de ``fecha``, avisa «última sesión AAAA-MM-DD: datos atrasados (refresco pendiente o sin
       cotización)»: ticker sin refrescar (acciones no estadounidenses hasta el 3b-2) o que dejó de cotizar.
       El FX de ``divisa='USD'`` sale de la base curada de series.
+      Las acciones que han sido del S&P 500 salen de ``sp500_master`` si están sus tablas (desde 1990), por ticker
+      de la fecha o por código de empresa.
     - ``'trabajo'``: ``precios/<proveedor>/`` (``almacen.leer_precios``), la descarga tal cual. Solo para
       auditar, depurar y construir: hay que pedirla a mano.
     - una tabla de precios del contrato en memoria (tests, recortes): se usa tal cual.
@@ -939,7 +948,7 @@ def get_precios(tk: str | Sequence[str], fecha: FechaLike, *, desde: FechaLike |
     avisos: list[str] = []
     tablas = []
     for t in tickers:
-        crudo = _precios_ticker(t, tabla_base, proveedor, curada)
+        crudo = _precios_ticker(t, tabla_base, proveedor, curada, f)
         # avisar=False: los avisos vuelven en attrs, sin tocar el estado global de warnings.
         ajustado = timegate.ajustar_a_fecha(crudo, f, avisar=False)
         if ajustado.empty:

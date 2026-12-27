@@ -5,7 +5,10 @@ origen cambian ENTEROS (llevan dentro splits y dividendos futuros) y las respues
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import re
+import shutil
 from datetime import date
 from pathlib import Path
 
@@ -15,8 +18,9 @@ import pytest
 
 from herramientas import invocar
 from herramientas import mercado as m
-from ingesta.mercados_series import almacen, estado_3b, nube, supervivencia, visibilidad
+from ingesta.mercados_series import almacen, contrato, estado_3b, nube, supervivencia, visibilidad
 from ingesta.mercados_series import sp500_master as sp
+from ingesta.mercados_series import sp500_nube
 
 pytest.importorskip("duckdb")
 F = date(2025, 11, 14)
@@ -34,6 +38,7 @@ EMPRESAS = {
 FJA = [("AAA", INICIO, None), ("BBB", INICIO, "2026-03-02"), ("CCCQ", INICIO, "2025-12-01"),
        ("DDD", INICIO, "2025-09-08"), ("EEE", INICIO, "2026-01-05"), ("ZNEW", "2026-01-05", None),
        ("BBN", "2026-03-02", None), ("FFF", "2026-03-02", None)]
+CCC, OMEGA = sp.codigo("M3"), sp.codigo("M5")
 YAHOO = {"AAA": "AAA", "BBN": "BBB", "ZNEW": "ZNEW", "FFF": None}
 
 
@@ -95,6 +100,13 @@ def _mundo(raiz: Path, futuro: str) -> Path:
                  fecha_publicacion=visibilidad.fecha_publicacion_cierre_serie(s, "XNYS"),
                  disponible_utc=visibilidad.disponible_cierre_serie(s, "XNYS")).to_parquet(
             precios / f"{tk}.parquet", index=False)
+    dias = pd.bdate_range("2024-01-01", "2026-11-13")                   # EUR/USD: lo pide el simulador
+    contrato.validar_series(pd.DataFrame({
+        "serie": "ecb:EXR.D.USD.EUR", "fecha_referencia": dias, "fecha_publicacion": dias,
+        "disponible_utc": pd.Series(pd.NaT, index=range(len(dias)), dtype="datetime64[ns, UTC]"), "vintage": "unico",
+        "valor": 1.1, "unidad": "USD por EUR", "divisa": "USD", "fuente": "sintetica",
+        "metodo_publicacion": "calendario", "nota": None})).to_parquet(
+        base / "series" / almacen.FICHERO_SERIES_CURADA, index=False)
     _origen(futuro).to_parquet(raiz / "origen.parquet", index=False)
     return raiz
 
@@ -127,7 +139,9 @@ def igual(mundos, monkeypatch) -> Path:
 
 def _respuestas(fecha: date) -> list[str]:
     return [invocar("get_constituyentes", {"indice": "sp500"}, fecha=fecha).model_dump_json(),
-            invocar("get_amplitud", {}, fecha=fecha).model_dump_json()]
+            invocar("get_amplitud", {}, fecha=fecha).model_dump_json(),
+            invocar("comparar_acciones", {"n": 50}, fecha=fecha).model_dump_json(),
+            invocar("get_precios", {"tickers": ["AAA", "EEE", CCC], "max_filas": 5}, fecha=fecha).model_dump_json()]
 
 
 # --- Look-ahead ---------------------------------------------------------------------------------
@@ -148,21 +162,21 @@ def test_ninguna_salida_lleva_nombres_ni_sufijos_posteriores(igual) -> None:
                               (F, ("ZNEW", "BBN", "FFF", "2026-")),
                               (date(2026, 2, 27), ("BBN", "FFF")), (date(2026, 11, 13), ())):
         texto = "".join(_respuestas(fecha))
-        siempre = ("CCC", "-2025", "M:", "liquidacion", "Renombrada", "Sector final", "Alfa")
+        siempre = ("CCC", "-2025", "liquidacion", "Renombrada", "Sector final", "Alfa")
         sin_fechas = re.sub(r"\d{4}-\d{2}-\d{2}", "", texto)
         assert not [x for x in prohibidos if x in texto] and not [x for x in siempre if x in sin_fechas]
 
 
 def test_miembros_y_cambios_en_su_fecha(igual) -> None:
     s = invocar("get_constituyentes", {"indice": "sp500"}, fecha=date(2025, 9, 5))
-    assert s.miembros == ["AAA", "BBB", "DDD", "EEE"] and (s.n_miembros, s.miembros_sin_ticker) == (5, 1)
+    assert s.miembros == ["AAA", "BBB", "DDD", "EEE", CCC] and (s.n_miembros, s.miembros_sin_ticker) == (5, 1)
     assert s.cambios == [] and s.citas[0].fuente.startswith("sp500_master")
     s = invocar("get_constituyentes", {"indice": "sp500"}, fecha=date(2025, 9, 8))
     assert "DDD" not in s.miembros and [(c.fecha, c.bajas) for c in s.cambios] == [(date(2025, 9, 8), ["DDD"])]
     s = invocar("get_constituyentes", {"indice": "sp500", "meses_cambios": 60}, fecha=date(2026, 3, 2))
     assert s.miembros == ["AAA", "BBN", "FFF", "ZNEW"]                  # BBB pasa a BBN: no es alta ni baja
     assert [(c.fecha, c.altas, c.bajas) for c in s.cambios] == [
-        (date(2026, 3, 2), ["FFF"], []), (date(2025, 12, 1), [], ["(sin ticker de la época)"]),
+        (date(2026, 3, 2), ["FFF"], []), (date(2025, 12, 1), [], [CCC]),
         (date(2025, 9, 8), [], ["DDD"])]
 
 
@@ -181,7 +195,7 @@ def test_amplitud_cuenta_a_todos_y_coincide_con_un_calculo_aparte(igual) -> None
 # --- Precios y empalme --------------------------------------------------------------------------
 def test_precios_sin_ajustar_con_sus_eventos(igual) -> None:
     p = pd.read_parquet(sp.ruta("precios"))
-    d, real = p[p["ticker"] == "M1"].sort_values("sesion").reset_index(drop=True), _serie("AAA", "igual")
+    d, real = p[p["ticker"] == sp.codigo("M1")].sort_values("sesion").reset_index(drop=True), _serie("AAA", "igual")
     assert (d["sesion"].to_numpy() == real["sesion"].to_numpy()).all()  # llega al corte con Yahoo
     for c in ("close", "split", "dividendo"):
         assert np.allclose(d[c], real[c], atol=1e-6)
@@ -192,8 +206,8 @@ def test_empalme_sin_saltos(igual) -> None:
     r = sp.rentabilidades()
     for id_, simbolo in (("M1", "AAA"), ("M2", "BBB"), ("M5", "ZNEW")):
         real = _serie(simbolo, "igual")
-        assert np.allclose(r[id_]["rentabilidad"].to_numpy()[1:], real["rent"].to_numpy()[1:], atol=1e-6)
-    assert "Y:FFF" in r and r["M3"]["sesion"].max() == T("2025-12-19")
+        assert np.allclose(r[sp.codigo(id_)]["rentabilidad"].to_numpy()[1:], real["rent"].to_numpy()[1:], atol=1e-6)
+    assert sp.codigo("Y:FFF") in r and r[CCC]["sesion"].max() == T("2025-12-19")
 
 
 def test_no_se_empalma_con_otra_empresa() -> None:
@@ -319,6 +333,7 @@ def test_sin_tablas_o_con_la_variable_se_usa_la_fuente_de_siempre(igual, monkeyp
 
 def test_error_claro_si_falta_el_origen(monkeypatch, tmp_path) -> None:
     monkeypatch.setattr(sp, "env", lambda n: None)
+    monkeypatch.setattr(sp, "CARPETA_REPO", tmp_path)
     with pytest.raises(FileNotFoundError, match=sp.VARIABLE_ORIGEN):
         sp.ruta_origen()
     monkeypatch.setattr(sp, "env", lambda n: str(tmp_path / "no.parquet"))
@@ -326,6 +341,130 @@ def test_error_claro_si_falta_el_origen(monkeypatch, tmp_path) -> None:
         sp.ruta_origen()
 
 
-def test_las_tablas_no_suben_a_s3(igual) -> None:
+def test_las_tablas_no_van_con_las_de_yahoo(igual) -> None:
     assert sp.carpeta().parent == igual and almacen.TEMA not in sp.carpeta().parts
     assert sp.CARPETA not in (*nube.CARPETAS_ORIGINALES, almacen.TEMA)
+
+
+# --- Código de empresa y precios por empresa ----------------------------------------------------
+def test_el_codigo_no_sigue_el_orden_del_proveedor() -> None:
+    n = [int(sp.codigo(f"M{i}")[3:]) for i in range(1000, 1400)]
+    assert len(set(n)) == 400 and all(map(sp.es_codigo, map(sp.codigo, ("M1", "Y:FFF"))))
+    assert abs(np.corrcoef(n, range(400))[0, 1]) < 0.15 and not sp.es_codigo("EMP") and not sp.es_codigo("AAA")
+
+
+def test_identificar_por_fecha(igual) -> None:
+    assert sp.identificar("EEE", F) == OMEGA == sp.identificar(OMEGA, F)
+    assert sp.identificar("ZNEW", F) is None and sp.identificar("ZNEW", date(2026, 2, 2)) == OMEGA
+    assert sp.identificar("DDD", F) == sp.codigo("M4")                          # salió, y nadie más usa su ticker
+    assert sp.identificar(sp.codigo("Y:FFF"), F) is None                        # aún no había entrado en el índice
+    assert sp.identificar(sp.codigo("Y:FFF"), date(2026, 3, 2)) and sp.identificar("NADA", F) is None
+
+
+def test_get_precios_por_codigo_y_por_ticker_de_la_epoca(igual) -> None:
+    s = invocar("get_precios", {"tickers": [CCC, "EEE", sp.codigo("Y:FFF")], "ajuste": "ninguno", "max_filas": 3}, fecha=F)
+    a, b, c = s.tickers
+    assert (a.encontrado, b.encontrado, c.encontrado) == (True, True, False)
+    d = _serie("CCCQ-202512", "igual")
+    assert a.filas[-1].close == pytest.approx(d.loc[d["sesion"] <= T(F), "close"].iloc[-1], rel=1e-5)
+    assert s.citas[0].fuente == "sp500_master/precios_empresa.parquet" and s.citas[0].id == CCC
+
+
+def test_simular_una_quiebra_cobra_la_perdida(igual) -> None:
+    """La empresa sale del índice el 2025-12-01 y sigue cotizando hasta el 19: su caída entra en la simulación."""
+    s = invocar("simular_cartera", {"pesos": {CCC: 100}, "rebalanceo": "nunca", "desde": "2025-01-02",
+                                    "broker": "sin_costes"}, fecha=date(2026, 6, 1))
+    d = _serie("CCCQ-202512", "igual")
+    d = d[d["sesion"] <= T("2025-12-19")]
+    total = (1 + d["rent"]).cumprod().set_axis(pd.DatetimeIndex(d["sesion"]))
+    compra = total[total.index > T(s.desde)].iloc[0]
+    assert s.simulada and s.cartera.rentabilidad_acumulada == pytest.approx(100 * (total.iloc[-1] / compra - 1), abs=3)
+    assert any("sin precios recientes" in a for a in s.avisos)
+
+
+def test_buscar_un_codigo_dice_donde_usarlo(igual) -> None:
+    s = invocar("buscar_series", {"texto": CCC}, fecha=F)
+    assert s.n == 0 and "get_precios" in s.avisos[0]
+
+
+# --- comparar_acciones --------------------------------------------------------------------------
+def test_comparar_coincide_con_un_calculo_aparte(igual) -> None:
+    s = invocar("comparar_acciones", {"ordenar_por": "rentabilidad_3m"}, fecha=F)
+    esperado = {}
+    for x, tk in (("AAA", "AAA"), ("BBB", "BBB"), ("CCCQ-202512", CCC), ("ZNEW", "EEE")):
+        d = _serie(x, "igual")
+        t = (1 + d["rent"]).cumprod().set_axis(pd.DatetimeIndex(d["sesion"]))[:T(F)]
+        esperado[tk] = 100 * (t.iloc[-1] / t[:t.index[-1] - pd.DateOffset(months=3)].iloc[-1] - 1)
+    assert [a.ticker for a in s.acciones] == sorted(esperado, key=esperado.get, reverse=True)
+    assert {a.ticker: a.rentabilidad_3m for a in s.acciones} == pytest.approx(esperado, rel=1e-3)
+    assert [a.puesto for a in s.acciones] == [1, 2, 3, 4] and (s.miembros, s.comparados) == (4, 4)
+    al_reves = invocar("comparar_acciones", {"ordenar_por": "rentabilidad_3m", "sentido": "menor_a_mayor"}, fecha=F)
+    assert [a.ticker for a in al_reves.acciones] == [a.ticker for a in s.acciones][::-1]
+
+
+def test_comparar_filtros_e_incluidos(igual) -> None:
+    todas = invocar("comparar_acciones", {"ordenar_por": "volatilidad_12m"}, fecha=F).acciones
+    corte = todas[1].volatilidad_12m
+    s = invocar("comparar_acciones", {"ordenar_por": "volatilidad_12m", "volatilidad_max": corte * 1.0001, "n": 1,
+                                      "incluir": [todas[0].ticker, "NADA"]}, fecha=F)
+    assert s.comparados == 3 and [(a.ticker, a.puesto) for a in s.acciones] == [(todas[1].ticker, 1), (todas[0].ticker, None)]
+    assert any(a.startswith("NADA: no era miembro") for a in s.avisos)
+    nada = invocar("comparar_acciones", {"efectivo_min_musd": 1e9}, fecha=F)
+    assert nada.acciones == [] and "ninguna acción cumple" in nada.avisos[0]
+    assert not invocar("comparar_acciones", {}, fecha=date(1980, 1, 2)).encontrado
+
+
+# --- Fuente de reserva, copia del repo y S3 -----------------------------------------------------
+def test_sin_tablas_se_avisa(igual, monkeypatch) -> None:
+    def avisos(tool="get_constituyentes"):
+        return invocar(tool, {"indice": "sp500"} if tool != "comparar_acciones" else {}, fecha=F).avisos
+    assert not any("RESERVA" in a for a in avisos())
+    monkeypatch.setattr(sp, "TABLAS_TOOLS", ("miembros", "falta"))
+    for tool in ("get_constituyentes", "get_amplitud", "comparar_acciones"):
+        assert any("RESERVA" in a for a in avisos(tool))
+    s = invocar("get_precios", {"tickers": [CCC]}, fecha=F)
+    assert not s.tickers[0].encontrado and sp.ORDEN_BAJAR in s.avisos[0]
+    monkeypatch.setenv(sp.VARIABLE_FUENTE, "fja")                               # pedida a propósito: sin aviso
+    assert not any("RESERVA" in a for a in avisos())
+
+
+def test_regla_de_miembros_con_precio(igual) -> None:
+    con, sin, aviso = supervivencia.miembros_con_precio(F)
+    assert set(con) == {"AAA", "BBB", "EEE", CCC} and sin == [] and aviso.startswith("0 de 4")
+
+
+def test_la_copia_por_anios_da_las_mismas_tablas(igual, monkeypatch, tmp_path) -> None:
+    antes = {t: pd.read_parquet(sp.ruta(t)) for t in sp.TABLAS}
+    sp.exportar(igual / "origen.parquet", tmp_path / "copia")
+    shutil.copytree(igual, tmp_path / "otro", ignore=shutil.ignore_patterns(sp.CARPETA, "origen.parquet"))
+    _apuntar(monkeypatch, tmp_path / "otro")
+    sp.construir(tmp_path / "copia")
+    for t, d in antes.items():
+        pd.testing.assert_frame_equal(pd.read_parquet(sp.ruta(t)).drop(columns="descargado", errors="ignore"),
+                                      d.drop(columns="descargado", errors="ignore"))
+
+
+def test_bajar_verifica_e_instala(igual, monkeypatch, tmp_path) -> None:
+    nube_ = {f"v1/{f}": (sp.carpeta() / f).read_bytes() for f in sp500_nube.FICHEROS}
+    m_ = json.dumps({"version": "v1", "ficheros": [{"ruta": k[3:], "bytes": len(b), "sha256": hashlib.sha256(b).hexdigest()}
+                                                  for k, b in nube_.items()]}).encode()
+    nube_ |= {"v1/version.json": m_, "vigente.json": json.dumps(
+        {"version": "v1", "manifiesto_sha256": hashlib.sha256(m_).hexdigest()}).encode()}
+
+    def aws(args, perfil):
+        datos = nube_[args[0].removeprefix(sp500_nube.URL + "/")]
+        if args[1] == "-":
+            return datos
+        Path(args[1]).write_bytes(datos)
+        return b""
+    monkeypatch.setattr(sp500_nube.nube_bajar, "_aws", aws)
+    sp500_nube.bajar(tmp_path, None, "x")
+    sp500_nube.comprobar(tmp_path)
+    assert not (tmp_path / ".nueva").exists()
+    nube_["v1/precios.parquet"] = b"roto"
+    (tmp_path / "precios.parquet").write_bytes(b"otro")
+    with pytest.raises(sp500_nube.ErrorBajada, match="no se ha instalado"):
+        sp500_nube.bajar(tmp_path, None, "x")
+    assert (tmp_path / "precios.parquet").read_bytes() == b"otro"
+    with pytest.raises(sp500_nube.ErrorBajada, match="no coinciden"):
+        sp500_nube.comprobar(tmp_path)

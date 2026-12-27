@@ -27,10 +27,12 @@ TOOLS = {
     "get_momentum": {"equity", "portfolio"},
     "get_constituyentes": {"equity"},
     "get_amplitud": {"equity", "risk"},
+    "comparar_acciones": {"equity", "portfolio"},
     "simular_cartera": {"risk", "portfolio", "cio"},
 }
 #: Una llamada normal por tool.
 LLAMADAS = {
+    "comparar_acciones": {"n": 5},
     "get_resumen_mercado": {},
     "get_riesgo": {"tickers": ["TLT", "^N225"], "ventana": "1a"},
     "get_correlaciones": {"tickers": ["SPY", "TLT", "GLD"]},
@@ -247,6 +249,7 @@ def test_fecha_antigua_sin_datos(nombre: str) -> None:
              "get_riesgo": lambda: not any(t.encontrado for t in s.tickers), "get_momentum": lambda: s.filas == [],
              "get_constituyentes": lambda: not s.encontrado and s.miembros == [],
              "get_amplitud": lambda: not s.encontrado and s.pct_sobre_media_200 is None,
+             "comparar_acciones": lambda: not s.encontrado and s.acciones == [],
              "simular_cartera": lambda: not s.simulada and s.cartera is None}
     assert vacio[nombre]()
 

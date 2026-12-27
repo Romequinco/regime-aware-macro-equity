@@ -42,11 +42,13 @@ Pasos comunes:
    (sobre todo quiebras y compras) no entran, y son los peores; el sesgo medido es una COTA INFERIOR.
 
 **Regla fija del saneado P05 (2026-11-21)** (``REGLA_SESGO``, ``miembros_con_precio``): en cada fecha, solo entran
-los miembros point-in-time del S&P 500 con precio CURADO visible (sesión publicada en los ``DIAS_VIVO`` días
+los miembros point-in-time del S&P 500 con precio visible (sesión publicada en los ``DIAS_VIVO`` días
 naturales previos), con un aviso que dice cuántos miembros quedan fuera y qué %. La cartera principal del TFM se
 hace con índices y ETF; las acciones individuales solo como prueba aparte, con el sesgo medido
 (``medir_sesgo_curado``: cobertura por fecha y, por año, la cartera equiponderada de los miembros con precio
 frente al ^GSPC y al SPY; tabla ``tablas/sp500_sesgo_supervivencia.csv``, solo recuentos y %).
+Desde el 2026-12-27 la fuente es el histórico del S&P 500 (``sp500_master``), con precio de casi todos los miembros; la
+medida anterior, con fja05680 y Yahoo, sigue en ``sp500_sesgo_supervivencia_yahoo.csv``.
 
 Opciones de corrección (``OPCIONES_CORRECCION``): WRDS/CRSP (pendiente de la licencia de MIAX),
 Alpha Vantage LISTING_STATUS (solo lista de deslistados, sin precios) y Tiingo (requiere cuenta del
@@ -580,10 +582,11 @@ def medir_almacen(tramos: pd.DataFrame | None = None, *, ruta: Path | None = Non
 
 # --- Saneado P05: regla fija y sesgo con los precios curados -------------------------------------
 DIAS_VIVO = 7          # un miembro «tiene precio» en la fecha si hay una sesión curada publicada en los 7 días previos
-REGLA_SESGO = ("En cada fecha solo entran los miembros point-in-time del S&P 500 con precio curado visible (y un "
+REGLA_SESGO = ("En cada fecha solo entran los miembros point-in-time del S&P 500 con precio visible (y un "
                "aviso con los que faltan); la cartera principal se hace con índices y ETF y las acciones solo como "
                "prueba aparte, con el sesgo de supervivencia medido (tablas/sp500_sesgo_supervivencia.csv)")
 FICHERO_SESGO = "sp500_sesgo_supervivencia.csv"
+FICHERO_SESGO_YAHOO = "sp500_sesgo_supervivencia_yahoo.csv"   # la medida anterior: fja05680 y Yahoo
 COLUMNAS_SESGO = ("periodo", "sesiones", "miembros_medio", "con_precio_medio", "sin_precio_medio",
                   "pct_cobertura_media", "pct_cobertura_min", "pct_cobertura_max", "rent_ew_con_precio_pct",
                   "rent_ew_supervivientes_pct", "rent_gspc_pct", "rent_spy_total_pct", "dif_ew_menos_gspc_pp",
@@ -602,16 +605,33 @@ def lector_curado(ruta: Path | None = None) -> Callable[[str], pd.DataFrame | No
     return leer
 
 
-def miembros_con_precio(fecha: Any, tramos: pd.DataFrame, publicadas: Callable[[str], pd.Series | None],
-                        dias: int = DIAS_VIVO) -> tuple[list[str], list[str], str]:
+def miembros_con_precio(fecha: Any, tramos: pd.DataFrame | None = None,
+                        publicadas: Callable[[str], pd.Series | None] | None = None, dias: int = DIAS_VIVO) -> tuple[list[str], list[str], str]:
     """Regla P05: ``(con_precio, sin_precio, aviso)`` de los miembros point-in-time del S&P 500 en ``fecha``.
 
     ``publicadas(símbolo)``: ``fecha_publicacion`` de sus sesiones curadas (o ``None``). Un miembro tiene precio
     si alguna sesión se publicó en ``(fecha − dias, fecha]``. El aviso dice cuántos faltan y su %, siempre.
+    Sin ``tramos`` ni ``publicadas``, la fuente es el histórico del S&P 500 (``sp500_master``: tickers de la fecha o
+    códigos de empresa) si están sus tablas y, si no, fja05680 y los precios curados de Yahoo.
     """
+    from ingesta.mercados_series import almacen, sp500_master
     from ingesta.mercados_series.fuentes.constituyentes import miembros_en
 
     f = pd.Timestamp(fecha).normalize()
+    if tramos is None and publicadas is None and sp500_master.activa():
+        t = sp500_master.tramos_en(f)
+        t = t[t["hasta"].isna()].sort_values("clave")
+        hay = set(sp500_master.leer_ventana(list(t["id"]), f, dias))
+        con, sin = list(t.loc[t["id"].isin(hay), "clave"]), list(t.loc[~t["id"].isin(hay), "clave"])
+        n = len(t)
+        return con, sin, (f"{len(sin)} de {n} miembros del S&P 500 en {f:%Y-%m-%d} sin precio "
+                          f"({100 * len(sin) / n:.1f} %; ver {FICHERO_SESGO})" if n
+                          else f"sin miembros del S&P 500 en {f:%Y-%m-%d}")
+    tramos = cargar_tramos() if tramos is None else tramos
+    if publicadas is None:
+        def publicadas(sym: str) -> pd.Series | None:
+            p = almacen.leer_precios(sym, "yahoo", curada=True)
+            return None if p.empty else p["fecha_publicacion"]
     miembros = miembros_en(tramos, f)
     con, sin = [], []
     for tk in miembros:
@@ -727,11 +747,11 @@ def medir_sesgo_curado(tramos: pd.DataFrame | None = None, *, desde: Any = "1996
     return diario, pd.DataFrame(filas + [total], columns=list(COLUMNAS_SESGO))
 
 
-def guardar_sesgo_curado(tabla: pd.DataFrame) -> Path:
-    """``tablas/sp500_sesgo_supervivencia.csv`` (solo recuentos y %)."""
+def guardar_sesgo_curado(tabla: pd.DataFrame, fichero: str = FICHERO_SESGO) -> Path:
+    """``tablas/<fichero>`` (solo recuentos y %)."""
     from ingesta.mercados_series import almacen
 
-    return almacen.escribir_csv_atomico(tabla, resultados_dir(TEMA) / "tablas" / FICHERO_SESGO)
+    return almacen.escribir_csv_atomico(tabla, resultados_dir(TEMA) / "tablas" / fichero)
 
 
 # --- Ficha y CLI --------------------------------------------------------------------------------
@@ -858,9 +878,14 @@ def main(argv: list[str] | None = None) -> None:
     logging.basicConfig(level=logging.INFO)
     tramos = cargar_tramos()
     if a.accion == "sesgo-curada":
-        _, tabla = medir_sesgo_curado(tramos)
-        print(tabla.to_string(index=False))
-        print(guardar_sesgo_curado(tabla))
+        from ingesta.mercados_series import sp500_master
+
+        if not sp500_master.activa():
+            raise SystemExit(f"faltan las tablas del S&P 500 histórico: {sp500_master.ORDEN_BAJAR}")
+        for tabla, fichero in ((sp500_master.medir(), FICHERO_SESGO),
+                               (medir_sesgo_curado(tramos)[1], FICHERO_SESGO_YAHOO)):
+            print(tabla.tail(1).to_string(index=False))
+            print(guardar_sesgo_curado(tabla, fichero))
         return
     muestra = pd.concat([muestra_salidos(tramos, a.por_anio), muestra_actuales(tramos, a.actuales)], ignore_index=True)
     if a.accion in ("descargar", "todo") and a.via == "muestra":

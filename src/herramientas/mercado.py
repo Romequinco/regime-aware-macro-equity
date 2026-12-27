@@ -1,7 +1,7 @@
 """Tools numéricas de mercado y cartera (Fase 2, Tema 1): las cuentas las hace la tool, no el LLM.
 
 ``get_resumen_mercado``, ``get_riesgo``, ``get_correlaciones``, ``get_momentum``, ``get_constituyentes``,
-``get_amplitud`` y ``simular_cartera``. Leen la base curada con las funciones del Tema 1 (``tools.get_precios``,
+``get_amplitud``, ``comparar_acciones`` y ``simular_cartera``. Leen la base curada con las funciones del Tema 1 (``tools.get_precios``,
 ``catalogo_agentes``, ``cartera``): aquí solo se calcula sobre lo visible en la fecha y se decide qué ve el LLM.
 
 Reglas comunes
@@ -28,6 +28,7 @@ misma que con controles mensuales (lo comprueba un test).
 from __future__ import annotations
 
 import hashlib
+import logging
 import math
 import re
 from collections.abc import Iterable, Iterator, Sequence
@@ -56,6 +57,8 @@ from herramientas.series import (
     _redondear,
     _rentabilidad,
     _servido,
+    aviso_codigo,
+    cita_precio,
     huella_fichero,
     huella_salida,
     version_datos,
@@ -64,6 +67,9 @@ from ingesta.mercados_series import almacen, sp500_master, timegate, visibilidad
 from ingesta.mercados_series import tools as _tools
 from ingesta.mercados_series.contrato import COLUMNAS_PRECIOS
 
+log = logging.getLogger(__name__)
+AVISO_RESERVA = ("FUENTE DE RESERVA: faltan las tablas del S&P 500 histórico y la composición y los precios salen de otra "
+                 "fuente a la que le faltan empresas; el resultado no es comparable con el de un sistema que las tenga")
 CIFRAS_PCT = 4              # cifras significativas de los porcentajes que ve el LLM
 MAX_HORAS_CIERRE = 2.0      # más diferencia entre cierres: mercados no simultáneos
 DIAS_SIN_DATOS = 15         # última sesión más vieja: el activo no entra en comparaciones
@@ -185,13 +191,20 @@ def _lista(tickers: Iterable[str], maximo: int = 8) -> str:
     return ", ".join(t[:maximo]) + (f" y {len(t) - maximo} más" if len(t) > maximo else "")
 
 
-def _fichas(tickers: Iterable[str]) -> dict[str, dict[str, Any]]:
-    """Ficha del catálogo de agentes por ticker (solo metadatos)."""
+def _fichas(tickers: Iterable[str], fecha: date | None = None) -> dict[str, dict[str, Any]]:
+    """Ficha del catálogo de agentes por ticker (solo metadatos). Con ``fecha``, las acciones que ese día salen del
+    histórico del S&P 500 no llevan los avisos de la serie de Yahoo, ni su ficha si allí el ticker es de otra empresa."""
     from ingesta.mercados_series import catalogo_agentes   # perezoso, como en series.py
 
     cat = catalogo_agentes.cargar_catalogo()
-    d = cat[(cat["tipo"] == "precio") & cat["id"].isin(list(tickers))]
-    return {str(f["id"]): f for f in d.to_dict("records")}
+    tickers = list(tickers)
+    d = cat[(cat["tipo"] == "precio") & cat["id"].isin(tickers)]
+    fichas = {str(f["id"]): f for f in d.to_dict("records")}
+    for tk in tickers if fecha is not None else ():
+        if _proveedor(tk) == "yahoo" and (id_ := sp500_master.identificar(tk, fecha)):
+            propia = fichas.get(tk) if sp500_master.es_de_yahoo(id_, tk) else None
+            fichas[tk] = {**(propia or {}), "id": tk, "clase": "accion", "avisos": None}
+    return fichas
 
 
 #: Índices que ya llevan los dividendos dentro: el DAX y el Ibovespa se publican así en su versión habitual.
@@ -221,7 +234,7 @@ def _avisos_catalogo(tickers: Iterable[str], fecha: date, *, inversion: bool = F
     from ingesta.mercados_series import catalogo_agentes
 
     grupos: dict[str, list[str]] = {}
-    for tk, ficha in _fichas(tickers).items():
+    for tk, ficha in _fichas(tickers, fecha).items():
         texto = catalogo_agentes.avisos_en_fecha(ficha.get("avisos"), pd.Timestamp(fecha))
         for a in dict.fromkeys(_AVISOS_CLAROS.get(a, a) for a in (texto or "").split("; ")):
             if a and (inversion or not _AVISO_INVERSION.match(a)):
@@ -253,12 +266,6 @@ def _compactar(avisos: Iterable[str]) -> list[str]:
     return out + [texto.format(_lista(lista)) for (_, texto), lista in zip(grupos, juntos, strict=True) if lista]
 
 
-def _cita_precio(proveedor: str, ticker: str, publicacion: date | None) -> Cita:
-    ruta = almacen.ruta_precios(proveedor, ticker, curada=True)
-    return Cita(fuente=f"{FUENTE_PRECIOS}/{proveedor}/{ruta.name}", id=ticker, fecha_publicacion=publicacion,
-                huella=huella_fichero(ruta))
-
-
 def _servidos(tickers: Iterable[str]) -> dict[str, str]:
     """``{pedido: ticker del almacén}`` sin distinguir mayúsculas (regla de ``series._servido``)."""
     out: dict[str, str] = {}
@@ -275,7 +282,7 @@ def _servidos(tickers: Iterable[str]) -> dict[str, str]:
 
 
 def _aviso_sin_datos(pedido: str, fecha: date) -> str:
-    return (f"{pedido}: sin sesiones publicadas hasta {fecha.isoformat()} (ticker desconocido o aún sin datos). Usa "
+    return aviso_codigo(pedido) or (f"{pedido}: sin sesiones publicadas hasta {fecha.isoformat()} (ticker desconocido o aún sin datos). Usa "
             f"buscar_series para encontrar el ticker.")
 
 
@@ -284,7 +291,7 @@ def _cargar(tickers: Iterable[str], fecha: date, *, divisa: Divisa = "USD") -> C
     servidos = _servidos(tickers)
     # dos pedidos del mismo ticker ('spy' y 'SPY'): uno
     servidos = {next(p for p, s in servidos.items() if s == u): u for u in dict.fromkeys(servidos.values())}
-    fichas = _fichas(servidos.values())
+    fichas = _fichas(servidos.values(), fecha)
     carga = Carga()
     lotes: dict[tuple[str, str], list[str]] = {}
     cambios = [s for s in servidos.values() if fichas.get(s, {}).get("clase") == "divisa"]
@@ -324,7 +331,7 @@ def _cargar(tickers: Iterable[str], fecha: date, *, divisa: Divisa = "USD") -> C
             divisa=str(ultima["divisa"]), clase=ficha.get("clase"), nombre=nombre if isinstance(nombre, str) else None,
             rentabilidad=_tipo_rentabilidad(s, ficha), ultima_sesion=cierres[validos].index[-1],
             fecha_publicacion=publicacion, sin_valor=sin_valor)
-        carga.citas.append(_cita_precio(_proveedor(s), s, publicacion))
+        carga.citas.append(cita_precio(s, fecha, publicacion))
     vistos = [a.ticker for a in carga.activos.values()]
     if convertidos := [t for t in cambios if t in vistos] if divisa == "USD" else []:
         avisos.append(f"tipo de cambio, no un importe: {_lista(convertidos)} va en su cotización, sin convertir a USD")
@@ -840,12 +847,9 @@ def _tramos_visibles(indice: str, fecha: date) -> list[Tramo]:
 
 
 def _identificador_posterior(ticker: str) -> bool:
-    """Ticker con el sufijo Q de quiebra, que la fuente pone también en los años anteriores: revela el futuro. También
-    los miembros sin ticker enseñable de la fuente local."""
+    """Ticker con el sufijo Q de quiebra, que fja05680 pone también en los años anteriores: revela el futuro."""
     from ingesta.mercados_series.fuentes import constituyentes as c
 
-    if sp500_master.es_oculto(ticker):
-        return True
     return ticker not in c.TICKERS_Q_DE_EPOCA and bool(c.PATRON_TICKER_POSTERIOR.match(ticker))
 
 
@@ -864,11 +868,12 @@ def leer_miembros(indice: str, fecha: date) -> tuple[list[str], list[Tramo], Cit
     Para cambiar de fuente basta con devolver lo mismo: tickers de Yahoo y nada que se supiera después de ``fecha``.
     Dependen también de la fuente ``_identificador_posterior`` y ``_avisos_composicion``."""
     if _fuente_local(indice):
-        tramos = sorted((Tramo(r.clave, r.desde, None if pd.isna(r.hasta) else r.hasta)
-                         for r in sp500_master.tramos_en(fecha).itertuples()), key=lambda t: (t.ticker, t.desde))
+        tramos = [Tramo(r.clave, r.desde, None if pd.isna(r.hasta) else r.hasta)
+                  for r in sp500_master.tramos_en(fecha).itertuples()]
     else:
         tramos = _tramos_visibles(indice, fecha)
-    return sorted({t.ticker for t in tramos if t.hasta is None}), tramos, _cita_constituyentes(indice, tramos)
+    tramos.sort(key=lambda t: (sp500_master.es_codigo(t.ticker), t.ticker, t.desde))   # los códigos, al final
+    return list(dict.fromkeys(t.ticker for t in tramos if t.hasta is None)), tramos, _cita_constituyentes(indice, tramos)
 
 
 def _aviso_sin_composicion(indice: str) -> str:
@@ -885,13 +890,19 @@ def _avisos_composicion(indice: str, fecha: date) -> list[str]:
                 f"anteriores (sesgo de supervivencia)"]
     from ingesta.mercados_series import estado_3b as e
 
-    avisos = ["algunas empresas figuran con un ticker posterior al de entonces (cambio de nombre): no deduzcas nada de él"]
     if _fuente_local(indice):
-        avisos.append("un cambio de ticker no aparece como alta ni como baja")
-        avisos.append("get_precios usa otra fuente: el mismo ticker puede ser allí de otra empresa")
+        avisos = ["un cambio de ticker no aparece como alta ni como baja"]
+        if pd.Timestamp(fecha) < sp500_master.LISTAS[0]:
+            avisos.append("los tickers anteriores a 2007 no están todos comprobados: alguno puede ser posterior; no "
+                          "deduzcas nada de él")
         if pd.Timestamp(fecha) > sp500_master.FIN_ORIGEN:
             avisos.append(f"composición y precios de dos fuentes, unidas el {sp500_master.FIN_ORIGEN:%Y-%m-%d}")
         return avisos
+    avisos = ["algunas empresas figuran con un ticker posterior al de entonces (cambio de nombre): no deduzcas nada de él"]
+    if not sp500_master.obligada_fja():
+        log.warning("faltan las tablas del S&P 500 histórico: se usa la fuente de reserva. Bájalas con: %s",
+                    sp500_master.ORDEN_BAJAR)
+        avisos.insert(0, AVISO_RESERVA)
     pendientes = [(d, a, b) for d, a, b in e.CAMBIOS_SP500_POSTERIORES if d <= fecha.isoformat()]
     if not pendientes:
         return avisos
@@ -917,9 +928,11 @@ class SalidaConstituyentes(SalidaTool):
     nombre: str
     encontrado: bool
     n_miembros: int = Field(default=0, description="Tickers; una empresa con dos clases de acciones cuenta dos veces.")
-    miembros: list[str] = Field(default_factory=list, description="Tickers para get_precios. Estar aquí no garantiza "
-                                                                  "que haya precio.")
-    miembros_sin_ticker: int = Field(default=0, description="Miembros cuyo ticker de entonces no se conoce.")
+    miembros: list[str] = Field(default_factory=list, description="Tickers para get_precios. Los 'EMP' con siete cifras "
+                                "son códigos de empresa: valen igual que un ticker. Estar aquí no garantiza que haya "
+                                "precio.")
+    miembros_sin_ticker: int = Field(default=0, description="Miembros cuyo ticker de entonces no se conoce: salen con su "
+                                                            "código de empresa, si lo hay.")
     ultimo_cambio: date | None = Field(default=None, description="Último cambio de composición conocido.")
     cambios: list[CambioIndice] = Field(default_factory=list, description="Los más recientes primero.")
 
@@ -927,7 +940,7 @@ class SalidaConstituyentes(SalidaTool):
 @registrar("get_constituyentes", EntradaConstituyentes, version=version_datos, agentes=("equity",))
 def get_constituyentes(entrada: EntradaConstituyentes, fecha: date) -> SalidaConstituyentes:
     """Empresas que formaban un índice en la fecha de consulta, con las altas y bajas recientes. El S&P 500 tiene
-    historia desde 1996; de los demás solo hay una foto del 2026-10-13 y antes de ese día no devuelve nada.
+    historia desde 1990; de los demás solo hay una foto del 2026-10-13 y antes de ese día no devuelve nada.
     Úsala para saber qué acciones podías elegir entonces, sin usar la lista de hoy.
     No la uses para el sector ni el peso de cada empresa (no los hay), para precios (get_precios) ni para la salud del
     índice (get_amplitud). Para el ticker de una empresa, buscar_series.
@@ -940,6 +953,9 @@ def get_constituyentes(entrada: EntradaConstituyentes, fecha: date) -> SalidaCon
                                     avisos=[_aviso_sin_composicion(entrada.indice)])
     avisos = _avisos_composicion(entrada.indice, fecha)
     ocultos = [t for t in miembros if _identificador_posterior(t)]
+    if codigos := sum(map(sp500_master.es_codigo, miembros)):
+        avisos.append(f"{codigos} miembros van con un código de empresa (EMP…) porque su ticker de entonces no está "
+                      f"comprobado: úsalo como un ticker y no intentes adivinar qué empresa es")
     if ocultos:
         avisos.append(f"{len(ocultos)} miembros sin ticker de la época en la fuente: cuentan, pero no se nombran")
     corte = pd.Timestamp(fecha) - pd.DateOffset(months=entrada.meses_cambios)
@@ -962,7 +978,7 @@ def get_constituyentes(entrada: EntradaConstituyentes, fecha: date) -> SalidaCon
             f"respuesta recortada por tamaño: los {n} cambios más recientes de {len(cambios)}; baja meses_cambios"]
         return SalidaConstituyentes(
             **comun, encontrado=True, citas=[cita], avisos=recorte + avisos, n_miembros=len(miembros),
-            miembros=[m for m in miembros if m not in ocultos], miembros_sin_ticker=len(ocultos),
+            miembros=[m for m in miembros if m not in ocultos], miembros_sin_ticker=len(ocultos) + codigos,
             ultimo_cambio=_fecha(ultimo), cambios=cambios[:n])
     return _recortar(construir, len(cambios))
 
@@ -1032,26 +1048,66 @@ def leer_precios_miembros(miembros: Iterable[str], fecha: date) -> Iterator[tupl
             yield tk, d, huella_fichero(almacen.ruta_precios("yahoo", tk, curada=True)) or tk
 
 
-def _amplitud_de(d: pd.DataFrame, fecha: date) -> dict[str, Any] | None:
-    """Señales de un miembro con el cierre ajustado por splits (rentabilidad de precio); None si no tiene precio vivo."""
-    from ingesta.mercados_series.supervivencia import DIAS_VIVO
-
-    aj = timegate.ajustar_a_fecha(d, fecha, avisar=False)
-    if aj.empty or (pd.Timestamp(fecha) - aj["fecha_publicacion"].iloc[-1]).days >= DIAS_VIVO:
-        return None
+def _amplitud_de(aj: pd.DataFrame) -> dict[str, Any]:
+    """Señales de un miembro con el cierre ajustado por splits (rentabilidad de precio)."""
     c = aj["close_aj_splits"].to_numpy(float)
     c = c[c > 0]
-    if not len(c):
-        return None
     anio = c[-SESIONES_52S:]
     return {
-        "sesion": aj["sesion"].iloc[-1], "publicacion": aj["fecha_publicacion"].iloc[-1],
-        "cierre": float(aj["close"].median()), "efectivo": float((aj["close"] * aj["volume"]).median()),
+        "sesion": aj["sesion"].iloc[-1],
         "m200": c[-1] > c[-SESIONES_MEDIA:].mean() if len(c) >= SESIONES_MEDIA else None,
         "m50": c[-1] > c[-50:].mean() if len(c) >= 50 else None,
         "maximo": c[-1] >= anio.max() if len(c) >= SESIONES_52S else None,
         "minimo": c[-1] <= anio.min() if len(c) >= SESIONES_52S else None,
         "sube": c[-1] > c[-2] if len(c) > 1 else None}
+
+
+def _miembros_fiables(indice: str, miembros: Sequence[str], fecha: date) -> tuple[dict[str, tuple[pd.DataFrame, str]], int]:
+    """``({ticker: (precios ajustados a la fecha, huella)}, dudosos)`` de los miembros con precio vivo.
+
+    Dudoso: con la fuente de reserva, un precio que no parece el suyo (serie sospechosa u otra empresa con el mismo
+    ticker). Con la principal no los hay: cada precio es de su empresa."""
+    from ingesta.mercados_series import supervivencia as s
+
+    filtrar = not _fuente_local(indice)
+    sospechosos = {t for t, x in _fichas(miembros).items()
+                   if "serie sospechosa" in str(x.get("avisos") or "")} if filtrar else set()
+    buenos: dict[str, tuple[pd.DataFrame, str]] = {}
+    dudosos = 0
+    for tk, d, huella in leer_precios_miembros(miembros, fecha):
+        aj = timegate.ajustar_a_fecha(d, fecha, avisar=False)
+        if aj.empty or (pd.Timestamp(fecha) - aj["fecha_publicacion"].iloc[-1]).days >= s.DIAS_VIVO:
+            continue
+        if not (aj["close_aj_splits"] > 0).any():
+            continue
+        if tk in sospechosos or (filtrar and indice == "sp500" and (
+                float(aj["close"].median()) < s.CIERRE_MINIMO
+                or float((aj["close"] * aj["volume"]).median()) < s.EFECTIVO_MINIMO)):
+            dudosos += 1
+            continue
+        buenos[tk] = aj, huella
+    return buenos, dudosos
+
+
+def _avisos_cobertura(n: int, con: int, dudosos: int) -> list[str]:
+    avisos = [f"sesgo de supervivencia: {n - con} de {n} miembros de la fecha no tienen precio utilizable "
+              f"({100.0 * (n - con) / n:.1f} %) y no cuentan. Suelen ser empresas compradas o quebradas después: el "
+              f"resultado puede parecer mejor de lo que fue"] if con < n else []
+    if 100.0 * con / n < 60:
+        avisos.insert(0, "cobertura baja: usa el resultado solo como orientación")
+    if dudosos:
+        avisos.append(f"{dudosos} de ellos tienen un precio que no parece el suyo (serie dudosa u otra empresa con el "
+                      f"mismo ticker) y quedan fuera")
+    return avisos
+
+
+def _cita_miembros(indice: str, fiables: dict[str, tuple[pd.DataFrame, str]]) -> Cita:
+    h = hashlib.sha256()
+    for tk in sorted(fiables):
+        h.update(fiables[tk][1].encode())
+    return Cita(fuente=f"{sp500_master.FUENTE}/precios.parquet" if _fuente_local(indice) else FUENTE_PRECIOS_MIEMBROS,
+                id=f"{len(fiables)} miembros", huella=h.hexdigest(),
+                fecha_publicacion=_fecha(max(d["fecha_publicacion"].iloc[-1] for d, _ in fiables.values())))
 
 
 def _porcentaje(valores: list[bool]) -> float | None:
@@ -1064,60 +1120,179 @@ def get_amplitud(entrada: EntradaAmplitud, fecha: date) -> SalidaAmplitud:
     de 200 y de 50 sesiones y cuántos marcan máximos o mínimos de 52 semanas.
     Úsala para saber si una subida o una caída es general o de pocas empresas.
     No la uses para la rentabilidad del índice (get_precios o get_resumen_mercado) ni para la lista de miembros
-    (get_constituyentes). Solo el S&P 500 tiene historia (desde 1996).
+    (get_constituyentes). Solo el S&P 500 tiene historia (desde 1990).
     Mira siempre 'cobertura': faltan precios de empresas que salieron del índice, sobre todo en años antiguos, y eso
     hace que el resultado parezca mejor de lo que fue. Usa precios sin dividendos."""
-    from ingesta.mercados_series import supervivencia as s
-
     comun = {"tool": "get_amplitud", "fecha_consulta": fecha, "indice": entrada.indice,
              "nombre": INDICES[entrada.indice]}
     miembros, _, cita = leer_miembros(entrada.indice, fecha)
     if not miembros:
         return SalidaAmplitud(**comun, encontrado=False, citas=[cita], avisos=[_aviso_sin_composicion(entrada.indice)])
-    local = _fuente_local(entrada.indice)   # identidad por empresa: no hay tickers reutilizados que filtrar
-    sospechosos = set() if local else {t for t, x in _fichas(miembros).items()
-                                       if "serie sospechosa" in str(x.get("avisos") or "")}
-    senales: dict[str, dict[str, Any]] = {}
-    dudosos = 0
-    huellas: dict[str, str] = {}
-    for tk, d, huella in leer_precios_miembros(miembros, fecha):
-        x = _amplitud_de(d, fecha)
-        if x is None:
-            continue
-        impropio = entrada.indice == "sp500" and not local and (x["cierre"] < s.CIERRE_MINIMO or x["efectivo"] < s.EFECTIVO_MINIMO)
-        if tk in sospechosos or impropio:
-            dudosos += 1
-            continue
-        senales[tk], huellas[tk] = x, huella
+    fiables, dudosos = _miembros_fiables(entrada.indice, miembros, fecha)
+    senales = {tk: _amplitud_de(aj) for tk, (aj, _) in fiables.items()}
 
     def valores(campo: str) -> list[bool]:
         return [bool(x[campo]) for x in senales.values() if x[campo] is not None]
     n, con = len(miembros), len(senales)
     cobertura = CoberturaIndice(miembros=n, con_precio=con, con_media_200=len(valores("m200")),
                                 con_52_semanas=len(valores("maximo")), pct_con_precio=round(100.0 * con / n, 1))
-    avisos = [f"sesgo de supervivencia: {n - con} de {n} miembros de la fecha no tienen precio utilizable "
-              f"({100.0 * (n - con) / n:.1f} %) y no cuentan. Suelen ser empresas compradas o quebradas después: el "
-              f"resultado puede parecer mejor de lo que fue"] if con < n else []
-    if cobertura.pct_con_precio < 60:
-        avisos.insert(0, "cobertura baja: usa el resultado solo como orientación")
-    if dudosos:
-        avisos.append(f"{dudosos} de ellos tienen un precio que no parece el suyo (serie dudosa u otra empresa con el "
-                      f"mismo ticker) y quedan fuera")
+    avisos = _avisos_cobertura(n, con, dudosos)
     avisos += _avisos_composicion(entrada.indice, fecha)
     if not senales:
         return SalidaAmplitud(**comun, encontrado=True, citas=[cita], avisos=avisos, cobertura=cobertura)
-    h = hashlib.sha256()
-    for tk in sorted(senales):
-        h.update(huellas[tk].encode())
-    precios = Cita(fuente=f"{sp500_master.FUENTE}/precios.parquet" if local else FUENTE_PRECIOS_MIEMBROS, id=f"{con} miembros", huella=h.hexdigest(),
-                   fecha_publicacion=_fecha(max(x["publicacion"] for x in senales.values())))
     return SalidaAmplitud(
-        **comun, encontrado=True, citas=[cita, precios], avisos=avisos, cobertura=cobertura,
-        ultima_sesion=_fecha(max(x["sesion"] for x in senales.values())),
+        **comun, encontrado=True, citas=[cita, _cita_miembros(entrada.indice, fiables)], avisos=avisos,
+        cobertura=cobertura, ultima_sesion=_fecha(max(x["sesion"] for x in senales.values())),
         pct_sobre_media_200=_porcentaje(valores("m200")), pct_sobre_media_50=_porcentaje(valores("m50")),
         nuevos_maximos_52s=sum(valores("maximo")) if valores("maximo") else None,
         nuevos_minimos_52s=sum(valores("minimo")) if valores("minimo") else None,
         pct_suben_dia=_porcentaje(valores("sube")))
+
+
+# --- comparar_acciones --------------------------------------------------------------------------
+Medida = Literal["momentum_12_1", "rentabilidad_12m", "rentabilidad_6m", "rentabilidad_3m", "rentabilidad_1m",
+                 "volatilidad_12m", "caida_desde_maximo_12m", "distancia_media_200", "efectivo_diario_musd"]
+MEDIDAS: tuple[str, ...] = Medida.__args__
+SESIONES_EFECTIVO = 63      # tres meses
+MIN_OBS_VOL_ANUAL = 200
+
+
+class EntradaComparar(EntradaTool):
+    ordenar_por: Medida = Field(default="momentum_12_1", description="Medida que ordena. 'momentum_12_1': de hace 12 "
+                                "meses a hace 1. 'distancia_media_200': % del cierre sobre su media de 200 sesiones. "
+                                "'efectivo_diario_musd': millones de USD negociados al día.")
+    sentido: Literal["mayor_a_menor", "menor_a_mayor"] = "mayor_a_menor"
+    n: int = Field(default=20, ge=1, le=50, description="Cuántas acciones devolver.")
+    volatilidad_max: float | None = Field(default=None, gt=0, description="Solo acciones con volatilidad_12m hasta este %.")
+    efectivo_min_musd: float | None = Field(default=None, gt=0, description="Solo acciones con al menos este efectivo "
+                                                                            "diario, en millones de USD.")
+    solo_sobre_media_200: bool = Field(default=False, description="Solo acciones por encima de su media de 200 sesiones.")
+    incluir: list[Ticker] | None = Field(default=None, max_length=10, description="Tickers o códigos que quieres ver "
+                                         "aunque no estén entre los primeros (p. ej. los que ya tienes en cartera).")
+
+
+class FilaAccion(Modelo):
+    puesto: int | None = Field(description="1 es la primera en el orden pedido; null si no pasa los filtros o le falta "
+                                           "historia.")
+    ticker: str
+    momentum_12_1: float | None
+    rentabilidad_1m: float | None
+    rentabilidad_3m: float | None
+    rentabilidad_6m: float | None
+    rentabilidad_12m: float | None
+    volatilidad_12m: float | None = Field(description="Anualizada, de rentabilidades diarias.")
+    caida_desde_maximo_12m: float | None
+    distancia_media_200: float | None
+    efectivo_diario_musd: float | None = Field(description="Mediana de 3 meses.")
+
+
+class Reparto(Modelo):
+    """Dónde cae el conjunto de los miembros: 25 %, mitad y 75 %."""
+
+    medida: str
+    p25: float
+    mediana: float
+    p75: float
+
+
+class SalidaComparar(SalidaTool):
+    encontrado: bool
+    ordenado_por: str
+    sentido: str
+    ultima_sesion: date | None = None
+    miembros: int = Field(default=0, description="Miembros del S&P 500 en la fecha.")
+    comparados: int = Field(default=0, description="Con precio, historia suficiente y dentro de los filtros.")
+    reparto: list[Reparto] = Field(default_factory=list, description="Sobre todos los miembros con precio, sin filtros.")
+    acciones: list[FilaAccion] = Field(default_factory=list)
+
+
+def _medidas_accion(aj: pd.DataFrame) -> dict[str, float | None]:
+    """Medidas de una acción con el cierre de ajuste total (dividendos reinvertidos); todo en %, salvo el efectivo."""
+    c = pd.Series(aj["close_aj_total"].to_numpy(float), index=pd.DatetimeIndex(aj["sesion"]))
+    c = c[c > 0]
+    v, dias, fin = c.to_numpy(), c.index, c.index[-1]
+
+    def hace(meses: int) -> int | None:
+        """Posición del último cierre de hace ``meses`` (la regla de ``_cierre_hace``, sin recorrer la serie)."""
+        objetivo = fin - pd.DateOffset(months=meses)
+        i = int(dias.searchsorted(objetivo, side="right")) - 1
+        return i if i >= 0 and dias[i] >= objetivo - pd.Timedelta(days=TOLERANCIA_PRECIO_DIAS) else None
+
+    def rent(desde: int | None, hasta: int | None) -> float | None:
+        return None if desde is None or hasta is None else 100.0 * (float(v[hasta]) / float(v[desde]) - 1.0)
+    pos = {m: hace(m) for m in (1, 3, 6, 12)}
+    ultimo, anio = float(v[-1]), v[max(int(dias.searchsorted(fin - pd.DateOffset(months=12), side="right")) - 1, 0):]
+    r = np.diff(np.log(anio))
+    # el volumen as-traded va con el cierre as-traded
+    efectivo = (aj["close"] * aj["volume"]).tail(SESIONES_EFECTIVO)
+    return {
+        "momentum_12_1": rent(pos[12], pos[1]), **{f"rentabilidad_{m}m": rent(i, -1) for m, i in pos.items()},
+        "volatilidad_12m": 100.0 * float(np.std(r, ddof=1)) * math.sqrt(SESIONES_ANIO)
+        if len(r) >= MIN_OBS_VOL_ANUAL else None,
+        "caida_desde_maximo_12m": 100.0 * (ultimo / float(anio.max()) - 1.0),
+        "distancia_media_200": 100.0 * (ultimo / float(v[-SESIONES_MEDIA:].mean()) - 1.0)
+        if len(v) >= SESIONES_MEDIA else None,
+        "efectivo_diario_musd": float(efectivo.median()) / 1e6 if efectivo.notna().any() else None}
+
+
+@registrar("comparar_acciones", EntradaComparar, version=version_datos, agentes=("equity", "portfolio"))
+def comparar_acciones(entrada: EntradaComparar, fecha: date) -> SalidaComparar:
+    """Compara a la vez todas las acciones que formaban el S&P 500 en la fecha de consulta y las ordena por la medida que
+    elijas: momentum, rentabilidad, volatilidad, caída desde máximos, distancia a su media de 200 sesiones o efectivo
+    negociado. En USD y con dividendos.
+    Úsala para elegir candidatas entre las que se podían comprar entonces y para saber en qué puesto está una acción.
+    No la uses para sectores, países u otros activos (get_momentum), para un solo activo (get_precios) ni como previsión:
+    son datos pasados. No da valoración ni beneficios.
+    'reparto' dice qué es normal ese día. Un ticker 'EMP' con siete cifras es un código de empresa y vale en get_precios."""
+    comun = {"tool": "comparar_acciones", "fecha_consulta": fecha, "ordenado_por": entrada.ordenar_por,
+             "sentido": entrada.sentido}
+    miembros, _, cita = leer_miembros("sp500", fecha)
+    if not miembros:
+        return SalidaComparar(**comun, encontrado=False, citas=[cita], avisos=[_aviso_sin_composicion("sp500")])
+    fiables, dudosos = _miembros_fiables("sp500", miembros, fecha)
+    avisos = [*_avisos_cobertura(len(miembros), len(fiables), dudosos), *_avisos_composicion("sp500", fecha)]
+    if not fiables:
+        return SalidaComparar(**comun, encontrado=True, citas=[cita], avisos=avisos, miembros=len(miembros))
+    valores = {tk: _medidas_accion(aj) for tk, (aj, _) in fiables.items()}
+    clave = entrada.ordenar_por
+
+    def pasa(v: dict[str, float | None]) -> bool:
+        vol, efectivo, media = v["volatilidad_12m"], v["efectivo_diario_musd"], v["distancia_media_200"]
+        return (v[clave] is not None
+                and (entrada.volatilidad_max is None or (vol is not None and vol <= entrada.volatilidad_max))
+                and (entrada.efectivo_min_musd is None or (efectivo is not None and efectivo >= entrada.efectivo_min_musd))
+                and (not entrada.solo_sobre_media_200 or (media is not None and media > 0)))
+    signo = -1.0 if entrada.sentido == "mayor_a_menor" else 1.0
+    orden = sorted((tk for tk, v in valores.items() if pasa(v)), key=lambda tk: (signo * valores[tk][clave], tk))
+    if sin := sum(v[clave] is None for v in valores.values()):
+        avisos.append(f"{sin} miembros sin historia suficiente para {clave}: fuera del orden")
+    if not orden:
+        avisos.insert(0, "ninguna acción cumple los filtros: relájalos")
+    puestos = {tk: i for i, tk in enumerate(orden, 1)}
+    extra = []
+    for pedido in dict.fromkeys(entrada.incluir or ()):
+        tk = next((x for x in valores if x.lower() == pedido.lower()), None)
+        if tk is None:
+            avisos.append(f"{pedido}: no era miembro del S&P 500 con precio en la fecha")
+        elif puestos.get(tk, entrada.n + 1) > entrada.n:
+            extra.append(tk)
+    reparto = []
+    for medida in MEDIDAS:
+        x = [v[medida] for v in valores.values() if v[medida] is not None]
+        if x:
+            p25, p50, p75 = (_pct(float(q)) for q in np.percentile(x, (25, 50, 75)))
+            reparto.append(Reparto(medida=medida, p25=p25, mediana=p50, p75=p75))
+
+    def construir(n: int) -> SalidaComparar:
+        recorte = [] if n == min(entrada.n, len(orden)) else [f"respuesta recortada por tamaño: las {n} primeras"]
+        vistas = [*orden[:n], *(tk for tk in extra if tk not in orden[:n])]
+        return SalidaComparar(
+            **comun, encontrado=True, citas=[cita, _cita_miembros("sp500", fiables)], avisos=recorte + avisos,
+            ultima_sesion=_fecha(max(aj["sesion"].iloc[-1] for aj, _ in fiables.values())), miembros=len(miembros),
+            comparados=len(orden), reparto=reparto, acciones=[
+                FilaAccion(puesto=puestos.get(tk), ticker=tk, **{k: _pct(v) for k, v in valores[tk].items()})
+                for tk in vistas])
+    return _recortar(construir, min(entrada.n, len(orden)))
 
 
 # --- simular_cartera ----------------------------------------------------------------------------
@@ -1287,19 +1462,21 @@ def simular_cartera(entrada: EntradaSimular, fecha: date) -> SalidaSimular:
     precios: dict[str, pd.DataFrame] = {}
     avisos_carga: list[str] = []
     necesarios = list(dict.fromkeys([*pesos, *COMPARADOR, *(t for s in COMPARADOR_SUSTITUTOS.values() for t in s)]))
+    del_sp500 = {t: i for t in necesarios if _proveedor(t) == "yahoo" and (i := sp500_master.identificar(t, fecha))}
+    precios |= {t: sp500_master.leer_empresa(i, fecha, t) for t, i in del_sp500.items()}
     for proveedor in ("yahoo", "coinbase"):
-        lista = [t for t in necesarios if _proveedor(t) == proveedor]
+        lista = [t for t in necesarios if _proveedor(t) == proveedor and t not in del_sp500]
         if lista:
             tablas, avisos = informe.cargar_precios(lista, proveedor)
             avisos_carga += [a for a in avisos if "sin fichero" not in a]
             precios |= {t: v for t, d in tablas.items() if len(v := d[d["fecha_publicacion"] <= f])}
     if faltan := [t for t in pesos if t not in precios]:
         return no("no se ha simulado: faltan precios", *(_aviso_sin_datos(pedido_de[t], fecha) for t in faltan))
-    fichas = _fichas(precios)
+    fichas = _fichas(precios, fecha)
     if malos := [t for t in pesos if fichas.get(t, {}).get("clase") in _CLASES_NO_INVERTIBLES]:
         return no(f"no se ha simulado: {_lista(malos)} no se puede comprar como tal (índice, volatilidad, futuro o "
                   f"divisa). Usa un ETF: búscalo con buscar_series, tipo 'precio'")
-    citas = [_cita_precio(_proveedor(t), t, _fecha(d["fecha_publicacion"].max())) for t, d in precios.items()]
+    citas = [cita_precio(t, fecha, _fecha(d["fecha_publicacion"].max())) for t, d in precios.items()]
 
     primeras = {t: precios[t]["fecha_publicacion"].min() for t in pesos}
     pedido = pd.Timestamp(entrada.desde) if entrada.desde else f - pd.DateOffset(years=ANIOS_POR_DEFECTO)
@@ -1357,8 +1534,9 @@ def simular_cartera(entrada: EntradaSimular, fecha: date) -> SalidaSimular:
         avisos.append(f"costes de {entrada.broker} para {int(informe.CAPITAL_EUR)} € de capital: comisión, cambio de "
                       f"divisa y horquilla, con tarifas actuales sin verificar; no incluye impuestos")
     if acciones := [t for t in pesos if fichas.get(t, {}).get("clase") == "accion"]:
-        avisos.append(f"acciones sueltas ({_lista(acciones)}): hay sesgo de supervivencia, porque las empresas que "
-                      f"desaparecieron faltan en la base")
+        avisos.append(f"acciones sueltas ({_lista(acciones)}): elegirlas sabiendo cómo les fue da un resultado mejor del "
+                      f"que se podía lograr entonces" + ("" if set(acciones) <= set(del_sp500) else
+                                                        "; además, faltan en la base empresas que desaparecieron"))
     if otras := sorted({str(precios[t]["divisa"].iloc[-1]) for t in pesos} - {"USD"}):
         avisos.append(f"activos en {', '.join(otras)} pasados a USD: el resultado incluye el movimiento de la divisa")
         citas.append(Cita(fuente=FUENTE_SERIES, id="tipos de cambio", fecha_publicacion=_fecha(

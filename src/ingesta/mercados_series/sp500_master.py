@@ -1,19 +1,26 @@
-"""S&P 500 histórico con precios de todos sus miembros (1990-2026), a partir de un fichero local de licencia por aclarar.
+"""S&P 500 histórico con precios de todos sus miembros (1990-2026): la fuente principal de las acciones del índice.
 
-Solo funciona en el PC que tiene el fichero. Nada de él va al repositorio ni a S3: las tablas quedan en
-``<corpus>/sp500_master/``, fuera de ``mercados_series/`` (lo único que sube ``nube.py``). Sin ellas, las tools usan la
-composición de fja05680 y los precios de Yahoo, como siempre.
+El fichero de origen (cedido por un profesor del máster) está en ``data/sp500/``, partido por años, y las tablas ya
+hechas, en S3 (``sp500_nube``). Quedan en ``<corpus>/sp500_master/``. Sin ellas, las tools usan la composición de
+fja05680 y los precios de Yahoo, y lo avisan.
 
-    python -m ingesta.mercados_series.sp500_master construir   # SP500_MASTER_ORIGEN = ruta del parquet
-    python -m ingesta.mercados_series.sp500_master medir       # cobertura y sesgo, antes y después
+    python -m ingesta.mercados_series.sp500_nube bajar         # lo normal: las tablas de S3, iguales para todos
+    python -m ingesta.mercados_series.sp500_master construir   # rehacerlas desde data/sp500 (o SP500_MASTER_ORIGEN)
+    python -m ingesta.mercados_series.sp500_master medir       # cobertura y sesgo de supervivencia
+    python -m ingesta.mercados_series.sp500_master exportar    # fichero original -> data/sp500
 
 Tablas
 ------
 - ``miembros``: un tramo de pertenencia por fila (``id``, ``alta``, ``baja``) y, dentro, qué ticker se puede enseñar en
-  cada fecha (``ticker``, ``ticker_desde``, ``ticker_hasta``; ticker nulo: cuenta, pero no se nombra).
-- ``precios``: contrato de precios (as-traded, con ``split`` y ``dividendo``) y el ``id`` en la columna ``ticker``.
+  cada fecha (``ticker``, ``ticker_desde``, ``ticker_hasta``; ticker nulo: se enseña el ``id``).
+- ``precios``: contrato de precios (as-traded, con ``split`` y ``dividendo``) y el ``id`` en la columna ``ticker``, por
+  fecha. ``precios_empresa``: lo mismo, ordenado por empresa.
 - ``equivalencias``: cada tramo de fja05680 con su empresa y la explicación. ``empresas``: símbolo, nombre y sector del
-  proveedor. ``correcciones``: ajustes del proveedor que se sustituyen. Las tres son internas: hablan del futuro.
+  proveedor y ticker de Yahoo. ``correcciones``: ajustes del proveedor que se sustituyen. Las tres son internas: hablan
+  del futuro.
+
+El ``id`` es un código neutro (``EMP`` y siete cifras, ``codigo``) que identifica siempre a la misma empresa. El número
+del proveedor (``assetid``) no vale: por rangos dice cuáles dejaron de cotizar.
 
 Qué se puede ver en cada fecha
 ------------------------------
@@ -35,6 +42,7 @@ from __future__ import annotations
 
 import argparse
 import functools
+import hashlib
 import json
 import logging
 import os
@@ -46,16 +54,19 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from ingesta.comun.rutas import env
+from ingesta.comun.rutas import ROOT, env
 from ingesta.mercados_series import almacen, visibilidad
 from ingesta.mercados_series.contrato import COLUMNAS_PRECIOS
 
 log = logging.getLogger(__name__)
 
+ORDEN_BAJAR = "python -m ingesta.mercados_series.sp500_nube bajar"
 VARIABLE_ORIGEN = "SP500_MASTER_ORIGEN"
 VARIABLE_FUENTE = "SP500_FUENTE"        # «fja» obliga a usar la fuente de siempre aunque estén las tablas
 CARPETA = "sp500_master"
-TABLAS = ("miembros", "precios", "equivalencias", "empresas", "correcciones")
+TABLAS = ("miembros", "precios", "precios_empresa", "equivalencias", "empresas", "correcciones")
+TABLAS_TOOLS = ("miembros", "precios", "precios_empresa", "empresas")
+CARPETA_REPO = ROOT / "data" / "sp500"   # el fichero de origen, partido por años
 RUTA_EPOCA = Path(__file__).resolve().parent / "config" / "sp500_tickers_epoca.csv"
 COLUMNAS_ORIGEN = ("date", "symbol", "assetid", "security_name", "sector", "industry", "subsector", "in_sp500", "open",
                    "high", "low", "close", "volume", "unadjusted_close")
@@ -64,7 +75,7 @@ FIN_ORIGEN = pd.Timestamp("2026-01-30")
 INICIO_FJA = pd.Timestamp("1996-01-02")
 MAX_SUSPENSION = 3                      # sesiones sin cotizar que no cortan un tramo
 HOLGURA = pd.Timedelta(days=10)         # diferencia de fechas entre fuentes que sigue siendo el mismo cambio
-OCULTO = "M:"                           # clave interna de un miembro sin ticker enseñable
+DIAS_EXMIEMBRO = 30                      # sin precio desde hace más, el ticker de una que salió puede ser ya de otra
 #: Listas públicas con las que se comprobaron los tickers.
 LISTAS = pd.DatetimeIndex([
     "2007-05-31", "2008-06-20", "2008-12-31", "2009-06-10", "2009-12-31", "2010-05-08", "2010-12-07", "2011-06-29",
@@ -82,6 +93,8 @@ ETS EXC FBF FCN FE FHN FJ FL FO FWLT GX H HCA HES HET HOG HPQ HST IKN INCLF JNS 
 NAE NGH NLV OMX PAS PGN PHA PHB PKI PNU PTC PVN PZE RAI RDS-A RF RRD RSH RX RYI SAF SCHW SCI SFS SGID STJ SXCL TAP
 TEN TGT THC THY TRV UCM USB VZ WLL WM WOR WYE XEL XOM YRCW
 """.split())
+_OHLCV = ("open", "high", "low", "close", "volume")
+_CODIGO = re.compile(r"^EMP\d{7}$")
 _SUFIJO_BAJA = re.compile(r"-\d{6}$")
 _QUIEBRA = re.compile(r"^([A-Z]{3,})Q$")
 _EVENTO = 5e-6                          # el ruido del factor de ajuste no pasa de 1e-7
@@ -98,21 +111,69 @@ def ruta(tabla: str) -> Path:
 
 
 def ruta_origen() -> Path:
+    """El parquet de ``SP500_MASTER_ORIGEN`` o, sin él, la copia por años del repo."""
     valor = env(VARIABLE_ORIGEN)
     if not valor:
-        raise FileNotFoundError(f"falta {VARIABLE_ORIGEN} (en .env o en el entorno): la ruta del parquet del S&P 500 "
-                                f"histórico. Es un fichero local que no se reparte; sin él se sigue usando fja05680 y Yahoo")
+        if (CARPETA_REPO / "empresas.parquet").is_file():
+            return CARPETA_REPO
+        raise FileNotFoundError(f"no están ni {CARPETA_REPO} ni {VARIABLE_ORIGEN}: actualiza el repo o baja las tablas ya "
+                                f"hechas ({ORDEN_BAJAR})")
     p = Path(valor)
-    if not p.is_file():
+    if not p.exists():
         raise FileNotFoundError(f"{VARIABLE_ORIGEN} apunta a un fichero que no existe: {p}")
     return p
 
 
+def obligada_fja() -> bool:
+    return (os.environ.get(VARIABLE_FUENTE) or "").strip().lower() == "fja"
+
+
 def activa() -> bool:
     """La fuente se usa si están sus tablas y ``SP500_FUENTE`` no dice «fja»."""
-    if (os.environ.get(VARIABLE_FUENTE) or "").strip().lower() == "fja":
-        return False
-    return ruta("miembros").is_file() and ruta("precios").is_file()
+    return not obligada_fja() and all(ruta(t).is_file() for t in TABLAS_TOOLS)
+
+
+# --- Copia del repo -----------------------------------------------------------------------------
+def exportar(origen: Path, destino: Path | None = None) -> dict[str, Any]:
+    """Parte el fichero original por años, sin perder nada: ``precios/AAAA.parquet`` y ``empresas.parquet``."""
+    import duckdb
+
+    destino = destino or CARPETA_REPO
+    (destino / "precios").mkdir(parents=True, exist_ok=True)
+    con = duckdb.connect()
+    con.execute("set threads=4")
+    fijas = ("assetid", "symbol", "security_name", "sector", "industry", "subsector")
+    empresas = con.execute(f"select distinct {', '.join(fijas)} from read_parquet(?) order by assetid", [str(origen)]).df()
+    if empresas["assetid"].duplicated().any():
+        raise ValueError("una empresa tiene varios símbolos, nombres o sectores: la copia perdería datos")
+    empresas.to_parquet(destino / "empresas.parquet", index=False, compression="zstd")
+    columnas = [c for c in COLUMNAS_ORIGEN if c not in fijas]
+    flotantes = [c for c in columnas if c not in ("date", "in_sp500")]
+    for (anio,) in con.execute("select distinct year(date) from read_parquet(?) order by 1", [str(origen)]).fetchall():
+        d = con.execute(f"select assetid, {', '.join(columnas)} from read_parquet(?) where year(date) = ? "
+                        "order by assetid, date", [str(origen), anio]).df()
+        d.astype({"in_sp500": "int8"}).to_parquet(
+            destino / "precios" / f"{anio}.parquet", index=False, compression="zstd", compression_level=15,
+            use_dictionary=["assetid", "date", "in_sp500"], use_byte_stream_split=flotantes)
+    con.close()
+    fs = sorted(destino.rglob("*.parquet"))
+    return {"ficheros": len(fs), "MB": round(sum(f.stat().st_size for f in fs) / 1e6, 1)}
+
+
+def _tabla_origen(origen: Path) -> str:
+    """Consulta SQL con las columnas del original, venga del fichero entero o de la copia por años."""
+    def comillas(p: Path) -> str:
+        return "'" + p.as_posix().replace("'", "''") + "'"
+    if origen.is_dir():
+        return (f"(select * from read_parquet({comillas(origen / 'precios' / '*.parquet')}) p "
+                f"join read_parquet({comillas(origen / 'empresas.parquet')}) e using (assetid))")
+    return f"read_parquet({comillas(origen)})"
+
+
+# --- Código de empresa --------------------------------------------------------------------------
+def codigo(clave: str) -> str:
+    """Código neutro y fijo de una empresa a partir de su clave de construcción (``M<assetid>`` o ``Y:<ticker>``)."""
+    return f"EMP{int(hashlib.sha256(f'sp500|{clave}'.encode()).hexdigest(), 16) % 10**7:07d}"
 
 
 # --- Tramos del fichero -------------------------------------------------------------------------
@@ -454,7 +515,7 @@ def tabla_miembros(tramos: pd.DataFrame, visibles: pd.DataFrame) -> pd.DataFrame
 
 
 def construir(origen: Path | None = None) -> dict[str, Any]:
-    """Lee el fichero y escribe las tablas. Tarda alrededor de un minuto."""
+    """Lee el origen y escribe las tablas. Tarda alrededor de un minuto."""
     import duckdb
 
     from ingesta.mercados_series import supervivencia
@@ -463,13 +524,13 @@ def construir(origen: Path | None = None) -> dict[str, Any]:
     con = duckdb.connect()
     con.execute("set threads=4")
     con.execute("set preserve_insertion_order=false")
-    faltan = set(COLUMNAS_ORIGEN) - {f[0] for f in con.execute("describe select * from read_parquet(?)",
-                                                              [str(origen)]).fetchall()}
+    tabla = _tabla_origen(origen)
+    faltan = set(COLUMNAS_ORIGEN) - {f[0] for f in con.execute(f"describe select * from {tabla}").fetchall()}
     if faltan:
         raise ValueError(f"{origen.name}: faltan columnas {sorted(faltan)}")
-    con.execute("""create table o as select 'M' || assetid as id, date::date::timestamp_ns as sesion, symbol, security_name,
+    con.execute(f"""create table o as select 'M' || assetid as id, date::date::timestamp_ns as sesion, symbol, security_name,
         sector, industry, subsector, in_sp500 = 1 as dentro, open::double open, high::double high, low::double low,
-        close::double caj, volume::double volume, unadjusted_close::double close from read_parquet(?)""", [str(origen)])
+        close::double caj, volume::double volume, unadjusted_close::double close from {tabla}""")
     malas = con.execute("""select count(*) - count(distinct (id, sesion)), count(*) filter (where not (close > 0 and caj > 0)),
         max(sesion) from o""").fetchone()
     if malas[0] or malas[1]:
@@ -489,6 +550,9 @@ def construir(origen: Path | None = None) -> dict[str, Any]:
 
     log.info("cruce hecho")
     curados = set(almacen.tickers_guardados("yahoo", curada=True))
+    if not curados:
+        log.warning("no hay precios curados de Yahoo: las tablas se quedan sin precios después del %s",
+                    f"{FIN_ORIGEN:%Y-%m-%d}")
 
     @functools.lru_cache(maxsize=None)
     def yahoo(tk: str) -> pd.DataFrame | None:
@@ -546,16 +610,32 @@ def construir(origen: Path | None = None) -> dict[str, Any]:
         raise ValueError("hay sesiones fuera del calendario de NYSE")
     precios = precios.sort_values(["fecha_publicacion", "ticker"], kind="mergesort").reset_index(drop=True)
 
-    carpeta().mkdir(parents=True, exist_ok=True)
+    nuevas = sorted({i for i in mie["id"] if i.startswith("Y:")})
+    empresas = pd.concat([empresas.assign(assetid=empresas["id"].str[1:].astype("int64")),
+                          pd.DataFrame({"id": nuevas, "simbolo": [i[2:] for i in nuevas]})], ignore_index=True)
+    empresas["yahoo"] = empresas["id"].map(enlaces)
     corr = pd.DataFrame(correcciones, columns=["id", "sesion", "rentabilidad_origen", "rentabilidad_yahoo"])
+    miembros = tabla_miembros(mie, vis)
+    codigos = {i: codigo(i) for i in empresas["id"]}
+    if len(set(codigos.values())) != len(codigos):
+        raise ValueError("dos empresas con el mismo código")
+    precios["ticker"] = precios["ticker"].map(codigos)
+    for tabla_ in (empresas, corr, miembros, cruce):
+        tabla_["id"] = tabla_["id"].map(codigos)
     salidas = {"empresas": empresas, "equivalencias": cruce, "correcciones": corr, "precios": precios,
-               "miembros": tabla_miembros(mie, vis)}
-    for nombre, tabla in salidas.items():
-        tmp = ruta(nombre).with_suffix(".tmp")
-        tabla.to_parquet(tmp, index=False, row_group_size=100_000)
+               "precios_empresa": precios.sort_values(["ticker", "sesion"], kind="mergesort"), "miembros": miembros}
+    carpeta().mkdir(parents=True, exist_ok=True)
+    ruta("miembros").unlink(missing_ok=True)      # la última en volver: mientras tanto la fuente no está activa
+    for nombre, tabla_ in salidas.items():
+        tmp, opciones = ruta(nombre).with_suffix(".tmp"), {}
+        if nombre.startswith("precios"):      # en 32 bits, como el origen: ocupa la mitad
+            tabla_ = tabla_.astype(dict.fromkeys(_OHLCV, "float32"))
+            opciones = {"use_byte_stream_split": list(_OHLCV), "row_group_size": 100_000 if nombre == "precios" else 20_000,
+                        "use_dictionary": [c for c in COLUMNAS_PRECIOS if c not in _OHLCV]}
+        tabla_.to_parquet(tmp, index=False, compression="zstd", **opciones)
         os.replace(tmp, ruta(nombre))
     log.info("tablas escritas en %s", carpeta())
-    resumen = {"origen": origen.name, "bytes": origen.stat().st_size, "creado_utc": ahora.isoformat(),
+    resumen = {"origen": origen.name, "creado_utc": ahora.isoformat(),
                "fin_origen": f"{FIN_ORIGEN:%Y-%m-%d}", "filas": {k: len(v) for k, v in salidas.items()},
                "cruce": cruce["tipo"].value_counts().to_dict(), "enlaces_yahoo": len(enlaces)}
     (carpeta() / "manifiesto.json").write_text(json.dumps(resumen, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -574,21 +654,72 @@ def leer_tabla_miembros() -> pd.DataFrame:
     return _miembros(str(p), (e.st_mtime_ns, e.st_size))
 
 
+@functools.lru_cache(maxsize=16)
+def _tramos_en(p: str, firma: tuple[int, int], f: pd.Timestamp) -> pd.DataFrame:
+    d = _miembros(p, firma)
+    d = d[d["ticker_desde"] <= f].sort_values(["id", "alta", "ticker_desde"], kind="mergesort")
+    u = d.drop_duplicates(["id", "alta"], keep="last")
+    return pd.DataFrame({"id": u["id"], "clave": u["ticker"].where(u["ticker"].notna(), u["id"]), "desde": u["alta"],
+                         "hasta": u["baja"].where(u["baja"] <= f)}).reset_index(drop=True)
+
+
 def tramos_en(fecha: Any) -> pd.DataFrame:
     """Tramos conocidos en ``fecha``: ``id, clave, desde, hasta``. Las bajas futuras no se ven.
 
-    ``clave``: el ticker que se podía enseñar en ``fecha`` (o el día de la salida) o, si no hay, ``M:<id>``."""
+    ``clave``: el ticker que se podía enseñar en ``fecha`` (o el día de la salida) o, si no hay, el código (``id``)."""
+    p = ruta("miembros")
+    e = p.stat()
+    return _tramos_en(str(p), (e.st_mtime_ns, e.st_size), pd.Timestamp(fecha)).copy()
+
+
+def es_codigo(clave: str) -> bool:
+    return bool(_CODIGO.match(clave))
+
+
+def identificar(ticker: str, fecha: Any) -> str | None:
+    """Empresa (``id``) de un ticker o código en ``fecha``, o None si no es de esta fuente.
+
+    Un código vale desde que la empresa entró en el índice. Un ticker es del miembro que lo lleva ese día; si no lo lleva
+    ninguno, de la última que salió con él, mientras siga cotizando o si Yahoo no tiene otra serie con ese ticker."""
+    if not activa():
+        return None
     f = pd.Timestamp(fecha)
-    d = leer_tabla_miembros()
-    d = d[d["ticker_desde"] <= f].sort_values(["id", "alta", "ticker_desde"], kind="mergesort")
-    u = d.drop_duplicates(["id", "alta"], keep="last")
-    hasta = u["baja"].where(u["baja"] <= f)
-    clave = u["ticker"].where(u["ticker"].notna(), OCULTO + u["id"])
-    return pd.DataFrame({"id": u["id"], "clave": clave, "desde": u["alta"], "hasta": hasta}).reset_index(drop=True)
+    t = tramos_en(f)
+    if es_codigo(ticker):
+        return ticker if (t["id"] == ticker).any() else None
+    t = t[t["clave"] == ticker]
+    if t.empty:
+        return None
+    if (dentro := t[t["hasta"].isna()]).shape[0]:
+        return str(dentro["id"].iloc[0])
+    id_ = str(t.sort_values("hasta")["id"].iloc[-1])
+    if ticker not in almacen.tickers_guardados("yahoo", curada=True):
+        return id_
+    d = leer_empresa(id_, f)
+    return id_ if len(d) and (f - d["fecha_publicacion"].max()).days <= DIAS_EXMIEMBRO else None
 
 
-def es_oculto(clave: str) -> bool:
-    return clave.startswith(OCULTO)
+@functools.lru_cache(maxsize=64)
+def _empresa(p: str, firma: tuple[int, int], id_: str) -> pd.DataFrame:
+    import pyarrow.parquet as pq
+
+    return pq.read_table(p, columns=list(COLUMNAS_PRECIOS), filters=[("ticker", "==", id_)]).to_pandas().astype(
+        dict.fromkeys(_OHLCV, "float64"))
+
+
+def leer_empresa(id_: str, fecha: Any, ticker: str | None = None) -> pd.DataFrame:
+    """Precios de una empresa publicados hasta ``fecha`` (contrato, as-traded), con ``ticker`` como nombre."""
+    p = ruta("precios_empresa")
+    e = p.stat()
+    d = _empresa(str(p), (e.st_mtime_ns, e.st_size), id_)
+    d = d[d["fecha_publicacion"] <= pd.Timestamp(fecha)].reset_index(drop=True)
+    return d.assign(ticker=ticker) if ticker else d
+
+
+def es_de_yahoo(id_: str, ticker: str) -> bool:
+    """¿La ficha de ``ticker`` en el catálogo (Yahoo) es la de esta empresa? Comprobado por sus cierres."""
+    d = _miembros(str(p := ruta("empresas")), (p.stat().st_mtime_ns, p.stat().st_size))
+    return bool(((d["id"] == id_) & (d["yahoo"] == ticker)).any())
 
 
 def leer_ventana(ids: list[str], fecha: Any, dias: int) -> dict[str, pd.DataFrame]:
@@ -598,7 +729,8 @@ def leer_ventana(ids: list[str], fecha: Any, dias: int) -> dict[str, pd.DataFram
     f = pd.Timestamp(fecha)
     d = pq.read_table(ruta("precios"), columns=list(COLUMNAS_PRECIOS), filters=[
         ("fecha_publicacion", "<=", f.to_datetime64()),
-        ("fecha_publicacion", ">", (f - pd.Timedelta(days=dias)).to_datetime64()), ("ticker", "in", ids)]).to_pandas()
+        ("fecha_publicacion", ">", (f - pd.Timedelta(days=dias)).to_datetime64()), ("ticker", "in", ids)]).to_pandas().astype(
+        dict.fromkeys(_OHLCV, "float64"))
     return {str(k): g.reset_index(drop=True) for k, g in d.groupby("ticker", sort=False)}
 
 
@@ -606,6 +738,7 @@ def leer_ventana(ids: list[str], fecha: Any, dias: int) -> dict[str, pd.DataFram
 def rentabilidades(solo_origen: bool = False) -> dict[str, pd.DataFrame]:
     """``{id: sesion, rentabilidad}`` total diaria (split y dividendo en su sesión)."""
     p = pd.read_parquet(ruta("precios"), columns=["ticker", "sesion", "close", "split", "dividendo"])
+    p["close"] = p["close"].astype("float64")
     if solo_origen:
         p = p[p["sesion"] <= FIN_ORIGEN]
     p = p.sort_values(["ticker", "sesion"], kind="mergesort").reset_index(drop=True)
@@ -627,12 +760,16 @@ def medir(desde: Any = "1996-01-02") -> pd.DataFrame:
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="python -m ingesta.mercados_series.sp500_master", description=__doc__.split("\n")[0])
-    p.add_argument("accion", choices=("construir", "medir"))
+    p.add_argument("accion", choices=("construir", "medir", "exportar"))
     a = p.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     try:
         if a.accion == "construir":
             print(json.dumps(construir(), ensure_ascii=False, indent=1))
+        elif a.accion == "exportar":
+            if (origen := ruta_origen()).is_dir():
+                raise FileNotFoundError(f"exportar necesita el fichero original en {VARIABLE_ORIGEN}")
+            print(exportar(origen))
         else:
             print(medir().to_string(index=False))
     except FileNotFoundError as e:

@@ -23,7 +23,7 @@ from herramientas.contrato import SalidaError
 from herramientas.macro import SalidaPanel
 from herramientas.mercado import FilaResumen, SalidaAmplitud
 from ingesta.comun import rutas
-from ingesta.mercados_series import almacen
+from ingesta.mercados_series import almacen, sp500_master
 from ingesta.mercados_series import tools as t1
 
 TOOLS = ("get_serie", "get_precios", "get_proyeccion", "buscar_series")
@@ -595,12 +595,26 @@ def test_datos_respuesta_identica_con_la_base_truncada(fecha: date, tmp_path: Pa
         if tabla.num_rows or f.startswith("series/"):
             pq.write_table(tabla, destino / f)
     shutil.copy(real / "series" / "alias.parquet", destino / "series" / "alias.parquet")
+    sp500 = real.parent / sp500_master.CARPETA
+    if hay_sp500 := sp500_master.activa():
+        (destino / sp500.name).mkdir()
+        for t in ("precios", "precios_empresa"):
+            pq.write_table(pq.read_table(sp500 / f"{t}.parquet", filters=corte), destino / sp500.name / f"{t}.parquet")
+        m = pd.read_parquet(sp500 / "miembros.parquet")
+        m = m[m["ticker_desde"] <= pd.Timestamp(fecha)].copy()
+        for c in ("baja", "ticker_hasta"):
+            m[c] = m[c].where(m[c] <= pd.Timestamp(fecha))
+        m.to_parquet(destino / sp500.name / "miembros.parquet", index=False)
+        shutil.copy(sp500 / "empresas.parquet", destino / sp500.name / "empresas.parquet")
     llamadas = [("get_serie", {"id": i}) for i in (
         "fred:DGS10", "fred:CPIAUCSL", "ecbrtd:M.S0.N.P_C_OV.A", "ecb:EONIA", "NFCI", "fred:SOFR", "yf:XLC",
         "fred:FEDTARMD", "zz:NO_EXISTE")]
     llamadas += [("get_serie", {"id": "fred:DGS10", "max_filas": 260, "hasta": "2006-12-31"}),
                  ("get_proyeccion", {"id": "fred:FEDTARMD"}),
                  ("get_precios", {"tickers": ["SPY", "AAPL", "7203.T", "XLC", "cb:BTC-USD", "NO_EXISTE"]})]
+    if hay_sp500:
+        llamadas += [("get_constituyentes", {"indice": "sp500"}), ("get_amplitud", {}), ("comparar_acciones", {"n": 50}),
+                     ("get_precios", {"tickers": ["LEH", "WFC", "GE", "AABA"], "max_filas": 5})]
 
     def respuestas() -> list[str]:
         return [invocar(t, a, fecha=fecha).model_dump_json() for t, a in llamadas]

@@ -14,7 +14,7 @@ una fuente pueden cambiar sin romperlos. La decisión está en
 | `series.py` | `get_serie`, `get_precios`, `get_proyeccion` y `buscar_series`: envoltorios tipados de [`ingesta.mercados_series.tools`](../ingesta/mercados_series/tools.py) y del catálogo de agentes del Tema 1 |
 | `macro.py` | `get_panel_macro`, `get_curva_tipos`, `get_condiciones_financieras`, `get_volatilidad` y `get_divisas` |
 | `macro_calculo.py` | `get_revisiones`, `calcular_serie` y `comparar_episodios` |
-| `mercado.py` | `get_resumen_mercado`, `get_riesgo`, `get_correlaciones`, `get_momentum`, `get_constituyentes`, `get_amplitud` y `simular_cartera` (con el motor de `cartera/baselines.py`) |
+| `mercado.py` | `get_resumen_mercado`, `get_riesgo`, `get_correlaciones`, `get_momentum`, `get_constituyentes`, `get_amplitud`, `comparar_acciones` y `simular_cartera` (con el motor de `cartera/baselines.py`) |
 | `publicaciones.py` | `buscar_publicaciones` consulta el catálogo documental del Tema 2 |
 | [`skills/consultar_datos.md`](skills/consultar_datos.md) | Skill para el agente: cómo buscar, leer y citar datos numéricos. Vive junto a las tools que explica; `src/agentes/` se creará con el grafo (ADR-012) |
 
@@ -44,7 +44,7 @@ dato suelto o su historia. `buscar_series` va antes si no sabes el id o el ticke
 | `get_volatilidad` | VIX y sus plazos, VVIX, SKEW, MOVE, volatilidad realizada, y las relaciones VIX/VIX3M y VIX - realizada | risk |
 | `get_divisas` | Unidades de una divisa por 1 de la otra, con el cambio a 1, 3 y 12 meses | risk, portfolio |
 | `get_resumen_mercado` | Conjunto fijo (bolsas, bonos, oro, petróleo, dólar, VIX): cambio a 1 día y a 1, 3 y 12 meses, y distancia a máximos | macro, equity, cio |
-| `get_constituyentes` | Miembros de un índice en la fecha, con altas y bajas. Solo el S&P 500 tiene historia (1996); los demás son una foto del 2026-10-13, no visible antes | equity |
+| `get_constituyentes` | Miembros de un índice en la fecha, con altas y bajas. Solo el S&P 500 tiene historia (1990); los demás son una foto del 2026-10-13, no visible antes | equity |
 | `get_amplitud` | % de miembros de un índice sobre su media de 200 y 50 sesiones, máximos y mínimos de 52 semanas, y cobertura de precios | equity, risk |
 
 ### Cálculo y comparación
@@ -57,6 +57,7 @@ dato suelto o su historia. `buscar_series` va antes si no sabes el id o el ticke
 | `get_riesgo` | Hasta 10 activos: volatilidad anual, peor caída con fechas, beta y correlación con un índice, VaR y pérdida media en la cola (históricos, a un día) | equity, risk, portfolio |
 | `get_correlaciones` | Matriz de 2 a 12 activos, cambio frente a la ventana anterior y pares extremos. Semanal si los mercados cierran a horas distintas | risk, portfolio |
 | `get_momentum` | Orden por momentum 12-1 u otra ventana, de un grupo declarado (sectores, regiones, clases de activo, factores) o de una lista | equity, portfolio |
+| `comparar_acciones` | Todas las acciones que formaban el S&P 500 ese día, ordenadas por momentum, rentabilidad, volatilidad, caída, distancia a su media o efectivo negociado, con filtros y el reparto del conjunto | equity, portfolio |
 | `simular_cartera` | Historia de una cartera de pesos fijos con costes y ejecución en la apertura siguiente, comparada con una 60/40 | risk, portfolio, cio |
 
 ### Cuál elegir si dos se parecen
@@ -105,6 +106,10 @@ todas las palabras de la búsqueda, un aviso dice cuáles faltan.
 Los filtros `entidad`, `carpeta`, `desde` y `hasta` acotan el catálogo antes de puntuar. Con `lectura="si_falta"`,
 puede abrir hasta tres TXT cuando ninguna ficha cubre todos los términos. Con `lectura="confirmar"`, busca
 pasajes en los primeros resultados. El pasaje muestra las coincidencias para que el agente interprete su sentido.
+
+**Acciones del S&P 500.** Salen del [S&P 500 histórico](../ingesta/mercados_series/README.md#sp-500-histórico). Un ticker es el de
+la empresa que lo llevaba ese día. Si no se sabe cuál llevaba, la empresa sale con un código (`EMP` y siete cifras) que vale en
+todas las tools. Si faltan esas tablas, un aviso empieza por «FUENTE DE RESERVA».
 
 ## Reglas
 

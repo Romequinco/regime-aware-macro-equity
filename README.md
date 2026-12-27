@@ -154,7 +154,7 @@ La carpeta local puede seguir llamándose como antes: el nombre del directorio n
 ```
 regime-aware-macro-equity/
 ├── configs/        configuración de la Fase 1 (benchmark, bloques, catálogo de series, régimen)
-├── data/           datos crudos y procesados (fuera de git)
+├── data/           datos crudos y procesados (fuera de git, salvo sp500/)
 ├── src/
 │   ├── regimenes/      Fase 1 · régimen de mercado → get_regimen
 │   ├── ingesta/        Fase 2 · ingesta por tema
