@@ -8,7 +8,7 @@ En el bucket (privado), ``mercados_series/limpios/vigente.json`` apunta a una ve
 1. Todo se prepara en ``<corpus>/mercados_series/.nube_bajar/nueva`` (mismo disco). Lo que ya coincide en local
    se reutiliza; el resto se baja con la AWS CLI. Nada se coloca hasta verificar todos los ficheros.
 2. ``series/``, ``precios_curados/`` y ``catalogo_agentes.csv`` se cambian por renombrado, con la copia anterior
-   en ``.nube_bajar/previa``. ``version_instalada.json`` se escribe el último: es lo que da el cambio por hecho.
+   en ``.nube_bajar/previa``. ``version_local.json`` se escribe el último: es lo que da el cambio por hecho.
    Si algo falla se deshace en el momento; si el proceso muere a medias, lo deshace la siguiente ejecución.
 
 Nunca escribe si existe ``series/base_series.parquet``: es el PC maestro, con los datos originales. No hay opción
@@ -41,7 +41,7 @@ CATALOGO = "catalogo_agentes.csv"
 PIEZAS = ("series", almacen.CARPETA_PRECIOS_CURADOS, CATALOGO)   # lo que se cambia por renombrado
 OBLIGATORIOS = (f"series/{almacen.FICHERO_SERIES_CURADA}", f"series/{almacen.FICHERO_ALIAS}",
                 f"series/{almacen.FICHERO_PROYECCIONES}", "series/curada_manifiesto.json", CATALOGO)
-INSTALADA = "version_instalada.json"
+INSTALADA = "version_local.json"
 TRABAJO = ".nube_bajar"
 
 _VERSION = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
@@ -176,7 +176,7 @@ def _es_maestro(raiz: Path) -> bool:
 
 
 def _deshacer(raiz: Path) -> None:
-    """Vuelve a la copia anterior si un cambio quedó a medias (sin ``version_instalada.json``). Se puede repetir."""
+    """Vuelve a la copia anterior si un cambio quedó a medias (sin ``version_local.json``). Se puede repetir."""
     nueva, previa = raiz / TRABAJO / "nueva", raiz / TRABAJO / "previa"
     if not previa.exists() or (raiz / INSTALADA).exists():
         return   # el cambio no empezó o terminó
