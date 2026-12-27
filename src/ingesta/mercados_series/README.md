@@ -141,7 +141,7 @@ legal hoy; las que dependen de una decisión posterior lo dicen.
 | # | Limitación | Qué supone | Medida | Dónde lo ve el agente |
 |---|---|---|---|---|
 | L1 | **Precios solo de Yahoo** (F3; sin EODHD, Tiingo ni WRDS) | Términos de uso personal y `robots.txt` restrictivo: los datos solo están en el PC y en el bucket privado del equipo. As-traded reconstruido (se deshace el ajuste por split de yfinance) | Todos los tickers menos los 2 de Coinbase | `licencia` del catálogo |
-| L2 | **Sesgo de supervivencia del S&P 500** (sin WRDS/CRSP) | Faltan precios de muchas empresas que salieron del índice: una cartera de acciones rinde de más | Cobertura media del 67,4 % de los días-miembro (38 % en 1996); la equiponderada de supervivientes rinde 5,6 p. p./año más que la de miembros con precio (`tablas/sp500_sesgo_supervivencia.csv`, P05). Es una cota inferior | Regla: la cartera principal usa índices y ETF; las acciones, solo en una prueba aparte (`supervivencia.miembros_con_precio`) |
+| L2 | **Sesgo de supervivencia del S&P 500** (sin WRDS/CRSP) | Faltan precios de muchas empresas que salieron del índice: una cartera de acciones rinde de más | Cobertura media del 67,4 % de los días-miembro (38 % en 1996); la equiponderada de supervivientes rinde 5,6 p. p./año más que la de miembros con precio (`tablas/sp500_sesgo_supervivencia.csv`, P05). Es una cota inferior | Regla: la cartera principal usa índices y ETF; las acciones, solo en una prueba aparte (`supervivencia.miembros_con_precio`). En el PC que tiene el histórico local, ver [S&P 500 histórico](#sp-500-histórico-fuente-local) |
 | L3 | **S&P 500 sin cambios tras el 2026-08-18** (P27) | KVUE, WBD y PSKY siguen como miembros abiertos | 5 cambios listados en `estado_3b.CAMBIOS_SP500_POSTERIORES` | — |
 | L4 | **Fuera de EE. UU., solo la composición de hoy** de 10 índices (sin Nikkei 225 ni Ibovespa) | Sesgo de supervivencia total en las acciones no estadounidenses | 633 acciones; la pertenencia solo cuenta desde la foto (2026-10-13) | `buscar_series` no las da por «componente del …» antes de esa fecha |
 | L5 | **UCITS con la historia recortada** | Las réplicas europeas empiezan tarde | 45 UCITS: empiezan entre 2008 y 2019 (mediana, 2014); a 16 les falta historia desde su lanzamiento | `avisos` («historia recortada») |
@@ -928,6 +928,34 @@ visible, con un aviso con los que faltan (`supervivencia.miembros_con_precio`); 
 índices y ETF y las acciones solo como prueba aparte, con el sesgo medido con los precios curados por año
 (`python -m ingesta.mercados_series.supervivencia sesgo-curada` → `tablas/sp500_sesgo_supervivencia.csv`: cobertura
 por año y cartera equiponderada de los miembros con precio frente al ^GSPC y al SPY, solo % y recuentos).
+
+## S&P 500 histórico (fuente local)
+
+[`sp500_master.py`](sp500_master.py) lee un fichero con la composición diaria del S&P 500 (1990-01-02 a 2026-01-30) y los
+precios de todos sus miembros, también de los que quebraron o fueron comprados. **Su licencia está por aclarar**: solo
+existe en un PC, sus tablas van a `<corpus>/sp500_master/` (fuera de lo que sube `nube.py`) y nada suyo entra en el repo.
+
+```bash
+python -m ingesta.mercados_series.sp500_master construir   # SP500_MASTER_ORIGEN = ruta del fichero; un minuto
+python -m ingesta.mercados_series.sp500_master medir       # la medida de P05 con esta fuente
+```
+
+`get_constituyentes` y `get_amplitud` la usan si están las tablas; sin ellas, o con `SP500_FUENTE=fja`, todo sigue como
+siempre. Las reglas de qué se enseña en cada fecha (ticker, altas, precios) están en el docstring del módulo. Todos los
+miembros cuentan, pero los que no tienen un ticker de época probado salen «sin ticker»: unos 170 en 1990, 110 en 1996, 80 en
+2005 y 6 o menos desde mayo de 2007. Antes de esa fecha no hay listas públicas con que comprobar los demás.
+
+Efecto en la cartera equiponderada diaria de miembros, 1996-01-02 a 2026-11-13, en % anual con dividendos:
+
+| | Yahoo + fja05680 | Con la fuente local |
+|---|---|---|
+| Días-miembro con precio (1996) | 67,4 % (38,0 %) | 99,98 % (100 %) |
+| Miembros de cada fecha | 13,24 | 11,65 |
+| Miembros de hoy, hacia atrás | 18,84 | 18,97 |
+| Sesgo de usar los de hoy | 5,60 | 7,32 |
+
+La cartera hecha con Yahoo rendía 1,6 puntos al año de más. Contraste externo: desde 2003-05, el ETF equiponderado RSP rinde
+11,31, la nueva 12,23 y la de Yahoo 13,17 (RSP cobra comisión y rebalancea cada trimestre).
 
 ## Cartera: libre de riesgo, baselines y costes (bloque 8)
 

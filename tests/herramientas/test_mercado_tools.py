@@ -588,7 +588,8 @@ def test_datos_mercado_frente_a_calculo_aparte(fecha: date) -> None:
 @pytest.mark.datos
 @sin_corpus
 @pytest.mark.parametrize("fecha", FECHAS)
-def test_datos_miembros_y_amplitud(fecha: date) -> None:
+def test_datos_miembros_y_amplitud(fecha: date, monkeypatch) -> None:
+    monkeypatch.setenv("SP500_FUENTE", "fja")   # aunque estén las tablas locales de sp500_master
     from ingesta.mercados_series import supervivencia
     from ingesta.mercados_series.fuentes import constituyentes as fc
 

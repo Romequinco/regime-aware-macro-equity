@@ -60,7 +60,7 @@ from herramientas.series import (
     huella_salida,
     version_datos,
 )
-from ingesta.mercados_series import almacen, timegate, visibilidad
+from ingesta.mercados_series import almacen, sp500_master, timegate, visibilidad
 from ingesta.mercados_series import tools as _tools
 from ingesta.mercados_series.contrato import COLUMNAS_PRECIOS
 
@@ -813,6 +813,11 @@ class Tramo:
     hasta: pd.Timestamp | None
 
 
+def _fuente_local(indice: str) -> bool:
+    """El S&P 500 sale de las tablas locales de ``sp500_master`` si están; si no, de fja05680 y Yahoo."""
+    return indice == "sp500" and sp500_master.activa()
+
+
 def _ruta_constituyentes(indice: str):
     return almacen.ruta_series(curada=True).parent.parent / "constituyentes" / f"{indice}.parquet"
 
@@ -835,14 +840,20 @@ def _tramos_visibles(indice: str, fecha: date) -> list[Tramo]:
 
 
 def _identificador_posterior(ticker: str) -> bool:
-    """Ticker con el sufijo Q de quiebra, que la fuente pone también en los años anteriores: revela el futuro."""
+    """Ticker con el sufijo Q de quiebra, que la fuente pone también en los años anteriores: revela el futuro. También
+    los miembros sin ticker enseñable de la fuente local."""
     from ingesta.mercados_series.fuentes import constituyentes as c
 
+    if sp500_master.es_oculto(ticker):
+        return True
     return ticker not in c.TICKERS_Q_DE_EPOCA and bool(c.PATRON_TICKER_POSTERIOR.match(ticker))
 
 
 def _cita_constituyentes(indice: str, tramos: Sequence[Tramo]) -> Cita:
     ultima = max((max(t.desde, t.hasta or t.desde) for t in tramos), default=None)
+    if _fuente_local(indice):
+        return Cita(fuente=f"{sp500_master.FUENTE}/miembros.parquet", id=indice, fecha_publicacion=_fecha(ultima),
+                    huella=huella_fichero(sp500_master.ruta("miembros")))
     return Cita(fuente=f"{FUENTE_CONSTITUYENTES}/{indice}.parquet", id=indice, fecha_publicacion=_fecha(ultima),
                 huella=huella_fichero(_ruta_constituyentes(indice)))
 
@@ -852,13 +863,18 @@ def leer_miembros(indice: str, fecha: date) -> tuple[list[str], list[Tramo], Cit
 
     Para cambiar de fuente basta con devolver lo mismo: tickers de Yahoo y nada que se supiera después de ``fecha``.
     Dependen también de la fuente ``_identificador_posterior`` y ``_avisos_composicion``."""
-    tramos = _tramos_visibles(indice, fecha)
+    if _fuente_local(indice):
+        tramos = sorted((Tramo(r.clave, r.desde, None if pd.isna(r.hasta) else r.hasta)
+                         for r in sp500_master.tramos_en(fecha).itertuples()), key=lambda t: (t.ticker, t.desde))
+    else:
+        tramos = _tramos_visibles(indice, fecha)
     return sorted({t.ticker for t in tramos if t.hasta is None}), tramos, _cita_constituyentes(indice, tramos)
 
 
 def _aviso_sin_composicion(indice: str) -> str:
     if indice == "sp500":
-        return "sin composición visible del S&P 500 en esta fecha: su historia empieza en enero de 1996"
+        anio = 1990 if _fuente_local(indice) else 1996
+        return f"sin composición visible del S&P 500 en esta fecha: su historia empieza en enero de {anio}"
     return (f"sin composición visible del {INDICES[indice]} en esta fecha: solo el S&P 500 tiene historia. No la "
             f"sustituyas por la que recuerdes")
 
@@ -870,6 +886,12 @@ def _avisos_composicion(indice: str, fecha: date) -> list[str]:
     from ingesta.mercados_series import estado_3b as e
 
     avisos = ["algunas empresas figuran con un ticker posterior al de entonces (cambio de nombre): no deduzcas nada de él"]
+    if _fuente_local(indice):
+        avisos.append("un cambio de ticker no aparece como alta ni como baja")
+        avisos.append("get_precios usa otra fuente: el mismo ticker puede ser allí de otra empresa")
+        if pd.Timestamp(fecha) > sp500_master.FIN_ORIGEN:
+            avisos.append(f"composición y precios de dos fuentes, unidas el {sp500_master.FIN_ORIGEN:%Y-%m-%d}")
+        return avisos
     pendientes = [(d, a, b) for d, a, b in e.CAMBIOS_SP500_POSTERIORES if d <= fecha.isoformat()]
     if not pendientes:
         return avisos
@@ -909,7 +931,7 @@ def get_constituyentes(entrada: EntradaConstituyentes, fecha: date) -> SalidaCon
     Úsala para saber qué acciones podías elegir entonces, sin usar la lista de hoy.
     No la uses para el sector ni el peso de cada empresa (no los hay), para precios (get_precios) ni para la salud del
     índice (get_amplitud). Para el ticker de una empresa, buscar_series.
-    Un cambio de ticker aparece como una baja y un alta del mismo día."""
+    Un cambio de ticker puede aparecer como una baja y un alta del mismo día."""
     comun = {"tool": "get_constituyentes", "fecha_consulta": fecha, "indice": entrada.indice,
              "nombre": INDICES[entrada.indice]}
     miembros, tramos, cita = leer_miembros(entrada.indice, fecha)
@@ -995,6 +1017,15 @@ def leer_precios_miembros(miembros: Iterable[str], fecha: date) -> Iterator[tupl
 
     Para cambiar de fuente basta con dar las columnas del contrato (``COLUMNAS_PRECIOS``, as-traded), de un ticker y
     solo con ``fecha_publicacion <= fecha``, y poner su nombre en ``FUENTE_PRECIOS_MIEMBROS``."""
+    miembros = list(miembros)
+    if _fuente_local("sp500"):
+        t = sp500_master.tramos_en(fecha)
+        ids = dict(zip(t.loc[t["hasta"].isna(), "clave"], t.loc[t["hasta"].isna(), "id"], strict=True))
+        propios = {tk: ids[tk] for tk in miembros if tk in ids}
+        ventana = sp500_master.leer_ventana(list(propios.values()), fecha, DIAS_LECTURA)
+        huella = huella_fichero(sp500_master.ruta("precios")) or sp500_master.FUENTE
+        yield from ((tk, ventana[i], huella) for tk, i in propios.items() if i in ventana)
+        miembros = [tk for tk in miembros if tk not in propios]
     guardados = set(almacen.tickers_guardados("yahoo", curada=True))
     for tk in miembros:
         if tk in guardados and not _identificador_posterior(tk) and (d := _leer_ventana(tk, fecha)) is not None:
@@ -1043,7 +1074,9 @@ def get_amplitud(entrada: EntradaAmplitud, fecha: date) -> SalidaAmplitud:
     miembros, _, cita = leer_miembros(entrada.indice, fecha)
     if not miembros:
         return SalidaAmplitud(**comun, encontrado=False, citas=[cita], avisos=[_aviso_sin_composicion(entrada.indice)])
-    sospechosos = {t for t, x in _fichas(miembros).items() if "serie sospechosa" in str(x.get("avisos") or "")}
+    local = _fuente_local(entrada.indice)   # identidad por empresa: no hay tickers reutilizados que filtrar
+    sospechosos = set() if local else {t for t, x in _fichas(miembros).items()
+                                       if "serie sospechosa" in str(x.get("avisos") or "")}
     senales: dict[str, dict[str, Any]] = {}
     dudosos = 0
     huellas: dict[str, str] = {}
@@ -1051,7 +1084,7 @@ def get_amplitud(entrada: EntradaAmplitud, fecha: date) -> SalidaAmplitud:
         x = _amplitud_de(d, fecha)
         if x is None:
             continue
-        impropio = entrada.indice == "sp500" and (x["cierre"] < s.CIERRE_MINIMO or x["efectivo"] < s.EFECTIVO_MINIMO)
+        impropio = entrada.indice == "sp500" and not local and (x["cierre"] < s.CIERRE_MINIMO or x["efectivo"] < s.EFECTIVO_MINIMO)
         if tk in sospechosos or impropio:
             dudosos += 1
             continue
@@ -1076,7 +1109,7 @@ def get_amplitud(entrada: EntradaAmplitud, fecha: date) -> SalidaAmplitud:
     h = hashlib.sha256()
     for tk in sorted(senales):
         h.update(huellas[tk].encode())
-    precios = Cita(fuente=FUENTE_PRECIOS_MIEMBROS, id=f"{con} miembros", huella=h.hexdigest(),
+    precios = Cita(fuente=f"{sp500_master.FUENTE}/precios.parquet" if local else FUENTE_PRECIOS_MIEMBROS, id=f"{con} miembros", huella=h.hexdigest(),
                    fecha_publicacion=_fecha(max(x["publicacion"] for x in senales.values())))
     return SalidaAmplitud(
         **comun, encontrado=True, citas=[cita, precios], avisos=avisos, cobertura=cobertura,

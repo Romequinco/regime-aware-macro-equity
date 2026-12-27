@@ -1,0 +1,331 @@
+"""Fuente local del S&P 500 (``ingesta.mercados_series.sp500_master``) y su uso en las tools. Empresas y precios inventados.
+
+El look-ahead se prueba con dos mundos iguales hasta ``F`` y distintos después: los precios ajustados del fichero de
+origen cambian ENTEROS (llevan dentro splits y dividendos futuros) y las respuestas en ``F`` tienen que ser idénticas.
+"""
+from __future__ import annotations
+
+import re
+from datetime import date
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from herramientas import invocar
+from herramientas import mercado as m
+from ingesta.mercados_series import almacen, estado_3b, nube, supervivencia, visibilidad
+from ingesta.mercados_series import sp500_master as sp
+
+pytest.importorskip("duckdb")
+F = date(2025, 11, 14)
+SESIONES = supervivencia.sesiones_nyse("2024-06-03", "2026-11-13")
+INICIO, FIN = SESIONES[0], sp.FIN_ORIGEN
+T = pd.Timestamp
+#: símbolo final -> (id, nombre final, alta, baja, última sesión en el fichero)
+EMPRESAS = {
+    "AAA": (1, "Alfa Inc", INICIO, None, None),
+    "BBB": (2, "Beta Inc", INICIO, None, None),                                             # será BBN
+    "CCCQ-202512": (3, "Gamma en liquidacion", INICIO, T("2025-12-01"), T("2025-12-19")),  # quiebra después de F
+    "DDD-202509": (4, "Delta Inc", INICIO, T("2025-09-08"), T("2025-09-05")),              # comprada
+    "ZNEW": (5, "Omega Renombrada", INICIO, None, None),                                   # hasta 2026-01-05, EEE
+}
+FJA = [("AAA", INICIO, None), ("BBB", INICIO, "2026-03-02"), ("CCCQ", INICIO, "2025-12-01"),
+       ("DDD", INICIO, "2025-09-08"), ("EEE", INICIO, "2026-01-05"), ("ZNEW", "2026-01-05", None),
+       ("BBN", "2026-03-02", None), ("FFF", "2026-03-02", None)]
+YAHOO = {"AAA": "AAA", "BBN": "BBB", "ZNEW": "ZNEW", "FFF": None}
+
+
+def _serie(simbolo: str, futuro: str) -> pd.DataFrame:
+    """Precios as-traded de una empresa en todas las sesiones."""
+    rng = np.random.default_rng(sum(map(ord, simbolo)))
+    r = np.clip(0.02 * rng.standard_normal(len(SESIONES)), -0.05, 0.05)
+    despues = SESIONES > T(F)
+    if futuro == "otro":
+        r = np.where(despues, -2 * r + 0.004, r)
+    split, div = np.ones(len(r)), np.zeros(len(r))
+    split[200], div[60::63] = 2.0, 0.5
+    if futuro == "otro":
+        split[np.flatnonzero(despues)[4]], div[np.flatnonzero(despues)[9]] = 5.0, 1.5
+    cierre = np.empty(len(r))
+    cierre[0] = 100.0
+    for i in range(1, len(r)):
+        cierre[i] = (cierre[i - 1] / split[i] - div[i]) * (1 + r[i])
+    return pd.DataFrame({"sesion": SESIONES, "close": cierre, "split": split, "dividendo": div, "rent": r})
+
+
+def _ohlc(d: pd.DataFrame) -> pd.DataFrame:
+    return d.assign(open=d["close"] * 0.99, high=d["close"] * 1.01, low=d["close"] * 0.98, volume=2e6)
+
+
+def _origen(futuro: str) -> pd.DataFrame:
+    partes = []
+    for simbolo, (id_, nombre, alta, baja, ultima) in EMPRESAS.items():
+        d = _ohlc(_serie(simbolo, futuro))
+        d = d[d["sesion"] <= (ultima or FIN)]
+        previo = d["close"].shift()
+        g = (d["split"] / (1 - d["dividendo"] * d["split"] / previo)).fillna(1.0).to_numpy()
+        factor = 1 / np.r_[np.cumprod(g[::-1])[::-1][1:], 1.0]          # ajuste hacia atrás, con todo el futuro
+        partes.append(pd.DataFrame({
+            "date": d["sesion"], "symbol": simbolo, "assetid": id_, "security_name": nombre, "sector": "Sector final",
+            "industry": "x", "subsector": "x",
+            "in_sp500": ((d["sesion"] >= alta) & ((d["sesion"] < baja) if baja is not None else True)).astype("int32"),
+            **{c: d[c] * factor for c in ("open", "high", "low", "close")}, "volume": d["volume"] / factor,
+            "unadjusted_close": d["close"]}))
+    return pd.concat(partes, ignore_index=True)
+
+
+def _fja(futuro: str) -> pd.DataFrame:
+    d = pd.DataFrame(FJA, columns=["ticker", "alta", "baja"])
+    d["alta"], d["baja"] = pd.to_datetime(d["alta"]), pd.to_datetime(d["baja"])
+    return d.assign(fecha_publicacion=d["alta"], fecha_publicacion_baja=d["baja"], indice="sp500", nota=None)
+
+
+def _mundo(raiz: Path, futuro: str) -> Path:
+    base = raiz / almacen.TEMA
+    precios = base / almacen.CARPETA_PRECIOS_CURADOS / "yahoo"
+    for c in (precios, base / "series", base / "constituyentes"):
+        c.mkdir(parents=True, exist_ok=True)
+    _fja(futuro).to_parquet(base / "constituyentes" / "sp500.parquet", index=False)
+    for tk, simbolo in YAHOO.items():
+        d = _ohlc(_serie(simbolo or tk, futuro)).drop(columns="rent")
+        s = d["sesion"]
+        d.assign(ticker=tk, mercado="XNYS", divisa="USD", fuente="yahoo", descargado=T("2026-11-20", tz="UTC"),
+                 fecha_publicacion=visibilidad.fecha_publicacion_cierre_serie(s, "XNYS"),
+                 disponible_utc=visibilidad.disponible_cierre_serie(s, "XNYS")).to_parquet(
+            precios / f"{tk}.parquet", index=False)
+    _origen(futuro).to_parquet(raiz / "origen.parquet", index=False)
+    return raiz
+
+
+def _apuntar(mp, raiz: Path) -> None:
+    def corpus_dir(tema=None):
+        return raiz / tema if tema else raiz
+    mp.setattr(almacen, "corpus_dir", corpus_dir)
+    mp.setattr(supervivencia, "corpus_dir", corpus_dir)
+    mp.setattr(estado_3b, "CAMBIOS_SP500_POSTERIORES", ())
+    mp.delenv(sp.VARIABLE_FUENTE, raising=False)
+
+
+@pytest.fixture(scope="module")
+def mundos(tmp_path_factory) -> dict[str, Path]:
+    out = {}
+    with pytest.MonkeyPatch.context() as mp:
+        for f in ("igual", "otro"):
+            out[f] = _mundo(tmp_path_factory.mktemp(f), f)
+            _apuntar(mp, out[f])
+            sp.construir(out[f] / "origen.parquet")
+    return out
+
+
+@pytest.fixture
+def igual(mundos, monkeypatch) -> Path:
+    _apuntar(monkeypatch, mundos["igual"])
+    return mundos["igual"]
+
+
+def _respuestas(fecha: date) -> list[str]:
+    return [invocar("get_constituyentes", {"indice": "sp500"}, fecha=fecha).model_dump_json(),
+            invocar("get_amplitud", {}, fecha=fecha).model_dump_json()]
+
+
+# --- Look-ahead ---------------------------------------------------------------------------------
+@pytest.mark.parametrize("fecha", [date(2025, 6, 2), F])
+def test_alterar_el_futuro_no_cambia_la_respuesta(mundos, monkeypatch, fecha) -> None:
+    out = []
+    for f in ("igual", "otro"):
+        _apuntar(monkeypatch, mundos[f])
+        out.append(_respuestas(fecha))
+    assert out[0] == out[1]
+    origen = [pd.read_parquet(mundos[f] / "origen.parquet") for f in ("igual", "otro")]
+    antes = [o.loc[o["date"] <= T(F), "close"].to_numpy()[:50] for o in origen]
+    assert not np.allclose(antes[0], antes[1])                          # el ajustado sí llevaba el futuro dentro
+
+
+def test_ninguna_salida_lleva_nombres_ni_sufijos_posteriores(igual) -> None:
+    for fecha, prohibidos in ((date(2024, 6, 3), ("ZNEW", "BBN", "FFF", "2025-", "2026-")),
+                              (F, ("ZNEW", "BBN", "FFF", "2026-")),
+                              (date(2026, 2, 27), ("BBN", "FFF")), (date(2026, 11, 13), ())):
+        texto = "".join(_respuestas(fecha))
+        siempre = ("CCC", "-2025", "M:", "liquidacion", "Renombrada", "Sector final", "Alfa")
+        sin_fechas = re.sub(r"\d{4}-\d{2}-\d{2}", "", texto)
+        assert not [x for x in prohibidos if x in texto] and not [x for x in siempre if x in sin_fechas]
+
+
+def test_miembros_y_cambios_en_su_fecha(igual) -> None:
+    s = invocar("get_constituyentes", {"indice": "sp500"}, fecha=date(2025, 9, 5))
+    assert s.miembros == ["AAA", "BBB", "DDD", "EEE"] and (s.n_miembros, s.miembros_sin_ticker) == (5, 1)
+    assert s.cambios == [] and s.citas[0].fuente.startswith("sp500_master")
+    s = invocar("get_constituyentes", {"indice": "sp500"}, fecha=date(2025, 9, 8))
+    assert "DDD" not in s.miembros and [(c.fecha, c.bajas) for c in s.cambios] == [(date(2025, 9, 8), ["DDD"])]
+    s = invocar("get_constituyentes", {"indice": "sp500", "meses_cambios": 60}, fecha=date(2026, 3, 2))
+    assert s.miembros == ["AAA", "BBN", "FFF", "ZNEW"]                  # BBB pasa a BBN: no es alta ni baja
+    assert [(c.fecha, c.altas, c.bajas) for c in s.cambios] == [
+        (date(2026, 3, 2), ["FFF"], []), (date(2025, 12, 1), [], ["(sin ticker de la época)"]),
+        (date(2025, 9, 8), [], ["DDD"])]
+
+
+def test_amplitud_cuenta_a_todos_y_coincide_con_un_calculo_aparte(igual) -> None:
+    s = invocar("get_amplitud", {}, fecha=F)
+    assert (s.cobertura.miembros, s.cobertura.con_precio) == (4, 4)     # también la que quebrará
+    encima = []
+    for x in ("AAA", "BBB", "CCCQ-202512", "ZNEW"):
+        d = _serie(x, "igual")
+        d = d[d["sesion"] <= T(F)]
+        c = (d["close"] * d["split"].cumprod()).to_numpy()[-200:]
+        encima.append(c[-1] > c.mean())
+    assert s.pct_sobre_media_200 == 100 * np.mean(encima)
+
+
+# --- Precios y empalme --------------------------------------------------------------------------
+def test_precios_sin_ajustar_con_sus_eventos(igual) -> None:
+    p = pd.read_parquet(sp.ruta("precios"))
+    d, real = p[p["ticker"] == "M1"].sort_values("sesion").reset_index(drop=True), _serie("AAA", "igual")
+    assert (d["sesion"].to_numpy() == real["sesion"].to_numpy()).all()  # llega al corte con Yahoo
+    for c in ("close", "split", "dividendo"):
+        assert np.allclose(d[c], real[c], atol=1e-6)
+    assert np.allclose(d["open"], real["close"] * 0.99) and np.allclose(d["volume"], 2e6)
+
+
+def test_empalme_sin_saltos(igual) -> None:
+    r = sp.rentabilidades()
+    for id_, simbolo in (("M1", "AAA"), ("M2", "BBB"), ("M5", "ZNEW")):
+        real = _serie(simbolo, "igual")
+        assert np.allclose(r[id_]["rentabilidad"].to_numpy()[1:], real["rent"].to_numpy()[1:], atol=1e-6)
+    assert "Y:FFF" in r and r["M3"]["sesion"].max() == T("2025-12-19")
+
+
+def test_no_se_empalma_con_otra_empresa() -> None:
+    s = pd.Series(np.linspace(50, 55, 30), index=pd.bdate_range("2025-12-15", periods=30))
+    y = pd.DataFrame({"sesion": s.index, "close": s.to_numpy()})
+    assert sp.mismo_precio(s, y) and not sp.mismo_precio(s, y.assign(close=y["close"] * 1.01))
+    assert not sp.mismo_precio(s, None) and not sp.mismo_precio(s.iloc[:5], y)
+
+
+def test_correccion_de_un_ajuste_duplicado() -> None:
+    d = pd.DataFrame({"sesion": pd.bdate_range("2020-01-01", periods=4), "close": [100.0, 100.0, 70.0, 70.0],
+                      "factor": [0.49, 0.49, 1.0, 1.0]})                # escisión del 30 % aplicada dos veces
+    yahoo = pd.Series([0.0, 0.0, 0.0], index=d["sesion"].iloc[1:])
+    bien, notas = sp.corregir_factor(d, yahoo)
+    assert len(notas) == 1 and np.allclose((bien["factor"] * bien["close"]), 70.0)
+    assert sp.corregir_factor(d, None)[1] == []
+
+
+# --- Tramos, cruce y tickers --------------------------------------------------------------------
+def test_una_suspension_no_corta_el_tramo_y_una_salida_si() -> None:
+    dias = pd.bdate_range("2020-01-01", periods=30)
+    d = pd.DataFrame({"id": "M1", "sesion": [*dias[:5], *dias[7:12], *dias[20:]]})
+    t = sp.tramos_miembro(d, dias)
+    assert list(zip(t["alta"], t["ultima"], strict=True)) == [(dias[0], dias[11]), (dias[20], dias[29])]
+    assert t["baja"].iloc[0] == dias[12] and pd.isna(t["baja"].iloc[1])
+
+
+def _tabla(filas, cols):
+    d = pd.DataFrame(filas, columns=cols)
+    for c in set(cols) - {"id", "simbolo", "ticker"}:
+        d[c] = pd.to_datetime(d[c])
+    return d
+
+
+def test_ticker_usado_por_dos_empresas() -> None:
+    """La lista externa pone un solo tramo «XX»; la segunda empresa no se nombra hasta que hay prueba."""
+    emp = _tabla([("M1", "XX-200011", "1990-01-02", "2000-11-30"), ("M2", "XX", "1990-01-02", "2026-01-30")],
+                 ["id", "simbolo", "primera", "ultima"])
+    tr = _tabla([("M1", "1990-01-02", "2000-11-30", "2000-12-01"), ("M2", "1990-01-02", "2026-01-30", None)],
+                ["id", "alta", "ultima", "baja"])
+    c = sp.cruzar(tr, emp, _tabla([("XX", "1996-01-02", None)], ["ticker", "alta", "baja"]))
+    assert set(c["tipo"]) == {"ticker_de_dos_empresas"} and set(c["id"]) == {"M1", "M2"}
+    v = sp.tickers_visibles(tr, emp, c, sp.leer_epoca()).set_index("id")
+    assert v.loc[["M1"], "desde"].min() == T("1990-01-02") and v.loc[["M1"], "hasta"].max() == T("2000-12-01")
+    assert v.loc["M2", "desde"] == sp.LISTAS[0]
+
+
+def _visibles(emp, tr, fja):
+    c = sp.cruzar(tr, emp, fja)
+    return c, sp.tickers_visibles(tr, emp, c, sp.leer_epoca())
+
+
+def test_un_extremo_que_comparten_todos_no_une_empresas() -> None:
+    """«YY» empieza con fja05680 y sale en 2000; la única empresa libre sigue después: no hay prueba de que sea ella."""
+    emp = _tabla([("M1", "ZZ", "1990-01-02", "2026-01-30")], ["id", "simbolo", "primera", "ultima"])
+    tr = _tabla([("M1", "1990-01-02", "2019-12-04", "2019-12-05")], ["id", "alta", "ultima", "baja"])
+    c, v = _visibles(emp, tr, _tabla([("YY", "1996-01-02", "2000-06-13")], ["ticker", "alta", "baja"]))
+    assert set(c["tipo"]) == {"solo_en_fja", "falta_en_fja"} and v.empty
+
+
+def test_un_ticker_conocido_despues_no_se_lleva_hacia_atras() -> None:
+    emp = _tabla([("M1", "ZZ", "1990-01-02", "2026-01-30")], ["id", "simbolo", "primera", "ultima"])
+    tr = _tabla([("M1", "1994-01-03", "2026-01-30", None)], ["id", "alta", "ultima", "baja"])
+    _, v = _visibles(emp, tr, _tabla([("ZZ", "2019-12-05", None)], ["ticker", "alta", "baja"]))
+    assert v["desde"].tolist() == [T("2019-12-05")]
+    _, v = _visibles(emp, tr, _tabla([("ZZ", "1996-01-02", None)], ["ticker", "alta", "baja"]))
+    assert v["desde"].min() == T("1994-01-03")
+
+
+def test_un_ticker_estrenado_antes_de_las_listas_se_oculta_hasta_la_primera() -> None:
+    tk = min(sp.ESTRENADOS_ANTES_DE_LISTAS)
+    emp = _tabla([("M1", tk, "1990-01-02", "2026-01-30")], ["id", "simbolo", "primera", "ultima"])
+    tr = _tabla([("M1", "1990-01-02", "2026-01-30", None)], ["id", "alta", "ultima", "baja"])
+    _, v = _visibles(emp, tr, _tabla([(tk, "1996-01-02", None)], ["ticker", "alta", "baja"]))
+    assert v["desde"].min() == sp.LISTAS[0]
+
+
+def test_el_ultimo_ticker_llega_hasta_la_baja_si_faltan_unos_dias() -> None:
+    tr = _tabla([("M1", "2010-01-04", "2020-06-09")], ["id", "alta", "baja"])
+    for fin, n in (("2020-06-04", 1), ("2020-03-02", 2)):
+        m_ = sp.tabla_miembros(tr, _tabla([("M1", "XX", "2010-01-04", fin)], ["id", "ticker", "desde", "hasta"]))
+        assert len(m_) == n and m_["ticker_hasta"].iloc[-1] == T("2020-06-09")
+
+
+def test_cambio_de_ticker_despues_del_empalme_no_es_baja() -> None:
+    viejo, nuevo = next(iter(sp.CAMBIOS_TRAS_EMPALME.items()))
+    y = pd.DataFrame({"sesion": pd.bdate_range("2026-01-02", periods=150), "close": 10.0})
+    fja = _tabla([(viejo, "2026-03-23", "2026-06-24"), (nuevo, "2026-06-24", None)], ["ticker", "alta", "baja"])
+    cruce = pd.DataFrame({c: pd.Series(dtype=d) for c, d in (("id", object), ("ticker_fja", object),
+                          ("baja", "datetime64[ns]"), ("hasta", "datetime64[ns]"))})
+    mie, vis, enlaces = sp.empalmar(_tabla([], ["id", "alta", "baja"]), _tabla([], ["id", "ticker", "desde", "hasta"]),
+                                    cruce, fja, pd.DataFrame({"id": [], "simbolo": []}, dtype=object),
+                                    lambda i: pd.Series(dtype=float), lambda t: y if t == nuevo else None)
+    assert len(mie) == 1 and pd.isna(mie["baja"].iloc[0]) and vis["ticker"].tolist() == [viejo, nuevo]
+    assert list(enlaces.values()) == [nuevo]
+
+
+def test_vale_la_fecha_posterior_de_las_dos_fuentes() -> None:
+    emp = _tabla([("M1", "XX", "1997-01-02", "2026-01-30")], ["id", "simbolo", "primera", "ultima"])
+    tr = _tabla([("M1", "2001-03-01", "2005-06-01", "2005-06-02")], ["id", "alta", "ultima", "baja"])
+    c = sp.cruzar(tr, emp, _tabla([("XX", "2001-03-05", "2005-06-07")], ["ticker", "alta", "baja"]))
+    p = sp.fechas_prudentes(tr, c).iloc[0]
+    assert (p["alta"], p["baja"]) == (T("2001-03-05"), T("2005-06-07"))
+
+
+def test_tabla_de_tickers_de_epoca_coherente() -> None:
+    d = sp.leer_epoca()
+    assert (d["vista_desde"].dropna() <= d["vista_hasta"].dropna()).all()
+    v = d.dropna(subset=["vista_hasta", "visible_desde"])
+    assert (v["vista_hasta"] < v["visible_desde"]).all() and set(v["visible_desde"]) <= set(sp.LISTAS)
+
+
+# --- Activación, errores y nube -----------------------------------------------------------------
+def test_sin_tablas_o_con_la_variable_se_usa_la_fuente_de_siempre(igual, monkeypatch, tmp_path) -> None:
+    assert m._fuente_local("sp500") and not m._fuente_local("dax")
+    monkeypatch.setenv(sp.VARIABLE_FUENTE, "fja")
+    assert not m._fuente_local("sp500")
+    assert invocar("get_constituyentes", {"indice": "sp500"}, fecha=F).citas[0].fuente == "mercados_series/constituyentes/sp500.parquet"
+    monkeypatch.delenv(sp.VARIABLE_FUENTE)
+    _apuntar(monkeypatch, tmp_path)
+    assert not sp.activa()
+
+
+def test_error_claro_si_falta_el_origen(monkeypatch, tmp_path) -> None:
+    monkeypatch.setattr(sp, "env", lambda n: None)
+    with pytest.raises(FileNotFoundError, match=sp.VARIABLE_ORIGEN):
+        sp.ruta_origen()
+    monkeypatch.setattr(sp, "env", lambda n: str(tmp_path / "no.parquet"))
+    with pytest.raises(FileNotFoundError, match="no existe"):
+        sp.ruta_origen()
+
+
+def test_las_tablas_no_suben_a_s3(igual) -> None:
+    assert sp.carpeta().parent == igual and almacen.TEMA not in sp.carpeta().parts
+    assert sp.CARPETA not in (*nube.CARPETAS_ORIGINALES, almacen.TEMA)
