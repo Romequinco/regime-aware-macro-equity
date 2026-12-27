@@ -307,7 +307,7 @@ def test_t4_alias_en_cache(bases, monkeypatch):
     assert tools.alias_curada() == {}
 
 
-def test_t4_coinbase_con_otro_proveedor():
+def test_t4_coinbase_con_otro_proveedor(bases):
     r = get_precios("cb:BTC-USD", "2024-03-15")
     assert r.datos.empty and "proveedor='coinbase'" in r.avisos[0]
 
@@ -349,10 +349,11 @@ def test_t4_base_desconocida():
 
 
 def test_t4_sin_ficheros_curados():
-    """Sin base curada ni tablas aparte: el mismo KeyError neutro y el mismo aviso neutro que un id desconocido."""
-    with pytest.raises(KeyError, match="desconocida o aún no publicada"):
+    """Sin base curada ni tablas aparte: error de datos sin instalar, no «desconocida o aún no publicada»."""
+    with pytest.raises(almacen.BaseNoInstalada):
         get_serie(SERIE, "2024-03-15", base="curada")
-    assert get_precios(s.TICKER_ACCION, "2024-03-15", base="curada").datos.empty
+    with pytest.raises(almacen.BaseNoInstalada):
+        get_precios(s.TICKER_ACCION, "2024-03-15", base="curada")
     assert tools.alias_curada() == {}
 
 
