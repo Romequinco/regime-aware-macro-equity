@@ -30,7 +30,7 @@ from __future__ import annotations
 import hashlib
 import math
 import re
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date
 from typing import Annotated, Any, Literal
@@ -69,6 +69,7 @@ MAX_HORAS_CIERRE = 2.0      # más diferencia entre cierres: mercados no simult�
 DIAS_SIN_DATOS = 15         # última sesión más vieja: el activo no entra en comparaciones
 MIN_OBS_COLA = {95: 60, 99: 250}   # rentabilidades diarias mínimas para el VaR y la cola
 FUENTE_CONSTITUYENTES = "mercados_series/constituyentes"
+FUENTE_PRECIOS_MIEMBROS = f"{FUENTE_PRECIOS}/yahoo"
 
 Rentabilidad = Literal["total", "precio", "nivel"]
 Divisa = Literal["USD", "original"]
@@ -810,6 +811,15 @@ def _cita_constituyentes(indice: str, tramos: Sequence[Tramo]) -> Cita:
                 huella=huella_fichero(_ruta_constituyentes(indice)))
 
 
+def leer_miembros(indice: str, fecha: date) -> tuple[list[str], list[Tramo], Cita]:
+    """ÚNICO punto de lectura de la composición: ``(miembros en la fecha, tramos conocidos hasta ella, cita)``.
+
+    Para cambiar de fuente basta con devolver lo mismo: tickers de Yahoo y nada que se supiera después de ``fecha``.
+    Dependen también de la fuente ``_identificador_posterior`` y ``_avisos_composicion``."""
+    tramos = _tramos_visibles(indice, fecha)
+    return sorted({t.ticker for t in tramos if t.hasta is None}), tramos, _cita_constituyentes(indice, tramos)
+
+
 def _aviso_sin_composicion(indice: str) -> str:
     if indice == "sp500":
         return "sin composición visible del S&P 500 en esta fecha: su historia empieza en enero de 1996"
@@ -866,9 +876,7 @@ def get_constituyentes(entrada: EntradaConstituyentes, fecha: date) -> SalidaCon
     Un cambio de ticker aparece como una baja y un alta del mismo día."""
     comun = {"tool": "get_constituyentes", "fecha_consulta": fecha, "indice": entrada.indice,
              "nombre": INDICES[entrada.indice]}
-    tramos = _tramos_visibles(entrada.indice, fecha)
-    cita = _cita_constituyentes(entrada.indice, tramos)
-    miembros = sorted({t.ticker for t in tramos if t.hasta is None})
+    miembros, tramos, cita = leer_miembros(entrada.indice, fecha)
     if not miembros:
         return SalidaConstituyentes(**comun, encontrado=False, citas=[cita],
                                     avisos=[_aviso_sin_composicion(entrada.indice)])
@@ -946,6 +954,17 @@ def _leer_ventana(ticker: str, fecha: date) -> pd.DataFrame | None:
     return d if len(d) else None
 
 
+def leer_precios_miembros(miembros: Iterable[str], fecha: date) -> Iterator[tuple[str, pd.DataFrame, str]]:
+    """ÚNICO punto de lectura de los precios de los miembros: ``(ticker, precios, huella)`` de los que los tienen.
+
+    Para cambiar de fuente basta con dar las columnas del contrato (``COLUMNAS_PRECIOS``, as-traded), de un ticker y
+    solo con ``fecha_publicacion <= fecha``, y poner su nombre en ``FUENTE_PRECIOS_MIEMBROS``."""
+    guardados = set(almacen.tickers_guardados("yahoo", curada=True))
+    for tk in miembros:
+        if tk in guardados and not _identificador_posterior(tk) and (d := _leer_ventana(tk, fecha)) is not None:
+            yield tk, d, huella_fichero(almacen.ruta_precios("yahoo", tk, curada=True)) or tk
+
+
 def _amplitud_de(d: pd.DataFrame, fecha: date) -> dict[str, Any] | None:
     """Señales de un miembro con el cierre ajustado por splits (rentabilidad de precio); None si no tiene precio vivo."""
     from ingesta.mercados_series.supervivencia import DIAS_VIVO
@@ -985,27 +1004,22 @@ def get_amplitud(entrada: EntradaAmplitud, fecha: date) -> SalidaAmplitud:
 
     comun = {"tool": "get_amplitud", "fecha_consulta": fecha, "indice": entrada.indice,
              "nombre": INDICES[entrada.indice]}
-    tramos = _tramos_visibles(entrada.indice, fecha)
-    cita = _cita_constituyentes(entrada.indice, tramos)
-    miembros = sorted({t.ticker for t in tramos if t.hasta is None})
+    miembros, _, cita = leer_miembros(entrada.indice, fecha)
     if not miembros:
         return SalidaAmplitud(**comun, encontrado=False, citas=[cita], avisos=[_aviso_sin_composicion(entrada.indice)])
-    guardados = set(almacen.tickers_guardados("yahoo", curada=True))
     sospechosos = {t for t, x in _fichas(miembros).items() if "serie sospechosa" in str(x.get("avisos") or "")}
     senales: dict[str, dict[str, Any]] = {}
     dudosos = 0
-    for tk in miembros:
-        if tk not in guardados or _identificador_posterior(tk):
-            continue
-        d = _leer_ventana(tk, fecha)
-        x = _amplitud_de(d, fecha) if d is not None else None
+    huellas: dict[str, str] = {}
+    for tk, d, huella in leer_precios_miembros(miembros, fecha):
+        x = _amplitud_de(d, fecha)
         if x is None:
             continue
         impropio = entrada.indice == "sp500" and (x["cierre"] < s.CIERRE_MINIMO or x["efectivo"] < s.EFECTIVO_MINIMO)
         if tk in sospechosos or impropio:
             dudosos += 1
             continue
-        senales[tk] = x
+        senales[tk], huellas[tk] = x, huella
 
     def valores(campo: str) -> list[bool]:
         return [bool(x[campo]) for x in senales.values() if x[campo] is not None]
@@ -1025,8 +1039,8 @@ def get_amplitud(entrada: EntradaAmplitud, fecha: date) -> SalidaAmplitud:
         return SalidaAmplitud(**comun, encontrado=True, citas=[cita], avisos=avisos, cobertura=cobertura)
     h = hashlib.sha256()
     for tk in sorted(senales):
-        h.update((huella_fichero(almacen.ruta_precios("yahoo", tk, curada=True)) or tk).encode())
-    precios = Cita(fuente=f"{FUENTE_PRECIOS}/yahoo", id=f"{con} miembros", huella=h.hexdigest(),
+        h.update(huellas[tk].encode())
+    precios = Cita(fuente=FUENTE_PRECIOS_MIEMBROS, id=f"{con} miembros", huella=h.hexdigest(),
                    fecha_publicacion=_fecha(max(x["publicacion"] for x in senales.values())))
     return SalidaAmplitud(
         **comun, encontrado=True, citas=[cita, precios], avisos=avisos, cobertura=cobertura,

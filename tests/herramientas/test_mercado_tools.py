@@ -422,6 +422,20 @@ def test_amplitud_y_cobertura() -> None:
     assert s.nuevos_maximos_52s == sum(maximos) and s.ultima_sesion == F
 
 
+def test_la_fuente_del_indice_se_cambia_en_dos_funciones(tmp_path, monkeypatch) -> None:
+    """Con ``leer_miembros`` y ``leer_precios_miembros`` sustituidas, las dos tools no leen nada más del almacén."""
+    alta = pd.Timestamp("2020-01-02")
+    cita = m.Cita(fuente="otra", id="sp500", fecha_publicacion=date(2020, 1, 2))
+    precios = {t: _precios(t, futuro="cortado") for t in ("AAPL", "JPM")}
+    _apuntar(monkeypatch, tmp_path)   # almacén vacío
+    monkeypatch.setattr(m, "leer_miembros", lambda i, f: (["AAPL", "JPM"], [
+        m.Tramo("AAPL", alta, None), m.Tramo("JPM", alta, None)], cita))
+    monkeypatch.setattr(m, "leer_precios_miembros", lambda ms, f: ((t, precios[t], "h") for t in ms))
+    assert invocar("get_constituyentes", {"indice": "sp500"}, fecha=F).miembros == ["AAPL", "JPM"]
+    s = invocar("get_amplitud", {}, fecha=F)
+    assert s.cobertura.con_media_200 == 2 and s.pct_sobre_media_200 is not None
+
+
 # --- simular_cartera ----------------------------------------------------------------------------
 def test_simular_comprar_y_mantener_sin_costes() -> None:
     """Un activo sin rebalancear: la curva es su rentabilidad total desde la apertura siguiente al primer fin de mes."""
