@@ -375,6 +375,14 @@ def _pasada(a: argparse.Namespace) -> int:
     return pasada_definitiva.main(list(a.resto))
 
 
+def _nube(a: argparse.Namespace) -> int:
+    if a.accion == "bajar":
+        from ingesta.mercados_series import nube_bajar as modulo
+    else:
+        from ingesta.mercados_series import nube as modulo
+    return modulo.main(list(a.resto))
+
+
 def _curar(a: argparse.Namespace) -> int:
     _fijar_corte(a)
     from ingesta.mercados_series import curada
@@ -495,6 +503,10 @@ def main(argv: Sequence[str] | None = None) -> int:
                         add_help=False)
     rf.add_argument("resto", nargs=argparse.REMAINDER, help="argumentos de ingesta.mercados_series.refrescar")
     rf.set_defaults(func=_refrescar)
+    nb = sub.add_parser("nube", help="copia en S3: subir limpios|originales (simula sin --ejecutar) o bajar los limpios")
+    nb.add_argument("accion", choices=("subir", "bajar"))
+    nb.add_argument("resto", nargs=argparse.REMAINDER, help="argumentos de ingesta.mercados_series.nube o nube_bajar")
+    nb.set_defaults(func=_nube)
     pd_ = sub.add_parser("pasada-definitiva", help="pasada definitiva de la revisión externa en el PC (descargas, base, "
                          "curado, precios, examen y pruebas, con comprobaciones)", add_help=False)
     pd_.add_argument("resto", nargs=argparse.REMAINDER, help="argumentos de ingesta.mercados_series.pasada_definitiva")

@@ -25,7 +25,7 @@ anterior a la revisión externa: las cifras vigentes son las de este README.
 
 ## Cómo usarlo
 
-Datos solo en `<corpus>/mercados_series/` (`INGESTA_CORPUS_DIR`, en el PC `D:/tfm_corpus`; sin la variable, `<repo>/corpus`, ignorado por git); con
+Datos en `<corpus>/mercados_series/`, con [copia privada en S3](#copia-en-s3) (`INGESTA_CORPUS_DIR`, en el PC `D:/tfm_corpus`; sin la variable, `<repo>/corpus`, ignorado por git); con
 `python -m pip install -e ".[dev,ingesta-mercados]" -c constraints.txt` (ver el [README raíz](../../../README.md#instalación)):
 
 ```bash
@@ -140,7 +140,7 @@ legal hoy; las que dependen de una decisión posterior lo dicen.
 
 | # | Limitación | Qué supone | Medida | Dónde lo ve el agente |
 |---|---|---|---|---|
-| L1 | **Precios solo de Yahoo** (F3; sin EODHD, Tiingo ni WRDS) | Términos de uso personal y `robots.txt` restrictivo: los datos se quedan en local. As-traded reconstruido (se deshace el ajuste por split de yfinance) | Todos los tickers menos los 2 de Coinbase | `licencia` del catálogo |
+| L1 | **Precios solo de Yahoo** (F3; sin EODHD, Tiingo ni WRDS) | Términos de uso personal y `robots.txt` restrictivo: los datos solo están en el PC y en el bucket privado del equipo. As-traded reconstruido (se deshace el ajuste por split de yfinance) | Todos los tickers menos los 2 de Coinbase | `licencia` del catálogo |
 | L2 | **Sesgo de supervivencia del S&P 500** (sin WRDS/CRSP) | Faltan precios de muchas empresas que salieron del índice: una cartera de acciones rinde de más | Cobertura media del 67,4 % de los días-miembro (38 % en 1996); la equiponderada de supervivientes rinde 5,6 p. p./año más que la de miembros con precio (`tablas/sp500_sesgo_supervivencia.csv`, P05). Es una cota inferior | Regla: la cartera principal usa índices y ETF; las acciones, solo en una prueba aparte (`supervivencia.miembros_con_precio`) |
 | L3 | **S&P 500 sin cambios tras el 2026-08-18** (P27) | KVUE, WBD y PSKY siguen como miembros abiertos | 5 cambios listados en `estado_3b.CAMBIOS_SP500_POSTERIORES` | — |
 | L4 | **Fuera de EE. UU., solo la composición de hoy** de 10 índices (sin Nikkei 225 ni Ibovespa) | Sesgo de supervivencia total en las acciones no estadounidenses | 633 acciones; la pertenencia solo cuenta desde la foto (2026-10-13) | `buscar_series` no las da por «componente del …» antes de esa fecha |
@@ -343,7 +343,7 @@ siguiente hacia las 11:30; los diferenciales que FRED calcula con la curva del T
 mismo día a las 17:03 (decisión de D+1), y los que dependen de un dato de D+1 (BAA10Y, T10YFF, CPFF), en D+1 a
 las 17:03 (decisión de D+2). Metadatos de FRED: `results/ingesta/mercados_series/tablas/metadatos_fred_bloque2.csv`.
 
-Términos de FRED: los datos se guardan solo en local, sin redistribuir. *This product uses the FRED® API but
+Términos de FRED: los datos no se redistribuyen (PC y bucket privado del equipo). *This product uses the FRED® API but
 is not endorsed or certified by the Federal Reserve Bank of St. Louis.* ICE, S&P, Moody's y Cboe conservan el
 copyright de sus series (campo `licencia` del catálogo).
 
@@ -474,8 +474,9 @@ revisables cargadas con el último vintage o edición.
 - `data/raw`: el instante de descarga está declarado en `config/descargas_fase1.yaml` (si el mtime cambia por
   una copia, se avisa y manda lo declarado).
 
-**Licencias.** Los datos se quedan en local (D:/tfm_corpus). Al repositorio solo van código, fichas,
-tablas de metadatos sin valores y fixtures sintéticas. FRED: solo local, sin redistribuir. ICE, S&P, Moody's,
+**Licencias.** Los datos están en local (D:/tfm_corpus) y en el bucket privado del equipo, sin enlaces públicos (decisión
+del 2026-12-27). Al repositorio solo van código, fichas,
+tablas de metadatos sin valores y fixtures sintéticas. FRED: sin redistribuir. ICE, S&P, Moody's,
 Cboe, FTSE Russell, Nasdaq, Bloomberg y Wilshire conservan el copyright de sus series; Ken French y Shiller,
 uso académico con cita; JST, CC BY-NC-SA 4.0 (campo `licencia` del catálogo).
 *This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis.*
@@ -821,6 +822,25 @@ cartera, sesgo de supervivencia y `catalogo-agentes`; el examen con corpus y el 
 completo en `<corpus>/revision_mercados/`); los tests con `T1_EXIGIR_CORPUS=1`; y `git status` para revisar y subir.
 `refrescar` lleva ahora los mismos pasos nuevos (archivos de French y del WDI, `preprocesado` antes de `curar` y
 `--reemplazar`).
+
+## Copia en S3
+
+Bucket **privado** `tfm-rag-multiagent-327438741574` (París), carpeta `mercados_series/`. No debe hacerse público nunca,
+por las licencias de Yahoo y FRED. Hace falta AWS CLI y una sesión: `aws login --profile tfm`.
+
+| Carpeta | Contenido |
+|---|---|
+| `limpios/<versión>/` | Lo que leen los agentes: series, proyecciones, precios curados y catálogo. Una versión no se modifica; `manifiesto.json` lleva el sha256 de cada fichero |
+| `limpios/vigente.json` | Qué versión usar y con qué commit de `main` va. Se escribe al final; volver atrás es reescribirlo |
+| `originales/` | Una sola copia de las descargas y las tablas de trabajo, que solo crece. `por_version/` guarda las que se rehacen en cada corte |
+
+```bash
+python -m ingesta.mercados_series nube subir limpios      # simula; con --ejecutar, sube, comprueba y publica
+python -m ingesta.mercados_series nube subir originales   # igual, sin versión
+```
+
+Se compara el contenido de cada fichero con S3, no solo el tamaño, y nunca se borra nada. No se suben respaldos, cachés
+ni registros de ejecución. El corpus del PC sigue siendo el original.
 
 ## Universo (bloque 5)
 
