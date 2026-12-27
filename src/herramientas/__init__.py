@@ -34,6 +34,7 @@ Uso::
 """
 
 from herramientas import macro, macro_calculo  # noqa: F401  (registran las 8 tools numéricas de macro)
+from herramientas import mercado  # noqa: F401  (registra las 7 tools de mercado y cartera)
 from herramientas import publicaciones  # noqa: F401  (registra buscar_publicaciones)
 from herramientas import regimen  # noqa: F401  (registra get_regimen en el catálogo)
 from herramientas import series  # noqa: F401  (registra get_serie, get_precios, get_proyeccion y buscar_series)
