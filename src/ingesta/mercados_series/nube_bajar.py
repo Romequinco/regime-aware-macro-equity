@@ -48,7 +48,7 @@ _VERSION = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 _PARTE_RUTA = re.compile(r"[A-Za-z0-9_~-][A-Za-z0-9._~-]*")   # sin '..', ':', '\\' ni comodines de la AWS CLI
 _SHA256 = re.compile(r"[0-9a-f]{64}")
 _COMMIT = re.compile(r"[0-9a-f]{7,40}")
-_MAX_ARGUMENTOS = 20_000   # caracteres de --include por orden (Windows admite 32.767 en total)
+_MAX_ARGUMENTOS = 5_000    # caracteres de --include por orden (unos 100 ficheros; Windows admite 32.767)
 _REINTENTOS = 5            # un antivirus puede tener abierto un fichero un instante
 
 
@@ -224,7 +224,7 @@ def _preparar(raiz: Path, m: dict[str, Any], perfil: str) -> None:
             shutil.copy2(local, listo)
     total = sum(f["bytes"] for f in pendientes)
     print(f"{len(m['ficheros']) - len(pendientes)} ficheros ya en local; por bajar, {len(pendientes)} "
-          f"({total / 1e6:.0f} MB).")
+          f"({total / 1e6:.0f} MB).", flush=True)
     if total > shutil.disk_usage(raiz).free:
         raise ErrorBajada(f"no hay sitio en el disco de {raiz}: hacen falta {total / 1e6:.0f} MB.")
     hechos = 0
@@ -235,7 +235,7 @@ def _preparar(raiz: Path, m: dict[str, Any], perfil: str) -> None:
         if malos:
             raise ErrorBajada(f"{len(malos)} ficheros bajados no coinciden con el manifiesto (p. ej. {malos[:3]}).")
         hechos += len(lote)
-        print(f"  bajados y verificados {hechos} de {len(pendientes)}")
+        print(f"  bajados y verificados {hechos} de {len(pendientes)}", flush=True)
     for sobra in _en_disco(nueva) - {f["ruta"] for f in m["ficheros"]}:
         (nueva / sobra).unlink()
 
