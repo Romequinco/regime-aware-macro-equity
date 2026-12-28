@@ -23,6 +23,10 @@ Se ejecuta con el notebook [`notebooks/fase2/empresas/01_sonda.ipynb`](../../../
 | `secciones.py` | HTML/SGML → texto; secciones de 10-K (Items) y 10-Q (Parte-Item); filas jsonl con los metadatos de `Documento` + `texto` |
 | `xbrl.py` | fundamentales `companyfacts` en tabla larga **point-in-time**; `vista_a_fecha` y `reexpresiones` |
 | `sentimiento.py` | Loughran-McDonald (proporciones por categoría y tono) y `risk_delta` del Item 1A entre años |
+| `fsds.py` | índice trimestral de informes de la SEC (solo `sub.txt`, por trozos): hora oficial de aceptación, nombre y SIC de cada informe |
+| `identidad_sp500.py` | empresa del S&P 500 histórico (`EMP…`) ↔ CIK, con fechas (`config/sp500_cik.csv`) |
+| `estados.py` | cuentas de los miembros del S&P 500 tal como se conocían cada día: `hechos` y `foto` |
+| `contraste_estados.py` | compara la `foto` con el texto de los informes originales |
 | `sonda.py` | la prueba de punta a punta: mediciones, tablas y fichas |
 
 Sin dependencias nuevas: solo librería estándar + `pandas`, `pyarrow` y `requests` del paquete.
@@ -59,6 +63,46 @@ results/ingesta/empresas/                 (versionado: solo mediciones)
 └── cobertura.csv · registro_descargas.csv · extraccion_secciones.csv · timegate.csv · volumen.csv · ...
 ```
 
+## Cuentas de los miembros del S&P 500
+
+Las leen `get_fundamentales` y `comparar_fundamentales` ([`src/herramientas/empresas.py`](../../herramientas/empresas.py)).
+
+```bash
+python -m ingesta.comun.datos_agentes_nube bajar        # lo normal: las tablas ya hechas, de S3
+python -m ingesta.empresas.fsds --hasta 2026q3          # rehacerlas: índice de informes (126 MB)
+python -m ingesta.empresas.identidad_sp500              # empresa -> CIK (solo si cambian los miembros)
+python -m ingesta.empresas.estados construir            # baja lo que falte de companyfacts (186 MB) y calcula; unos 5 min
+python -m ingesta.empresas.estados cobertura
+python -m ingesta.empresas.contraste_estados
+```
+
+| Tabla (`<corpus>/datos_agentes/empresas/`) | Qué es |
+|---|---|
+| `hechos.parquet` | Una fila cada vez que se publica una cifra nueva. Una corrección es otra fila con su fecha; una repetición no se guarda |
+| `foto.parquet` | Una fila por informe: doce meses, balance, deuda y acciones que se podían calcular ese día |
+
+- **Fecha.** Manda la presentación, con la regla del TimeGate de arriba y la hora oficial de `fsds`. La nota de resultados
+  (8-K) suele salir antes que el informe: las cifras se ven algo tarde, nunca antes.
+- **Cobertura** (`results/ingesta/empresas/cobertura_estados.csv`, miembros reales de cada fecha, también los que ya no
+  están): 47 % en 2009, 86 % en 2010 y más del 99 % desde 2011. Beneficio neto, 98-100 % desde 2012. Las que salieron del
+  índice están igual de cubiertas que las que siguen.
+- **Antes de 2009 no hay nada** y no se rellena. En 2009 y 2010 solo están las grandes, y los doce meses faltan casi siempre
+  hasta el primer informe anual con XBRL.
+- **Sin cuentas** (17 empresas): salieron antes de tener que presentar XBRL o informan a un supervisor bancario (Signature,
+  First Republic).
+- **Contraste** (`contraste_estados.csv`): 28 informes al azar, la mitad de empresas que ya no están. Todas las cifras
+  aparecen en el informe original y la hora de aceptación coincide con la oficial en los 26 que la llevan.
+
+Límites que hay que conocer:
+- **Beneficio operativo** en tres de cada cuatro empresas: bancos, aseguradoras y otras no lo dan. **Deuda** en el 88 %; si no consta
+  la parte a corto plazo, `deuda_tipo` dice `parcial`.
+- **Ventas** es la mayor de las etiquetas de ingresos del informe. En un banco, intereses netos más otros ingresos.
+- **Escisiones.** Hasta el siguiente informe anual, los trimestres salen sin el negocio vendido y el año anterior con él. Los
+  doce meses quedan vacíos en vez de mezclarlos.
+- **Acciones.** Con varias clases se usa la media diluida. Sin valor en bolsa ni PER: Berkshire, Visa, Constellation, Hershey y
+  alguna más, que solo dan las acciones por clase.
+- **Erratas de los informes** (cifras en miles o millones): se reconocen por el informe anterior y se corrigen o se descartan.
+
 ## Fuentes
 
 - [x] SEC EDGAR submissions API (lista completa de filings, también los anteriores a los ~1.000 recientes)
@@ -67,7 +111,8 @@ results/ingesta/empresas/                 (versionado: solo mediciones)
 - [x] 8-K de resultados (Item 2.02) con su nota de prensa (anexo 99.1)
 - [x] Sentimiento Loughran-McDonald + `risk_delta`
 - [x] Empresas deslistadas (Lehman, Enron)
-- [ ] EDGAR-CORPUS (Hugging Face), FSDS / frames, búsqueda de texto completo
+- [x] Financial Statement Data Sets: solo el índice de informes
+- [ ] EDGAR-CORPUS (Hugging Face), frames, búsqueda de texto completo
 - [ ] Transcripciones de calls (Alpha Vantage con clave), FinBERT
 - [ ] Fuera de EE. UU.: ESEF (UE), CNMV, Companies House, EDINET, DART…
 

@@ -1,0 +1,560 @@
+"""Estados financieros de los miembros del S&P 500 histórico, tal como se conocían en cada fecha.
+
+Parte de ``companyfacts`` (``xbrl.py``) y del índice de informes (``fsds``) y deja dos tablas en
+``<corpus>/datos_agentes/empresas/``:
+
+- ``hechos``: una fila por empresa, concepto y periodo CADA VEZ que se publica una cifra nueva. Si un informe posterior
+  la corrige, es otra fila con su propia ``fecha_publicacion``; si la repite igual, no se guarda.
+- ``foto``: una fila por informe presentado, con las cifras de los últimos doce meses y el balance que se podían calcular
+  ese día (``calcular_foto`` solo recibe lo publicado hasta entonces). Las ratios con precio se hacen al consultar.
+
+    python -m ingesta.empresas.estados construir | cobertura
+
+Fechas: manda la presentación en la SEC. Con la hora oficial de aceptación (``fsds``), lo aceptado antes de las 16:00 de
+Nueva York se ve ese día y lo demás, el siguiente día hábil; sin hora, siempre el siguiente (``sec_edgar``). La nota de
+resultados (8-K) suele salir antes que el informe: estos datos se ven, por tanto, algo tarde, nunca antes.
+
+Conceptos: ``CONCEPTOS`` dice qué etiquetas valen, por orden. Dentro de un informe se usa la primera que haya para ese
+periodo. En las ventas, la mayor: las demás suelen ser una partida (servicios, alquileres). En un banco, ventas = intereses
+netos + otros ingresos. Erratas de los propios informes que se corrigen o se descartan: ``sin_erratas`` y ``elegir_acciones``.
+"""
+from __future__ import annotations
+
+import argparse
+import functools
+from collections import defaultdict
+from collections.abc import Iterable, Iterator, Mapping, Sequence
+from concurrent.futures import ProcessPoolExecutor
+from datetime import date, timedelta
+from pathlib import Path
+from typing import Any
+
+import pandas as pd
+
+from ingesta.comun.rutas import ROOT, corpus_dir
+from ingesta.empresas import fsds, identidad_sp500, sec_edgar, xbrl
+
+FORMULARIOS = ("10-K", "10-Q", "10-K/A", "10-Q/A", "10-KT", "10-KT/A", "10-QT", "20-F", "20-F/A", "40-F", "8-K", "8-K/A")
+FORM_BASE = ("10-K", "10-Q", "10-KT", "10-QT", "20-F", "40-F", "10-K/A", "10-Q/A", "10-KT/A", "20-F/A")
+#: concepto -> (tipo, unidad, etiquetas por preferencia). «flujo»: de un periodo; «saldo»: de un día.
+CONCEPTOS: dict[str, tuple[str, str, tuple[str, ...]]] = {
+    "ventas": ("flujo", "USD", ("RevenuesNetOfInterestExpense", "Revenues", "SalesRevenueNet",
+                                "RevenueFromContractWithCustomerExcludingAssessedTax",
+                                "RevenueFromContractWithCustomerIncludingAssessedTax", "SalesRevenueGoodsNet",
+                                "RegulatedAndUnregulatedOperatingRevenue", "ElectricUtilityRevenue",
+                                "RealEstateRevenueNet", "SalesRevenueServicesNet", "HealthCareOrganizationRevenue",
+                                "OperatingLeaseLeaseIncome", "OperatingLeasesIncomeStatementLeaseRevenue")),
+    "interes_neto": ("flujo", "USD", ("InterestIncomeExpenseNet",)),        # con el siguiente, las ventas de un banco
+    "otros_ingresos": ("flujo", "USD", ("NoninterestIncome",)),
+    "coste_ventas": ("flujo", "USD", ("CostOfRevenue", "CostOfGoodsAndServicesSold", "CostOfGoodsSold")),
+    "beneficio_bruto": ("flujo", "USD", ("GrossProfit",)),
+    "beneficio_operativo": ("flujo", "USD", ("OperatingIncomeLoss",)),
+    "beneficio_neto": ("flujo", "USD", ("NetIncomeLoss", "NetIncomeLossAvailableToCommonStockholdersBasic", "ProfitLoss")),
+    "bpa_diluido": ("flujo", "USD/shares", ("EarningsPerShareDiluted", "EarningsPerShareBasicAndDiluted",
+                                             "EarningsPerShareBasic")),
+    "acciones_diluidas": ("flujo", "shares", ("WeightedAverageNumberOfDilutedSharesOutstanding",
+                                               "WeightedAverageNumberOfShareOutstandingBasicAndDiluted",
+                                               "WeightedAverageNumberOfSharesOutstandingBasic")),
+    "amortizacion": ("flujo", "USD", ("DepreciationDepletionAndAmortization", "DepreciationAmortizationAndAccretionNet",
+                                       "DepreciationAndAmortization", "DepreciationAndAmortizationExcludingNuclearFuel")),
+    "depreciacion": ("flujo", "USD", ("Depreciation",)),
+    "amortizacion_intangibles": ("flujo", "USD", ("AmortizationOfIntangibleAssets",)),
+    "intereses": ("flujo", "USD", ("InterestExpense", "InterestExpenseNonoperating", "InterestExpenseDebt",
+                                    "InterestAndDebtExpense")),
+    "impuestos": ("flujo", "USD", ("IncomeTaxExpenseBenefit",)),
+    "flujo_operativo": ("flujo", "USD", ("NetCashProvidedByUsedInOperatingActivities",
+                                          "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations")),
+    "inversion": ("flujo", "USD", ("PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets",
+                                    "PaymentsForCapitalImprovements", "PaymentsToAcquireOtherPropertyPlantAndEquipment")),
+    "activo": ("saldo", "USD", ("Assets",)),
+    "pasivo": ("saldo", "USD", ("Liabilities",)),
+    "patrimonio": ("saldo", "USD", ("StockholdersEquity",
+                                     "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest")),
+    "activo_corriente": ("saldo", "USD", ("AssetsCurrent",)),
+    "pasivo_corriente": ("saldo", "USD", ("LiabilitiesCurrent",)),
+    "caja": ("saldo", "USD", ("CashAndCashEquivalentsAtCarryingValue",
+                               "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents", "Cash")),
+    "inversiones_corto": ("saldo", "USD", ("ShortTermInvestments", "MarketableSecuritiesCurrent",
+                                            "AvailableForSaleSecuritiesCurrent",
+                                            "AvailableForSaleSecuritiesDebtSecuritiesCurrent")),
+    "deuda_total": ("saldo", "USD", ("DebtLongtermAndShorttermCombinedAmount",)),
+    "deuda_largo_y_vence": ("saldo", "USD", ("LongTermDebt",
+                                              "LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities")),
+    "deuda_largo": ("saldo", "USD", ("LongTermDebtNoncurrent", "LongTermDebtAndCapitalLeaseObligations",
+                                      "SeniorLongTermNotes", "UnsecuredDebt")),
+    "deuda_corto": ("saldo", "USD", ("DebtCurrent",)),
+    "deuda_vence": ("saldo", "USD", ("LongTermDebtCurrent", "LongTermDebtAndCapitalLeaseObligationsCurrent")),
+    "prestamos_corto": ("saldo", "USD", ("ShortTermBorrowings", "CommercialPaper", "OtherShortTermBorrowings")),
+    "acciones": ("saldo", "shares", ("EntityCommonStockSharesOutstanding",)),
+    "acciones_balance": ("saldo", "shares", ("CommonStockSharesOutstanding",)),
+}
+_DE_ETIQUETA = {e: (c, i) for c, (_, _, es) in CONCEPTOS.items() for i, e in enumerate(es)}
+COLUMNAS_HECHOS = ["id", "cik", "concepto", "etiqueta", "inicio", "fin", "valor", "unidad", "form", "accession",
+                   "presentado", "fecha_publicacion", "hora_verificada"]
+#: Cifras de doce meses de la foto.
+DOCE_MESES = ("ventas", "interes_neto", "otros_ingresos", "coste_ventas", "beneficio_bruto", "beneficio_operativo", "beneficio_neto", "amortizacion",
+              "depreciacion", "amortizacion_intangibles", "intereses", "impuestos", "flujo_operativo", "inversion")
+MEZCLA = 0.03                       # corrección de un trimestre, sobre el año, que hace incoherentes los doce meses
+MARGEN = timedelta(days=12)          # ejercicios de 52-53 semanas
+
+
+def carpeta() -> Path:
+    return corpus_dir() / "datos_agentes" / "empresas"
+
+
+# --- Hechos -------------------------------------------------------------------------------------
+def fechar(filed: date, aceptado: Any) -> tuple[date, bool]:
+    """``fecha_publicacion`` de un informe y si se conoce su hora oficial."""
+    hora = None if aceptado is None or pd.isna(aceptado) else pd.Timestamp(aceptado).to_pydatetime()
+    return sec_edgar.fecha_publicacion(filed, hora), hora is not None
+
+
+def elegir_hechos(cf: Mapping[str, Any]) -> pd.DataFrame:
+    """De un ``companyfacts``, el valor de cada concepto por informe y periodo, con la etiqueta preferida."""
+    filas = []
+    for taxonomia in ("us-gaap", "dei"):
+        for etiqueta, info in cf.get("facts", {}).get(taxonomia, {}).items():
+            if etiqueta not in _DE_ETIQUETA:
+                continue
+            concepto, orden = _DE_ETIQUETA[etiqueta]
+            tipo, unidad, _ = CONCEPTOS[concepto]
+            for h in info.get("units", {}).get(unidad, ()):
+                if h.get("form") not in FORMULARIOS or h.get("val") is None or (tipo == "flujo") != ("start" in h):
+                    continue
+                filas.append((concepto, orden, etiqueta, h.get("start"), h["end"], float(h["val"]), unidad, h["form"],
+                              h["accn"], h["filed"]))
+    d = pd.DataFrame(filas, columns=["concepto", "orden", "etiqueta", "inicio", "fin", "valor", "unidad", "form",
+                                     "accession", "presentado"])
+    if d.empty:
+        return d
+    clave = ["accession", "concepto", "inicio", "fin"]
+    ventas = d["concepto"] == "ventas"
+    bancos = set(d.loc[d["concepto"] == "otros_ingresos", "accession"])     # ahí el ingreso por contratos son solo comisiones
+    d = d[~(ventas & (d["valor"] <= 0))
+          & ~(ventas & d["accession"].isin(bancos) & d["etiqueta"].str.startswith("RevenueFromContract"))]
+    ventas = d["concepto"] == "ventas"
+    mayor = d[ventas].groupby(clave)["valor"].transform("max").reindex(d.index)
+    neta = (d["etiqueta"] == "RevenuesNetOfInterestExpense") & (d["valor"] > 0.3 * mayor)
+    d["orden"] = d["orden"].astype(float).where(~ventas, 1.0 - d["valor"] / mayor).where(~neta, -1.0)
+    d = d.sort_values([*clave, "orden"], na_position="first", kind="mergesort")
+    d = d.drop_duplicates(clave, keep="first").drop(columns="orden")
+    for c in ("inicio", "fin", "presentado"):
+        d[c] = pd.to_datetime(d[c], errors="coerce").dt.date
+    # Un saldo o un periodo posterior a la presentación es una errata del informe.
+    return d[d["fin"].notna() & (d["fin"] <= d["presentado"] + timedelta(days=1))].reset_index(drop=True)
+
+
+def _es_errata_de_escala(razon: float) -> bool:
+    """¿Se ha escrito en miles o millones lo que iba en unidades (o al revés)?"""
+    return any(1 / 1.5 < razon * k < 1.5 for k in (1e-6, 1e-3, 1e3, 1e6))
+
+
+def sin_erratas(d: pd.DataFrame) -> pd.DataFrame:
+    """Quita informes enteros con las cifras en otra escala y ventas de un periodo ya publicado que se desploman.
+
+    Solo compara con lo publicado antes. Lo segundo pasa cuando se reutiliza la etiqueta para una parte del negocio: si las
+    ventas de un año entero bajan del 50 % en un 10-Q, o las de cualquier periodo del 20 % en un 10-K, se queda la cifra que
+    había. Un trimestre sí puede desplomarse: es lo normal tras una escisión."""
+    d = d.sort_values(["fecha_publicacion", "presentado", "accession"], kind="mergesort")
+    activo = d[d["concepto"] == "activo"].groupby("accession", sort=False)["valor"].max()
+    malos, previo = set(), None
+    for acc, x in activo.items():
+        if previo and x > 0 and _es_errata_de_escala(x / previo):
+            malos.add(acc)
+        elif x > 0:
+            previo = x
+    d = d[~d["accession"].isin(malos)]
+    vistas: dict[tuple, float] = {}
+    fuera = []
+    v = d[d["concepto"] == "ventas"]
+    for i, a, b, x, form in zip(v.index, v["inicio"], v["fin"], v["valor"], v["form"], strict=True):
+        antes = vistas.get((a, b))
+        limite = 0.2 if form.startswith("10-K") else 0.5 if (b - a).days > 300 else 0.0
+        if antes is not None and x < limite * antes:
+            fuera.append(i)
+        else:
+            vistas[a, b] = x
+    return d.drop(index=fuera)
+
+
+def compactar(d: pd.DataFrame) -> pd.DataFrame:
+    """Solo la primera publicación de cada cifra y sus cambios, en orden de publicación."""
+    clave = ["concepto", "inicio", "fin"]
+    d = d.sort_values([*clave, "fecha_publicacion", "presentado", "accession"], na_position="first", kind="mergesort")
+    # Dos informes el mismo día: vale el último (es el que se vería al cierre).
+    d = d.drop_duplicates([*clave, "fecha_publicacion"], keep="last")
+    previo = d.groupby(clave, dropna=False)["valor"].shift()
+    return d[previo.isna() | (previo != d["valor"])].reset_index(drop=True)
+
+
+def hechos_empresa(id_: str, ciks: pd.DataFrame, aceptados: Mapping[str, Any]) -> pd.DataFrame:
+    """Hechos de una empresa del índice, uniendo sus CIK sucesivos según la fecha de presentación."""
+    partes = []
+    for r in ciks.itertuples():
+        d = elegir_hechos(xbrl.descargar_companyfacts(int(r.cik)))
+        if d.empty:
+            continue
+        if pd.notna(r.desde):
+            d = d[d["presentado"] >= r.desde.date()]
+        if pd.notna(r.hasta):
+            d = d[d["presentado"] < r.hasta.date()]
+        partes.append(d.assign(cik=int(r.cik)))
+    partes = [p for p in partes if len(p)]
+    if not partes:
+        return pd.DataFrame(columns=COLUMNAS_HECHOS)
+    d = pd.concat(partes, ignore_index=True)
+    fechas = {a: fechar(f, aceptados.get(a)) for a, f in zip(d["accession"], d["presentado"], strict=True)}
+    d["fecha_publicacion"] = [fechas[a][0] for a in d["accession"]]
+    d["hora_verificada"] = [fechas[a][1] for a in d["accession"]]
+    return compactar(sin_erratas(d.assign(id=id_)))[COLUMNAS_HECHOS]
+
+
+# --- Foto ---------------------------------------------------------------------------------------
+class Vista:
+    """Cifras vigentes en un momento: ``concepto -> fin -> {inicio: valor}``. Se alimenta en orden de publicación."""
+
+    def __init__(self) -> None:
+        self.datos: dict[str, dict[date, dict[date | None, float]]] = defaultdict(dict)
+        self.cambio: dict[tuple[str, date], float] = {}      # (concepto, cierre) -> cuánto se ha corregido un acumulado parcial
+
+    def poner(self, concepto: str, inicio: date | None, fin: date, valor: float) -> None:
+        periodo = self.datos[concepto].setdefault(fin, {})
+        if inicio is not None and inicio in periodo and (fin - inicio).days < 300:
+            self.cambio[concepto, fin] = max(self.cambio.get((concepto, fin), 0.0), abs(valor - periodo[inicio]))
+        elif inicio is not None and inicio in periodo:       # se corrige el año: sus trimestres vuelven a cuadrar
+            self.cambio = {k: x for k, x in self.cambio.items() if not (k[0] == concepto and inicio <= k[1] <= fin)}
+        periodo[inicio] = valor
+
+    def saldo(self, concepto: str, dia: date) -> float | None:
+        return self.datos[concepto].get(dia, {}).get(None)
+
+    def cerca(self, concepto: str, fin: date) -> Iterator[tuple[date, date, float]]:
+        """Periodos que acaban en ``fin`` o a pocos días, del más cercano al más lejano."""
+        por_fin = self.datos[concepto]
+        for n in range(MARGEN.days + 1):
+            for b in ((fin,) if n == 0 else (fin - timedelta(days=n), fin + timedelta(days=n))):
+                for a, v in por_fin.get(b, {}).items():
+                    if a is not None:
+                        yield a, b, v
+
+    def _periodo(self, concepto: str, fin: date, dias: tuple[int, int], inicio: date | None = None) -> tuple[date, float] | None:
+        """El periodo de esa duración que acaba en ``fin`` (o a pocos días) y, si se pide, empieza en ``inicio``."""
+        for a, b, v in self.cerca(concepto, fin):
+            if dias[0] <= (b - a).days + 1 <= dias[1] and (inicio is None or abs(a - inicio) <= MARGEN):
+                return a, v
+        return None
+
+    def anual(self, concepto: str, fin: date) -> float | None:
+        p = self._periodo(concepto, fin, (350, 380))
+        return None if p is None else p[1]
+
+    def doce_meses(self, concepto: str, fin: date) -> float | None:
+        """Año completo o, a mitad de ejercicio, año anterior + lo que va de este - lo mismo del año anterior.
+
+        Tras una escisión, los trimestres del año anterior se publican sin el negocio vendido y el año completo, todavía
+        con él. Mezclarlos daría una cifra falsa: queda vacía hasta el siguiente informe anual."""
+        if (x := self.anual(concepto, fin)) is not None:
+            return x
+        fin = self._cierre(concepto, fin)                   # con años de 52 semanas, el cierre cambia unos días
+        va = [(a, fin, v) for a, v in self.datos[concepto].get(fin, {}).items()
+              if a is not None and 80 <= (fin - a).days + 1 < 350]
+        if not va:
+            return None
+        a, b, v = min(va)                                   # el acumulado más largo
+        dias = (b - a).days + 1
+        cierre = a - timedelta(days=1)
+        previo_anual = self.anual(concepto, cierre)
+        previo = self._periodo(concepto, _hace_un_anio(b), (dias - 12, dias + 12), _hace_un_anio(a))
+        if previo_anual is not None and previo is not None and (dias > 100 or self._es_primer_trimestre(a, cierre)):
+            if self.cambio.get((concepto, self._cierre(concepto, _hace_un_anio(b))), 0.0) > MEZCLA * abs(previo_anual):
+                return None
+            return previo_anual + v - previo[1]
+        return self._cuatro_trimestres(concepto, fin)
+
+    def _cierre(self, concepto: str, fin: date) -> date:
+        """El cierre publicado más cercano a ``fin``."""
+        return next((b for _, b, _ in self.cerca(concepto, fin)), fin)
+
+    def _es_primer_trimestre(self, inicio: date, cierre: date) -> bool:
+        """Un trimestre suelto solo es el acumulado del año si el ejercicio anterior acaba justo antes."""
+        return any(self.anual(c, cierre) is not None for c in ("ventas", "beneficio_neto"))
+
+    def _cuatro_trimestres(self, concepto: str, fin: date) -> float | None:
+        suma, b = 0.0, fin
+        for _ in range(4):
+            p = self.trimestre(concepto, b)
+            if p is None:
+                return None
+            suma += p[1]
+            b = p[0] - timedelta(days=1)
+        return suma
+
+    def trimestre(self, concepto: str, fin: date) -> tuple[date, float] | None:
+        """``(inicio, valor)`` del trimestre que acaba en ``fin``; el cuarto (o los que falten), por resta."""
+        if (p := self._periodo(concepto, fin, (80, 100))) is not None:
+            return p
+        for a, b, v in self.cerca(concepto, fin):
+            if 170 <= (b - a).days + 1 <= 380:
+                for a2, b2, v2 in self.cerca(concepto, b - timedelta(days=91)):
+                    if abs(a2 - a) <= MARGEN and (b2 - a2).days > 75:
+                        return b2 + timedelta(days=1), v - v2
+        return None
+
+
+def _hace_un_anio(d: date) -> date:
+    return d - timedelta(days=364) if d.month == 2 and d.day == 29 else d.replace(year=d.year - 1)
+
+
+def _suma(*xs: float | None) -> float | None:
+    vivos = [x for x in xs if x is not None]
+    return sum(vivos) if vivos else None
+
+
+def deuda(v: Vista, dia: date) -> tuple[float | None, str | None]:
+    """Deuda financiera del balance y cómo se ha compuesto. ``parcial``: falta la parte a corto o no consta."""
+    if (x := v.saldo("deuda_total", dia)) is not None:
+        return x, "total"
+    corto, vence, prestamos = (v.saldo(c, dia) for c in ("deuda_corto", "deuda_vence", "prestamos_corto"))
+    if (largo := v.saldo("deuda_largo", dia)) is not None:
+        otros = corto if corto is not None else _suma(vence, prestamos)
+        return largo + (otros or 0.0), "largo_y_corto" if otros is not None else "parcial"
+    if (x := v.saldo("deuda_largo_y_vence", dia)) is not None:
+        return x + (prestamos or 0.0), "largo_y_corto"
+    return None, None
+
+
+def ebitda(f: Mapping[str, Any]) -> tuple[float | None, str | None]:
+    """Resultado operativo + amortización o, sin resultado operativo, neto + impuestos + intereses + amortización."""
+    if f["amortizacion"] is None:
+        return None, None
+    if f["beneficio_operativo"] is not None:
+        return f["beneficio_operativo"] + f["amortizacion"], "operativo"
+    if None not in (f["beneficio_neto"], f["impuestos"], f["intereses"]):
+        return f["beneficio_neto"] + f["impuestos"] + f["intereses"] + f["amortizacion"], "desde_neto"
+    return None, None
+
+
+#: Acciones que no sirven para calcular el valor en bolsa: Berkshire cuenta en acciones A y en el índice cotiza la B.
+SIN_ACCIONES = frozenset({"BRK.B"})
+ACCIONES_POSIBLES = (5e6, 3.2e10)
+
+
+def elegir_acciones(portada: float | None, balance: float | None, diluidas: float | None, previo: float | None
+                    ) -> tuple[float | None, str | None]:
+    """Acciones de la empresa y de dónde salen.
+
+    Manda la portada. Si no cuadra con la media diluida (varias clases, solo se cuenta una), la media, que es de toda la
+    empresa. Un número en miles o millones se reconoce por el del informe anterior y se pone en unidades; si no hay
+    anterior, no vale el que se sale de ``ACCIONES_POSIBLES``."""
+    def escalar(x: float | None) -> float | None:
+        if x is None or x <= 0:
+            return None
+        if previo and not 0.01 < x / previo < 100:
+            return next((x * k for k in (1e3, 1e6, 1e-3, 1e-6) if 0.5 < x * k / previo < 2), None)
+        return x if previo or ACCIONES_POSIBLES[0] <= x <= ACCIONES_POSIBLES[1] else None
+    portada, balance, diluidas = map(escalar, (portada, balance, diluidas))
+    x, tipo = (portada, "portada") if portada else (balance, "balance") if balance else (None, None)
+    if diluidas and (x is None or not 0.6 <= x / diluidas <= 1.67):
+        return diluidas, "media_diluida"
+    return x, tipo
+
+
+def calcular_foto(v: Vista, fin: date, acciones_previas: float | None = None) -> dict[str, Any]:
+    """Cifras de la empresa con el último cierre ``fin``. Solo usa lo que haya en ``v`` y las acciones del informe anterior."""
+    f: dict[str, Any] = {"fin_periodo": fin}
+    antes = _hace_un_anio(fin)
+    for c in DOCE_MESES:
+        f[c] = v.doce_meses(c, fin)
+    f["ventas_anio_antes"] = v.doce_meses("ventas", antes)
+    if None not in (f["interes_neto"], f["otros_ingresos"]):
+        f["ventas"] = f["interes_neto"] + f["otros_ingresos"]
+        partes = v.doce_meses("interes_neto", antes), v.doce_meses("otros_ingresos", antes)
+        f["ventas_anio_antes"] = None if None in partes else sum(partes)
+    for c in ("ventas", "ventas_anio_antes"):
+        f[c] = f[c] if f[c] is not None and f[c] > 0 else None
+    f["beneficio_neto_anio_antes"] = v.doce_meses("beneficio_neto", antes)
+    if f["amortizacion"] is None and f["depreciacion"] is not None:
+        f["amortizacion"] = f["depreciacion"] + (f["amortizacion_intangibles"] or 0.0)
+    if f["beneficio_bruto"] is None and None not in (f["ventas"], f["coste_ventas"]):
+        f["beneficio_bruto"] = f["ventas"] - f["coste_ventas"] if f["ventas"] > f["coste_ventas"] else None
+    if f["intereses"] is not None:
+        f["intereses"] = abs(f["intereses"])            # algunas empresas los declaran como ingreso negativo
+    f["ebitda"], f["ebitda_tipo"] = ebitda(f)
+    for c in ("coste_ventas", "depreciacion", "amortizacion_intangibles", "interes_neto", "otros_ingresos"):
+        del f[c]
+    for c in ("activo", "pasivo", "patrimonio", "activo_corriente", "pasivo_corriente", "caja", "inversiones_corto"):
+        f[c] = v.saldo(c, fin)
+    if f["pasivo"] is None and None not in (f["activo"], f["patrimonio"]):
+        f["pasivo"] = f["activo"] - f["patrimonio"]
+    f["deuda"], f["deuda_tipo"] = deuda(v, fin)
+    # Ganar más de lo que se vende, y vender menos del 1 % del activo: la etiqueta solo recoge una partida.
+    if None not in (f["ventas"], f["activo"], f["beneficio_neto"]) and f["ventas"] < min(0.01 * f["activo"], f["beneficio_neto"]):
+        f["ventas"] = f["ventas_anio_antes"] = f["beneficio_bruto"] = None
+    # Una media no se resta: vale la del trimestre o, si no hay, la del periodo más corto publicado.
+    media = v._periodo("acciones_diluidas", fin, (80, 100)) or v._periodo("acciones_diluidas", fin, (80, 380))
+    f["acciones_diluidas"] = None if media is None or media[1] <= 0 else media[1]
+    dia, portada = max(((b, x[None]) for b, x in v.datos["acciones"].items() if b >= fin and x.get(None, 0) > 0),
+                       default=(None, None))
+    f["acciones"], f["acciones_tipo"] = elegir_acciones(portada, v.saldo("acciones_balance", fin), f["acciones_diluidas"],
+                                                        acciones_previas)
+    f["fecha_acciones"] = {"portada": dia, "balance": fin}.get(f["acciones_tipo"])
+    return f
+
+
+def fotos_empresa(hechos: pd.DataFrame) -> pd.DataFrame:
+    """Una fila por día con un informe nuevo: se añaden sus cifras a la vista y se recalcula."""
+    v, filas = Vista(), []
+    ultimo = acciones = None
+    d = hechos.sort_values(["fecha_publicacion", "presentado", "accession"], kind="mergesort")
+    inicio = d["inicio"].astype(object).where(d["inicio"].notna(), None)
+    for publicado, g in d.assign(inicio=inicio).groupby("fecha_publicacion", sort=True):
+        for r in g.itertuples():
+            v.poner(r.concepto, r.inicio, r.fin, r.valor)
+        base = g[g["form"].isin(FORM_BASE)]
+        cierres = base.loc[base["concepto"].isin(["activo", "beneficio_neto", "ventas"]), "fin"]
+        if len(cierres):
+            ultimo = max(cierres) if ultimo is None else max(ultimo, max(cierres))
+        if ultimo is None or base.empty:
+            continue
+        fila = base.iloc[-1]
+        filas.append({"id": fila["id"], "fecha_publicacion": publicado, "cik": fila["cik"], "form": fila["form"],
+                      "accession": fila["accession"], "presentado": fila["presentado"], **(f := calcular_foto(v, ultimo, acciones))})
+        acciones = f["acciones"] or acciones
+    return pd.DataFrame(filas)
+
+
+# --- Construir ----------------------------------------------------------------------------------
+def _guardar(d: pd.DataFrame, nombre: str) -> None:
+    d = d.copy()
+    for c in ("inicio", "fin", "presentado", "fecha_publicacion", "fin_periodo", "fecha_acciones"):
+        if c in d:
+            d[c] = pd.to_datetime(d[c])
+    ruta = carpeta() / f"{nombre}.parquet"
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    tmp = ruta.with_name(ruta.name + ".tmp")
+    d.to_parquet(tmp, index=False, compression="zstd")
+    tmp.replace(ruta)
+
+
+def _construir_lote(hasta_fsds: str, corte: date, ids: Sequence[str]) -> tuple[list[pd.DataFrame], list[pd.DataFrame]]:
+    indice = fsds.cargar(hasta_fsds)
+    aceptados = dict(zip(indice["adsh"], indice["accepted"], strict=True))
+    sic = dict(zip(indice["adsh"], pd.to_numeric(indice["sic"], errors="coerce"), strict=True))
+    mapa = identidad_sp500.leer().dropna(subset=["cik"])
+    hechos, fotos = [], []
+    for id_, g in mapa[mapa["id"].isin(set(ids))].groupby("id"):
+        h = hechos_empresa(str(id_), g, aceptados)
+        h = h[[f <= corte for f in h["fecha_publicacion"]]]
+        if h.empty:
+            continue
+        hechos.append(h)
+        f = fotos_empresa(h)
+        if len(f):
+            if set(g["simbolo"]) & SIN_ACCIONES:
+                f = f.assign(acciones=None, acciones_tipo=None, fecha_acciones=None)
+            fotos.append(f.assign(sic=f["accession"].map(sic).ffill()))
+    return hechos, fotos
+
+
+def construir(hasta_fsds: str, corte: date, ids: Sequence[str] | None = None, procesos: int = 2
+              ) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """``(hechos, foto)`` de todas las empresas con CIK (o de ``ids``), con lo publicado hasta ``corte``."""
+    ids = sorted(identidad_sp500.leer().dropna(subset=["cik"])["id"].unique()) if ids is None else list(ids)
+    lotes = [ids[i::procesos] for i in range(procesos)]
+    if procesos == 1:
+        partes = [_construir_lote(hasta_fsds, corte, ids)]
+    else:
+        with ProcessPoolExecutor(procesos) as ex:
+            partes = list(ex.map(_construir_lote, [hasta_fsds] * procesos, [corte] * procesos, lotes))
+    hechos, fotos = ([d.astype(object) for p in partes for d in p[i]] for i in (0, 1))
+    h = pd.concat(hechos, ignore_index=True).infer_objects()
+    f = pd.concat(fotos, ignore_index=True).infer_objects()
+    return (h.sort_values(["id", "fecha_publicacion", "concepto"], kind="mergesort").reset_index(drop=True),
+            f.sort_values(["id", "fecha_publicacion"], kind="mergesort").reset_index(drop=True))
+
+
+# --- Leer ---------------------------------------------------------------------------------------
+@functools.lru_cache(maxsize=4)
+def _leer(ruta: str, firma: tuple[int, int]) -> pd.DataFrame:
+    return pd.read_parquet(ruta)
+
+
+def leer(tabla: str) -> pd.DataFrame:
+    """``hechos`` o ``foto``, en caché. No modificar la tabla devuelta."""
+    ruta = carpeta() / f"{tabla}.parquet"
+    st = ruta.stat()                       # FileNotFoundError si no está
+    return _leer(str(ruta), (st.st_mtime_ns, st.st_size))
+
+
+def fotos_en(ids: Iterable[str], fecha: Any) -> pd.DataFrame:
+    """La última foto visible en ``fecha`` de cada empresa, con ``id`` de índice."""
+    f = leer("foto")
+    f = f[(f["fecha_publicacion"] <= pd.Timestamp(fecha)) & f["id"].isin(set(ids))]
+    return f.drop_duplicates("id", keep="last").set_index("id")
+
+
+def hechos_en(id_: str, fecha: Any) -> pd.DataFrame:
+    """Los hechos visibles en ``fecha`` de una empresa, en orden de publicación."""
+    h = leer("hechos")
+    h = h[(h["id"] == id_) & (h["fecha_publicacion"] <= pd.Timestamp(fecha))].copy()
+    for c in ("inicio", "fin"):
+        h[c] = h[c].dt.date.astype(object).where(h[c].notna(), None)
+    return h
+
+
+def vista_en(hechos: pd.DataFrame) -> Vista:
+    v = Vista()
+    for r in hechos.itertuples():
+        v.poner(r.concepto, r.inicio, r.fin, r.valor)
+    return v
+
+
+# --- Cobertura ----------------------------------------------------------------------------------
+MEDIDAS_COBERTURA = ("ventas", "beneficio_neto", "beneficio_operativo", "ebitda", "deuda", "caja", "flujo_operativo",
+                     "inversion", "patrimonio", "acciones")
+DIAS_VIGENTE = 200      # una foto con el cierre más viejo que esto está atrasada
+
+
+def cobertura(corte: date) -> pd.DataFrame:
+    """% de los miembros reales del S&P 500 con foto vigente y con cada cifra, media de los finales de trimestre del año.
+
+    ``siguen`` son los que aún están en el índice en el corte; ``salieron``, los que no (absorbidas, quebradas...)."""
+    from ingesta.mercados_series import sp500_master
+
+    def miembros(dia: pd.Timestamp) -> set[str]:
+        t = sp500_master.tramos_en(dia)
+        return set(t.loc[t["hasta"].isna(), "id"])
+    hoy, filas = miembros(pd.Timestamp(corte)), []
+    for dia in pd.date_range("2009-06-30", corte, freq="QE"):
+        m = miembros(dia)
+        f = fotos_en(m, dia)
+        f = f[f["fin_periodo"] >= dia - pd.Timedelta(days=DIAS_VIGENTE)]
+        for grupo, ids in (("todos", m), ("siguen", m & hoy), ("salieron", m - hoy)):
+            g = f[f.index.isin(ids)]
+            filas.append({"anio": dia.year, "grupo": grupo, "miembros": len(ids), "foto": 100 * len(g) / max(len(ids), 1),
+                          **{c: 100 * g[c].notna().sum() / max(len(ids), 1) for c in MEDIDAS_COBERTURA}})
+    return pd.DataFrame(filas).groupby(["anio", "grupo"], sort=True).mean().round(1).reset_index()
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    from ingesta.mercados_series.corte import corte_vigente
+
+    p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    p.add_argument("accion", choices=("construir", "cobertura"))
+    p.add_argument("--fsds", default="2026q3", help="último trimestre publicado del índice de la SEC")
+    a = p.parse_args(argv)
+    corte = pd.Timestamp(corte_vigente()).date()
+    if a.accion == "cobertura":
+        d = cobertura(corte)
+        d.to_csv(ROOT / "results" / "ingesta" / "empresas" / "cobertura_estados.csv", index=False)
+        print(d[d["grupo"] == "todos"].to_string(index=False))
+        return
+    h, f = construir(a.fsds, corte)
+    h = h.astype({c: "category" for c in ("concepto", "etiqueta", "unidad", "form")})
+    _guardar(h, "hechos")
+    _guardar(f, "foto")
+    print(f"hechos: {len(h):,} filas; foto: {len(f):,} filas; {f['id'].nunique()} empresas")
+
+
+if __name__ == "__main__":
+    main()
