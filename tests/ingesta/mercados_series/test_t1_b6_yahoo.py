@@ -12,6 +12,7 @@ precio, el mapa de mercados, la verificación del inicio y los controles de cali
 from __future__ import annotations
 
 import os
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -209,8 +210,8 @@ def test_t3b_respetar_mercado_guardado_mismo_cierre() -> None:
     from ingesta.mercados_series.proveedores.yahoo import respetar_mercado_guardado
 
     ses = pd.Series(pd.to_datetime(["2026-03-06", "2026-03-09", "2026-11-18"]))
-    nuevo = pd.DataFrame({"ticker": "HLT", "sesion": ses, "mercado": "XNAS"})
-    guardado = pd.DataFrame({"ticker": "HLT", "sesion": ses[:1], "mercado": "XNYS"})
+    nuevo = pd.DataFrame({"ticker": "HLT", "sesion": ses, "mercado": "XNAS", "split": 1.0})
+    guardado = pd.DataFrame({"ticker": "HLT", "sesion": ses[:1], "mercado": "XNYS", "split": 1.0})
     out, aviso = respetar_mercado_guardado(nuevo, guardado, declarados={})
     assert (out["mercado"] == "XNYS").all() and aviso
     # Declarado en el universo: manda lo declarado, no se toca.
@@ -225,8 +226,8 @@ def test_t3b_lote_registra_el_mercado_guardado(tmp_path, monkeypatch) -> None:
     """Paso 3b: con ``respetar_mercado_guardado`` el registro del lote dice el mercado que se guarda (HLT: XNYS,
     no el XNAS de la descarga), y la última fila de cada ticker manda (``reanudar=False`` corrige un error)."""
     ses = pd.Series(pd.to_datetime(["2026-03-06", "2026-11-18"]))
-    nuevo = pd.DataFrame({"ticker": "HLT", "sesion": ses, "mercado": "XNAS"})
-    guardado = pd.DataFrame({"ticker": "HLT", "sesion": ses[:1], "mercado": "XNYS"})
+    nuevo = pd.DataFrame({"ticker": "HLT", "sesion": ses, "mercado": "XNAS", "split": 1.0})
+    guardado = pd.DataFrame({"ticker": "HLT", "sesion": ses[:1], "mercado": "XNYS", "split": 1.0})
     monkeypatch.setattr(y, "_ruta_registro", lambda etiqueta: tmp_path / f"yahoo_{etiqueta}.jsonl")
     monkeypatch.setattr(y, "descargar", lambda tk: (nuevo, {"ticker": tk, "mercado": "XNAS", "avisos": []}))
     monkeypatch.setattr(y, "mercados_declarados", lambda: {})
@@ -268,7 +269,8 @@ def test_baja_con_la_historia_borrada_no_deja_velas_sueltas(tmp_path, monkeypatc
     from ingesta.mercados_series.proveedores import yahoo as y
 
     def velas(*dias: str) -> pd.DataFrame:
-        return pd.DataFrame({"ticker": "AES", "sesion": pd.to_datetime(list(dias)), "mercado": "XNYS"})
+        return pd.DataFrame({"ticker": "AES", "sesion": pd.to_datetime(list(dias)), "mercado": "XNYS",
+                             "split": 1.0})
     guardado = velas("2026-11-17", "2026-11-18")
     assert y.sin_enlazar(velas("2026-11-18", "2026-12-04"), guardado) is None        # enlaza
     assert y.sin_enlazar(velas("2026-11-25"), guardado) is None                      # hueco corto: lo rellena el curado
@@ -282,3 +284,47 @@ def test_baja_con_la_historia_borrada_no_deja_velas_sueltas(tmp_path, monkeypatc
     monkeypatch.setattr(y.almacen, "escribir_precios", lambda *_a, **_k: pytest.fail("no se escribe"))
     (fila,) = y.descargar_lote(["AES"], etiqueta="x", reanudar=False, ritmo=1000.0).itertuples()
     assert fila.estado == "ok" and y.AVISO_SIN_ENLAZAR in fila.avisos[0]
+
+
+def _tabla_split(cierres, splits, volumen=100.0):
+    ses = pd.DatetimeIndex(list(cierres))
+    c = np.array(list(cierres.values()), dtype=float)
+    return pd.DataFrame({"ticker": "X", "sesion": ses, "open": c, "high": c, "low": c, "close": c, "volume": volumen,
+                         "dividendo": 0.0, "split": [splits.get(str(f.date()), 1.0) for f in ses]})
+
+
+def test_split_que_yahoo_no_aplica_a_sus_precios():
+    """IP 2026-12-07 e IB01.L 2021-07-26: la descarga deshecha multiplica toda la historia por un ajuste que no existía."""
+    guardado = _tabla_split({"2026-11-17": 32.0, "2026-11-18": 32.5}, {})
+    f = pd.Timestamp("2026-12-07")
+    reales = {"2026-11-17": 32.0, "2026-11-18": 32.5, "2026-12-04": 32.73, "2026-12-07": 32.05}
+    mala = _tabla_split({k: v * (1.118 if k < "2026-12-07" else 1.0) for k, v in reales.items()}, {"2026-12-07": 1.118})
+    ok, aviso = y.sin_ajuste_fantasma(mala, guardado, {f: 1.118})
+    assert np.allclose(ok["close"], list(reales.values())) and "confirmado" in aviso
+    assert ok["split"].tolist() == [1.0, 1.0, 1.0, 1.118]                 # el evento, en su fecha y no antes
+    assert ok["volume"].tolist() == pytest.approx([111.8, 111.8, 111.8, 100.0])
+    for conf in (None, {f: 1.2}, {pd.Timestamp("2026-12-08"): 1.118}):    # sin confirmar: intacta, y el almacén la rechaza
+        igual, aviso = y.sin_ajuste_fantasma(mala, guardado, conf)
+        assert aviso is None and igual is mala
+
+    # un split bien aplicado por Yahoo no se toca, ni un cambio de historia sin evento (000120.KS antes de su aviso)
+    buena = _tabla_split(reales, {"2026-12-07": 1.118})
+    assert y.sin_ajuste_fantasma(buena, guardado, {f: 1.118})[0] is buena
+    movida = _tabla_split({k: v * 0.946 for k, v in reales.items()}, {})
+    assert y.sin_ajuste_fantasma(movida, guardado)[0] is movida
+
+    # evento falso en una sesión ya guardada sin split: se ignora, sin necesidad de confirmarlo
+    g2 = _tabla_split({"2021-07-23": 102.0, "2021-07-26": 102.1}, {})
+    falsa = _tabla_split({"2021-07-23": 102.0 * 0.05, "2021-07-26": 102.1, "2021-07-27": 102.2}, {"2021-07-26": 0.05})
+    ok, aviso = y.sin_ajuste_fantasma(falsa, g2)
+    assert np.allclose(ok["close"], [102.0, 102.1, 102.2]) and (ok["split"] == 1.0).all() and "ignorado" in aviso
+    # si además cambia una vela guardada, no se arregla nada
+    falsa.loc[1, "close"] = 103.0
+    assert y.sin_ajuste_fantasma(falsa, g2)[1] is None
+
+
+def test_eventos_confirmados_llevan_fuente():
+    import yaml
+    d = yaml.safe_load((Path(y.__file__).parents[1] / "config" / "eventos_confirmados.yaml").read_text(encoding="utf-8"))
+    assert all(e["fuente"].startswith("https://") and e["motivo"] and e["factor"] > 0 for ev in d.values() for e in ev)
+    assert y.eventos_confirmados()["IP"] == {pd.Timestamp("2026-12-07"): 1.118}

@@ -1,0 +1,9 @@
+# Eventos de capital que Yahoo da pero no aplica a sus precios anteriores (proveedores/yahoo.py, sin_ajuste_fantasma).
+# Solo se aceptan los de esta lista, con su fuente: si falta, el ticker se queda como estaba y sale en el informe.
+IP:
+  - sesion: 2026-12-07
+    factor: 1.118
+    motivo: >-
+      Escisión de DS Smith (0,359357 ADS por acción; registro 2026-12-03, reparto 2026-12-07). El factor equivale a
+      9,61 $ por ADS sobre el cierre del 2026-12-04 (32,73 $); la primera cotización de SMDS en Nueva York fue 9,62 $.
+    fuente: https://www.investegate.co.uk/announcement/rns/international-paper-company--ipc/confirmation-of-distribution-ratio/9907717

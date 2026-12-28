@@ -317,6 +317,13 @@ calendario de la NYSE (P21). El almacén tolera revisiones OHLC aisladas de Yaho
 conserva lo guardado y se apunta, P06). La lista curada se marca con `python -m
 ingesta.mercados_series.saneado_precios marcar-lista` (solo las entradas de precios que cambian).
 
+**Splits que Yahoo da y no aplica.** A veces Yahoo apunta un split o una escisión y no ajusta sus precios anteriores; al
+deshacer un ajuste que no existe, cambiaría toda la historia y el almacén rechaza el valor. `sin_ajuste_fantasma`
+([`proveedores/yahoo.py`](proveedores/yahoo.py)) lo corrige solo si, al quitar ese evento, todo lo guardado coincide. Si
+la sesión ya estaba guardada sin split, el evento se ignora (`IB01.L`, 2021-07-26). Si es posterior a lo guardado, tiene
+que estar confirmado con su fuente en [`config/eventos_confirmados.yaml`](config/eventos_confirmados.yaml) (`IP`,
+escisión de DS Smith, 2026-12-07); si no, el valor no avanza y sale en el informe de la pasada.
+
 ## Catálogo de series (bloque 2)
 
 [`config/catalogo_series.yaml`](config/catalogo_series.yaml) es la única fuente de verdad de las series del

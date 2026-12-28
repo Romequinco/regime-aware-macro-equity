@@ -47,6 +47,7 @@ from __future__ import annotations
 
 import argparse
 import functools
+import itertools
 import json
 import logging
 import time
@@ -56,6 +57,7 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
+import yaml
 
 from ingesta.comun.rutas import corpus_dir, resultados_dir
 from ingesta.mercados_series import almacen, calidad, visibilidad
@@ -393,6 +395,67 @@ def sin_enlazar(tabla: pd.DataFrame, guardado: pd.DataFrame) -> str | None:
     return (f"{AVISO_SIN_ENLAZAR}: solo da desde {primera.date()} y lo guardado acaba el {ultima.date()}; no se añade")
 
 
+@functools.lru_cache(maxsize=1)
+def eventos_confirmados() -> dict[str, dict[pd.Timestamp, float]]:
+    """``ticker -> {sesión: factor}`` de ``config/eventos_confirmados.yaml`` (cada uno con su fuente)."""
+    ruta = Path(__file__).resolve().parents[1] / "config" / "eventos_confirmados.yaml"
+    d = yaml.safe_load(ruta.read_text(encoding="utf-8")) or {}
+    return {str(t): {pd.Timestamp(e["sesion"]): float(e["factor"]) for e in ev} for t, ev in d.items()}
+
+
+AVISO_EVENTO = "evento de capital corregido"
+
+
+def sin_ajuste_fantasma(tabla: pd.DataFrame, guardado: pd.DataFrame,
+                        confirmados: dict[pd.Timestamp, float] | None = None) -> tuple[pd.DataFrame, str | None]:
+    """Deshace los splits que Yahoo da en su lista pero NO aplicó a sus precios (diciembre de 2026: IP e IB01.L).
+
+    ``des_ajustar_yahoo`` supone que cada split está aplicado hacia atrás; si no lo está, multiplica toda la historia.
+    Solo se toca la descarga si, al quitar esos eventos, el OHLC de TODAS las sesiones comunes es igual al guardado: lo
+    guardado no cambia y el contrato del almacén sigue comprobándolo. Dos casos:
+
+    - evento en una sesión ya guardada sin split (IB01.L 2021-07-26, 0,05 sin salto de precio): se ignora;
+    - evento posterior a lo guardado (IP 2026-12-07): conserva su split en su fecha, y las sesiones nuevas anteriores
+      quedan al precio que tuvieron ese día. Desde los precios no se distingue de un evento falso: exige que esté en
+      ``confirmados`` (sesión y factor); si no, se devuelve la descarga tal cual y el almacén la rechaza.
+
+    El dividendo no se toca (Yahoo sí le aplicó el factor de IP). Devuelve ``(tabla, aviso o None)``.
+    """
+    if tabla.empty or guardado.empty:
+        return tabla, None
+    ohlc = ["open", "high", "low", "close"]
+    t, g = tabla.set_index("sesion"), guardado.set_index("sesion")
+    comunes, ultima = t.index.intersection(g.index), g.index.max()
+    ev = t.loc[t["split"] != 1.0, "split"]
+    ev = ev[[f > ultima or (f in g.index and g.at[f, "split"] == 1.0) for f in ev.index]]
+    if not len(comunes) or not 0 < len(ev) <= 4:
+        return tabla, None
+
+    def cuadra(factor: pd.Series) -> bool:
+        return bool(np.allclose(t.loc[comunes, ohlc].div(factor[comunes], axis=0), g.loc[comunes, ohlc],
+                                rtol=almacen.TOLERANCIA_PRECIOS, atol=0.0, equal_nan=True))
+
+    for n in range(len(ev) + 1):
+        for quitados in itertools.combinations(ev.index, n):
+            factor = pd.Series(1.0, index=t.index)
+            for f in quitados:
+                factor[t.index < f] *= ev[f]
+            if not cuadra(factor):
+                continue
+            pasados, nuevos = [f for f in quitados if f <= ultima], [f for f in quitados if f > ultima]
+            if not quitados or any(not np.isclose((confirmados or {}).get(f, np.nan), ev[f], rtol=1e-6) for f in nuevos):
+                return tabla, None
+            out = t.copy()
+            out[ohlc] = out[ohlc].div(factor, axis=0)
+            out["volume"] = out["volume"] * factor
+            out.loc[pasados, "split"] = 1.0
+            texto = [f"split de {ev[f]:g} del {f.date()} ignorado (no está en los precios ni en lo guardado)" for f in pasados]
+            texto += [f"split de {ev[f]:g} del {f.date()} confirmado, sin aplicar por Yahoo a los precios anteriores"
+                      for f in nuevos]
+            return out.reset_index()[list(tabla.columns)], f"{AVISO_EVENTO}: " + "; ".join(texto)
+    return tabla, None
+
+
 def descargar_lote(tickers: list[str] | tuple[str, ...], *, etiqueta: str = "nucleo", reanudar: bool = True,
                    escribir: bool = True, ritmo: float = RITMO) -> pd.DataFrame:
     """Descarga ``tickers`` uno a uno (<= ``ritmo`` por segundo) y los guarda en ``precios/yahoo``.
@@ -421,6 +484,9 @@ def descargar_lote(tickers: list[str] | tuple[str, ...], *, etiqueta: str = "nuc
                 guardado = almacen.leer_precios(tk, PROVEEDOR)
                 if suelta := sin_enlazar(tabla, guardado):
                     info.setdefault("avisos", []).append(suelta)
+                tabla, aviso = sin_ajuste_fantasma(tabla, guardado, eventos_confirmados().get(tk))
+                if aviso:
+                    info.setdefault("avisos", []).append(aviso)
                 tabla, aviso = respetar_mercado_guardado(tabla, guardado)
                 if aviso:
                     info.setdefault("avisos", []).append(aviso)
