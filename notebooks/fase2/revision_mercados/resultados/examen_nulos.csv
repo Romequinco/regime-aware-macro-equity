@@ -16,20 +16,20 @@ hueco de la fuente,182,0,fred:CONSUMER
 hueco de la fuente,697,4,fred:CPATAX
 hueco de la fuente,522,0,fred:IRLTLT01AUM156N
 hueco de la fuente,1,0,fred:RNUSBIS
-hueco de la fuente,100,100,fred:TDSP
 hueco de la fuente,182,0,fred:REALLN
+hueco de la fuente,100,100,fred:TDSP
 hueco de la fuente,120,0,fred:TOTALSL
 hueco de la fuente,36,0,fred:AWHAETP
 hueco de la fuente,84,84,fred:AWHMAN
-hueco de la fuente,340,0,fred:TOTLL
-hueco de la fuente,479,0,fred:CBIC1
-hueco de la fuente,340,0,fred:TOTBKCR
 hueco de la fuente,133,133,fred:BUSINV
-hueco de la fuente,36,0,fred:CES0500000003
+hueco de la fuente,479,0,fred:CBIC1
 hueco de la fuente,30,0,fred:CE16OV
 retirado en un vintage posterior,6,6,fred:CE16OV
+hueco de la fuente,36,0,fred:CES0500000003
+hueco de la fuente,340,0,fred:TOTLL
 hueco de la fuente,18,0,fred:CLF16OV
 retirado en un vintage posterior,6,6,fred:CLF16OV
+hueco de la fuente,340,0,fred:TOTBKCR
 hueco de la fuente,1,1,fred:CORESTICKM159SFRBATL
 hueco de la fuente,144,144,fred:CSUSHPISA
 hueco de la fuente,408,408,fred:DGORDER
@@ -54,47 +54,47 @@ hueco de la fuente,287,0,fred:PCECC96
 hueco de la fuente,963,0,fred:PCE
 hueco de la fuente,1035,576,fred:PCEC96
 hueco de la fuente,639,240,fred:PNFIC1
-hueco de la fuente,1275,156,fred:PI
 hueco de la fuente,1,0,fred:PPIACO
+hueco de la fuente,1275,156,fred:PI
 hueco de la fuente,639,240,fred:PRFIC1
 hueco de la fuente,963,0,fred:PSAVERT
 hueco de la fuente,18,18,fred:TNWBSHNO
 hueco de la fuente,611,0,fred:ULCNFB
 hueco de la fuente,3,0,fred:DEXUSEU
 hueco de la fuente,1,0,fred:DGS10
-hueco de la fuente,1,0,fred:DFII10
 hueco de la fuente,2,0,fred:DGS2
+hueco de la fuente,1,0,fred:DFII10
 hueco de la fuente,2,0,fred:DGS3MO
 hueco de la fuente,996,0,fred:DGS30
 hueco de la fuente,3,0,fred:VIXCLS
 hueco de la fuente,1,0,fred:DTB3
 hueco de la fuente,3,0,fred:DEXCHUS
-hueco de la fuente,3,0,fred:DEXTAUS
-hueco de la fuente,3,0,fred:DEXJPUS
 hueco de la fuente,3,0,fred:DEXSZUS
-hueco de la fuente,1,0,fred:DFII5
+hueco de la fuente,3,0,fred:DEXJPUS
+hueco de la fuente,3,0,fred:DEXTAUS
 hueco de la fuente,3,0,fred:DEXUSAL
+hueco de la fuente,1,0,fred:DFII5
 hueco de la fuente,1,0,fred:DGS1MO
 hueco de la fuente,1,0,fred:DGS1
 hueco de la fuente,2,0,fred:DGS3
 hueco de la fuente,2,0,fred:DGS5
 hueco de la fuente,1,0,fred:DGS6MO
-hueco de la fuente,1,0,fred:DGS7
 hueco de la fuente,49,0,fred:DPCREDIT
+hueco de la fuente,1,0,fred:DGS7
 hueco de la fuente,1,0,fred:DTB6
 hueco de la fuente,1,0,fred:DFII30
+hueco de la fuente,2,0,fred:RVXCLS
 hueco de la fuente,1,0,fred:DAAA
 hueco de la fuente,1,0,fred:DBAA
-hueco de la fuente,2,0,fred:RVXCLS
 hueco de la fuente,3,0,fred:VXDCLS
 hueco de la fuente,3,0,fred:VXNCLS
-hueco de la fuente,3,0,fred:EVZCLS
 hueco de la fuente,3,0,fred:GVZCLS
-hueco de la fuente,3,0,fred:OVXCLS
+hueco de la fuente,3,0,fred:EVZCLS
 hueco de la fuente,17,0,fred:TEDRATE
-hueco de la fuente,2,0,fred:VXEEMCLS
+hueco de la fuente,3,0,fred:OVXCLS
 otro: observación borrada o vacía en el rtd (sin reposición): sin ,144,72,ecbrtd:M.S0.N.P_C_OV.A
 hueco de la fuente,2,0,fred:VXEWZCLS
+hueco de la fuente,2,0,fred:VXEEMCLS
 otro: tasa interanual calculada dentro de cada vintage del rtd del,32,16,deriv:PIB_EA_VINTAGES
 otro: observación borrada o vacía en el rtd (sin reposición): sin ,32,16,ecbrtd:Q.S0.S.G_GDPM_TO_C.E
 otro: observación borrada o vacía en el rtd (sin reposición): sin ,153,114,ecbrtd:M.S0.S.L_UNETO.F
@@ -108,11 +108,11 @@ otro: la edición 2011-11 de la ocde ya no trae este periodo (estab,132,132,oecd
 otro: la edición 2011-11 de la ocde ya no trae este periodo (estab,25,25,oecd:LI_AA.GBR
 otro: la edición 2011-11 de la ocde ya no trae este periodo (estab,60,60,oecd:CP.DEU
 otro: la edición 2011-11 de la ocde ya no trae este periodo (estab,60,60,oecd:CP.FRA
-otro: la edición 2011-11 de la ocde ya no trae este periodo (estab,60,60,oecd:CP.ITA
 otro: la edición 2018-06 de la ocde ya no trae este periodo (estab,60,60,oecd:CP.GBR
+otro: la edición 2011-11 de la ocde ya no trae este periodo (estab,60,60,oecd:CP.ITA
 otro: la edición 2011-11 de la ocde ya no trae este periodo (estab,60,60,oecd:CP.JPN
-otro: la edición 2011-11 de la ocde ya no trae este periodo (estab,48,48,oecd:UNEMP.CAN
 otro: la edición 2011-11 de la ocde ya no trae este periodo (estab,60,60,oecd:CP.USA
+otro: la edición 2011-11 de la ocde ya no trae este periodo (estab,48,48,oecd:UNEMP.CAN
 otro: la edición 2011-11 de la ocde ya no trae este periodo (estab,156,156,oecd:UNEMP.DEU
 otro: la edición 2012-06 de la ocde ya no trae este periodo (estab,60,60,oecd:UNEMP.FRA
 otro: la edición 2011-11 de la ocde ya no trae este periodo (estab,12,12,oecd:LI_AA.JPN
