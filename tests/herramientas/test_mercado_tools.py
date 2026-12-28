@@ -7,6 +7,7 @@ después. Los ``@pytest.mark.datos`` leen el corpus real y comparan con un cálc
 from __future__ import annotations
 
 import json
+import shutil
 from datetime import date
 from pathlib import Path
 
@@ -523,6 +524,63 @@ def test_simular_empieza_cuando_hay_precio_de_todos() -> None:
 def test_simular_no_inventa(args: dict, pista: str) -> None:
     s = invocar("simular_cartera", args, fecha=F)
     assert not s.simulada and s.cartera is None and pista in " ".join(s.avisos)
+
+
+@pytest.fixture
+def en_euros(mundos, monkeypatch, tmp_path):
+    """``SIE.DE``, en euros, cotiza desde 2017; ``fx(d)`` cambia el EUR/USD guardado."""
+    raiz = tmp_path / "c"
+    shutil.copytree(mundos["igual"], raiz)
+    _apuntar(monkeypatch, raiz)
+    base = raiz / almacen.TEMA
+    _precios("KO", futuro="igual").assign(ticker="SIE.DE", mercado="XETR", divisa="EUR").to_parquet(
+        base / almacen.CARPETA_PRECIOS_CURADOS / "yahoo" / "SIE.DE.parquet", index=False)
+
+    def fx(quedan):
+        d = _fx("igual")
+        contrato.validar_series(d[quedan(d["fecha_publicacion"])]).to_parquet(
+            base / "series" / almacen.FICHERO_SERIES_CURADA, index=False)
+    return fx
+
+
+def _simular_euros(desde: str | None, fecha: date = F, **pesos):
+    return invocar("simular_cartera", {"pesos": pesos or {"SIE.DE": 100}, "desde": desde, "broker": "sin_costes"}, fecha=fecha)
+
+
+def test_simular_sin_tipo_de_cambio_al_empezar(en_euros) -> None:
+    en_euros(lambda p: p >= "2019-01-04")
+    for pesos in ({"SIE.DE": 100}, {"SIE.DE": 50, "SPY": 50}):
+        s = _simular_euros("2018-02-01", **pesos)
+        assert not s.simulada and s.cartera is None and "falta el tipo de cambio" in s.avisos[0]
+        assert "SIE.DE cotiza en EUR" in s.avisos[1] and "2019-01-04" in s.avisos[1]
+    s = _simular_euros("2019-01-04")
+    assert s.simulada and s.desde == date(2019, 1, 31) and None not in [a.cartera for a in s.por_anio]
+    assert _simular_euros("2018-02-01", SPY=100).simulada
+    antes = _simular_euros("2018-02-01", date(2018, 12, 31))   # aún no se sabe cuándo empezará: no se dice
+    assert not antes.simulada and "no hay tipo de cambio publicado" in antes.avisos[1] and "2019" not in str(antes.avisos)
+
+
+def test_simular_sin_desde_empieza_con_el_tipo_de_cambio(en_euros) -> None:
+    en_euros(lambda p: p >= "2019-01-04")
+    s, pedido = _simular_euros(None), _simular_euros("2019-01-04")
+    assert s.simulada and s.desde == date(2019, 1, 31) and s.cartera == pedido.cartera and s.por_anio == pedido.por_anio
+    assert any("SIE.DE cotiza en EUR" in a and "2019-01-04" in a and "empieza después" in a for a in s.avisos)
+    assert not any("tipo de cambio desde" in a for a in pedido.avisos)
+    mezcla = _simular_euros(None, **{"SIE.DE": 50, "SPY": 50})
+    assert mezcla.simulada and mezcla.desde == date(2019, 1, 31)
+    antes = _simular_euros(None, date(2018, 12, 31))           # aún no hay: ni resultado ni pista de cuándo
+    assert not antes.simulada and "no hay tipo de cambio publicado" in antes.avisos[1] and "2019" not in str(antes.avisos)
+    pronto = _simular_euros(None, date(2019, 3, 1))
+    assert not pronto.simulada and "menos de 90 días" in pronto.avisos[-1]
+
+
+def test_simular_con_un_hueco_en_el_tipo_de_cambio(en_euros) -> None:
+    en_euros(lambda p: (p < "2019-02-15") | (p >= "2020-06-08"))
+    s = _simular_euros("2018-02-01")
+    assert not s.simulada and "2020-06-08" in s.avisos[0] and "SIE.DE (EUR)" in s.avisos[0]
+    assert _simular_euros("2020-06-08").simulada
+    dentro = _simular_euros("2018-02-01", date(2020, 5, 29))
+    assert not dentro.simulada and "2020-06" not in str(dentro.avisos)
 
 
 def test_simular_tope_de_calculo(monkeypatch) -> None:
