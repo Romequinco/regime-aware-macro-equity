@@ -92,14 +92,24 @@ python -m ingesta.empresas.contraste_estados
 - **Sin cuentas** (17 empresas): salieron antes de tener que presentar XBRL o informan a un supervisor bancario (Signature,
   First Republic).
 - **Contraste** (`contraste_estados.csv`): 28 informes al azar, la mitad de empresas que ya no están. Todas las cifras
-  aparecen en el informe original y la hora de aceptación coincide con la oficial en los 26 que la llevan.
+  aparecen en el informe original, salvo las ventas de un banco, que son una suma, y la hora de aceptación coincide con la oficial
+  en los 28.
 
 Límites que hay que conocer:
 - **Beneficio operativo** en tres de cada cuatro empresas: bancos, aseguradoras y otras no lo dan. **Deuda** en el 82-90 %; si no consta
   la parte a corto plazo, `deuda_tipo` dice `parcial`. Algunas empresas usan la etiqueta del total para una sola partida: manda
-  la suma del balance si es mayor, y `LongTermDebt` si el balance solo trae una parte. Si aun así los intereses pasan del 15 % de la deuda, o la deuda del pasivo, queda
-  vacía con `no_cuadra`.
-- **Ventas** es la mayor de las etiquetas de ingresos del informe. En un banco, intereses netos más otros ingresos.
+  la suma del balance si es mayor, y `LongTermDebt` si el balance solo trae una parte. En las inmobiliarias se suman los bonos y las hipotecas. Si aun así los intereses pasan del
+  15 % de la deuda, o la deuda del pasivo, queda vacía con `no_cuadra`. Si baja a menos del 60 % de la de un informe reciente y el
+  pasivo no baja con ella, la tool avisa de que puede faltar una parte (Coca-Cola, 2013: sus 10-Q no llevan los pagarés).
+- **Ventas** es la mayor de las etiquetas de ingresos del informe, sin impuestos especiales si las da así (Philip Morris). En un
+  banco, intereses netos más otros ingresos. En Mastercard (de mayo de 2018 a febrero de 2023) y Republic Services
+  (desde 2014) la mayor es la de antes de descuentos o de ventas internas: salen infladas, sin aviso. No hay regla limpia: en otras
+  empresas (General Mills, Aon) la etiqueta menor es solo una partida.
+- **Trimestres.** Los cuatro tienen que sumar los doce meses, con un 5 % de margen. Si uno trae la cifra del año entero (Oracle, Aon,
+  NiSource), se saca por resta; en los demás casos esa cifra sale vacía y se avisa: el 1,1 % de las fotos, casi todas con el año ya
+  corregido por una venta o un cambio contable.
+- **Un 8-K puede rehacer solo una parte de la empresa.** El de Ford del 02-08-2010 da el año 2009 del negocio del automóvil: hasta el
+  informe anual siguiente, sus doce meses mezclan las dos cosas.
 - **Escisiones.** Hasta el siguiente informe anual, los trimestres salen sin el negocio vendido y el año anterior con él. Los
   doce meses quedan vacíos en vez de mezclarlos. Esta regla vacía en torno al 2 % de las fotos.
 - **Splits.** La tabla de precios mezcla splits y escisiones. Es split si la razón es un entero (o su inverso) con un margen del
@@ -107,9 +117,15 @@ Límites que hay que conocer:
   y escisión el mismo día (Motorola, DuPont, Willis), o se repartió una clase nueva (Under Armour, 2016), no hay capitalización hasta el siguiente recuento.
 - **Tras una escisión que resta un 20 % o más al precio** no hay ratios con precio hasta el siguiente informe: las cuentas aún
   incluyen el negocio separado. Kraft (2012) cae aquí: su razón, 1,49998, parece un 3:2 y no lo es.
-- **Capitalización doblada que no se ha podido evitar:** Eaton (25 al 28-02-2011), porque el informe ya contaba un split aún no hecho;
-  Kroger (31-03 y 01-04-2015), por una errata del informe (este sí, con aviso); y Expedia (21-12-2011 a 09-02-2012), porque la tabla
-  de precios no trae su contrasplit.
+- **Recuentos dudosos.** Una portada con una errata (Corpay en 2018, Martin Marietta en 2015, Exelon en 2013, Kroger en 2015) y una
+  fusión pagada con acciones se ven igual hasta el informe siguiente. La tool avisa si el recuento se aparta más de un 16 % de la
+  media diluida y del informe anterior y el balance no lo respalda, o si se multiplica como en un split que aún no se ve en el precio
+  (Eaton, 25-02-2011). Son 119 de 34.504 informes. Si pasa de cinco veces la media y nada lo respalda (AIG, febrero de 2011), no hay
+  capitalización.
+- **Expedia, del 21-12-2011 al 09-02-2012**, tiene la capitalización doblada y solo el aviso de que es aproximada: la tabla de precios
+  no trae su contrasplit, que coincidió con la salida de TripAdvisor, y nada de lo publicado esos días lo dice en nuestros datos.
+- **Envision, del 05-12-2016 al 28-02-2017, no tiene cuentas.** Nació al fusionarse AmSurg con la Envision anterior; la serie de precios
+  es la de AmSurg y las cuentas de la otra no le corresponden.
 - **Fusiones pagadas con acciones.** La capitalización usa el último recuento publicado y se queda corta hasta el siguiente (Newell
   en 2016, Raytheon en 2020). La tool lo avisa y da la fecha del recuento.
 - **Informes que faltan.** `companyfacts` no trae todos: Legg Mason 2012-2015, Mid-America 2016-2019, Citigroup en 2026 y varias

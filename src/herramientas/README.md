@@ -62,7 +62,7 @@ dato suelto o su historia. `buscar_series` va antes si no sabes el id o el ticke
 | `get_correlaciones` | Matriz de 2 a 12 activos, cambio frente a la ventana anterior y pares extremos. Semanal si los mercados cierran a horas distintas | risk, portfolio |
 | `get_momentum` | Orden por momentum 12-1 u otra ventana, de un grupo declarado (sectores, regiones, clases de activo, factores) o de una lista | equity, portfolio |
 | `comparar_acciones` | Todas las acciones que formaban el S&P 500 ese día, ordenadas por momentum, rentabilidad, volatilidad, caída, distancia a su media o efectivo negociado, con filtros y el reparto del conjunto | equity, portfolio |
-| `comparar_fundamentales` | Todas las empresas que formaban el S&P 500 ese día, ordenadas por PER, márgenes, crecimiento, rentabilidad, deuda/EBITDA o tamaño, con filtros y el reparto del conjunto | equity, portfolio |
+| `comparar_fundamentales` | Todas las empresas que formaban el S&P 500 ese día, ordenadas por PER, márgenes, crecimiento, rentabilidad, deuda/EBITDA o tamaño, con filtros, el reparto del conjunto y las dudas de cada fila | equity, portfolio |
 | `simular_cartera` | Historia de una cartera de pesos fijos con costes y ejecución en la apertura siguiente, comparada con una 60/40 | risk, portfolio, cio |
 
 ### Cuál elegir si dos se parecen

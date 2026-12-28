@@ -212,7 +212,7 @@ def test_tras_una_escision_grande_no_hay_ratios_con_precio() -> None:
     f = _informe(10e6, "2021-05-05", sic=3571.0, **dict.fromkeys(
         ("ventas", "ventas_anio_antes", "beneficio_neto", "beneficio_neto_anio_antes", "beneficio_bruto", "beneficio_operativo",
          "patrimonio", "deuda", "caja", "inversiones_corto", "ebitda", "intereses", "flujo_operativo", "inversion"), 10e6))
-    for razon, hay in ((1.499982, False), (1.0423, True)):
+    for razon, hay in ((1.499982, False), (1.3, False), (1.2, True), (1.0423, True)):
         m = e.capitalizacion([f], _serie(("2021-06-01", razon)), F)
         assert m.cap == 500e6 and m.escision == razon and (e.ratios(f, m)["per"] is not None) == hay
     m = e.capitalizacion([f], _serie(("2021-06-01", 0.3775)), F)            # contrasplit y escisión el mismo día
@@ -274,10 +274,83 @@ def test_cuentas_atrasadas_se_avisan_y_no_se_comparan(mundo) -> None:
     assert not any("informes posteriores" in a for a in _una("AAA", dia)[0].avisos)
 
 
-def test_recuento_muy_por_encima_de_la_media_se_avisa(mundo, monkeypatch) -> None:
-    assert not any("dudosa" in a for a in _una("AAA")[0].avisos)
-    _cambiar_foto(monkeypatch, AAA, acciones_diluidas=5e6)
-    assert any("dudosa" in a for a in _una("AAA")[0].avisos)
+def _comparar(medida="per", sentido="menor_a_mayor", fecha=F):
+    s = invocar("comparar_fundamentales", {"ordenar_por": medida, "sentido": sentido}, fecha=fecha)
+    return s, {x.ticker: x for x in s.empresas}
+
+
+def _cambiar_ultima(monkeypatch, id_: str, **cambios) -> None:
+    """Cambia solo el informe de mayo de 2021, el vigente en ``F``."""
+    f = estados.leer("foto").copy()
+    for c, x in cambios.items():
+        f.loc[(f["id"] == id_) & (f["fecha_publicacion"] == T("2021-05-05")), c] = x
+    real = estados.leer
+    monkeypatch.setattr(estados, "leer", lambda t: f if t == "foto" else real(t))
+
+
+def test_recuento_dudoso_se_avisa_en_las_dos_tools(mundo, monkeypatch) -> None:
+    assert not any("dudosa" in a for a in _una("AAA")[0].avisos) and _comparar()[1]["BAN"].dudas == []
+    _cambiar_ultima(monkeypatch, BAN, acciones=7e6, acciones_diluidas=10e6)             # una portada a la que le falta un trozo
+    assert any("se aparta" in a and "dudosa" in a for a in _una("BAN")[0].avisos)
+    s, x = _comparar()
+    assert s.empresas[0].ticker == "BAN" and "se aparta" in x["BAN"].dudas[0]
+    assert "per dudoso en 1 de las primeras (BAN)" in s.avisos[0]
+    assert not any("dudoso" in a for a in _comparar("margen_neto")[0].avisos)           # ahí las acciones no cuentan
+
+
+def test_portada_y_media_que_se_contradicen_dejan_vacia_la_capitalizacion(mundo, monkeypatch) -> None:
+    _cambiar_ultima(monkeypatch, BAN, acciones=None, acciones_tipo="contradictorio")
+    s, x = _una("BAN")
+    assert x.capitalizacion_musd is None and x.veces["per"] is None and any("se contradicen" in a for a in s.avisos)
+    assert "BAN" not in _comparar()[1]
+
+
+def test_comparar_mira_el_informe_anterior_para_saber_si_el_split_esta_contado(mundo, monkeypatch) -> None:
+    assert _comparar()[1]["AAA"].capitalizacion_musd == 1000                            # 10 M antes y ahora: falta por contar
+    _cambiar_ultima(monkeypatch, AAA, acciones=20e6, acciones_diluidas=20e6)            # la portada ya lo trae
+    assert _comparar()[1]["AAA"].capitalizacion_musd == 1000
+    assert _una("AAA")[1].capitalizacion_musd == 1000
+
+
+def test_avisos_de_escision_media_diluida_y_deuda_parcial(mundo, monkeypatch) -> None:
+    s, _ = _una("AAA")                                                                  # hubo una escisión el 8 de junio
+    assert any("se ha separado un negocio" in a for a in s.avisos)
+    assert not any("se ha separado" in a for a in _una("AAA", date(2021, 6, 7))[0].avisos)
+    assert not any("media diluida" in a or "corto plazo" in a for a in s.avisos)
+    _cambiar_foto(monkeypatch, AAA, acciones_tipo="media_diluida", deuda_tipo="parcial")
+    s, _ = _una("AAA")
+    assert any("media diluida" in a for a in s.avisos) and any("no incluir la parte a corto plazo" in a for a in s.avisos)
+    assert _comparar()[1]["AAA"].dudas == ["acciones según la media diluida", "escisión o canje posterior a las cuentas",
+                                           "la deuda puede no incluir el corto plazo"]
+    assert "deuda_ebitda dudoso" in _comparar("deuda_ebitda")[0].avisos[0]
+
+
+@pytest.mark.parametrize(("deuda", "pasivo", "avisa"), [(100e6, 600e6, True), (100e6, 480e6, False), (130e6, 600e6, False)])
+def test_deuda_que_baja_sin_que_baje_el_pasivo(mundo, monkeypatch, deuda, pasivo, avisa) -> None:
+    _cambiar_ultima(monkeypatch, AAA, deuda=deuda, pasivo=pasivo)                       # antes, 200 de 600
+    assert any("le puede faltar una parte" in a for a in _una("AAA")[0].avisos) == avisa
+    assert ("a la deuda le puede faltar una parte" in _comparar()[1]["AAA"].dudas) == avisa
+
+
+def test_trimestres_que_no_cuadran_con_aviso(mundo, monkeypatch) -> None:
+    assert not any("no suman" in a for a in _una("AAA")[0].avisos)
+    monkeypatch.setattr(estados, "trimestres", lambda v, fin, n: ([{"fin": fin, "ventas": None, "beneficio_operativo": 1e6,
+                                                                    "beneficio_neto": 1e6}], {"ventas"}))
+    assert any("no suman los doce meses en ventas" in a for a in _una("AAA", trimestres=1)[0].avisos)
+
+
+def test_ventas_que_la_foto_quito_tampoco_salen_por_trimestre(mundo, monkeypatch) -> None:
+    _cambiar_ultima(monkeypatch, AAA, ventas=None)
+    s, x = _una("AAA")
+    assert {t.ventas_musd for t in x.trimestres} == {None} and x.trimestres[0].beneficio_neto_musd == 20
+    assert any("no suman los doce meses en ventas" in a for a in s.avisos)
+
+
+def test_correcciones_solo_de_los_ultimos_tres_anos() -> None:
+    h = pd.DataFrame([{"concepto": "ventas", "inicio": T("2017-01-01"), "fin": T("2017-12-31"), "etiqueta": "x", "valor": x,
+                       "fecha_publicacion": T(dia)} for x, dia in ((100e6, "2018-02-01"), (90e6, "2018-06-10"))])
+    assert e._correcciones(h, date(2021, 6, 9)) and e._correcciones(h, F) == []
+    assert e._correcciones(h, date(2021, 6, 9), sin_ventas=True) == []                  # en un banco, «ventas» es una partida
 
 
 def test_faltan_trimestres_y_recuento_con_aviso(mundo) -> None:

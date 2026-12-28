@@ -41,23 +41,24 @@ def test_la_reserva_sale_de_una_regla_fija():
     assert sum(p["reserva"] for p in PREGUNTAS) == 33
 
 
+#: Tools posteriores al examen: ninguna pregunta las cubre todavía.
+SIN_EXAMINAR = {"get_fundamentales", "comparar_fundamentales", "get_calendario"}
+
+
 def test_cada_tool_es_necesaria_en_cuatro():
     """Necesaria: la única que vale en su grupo."""
     from collections import Counter
 
     n = Counter(g[0] for p in PREGUNTAS for g in p["tools"] if len(g) == 1)
-    assert set(n) == {t.nombre for t in catalogo()} and min(n.values()) >= 4
+    assert set(n) == {t.nombre for t in catalogo()} - SIN_EXAMINAR and min(n.values()) >= 4
 
 
 def test_las_pendientes_no_se_examinan():
     """Las de las tools de empresas y calendario esperan a que sus datos estén corregidos."""
     pendientes = e.cargar_preguntas(EXAMEN / "preguntas_pendientes.yaml")
+    assert {t for p in pendientes for g in p["tools"] for t in g} >= SIN_EXAMINAR
     assert len(pendientes) == 12 and not {p["id"] for p in pendientes} & {p["id"] for p in PREGUNTAS}
     assert not any("esperado" in str(p) for p in pendientes)
-
-
-#: Tools posteriores al examen: ninguna pregunta las cubre todavía.
-SIN_EXAMINAR = {"get_fundamentales", "comparar_fundamentales", "get_calendario"}
 
 
 def test_las_22_tools_aparecen():

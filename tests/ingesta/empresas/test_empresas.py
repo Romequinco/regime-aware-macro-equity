@@ -84,6 +84,8 @@ def test_parsear_aceptacion_de_la_api():
 
 @pytest.mark.parametrize("filing, aceptacion, esperado", [
     (date(2024, 11, 1), datetime(2024, 11, 1, 6, 1), date(2024, 11, 1)),      # antes de abrir: mismo día
+    (date(2024, 10, 31), datetime(2024, 10, 31, 16, 0), date(2024, 11, 1)),   # en punto: el cierre ya ha pasado
+    (date(2024, 10, 31), datetime(2024, 10, 31, 15, 59, 59), date(2024, 10, 31)),
     (date(2024, 10, 31), datetime(2024, 10, 31, 16, 30), date(2024, 11, 1)),  # tras el cierre: día siguiente
     (date(2024, 2, 2), datetime(2024, 2, 2, 16, 5), date(2024, 2, 5)),        # viernes tras cierre: lunes
     (date(2024, 7, 3), datetime(2024, 7, 3, 16, 45), date(2024, 7, 5)),       # víspera del 4 de julio

@@ -206,6 +206,7 @@ def test_deuda_que_no_cuadra_con_intereses_o_pasivo() -> None:
         return (f := estados.calcular_foto(v, b))["deuda"], f["deuda_tipo"]
     assert foto(300e6, 15e6) == (300e6, "total")
     assert foto(12e6, 50e6) == (None, "no_cuadra")                      # Prologis, 2012; Ford, 2020
+    assert foto(100e6, 14e6)[1] == "total" and foto(100e6, 16e6)[1] == "no_cuadra"      # el límite, 15 %
     assert foto(700e6, 15e6) == (None, "no_cuadra")                     # más deuda que pasivo
     assert foto(1e6, 0.4e6) == (1e6, "total")                           # intereses de nada: no dicen nada
 
@@ -213,7 +214,12 @@ def test_deuda_que_no_cuadra_con_intereses_o_pasivo() -> None:
 def test_acciones_tras_una_fusion_o_una_media_erronea() -> None:
     assert estados.elegir_acciones(2.43e9, None, 0.6e9, 0.5e9) == (2.43e9, "portada")           # Warner Bros. Discovery, 2022
     assert estados.elegir_acciones(920e6, None, 40e6, 919e6) == (920e6, "portada")              # Fifth Third, 2011
-    assert estados.elegir_acciones(920e6, None, 40e6, None) == (40e6, "media_diluida")          # sin anterior no hay con qué ver
+
+
+@pytest.mark.parametrize("previo", [135.1e6, None])
+def test_portada_y_media_que_se_contradicen_no_dan_numero(previo) -> None:                      # AIG, 25-02-2011
+    assert estados.elegir_acciones(1795.5e6, None, 136.6e6, previo) == (None, "contradictorio")
+    assert estados.elegir_acciones(500e6, None, 136.6e6, previo) == (500e6, "portada")          # menos de cinco veces: con aviso
 
 
 def _cf(**etiquetas) -> dict:
@@ -232,6 +238,100 @@ def test_beneficio_de_los_accionistas_segun_el_bpa(comun, total, bpa, esperado) 
          "WeightedAverageNumberOfDilutedSharesOutstanding": 427e6}
     d = estados.elegir_hechos(_cf(**x, **({} if bpa is None else {"EarningsPerShareDiluted": bpa})))
     assert d.loc[d["concepto"] == "beneficio_neto", "valor"].tolist() == [esperado]
+
+
+def _anio(v, concepto, valores, anio=2019, acumulados=True) -> None:
+    """Cuatro trimestres; con ``acumulados``, el cuarto solo sale del año entero."""
+    limites = [(D(anio, m, 1), D(anio, m + 2, 30 if m + 2 in (6, 9) else 31)) for m in (1, 4, 7, 10)]
+    for (a, b), x in zip(limites[:3] if acumulados else limites, valores, strict=False):
+        v.poner(concepto, a, b, float(x))
+    v.poner(concepto, limites[0][0], limites[2][1], float(sum(valores[:3])))
+    v.poner(concepto, limites[0][0], limites[3][1], float(sum(valores)))
+
+
+def test_trimestres_de_un_banco_suman_las_dos_partes() -> None:         # Fifth Third: «ventas» era una partida de 22 M
+    v, fin = estados.Vista(), D(2019, 12, 31)
+    _anio(v, "ventas", (5, 5, 5, 5))
+    _anio(v, "interes_neto", (60, 61, 62, 63))
+    _anio(v, "otros_ingresos", (40, 41, 42, 43))
+    _anio(v, "beneficio_neto", (10, 11, 12, 13))
+    q, vacias = estados.trimestres(v, fin, 4)
+    assert [t["ventas"] for t in q] == [106, 104, 102, 100] and [t["beneficio_neto"] for t in q] == [13, 12, 11, 10] and not vacias
+    assert sum(t["ventas"] for t in q) == estados.calcular_foto(v, fin)["ventas"]
+
+
+def test_un_trimestre_con_la_cifra_del_ano_se_saca_por_resta() -> None:                         # Oracle, 2022
+    v, fin = estados.Vista(), D(2019, 12, 31)
+    _anio(v, "ventas", (97, 104, 105, 118))
+    v.poner("ventas", D(2019, 10, 1), fin, 424.0)
+    q, vacias = estados.trimestres(v, fin, 2)                           # se comprueban los cuatro aunque se pidan dos
+    assert [t["ventas"] for t in q] == [118, 105] and not vacias
+
+
+def test_trimestres_que_no_suman_el_ano_se_vacian() -> None:            # Murphy, 2014: el año, ya sin el negocio separado
+    v, fin = estados.Vista(), D(2019, 12, 31)
+    _anio(v, "ventas", (100, 100, 100, 100), acumulados=False)
+    _anio(v, "beneficio_neto", (10, 11, 12, 13))
+    v.poner("ventas", D(2019, 1, 1), fin, 416.0)                        # un 4 %: redondeos y reclasificaciones
+    q, vacias = estados.trimestres(v, fin, 4)
+    assert [t["ventas"] for t in q] == [100] * 4 and not vacias
+    v.poner("ventas", D(2019, 1, 1), fin, 200.0)
+    q, vacias = estados.trimestres(v, fin, 4)
+    assert vacias == {"ventas"} and [t["ventas"] for t in q] == [None] * 4 and q[0]["beneficio_neto"] == 13
+
+
+def test_trimestres_en_miles_en_el_informe_anual() -> None:             # Harley-Davidson, 10-K de 2012
+    q1, anio = (D(2012, 1, 1), D(2012, 4, 1)), (D(2012, 1, 1), D(2012, 12, 31))
+    d = pd.DataFrame([("beneficio_neto", *q1, 172.0e6, "q"), ("beneficio_neto", D(2011, 12, 31), D(2012, 3, 31), 0.172e6, "k"),
+                      ("beneficio_neto", D(2012, 10, 1), anio[1], 0.0706e6, "k"), ("beneficio_neto", *anio, 623.9e6, "k"),
+                      ("impuestos", *q1, 50e6, "q"), ("impuestos", *q1, 20e6, "k")],
+                     columns=["concepto", "inicio", "fin", "valor", "accession"])
+    d = d.assign(form="10-K", presentado=[D(2012, 5, 1) if a == "q" else D(2013, 2, 22) for a in d["accession"]])
+    x = estados.sin_erratas(d.assign(fecha_publicacion=d["presentado"]))
+    assert x["valor"].tolist() == [172.0e6, 50e6, 623.9e6, 20e6]        # el año y otras correcciones, sí
+
+
+def test_ventas_sin_impuestos_especiales() -> None:                     # Philip Morris, 2018
+    x = {"RevenueFromContractWithCustomerIncludingAssessedTax": 79823e6}
+    d = estados.elegir_hechos(_cf(**x))
+    assert d["valor"].tolist() == [79823e6]                             # si es lo único que da, vale
+    d = estados.elegir_hechos(_cf(**x, RevenueFromContractWithCustomerExcludingAssessedTax=29625e6))
+    assert d["valor"].tolist() == [29625e6]
+
+
+@pytest.mark.parametrize(("cifras", "previa", "esperado"), [
+    ({"deuda_largo": 1500, "deuda_largo_y_alquiler": 9638, "deuda_vence": 188}, None, 9826),                     # Halliburton, 2020
+    ({"deuda_largo": 9941, "deuda_largo_y_alquiler": 13104, "deuda_corto": 3163}, None, 13104),                  # UPS: ya lo incluye
+    ({"deuda_largo": 9941, "deuda_largo_y_alquiler": 11000, "deuda_corto": 3163}, None, 13104),                  # poca diferencia
+    ({"deuda_largo_y_vence": 988, "deuda_corto": 3146}, None, 4134),            # Adobe, 2019: más a corto que en «toda la deuda»
+    ({"deuda_largo_y_vence": 2138, "deuda_corto": 1497}, 3634, 3635),           # Adobe, 2024: solo cuadra la suma
+    ({"deuda_largo_y_vence": 2138, "deuda_corto": 1497}, 2200, 2138),
+    ({"deuda_largo_y_vence": 2138, "deuda_corto": 1497}, None, 2138),
+    ({"deuda_largo_y_vence": 23730, "deuda_corto": 15626, "deuda_vence": 4999}, 35975, 34357),                   # Chevron, 2019
+    ({"deuda_largo_y_vence": 23730, "deuda_corto": 15626, "deuda_vence": 4999}, None, 34357),
+    ({"deuda_largo": 3642, "deuda_vence": 3642, "deuda_corto": 375}, None, 4017),                                # Pitney Bowes, 2013
+    ({"deuda_largo": 1496, "deuda_vence": 1334, "deuda_corto": 2}, None, 2830),                                  # Parker, 2013
+    ({"deuda_largo": 496, "deuda_vence": 499}, None, 995),                                                       # Fortinet, 2025
+    ({"deuda_parte": 2617, "deuda_garantizada": 2246, "deuda_largo_y_vence": 2246}, None, 4863)])                # Essex, 2015
+def test_deuda_a_la_que_le_faltaba_una_parte(cifras, previa, esperado) -> None:
+    dia, v = D(2025, 3, 31), estados.Vista()
+    for c, x in cifras.items():
+        v.poner(c, None, dia, float(x))
+    assert estados.deuda(v, dia, previa)[0] == esperado
+
+
+@pytest.mark.parametrize(("balance", "esperado"), [(59, 100), (61, 61)])
+def test_cuando_el_balance_es_solo_una_parte(balance, esperado) -> None:
+    dia, v = D(2025, 3, 31), estados.Vista()
+    v.poner("deuda_largo", None, dia, float(balance))
+    v.poner("deuda_largo_y_vence", None, dia, 100.0)
+    assert estados.deuda(v, dia)[0] == esperado
+
+
+def test_con_dos_informes_el_mismo_dia_vale_el_ultimo() -> None:
+    d = _ventas([("ventas", 100e6, "10-K", "a", D(2021, 2, 1)), ("ventas", 90e6, "10-K/A", "b", D(2021, 2, 1))])
+    for orden in (d, d.iloc[::-1]):
+        assert estados.compactar(orden)["valor"].tolist() == [90e6]
 
 
 def test_trimestres_de_16_semanas() -> None:

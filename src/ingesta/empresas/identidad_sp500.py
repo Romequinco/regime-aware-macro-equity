@@ -50,6 +50,8 @@ A_MANO: dict[str, list[tuple[int, str | None, str | None]]] = {
     "VTRS": [(69499, None, "2015-02-27"), (1623613, "2015-02-27", "2020-11-16"), (1792044, "2020-11-16", None)],
     "DXC": [(23082, None, "2017-04-01"), (1688568, "2017-04-01", None)],
     "LLL-201906": [(1056239, None, "2016-12-31"), (1039101, "2016-12-31", None)],
+    # Nace al fusionarse AmSurg (de quien es la serie de precios) y la Envision de antes: hasta su primer informe, sin cuentas
+    "EVHC-201810": [(1678531, "2017-03-01", None)],
     # Dos empresas con el mismo ticker o nombre, o que cambió de nombre
     "CB-201601": [(20171, None, None)], "CB": [(896159, None, None)], "AGN-201503": [(850693, None, None)],
     "PLD": [(1045609, None, None)], "PLD-201106": [(899881, None, None)], "SUN-201210": [(95304, None, None)],

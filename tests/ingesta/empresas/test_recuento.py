@@ -59,6 +59,62 @@ def test_sin_informe_anterior() -> None:
     assert _factor(i, ("2021-02-05", 2.0))[0] is None                       # entre el recuento y el informe: no se sabe
 
 
+def test_un_split_poco_despues_del_informe_puede_estar_ya_contado() -> None:
+    i = [_inf(100e6, "2021-01-31", "2021-02-05", "2020-12-31"), _inf(200e6, "2021-04-30", "2021-05-05", "2021-03-31")]
+    assert _factor(i, ("2021-06-10", 2.0)) == (1.0, None)                   # a 36 días, anunciado: la portada ya lo trae
+    assert _factor(i, ("2021-06-25", 2.0)) == (2.0, None)                   # a 51 días no podía saberlo
+
+
+def test_un_split_el_mismo_dia_del_recuento_ya_esta_contado() -> None:
+    i = [_inf(100e6, "2021-01-31", "2021-02-05", "2020-12-31"), _inf(145e6, "2021-04-30", "2021-05-05", "2021-03-31")]
+    assert _factor(i, ("2021-04-30", 2.0)) == (1.0, None)
+
+
+# --- Recuentos dudosos: los casos son reales; el número es el de la portada -----------------------
+def _dos(antes, ahora, media, balance=None, media_antes=None, tipo="portada", cambios=()):
+    i = [_inf(antes, "2018-08-01", "2018-08-10", "2018-06-30") | {"acciones_diluidas": media_antes or antes, "acciones_balance": None},
+         _inf(ahora, "2018-11-01", "2018-11-09", "2018-09-30", tipo) | {"acciones_diluidas": media, "acciones_balance": balance}]
+    return r.duda(i, [(T(d), x, r.clasificar(x)) for d, x in cambios])
+
+
+@pytest.mark.parametrize(("antes", "ahora", "media", "balance"), [
+    (88.4e6, 122.9e6, 92.1e6, 88.7e6),                                      # Corpay, 2018
+    (67.3e6, 46.2e6, 57.1e6, 67.3e6),                                       # Martin Marietta, 2015
+    (854e6, 663e6, 857e6, 855e6),                                           # Exelon, 2013
+    (491e6, 954e6, 493e6, None),                                            # Kroger, 2015
+    (661e6, 902e6, 672e6, 661e6)])                                          # Fifth Third, 2026: una fusión; entonces no se distingue
+def test_portada_que_se_aparta_de_todo_lo_demas(antes, ahora, media, balance) -> None:
+    assert "se aparta" in _dos(antes, ahora, media, balance)
+
+
+@pytest.mark.parametrize(("antes", "ahora", "media", "balance"), [
+    (100e6, 110e6, 100e6, None),                                            # un 10 %: lo normal
+    (100e6, 160e6, 158e6, None),                                            # la media ya lo dice
+    (100e6, 150e6, 110e6, 149e6),                                           # el balance da lo mismo
+    (150e6, 152e6, 110e6, None),                                            # el informe anterior, también
+    (100e6, 101e6, 100.0, None)])                                           # una media en otra escala no dice nada
+def test_portada_que_algo_respalda(antes, ahora, media, balance) -> None:
+    assert _dos(antes, ahora, media, balance) is None
+
+
+def test_split_que_aun_no_se_ve_en_el_precio() -> None:                     # Eaton, 25-02-2011
+    x = {"antes": 168.3e6, "ahora": 340.4e6, "media": 339.5e6, "media_antes": 170.3e6}
+    assert "split" in _dos(**x)
+    assert _dos(**x, cambios=[("2018-10-15", 2.0)]) is None                 # ya se ve
+    assert _dos(**{**x, "ahora": 290e6, "media": 289e6}) is None            # 1,7 veces: una fusión que la media recoge
+
+
+def test_media_diluida_que_salta() -> None:                                 # TKO, 2026: de 194,6 M a 75,9 M
+    assert "cambia mucho" in _dos(194.6e6, 75.9e6, 75.9e6, tipo="media_diluida")
+    assert _dos(194.6e6, 160e6, 160e6, tipo="media_diluida") is None
+
+
+def test_sin_informe_anterior_solo_cuenta_la_media() -> None:
+    i = _inf(117e6, "2017-02-24", "2017-03-01", "2016-12-31")
+    assert "casi dobla" in r.duda([i | {"acciones_diluidas": 59e6}], [])
+    assert r.duda([i | {"acciones_diluidas": 100e6}], []) is None and r.duda([i | {"acciones": None}], []) is None
+
+
 def test_mezcla_solo_estorba_hasta_el_siguiente_recuento() -> None:         # Motorola, 2011
     i = [_inf(2349e6, "2010-10-02", "2010-11-03", "2010-10-02")]
     assert _factor(i, ("2011-01-04", 0.2442))[0] is None
