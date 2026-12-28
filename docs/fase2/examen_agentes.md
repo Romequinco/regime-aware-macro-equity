@@ -1,8 +1,123 @@
 # Examen de los agentes: ¿saben usar las 22 tools?
 
-Fecha: 2026-12-28. Modelo examinado: Sonnet. Código en [`tests/herramientas/examen_agentes`](../../tests/herramientas/examen_agentes);
-notas por pregunta [antes](../../tests/herramientas/examen_agentes/resultados_2026-12-28.json) y
+Fecha: 2026-12-28. Modelo examinado: Sonnet. Código en [`tests/herramientas/examen_agentes`](../../tests/herramientas/examen_agentes).
+Notas por pregunta: [examen ampliado](../../tests/herramientas/examen_agentes/resultados_2026-12-28_ampliado.json) y, del examen
+de 40, [antes](../../tests/herramientas/examen_agentes/resultados_2026-12-28.json) y
 [después](../../tests/herramientas/examen_agentes/resultados_2026-12-28_mejoras.json) de las mejoras.
+
+## Examen ampliado: 104 preguntas
+
+**102 de 104 aprobadas (98 %). Nota media: 9,90 sobre 10.** Ningún examen anulado. Las tools no han cambiado desde el examen de 40.
+
+| Grupo | Aprobadas | Nota |
+|---|---|---|
+| **Todas** | **102 de 104** | **9,90** |
+| Ajuste | 70 de 71 | 9,91 |
+| Reserva, no vista hasta el final | 32 de 33 | 9,87 |
+| Con campos | 60 de 62 | 9,93 |
+| Abiertas | 42 de 42 | 9,85 |
+| Macro | 21 de 21 | 9,93 |
+| Equity | 20 de 20 | 10,00 |
+| Risk | 22 de 22 | 9,95 |
+| Portfolio | 19 de 21 | 9,70 |
+| CIO | 20 de 20 | 9,90 |
+
+- **La reserva sale casi igual que el ajuste.** No hay señal de que los textos estén hechos a medida de las preguntas conocidas.
+- **Quitar ayudas no baja los aciertos, pero sí gasta más:** 4,7 llamadas por pregunta abierta frente a 1,8 con campos.
+- **Por tool, 19 de 22 aprueban todo.** Las otras: `simular_cartera` 5 de 6, `get_riesgo` 5 de 6 y `get_momentum` 3 de 4. Las dos
+  últimas, por la misma pregunta (po14). Cada tool es necesaria en 4 preguntas o más.
+
+### Cuánto hay de azar
+
+Se repitió una muestra fija de 20 preguntas (4 por agente, elegidas por sorteo antes de examinar): tres vueltas en total, contando
+la del examen.
+
+| | Vuelta 1 | Vuelta 2 | Vuelta 3 |
+|---|---|---|---|
+| Aprobadas | 20 de 20 | 20 de 20 | 20 de 20 |
+| Nota | 9,90 | 9,93 | 9,90 |
+
+- **Por repetir las mismas preguntas, la nota apenas se mueve:** 9,90 ± 0,01. Ninguna pregunta cambió de aprobada a suspensa.
+- **Por haber elegido estas 104 y no otras, el margen es mayor:** 9,90 ± 0,07, y entre el 93,3 % y el 99,5 % de aprobadas. Es el
+  margen que hay que citar. En la reserva sola va del 84,7 % al 99,5 %.
+- **La muestra no incluye las dos preguntas falladas,** así que no dice si esas dos son azar.
+
+Son márgenes del 95 %.
+
+### Los dos fallos
+
+| Pregunta | Qué pasó | Causa |
+|---|---|---|
+| po1 | «Desde enero de 2010»: el agente invirtió el 2009-12-31; la solución, el 2010-01-29. La peor caída sale −10,06 % en vez de −10,43 % | La pregunta y el texto de la tool son ambiguos. Contar enero entero también es razonable |
+| po14 (reserva) | Pedía la peor caída en cinco años de FXI, que solo tenía tres de historia. El agente dio la cifra correcta (−21,26 %) en el texto, avisando, pero dejó vacío el campo | Corrección estricta: el campo cuenta y el texto no |
+
+Ninguno de los dos es un dato inventado ni una tool mal elegida. Se quedan como suspensos: las reglas estaban escritas antes.
+
+En las otras 102 solo se pierden puntos por una cosa: **pasarse de llamadas** (13 preguntas).
+
+### Propuestas de texto, sin aplicar
+
+Salen solo de las preguntas de ajuste. Ninguna es urgente.
+
+**1. `simular_cartera`, campo `desde` (po1).** Falla en 3 de las 4 veces que se ha preguntado.
+
+- **Actual:** «Inicio (AAAA-MM-DD); se invierte al primer fin de mes. Sin él, 10 años antes de la consulta.»
+- **Propuesto:** «Inicio (AAAA-MM-DD); se invierte al primer fin de mes desde ese día. Para «desde enero de 2010» pasa 2010-01-01:
+  invierte el 2010-01-29. Di en la respuesta el `desde` que devuelve la tool. Sin él, 10 años antes de la consulta.»
+
+**2. Skill `consultar_datos`, para gastar menos.** En ri19, una pregunta abierta llegó a 22 llamadas; con una se podía contestar.
+
+- **Actual:** «**Una foto basta para empezar.** Pide series sueltas solo si te falta algo.»
+- **Propuesto:** «**Una foto basta para empezar.** Pide series sueltas solo si te falta algo. Antes de cada llamada nueva, piensa si
+  puede cambiar tu respuesta; si no, contesta ya. Con cuatro llamadas suele sobrar.»
+
+**3. Skill `consultar_datos`, para no pedir tools ajenas.** Pasó en 6 de las 144 sesiones, siempre sin daño: la tool avisa y el
+agente sigue.
+
+- **Actual:** «Usa solo las que te aparezcan: no todos los agentes las tienen todas.»
+- **Propuesto:** «Esta tabla es común a los cinco agentes y nombra tools que quizá no tengas. Antes de llamar a una, comprueba que
+  está en tu lista; si no está, no la pruebes.»
+
+### Qué cambiaría con datos nuevos
+
+La fecha de cada pregunta es fija, así que añadir meses no cambia las soluciones. Hay seis excepciones, marcadas con
+`cambiaria_si` en el fichero de preguntas:
+
+| Preguntas | Cambian si |
+|---|---|
+| ma7, ma19, ri20, ci19 | se acreditan las fechas de los documentos de bancos centrales. Hoy la respuesta buena es «no hay documento» |
+| ci3 | se calcula el régimen más allá del 2026-05-29 |
+| ma5 | se añade el PMI del ISM |
+
+### Preparadas y sin examinar
+
+[`preguntas_pendientes.yaml`](../../tests/herramientas/examen_agentes/preguntas_pendientes.yaml) guarda 12 preguntas para
+`get_fundamentales`, `comparar_fundamentales` y `get_calendario`, cuatro por tool. Faltan sus soluciones: se calcularán cuando
+las tres estén en `main`, porque sus cifras van a cambiar.
+
+### Cómo se hizo y qué límites tiene
+
+- **Preguntas:** las 40 de antes y 64 nuevas. Las nuevas traen más casos difíciles: encadenar tools, elegir entre parecidas,
+  festivos, años noventa, quiebras, datos corregidos, preguntas sin respuesta y premisas falsas.
+- **Abiertas (42):** como las haría una persona, sin campos y sin recordar que se puede dejar vacío.
+- **Reserva (33):** la mitad de las preguntas nuevas de cada agente, por sorteo. Las 13 antiguas pasan a ajuste.
+- **Soluciones:** calculadas leyendo los Parquet, sin las tools, antes de examinar. Otro agente revisó las 64 nuevas y coincidió en
+  todas las cifras. También ajustó unos 30 patrones de texto.
+- **El corrector se corrigió antes de abrir la reserva,** por tres falsos fallos vistos en ajuste: el 50 de «media de 50 sesiones»
+  contaba como cifra inventada, no valía citar el fichero de la tool y «histórica» no casaba por la tilde. Sin ese arreglo, el
+  ajuste daría 69 de 71 y 9,87. Después de abrir la reserva no se ha tocado nada.
+- **Las abiertas se corrigen con más manga ancha.** Basta con que el texto contenga el dato y el aviso. El 42 de 42 dice que no hay
+  errores de datos, no que las respuestas sean perfectas. Quien organiza el examen leyó la parte principal de las 42 y no vio
+  ninguna aprobada con la conclusión equivocada.
+- **ri19 es el caso más discutible.** La tool dice que abril de 2020 se parece a enero de 2016. El agente lo cuenta, pero en una
+  de las vueltas aconseja no fiarse. Aprueba, y el consejo es sensato.
+- **Solo se ha medido Sonnet, con una pregunta suelta cada vez.** No mide una conversación larga ni a los cinco agentes juntos.
+- **El examen está cerca del techo.** Sirve para detectar si algo se estropea; para ver mejoras harían falta preguntas más duras.
+- **Esta reserva ya está vista.** El próximo cambio de textos necesitará preguntas nuevas para medirlo a ciegas.
+
+---
+
+Lo que sigue es el examen anterior, de 40 preguntas.
 
 ## Resultado después de las mejoras
 
@@ -179,5 +294,5 @@ python tests/herramientas/examen_agentes/ejecutor.py preparar <carpeta>        #
 python tests/herramientas/examen_agentes/corrector.py <carpeta> --transcripciones <carpeta> --salida notas.json
 ```
 
-Hacen falta `INGESTA_CORPUS_DIR` y `PYTHONPATH=src`. Si cambias un texto, repite primero las 27 de ajuste y deja las 13 de reserva
-para el final. Los tests normales no lanzan ningún modelo.
+Hacen falta `INGESTA_CORPUS_DIR` y `PYTHONPATH=src`. Si cambias un texto, repite primero las de ajuste y deja las de reserva
+para el final. El corrector no enseña los fallos de la reserva si no se le pasa `--ver-reserva si`. Los tests normales no lanzan ningún modelo.

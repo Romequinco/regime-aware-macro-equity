@@ -88,8 +88,10 @@ dato suelto o su historia. `buscar_series` va antes si no sabes el id o el ticke
   días comunes.
 - **Rentabilidad.** Las de `mercado.py` dicen siempre cuál usan: `total` (con dividendos), `precio` o `nivel` (el VIX o un
   tipo de interés no son activos).
-- **Tiempo.** Casi todas tardan menos de 2 s con los datos ya cargados. `get_amplitud` y `comparar_acciones` leen
-  cientos de tickers y pueden tardar unos 10 s.
+- **Tiempo.** Con los datos ya cargados, `get_amplitud` y `comparar_acciones` tardan alrededor de medio segundo y casi
+  todas las demás menos de 1 s; `get_curva_tipos` y `simular_cartera` pueden llegar a 2-3 s.
+- **Memoria caché.** Guarda ficheros ya leídos, no respuestas: el filtro por fecha se aplica en cada consulta. Si el
+  fichero cambia, se vuelve a leer. Lo vigila `tests/herramientas/test_rapidez_tools.py`.
 
 ### Detalle de las tools de lectura
 

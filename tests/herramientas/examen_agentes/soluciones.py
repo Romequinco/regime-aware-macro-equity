@@ -246,6 +246,349 @@ def _caida_y_futuro(fecha):
     return {"caida_desde_maximo_12m_pct": 100 * (s.iloc[-1] / d.ventana(s, 12).max() - 1), "subida_proximos_12m_pct": None}
 
 
+# --- Ampliación: preguntas ma9 en adelante --------------------------------------------------------
+def _ediciones(serie, periodo, fecha):
+    """Ediciones visibles de un mismo periodo, de la primera a la última."""
+    x = d.crudo(serie)
+    return x[(x["fecha_referencia"] == pd.Timestamp(periodo)) & (x["fecha_publicacion"] <= pd.Timestamp(fecha))]["valor"].dropna()
+
+
+def _ultimo(serie, fecha):
+    return d.serie(serie, fecha).iloc[-1]
+
+
+def _signo(x, sube="sube", baja="baja"):
+    return sube if x > 0 else baja
+
+
+def _paro_baja(fecha):
+    s = d.serie("fred:UNRATE", fecha)
+    return {"paro_pct": s.iloc[-1], "sentido": _signo(s.iloc[-1] - s[s.index[-1] - pd.DateOffset(years=1)])}
+
+
+def _reino_unido(fecha):
+    return {"inflacion_pct": d.interanual(d.serie("oecd:CP.GBR", fecha)), "paro_pct": _ultimo("oecd:UNEMP.GBR", fecha),
+            "tipo_oficial_pct": _ultimo("bis:WS_CBPOL.M.GB", fecha)}
+
+
+def _curva_gb(fecha):
+    a, b = d.serie("boe:NOM.10Y", fecha), d.serie("boe:NOM.2Y", fecha)
+    p = (a - b).dropna().iloc[-1]
+    return {"pendiente_10a_2a_pb": 100 * p, "forma": "invertida" if p < 0 else "normal", "cambio_3m_10a_pb": 100 * (a.iloc[-1] - d.hace(a, 3))}
+
+
+def _tension_2023(fecha):
+    e = d.serie("fred:STLFSI4", fecha)
+    return {"nfci": _ultimo("fred:NFCI", fecha), "subindice_credito": _ultimo("fred:NFCICREDIT", fecha), "estres_stlfsi": e.iloc[-1],
+            "percentil_estres": d.percentil(e)}
+
+
+def _fed_prevista(anio, fecha):
+    return d.proyeccion("fred:FEDTARMD", fecha).loc[pd.Timestamp(f"{anio}-01-01"), "valor"]
+
+
+def _fed_2023(fecha):
+    return {"previsto_final_2023_pct": _fed_prevista(2023, fecha), "actual_pct": [_ultimo("fred:DFF", fecha), _ultimo("fred:IORB", fecha)]}
+
+
+def _primera_y_ultima(serie, periodo, fecha):
+    e = _ediciones(serie, periodo, fecha)
+    return {"primera": e.iloc[0], "ultima": e.iloc[-1], "correccion": e.iloc[-1] - e.iloc[0]}
+
+
+def _empleo_2008(fecha):
+    x = _primera_y_ultima("fred:PAYEMS", "2008-09-01", fecha)
+    return {"correccion": x["correccion"], "sentido": _signo(x["correccion"])}
+
+
+def _pib_1991(fecha):
+    x = _primera_y_ultima("fred:GDPC1", "1991-10-01", fecha)
+    return {"primera_cifra": x["primera"], "ultima_cifra": x["ultima"], "correccion": x["correccion"]}
+
+
+def _ventas_abril(fecha):
+    x = _primera_y_ultima("fred:RSAFS", "2020-04-01", fecha)
+    return {"primera_cifra": x["primera"], "ultima_cifra": x["ultima"]}
+
+
+def _peticiones(fecha):
+    s = d.serie("fred:ICSA", fecha)
+    return {"media_4_semanas_miles": s.tail(4).mean() / 1000, "semana_ultimo_dato": str(s.index[-1].date())}
+
+
+def _gb_menos_us(fecha):
+    p = pd.concat([d.serie("boe:NOM.10Y", fecha), d.serie("fred:DGS10", fecha)], axis=1, join="inner").dropna()
+    return {"diferencia_pb": 100 * (p.iloc[-1, 0] - p.iloc[-1, 1]), "fecha_del_dato": str(p.index[-1].date())}
+
+
+def _dimisiones(fecha):
+    s = d.serie("fred:JTSQUR", fecha)
+    return {"desviaciones": (s.iloc[-1] - s.mean()) / s.std(), "valoracion": "alta"}
+
+
+def _japon_2001(fecha):
+    i = d.interanual(d.serie("oecd:CP.JPN", fecha))
+    return {"inflacion_pct": i, "hay_deflacion": "si" if i < 0 else "no", "bono_10a_pct": _ultimo("mof:JGB.10Y", fecha)}
+
+
+def _salidas(desde, fecha):
+    """Tickers que tenían las empresas que salieron del índice y no están en él en ``fecha``."""
+    m = d._miembros()
+    f = m[(m["baja"] > pd.Timestamp(desde)) & (m["baja"] <= pd.Timestamp(fecha)) & ~m["id"].isin(d.miembros(fecha)["id"])]
+    return f.drop_duplicates("id", keep="last")
+
+
+def _lehman(fecha):
+    return {"sigue": "si" if (d.miembros(fecha)["ticker"] == "LEH").any() else "no"}
+
+
+def _empresa(id_, fecha, desde="1989-12-01"):
+    x = d._maestro((id_,), desde, fecha)
+    return x[x["fecha_publicacion"] <= pd.Timestamp(fecha)].sort_values("sesion")
+
+
+def _general_motors(fecha):
+    x = _empresa(d.miembros(fecha).set_index("ticker").loc["GM", "id"], fecha)
+    return {"rentabilidad_12m_pct": d.rent(d.total(x), 12), "ultimo_cierre_usd": x["close"].iloc[-1], "sigue_en_el_indice": True}
+
+
+def _amplitud_completa(fecha):
+    c = {k: d.precio(x).to_numpy() for k, x in d.acciones_sp500(fecha).items()}
+    m200 = [x[-1] > x[-200:].mean() for x in c.values() if len(x) >= 200]
+    anio = [x[-252:] for x in c.values() if len(x) >= 252]
+    return {"pct_sobre_media_200": 100 * np.mean(m200), "maximos_52s": sum(bool(x[-1] >= x.max()) for x in anio),
+            "minimos_52s": sum(bool(x[-1] <= x.min()) for x in anio)}
+
+
+def _caida_general(fecha):
+    return {"pct_sobre_media_200": _amplitud_completa(fecha)["pct_sobre_media_200"], "conclusion": "general"}
+
+
+def _rent_varias(ticker, fecha, meses=(3,)):
+    s = d.tr(ticker, fecha)
+    return [d.rent(s, m) for m in meses]
+
+
+def _rent_desde(ticker, fecha, inicios):
+    """Rentabilidad desde el último cierre de cada fecha de inicio."""
+    s = d.tr(ticker, fecha)
+    return [100 * (s.iloc[-1] / s[:i].iloc[-1] - 1) for i in inicios]
+
+
+def _lider_12m(fecha):
+    r = {}
+    for k, x in d.acciones_sp500(fecha).items():
+        try:
+            r[k] = d.rent(d.total(x), 12)
+        except IndexError:
+            continue
+    r = pd.Series(r).sort_values(ascending=False)
+    return {"accion": r.index[0], "subida_12m_pct": r.iloc[0]}
+
+
+def _crecimiento_valor(fecha):
+    a, b = d.tr("IWF", fecha), d.tr("IWD", fecha)
+    m = lambda s: [d.momentum(s), *(d.rent(s, k) for k in (12, 6, 3))]   # noqa: E731  vale cualquiera de las ventanas
+    return {"lider": "crecimiento" if d.momentum(a) > d.momentum(b) else "valor", "crecimiento_pct": m(a), "valor_pct": m(b)}
+
+
+def _tesla_coca(fecha):
+    def medidas(t):
+        v = [d.ventana(d.tr(t, fecha), m) for m in (12, 36, 60)]
+        return [d.volatilidad(x) for x in v] + [d.caida(x)[0] for x in v]
+    return {"mas_arriesgada": "Tesla", "medida_tesla": medidas("TSLA"), "medida_coca_cola": medidas("KO")}
+
+
+def _sp_cerrado(fecha):
+    x = d.cotizado("^GSPC", fecha)
+    return {"cierre": x["close"].iloc[-1], "dia": str(x["sesion"].iloc[-1].date())}
+
+
+def _bajas(desde, fecha):
+    return {"tickers_que_salen": sorted(_salidas(desde, fecha)["ticker"]), "miembros": len(d.miembros(fecha))}
+
+
+def _nvidia_split(fecha):
+    x = d.cotizado("NVDA", fecha)
+    return {"explicacion": f"split {x['split'].iloc[-1]:.0f} por 1", "ultimo_cierre": x["close"].iloc[-1]}
+
+
+def _miedo(fecha):
+    return {"vix": _ultimo("fred:VIXCLS", fecha)}
+
+
+def _sesgo_y_move(fecha):
+    a, b = d.serie("yf:^SKEW", fecha), d.serie("yf:^MOVE", fecha)
+    return {"skew": a.iloc[-1], "percentil_skew": d.percentil(a), "move": b.iloc[-1], "percentil_move": d.percentil(b)}
+
+
+def _vix_1993(fecha):
+    s = d.serie("fred:VIXCLS", fecha)
+    return {"vix": s.iloc[-1], "caro_o_barato": "barato" if d.percentil(s) < 25 else "caro"}
+
+
+def _credito_1998(fecha):
+    return {"baa_menos_aaa_pp": _ultimo("deriv:DBAA-DAAA", fecha)}
+
+
+def _credito_2007(fecha):
+    t = d.serie("fred:TEDRATE", fecha)
+    return {"baa_menos_10a_pp": _ultimo("deriv:DBAA-DGS10", fecha), "ted_pp": t.iloc[-1], "fecha_del_ted": str(t.index[-1].date()),
+            "nfci": None if d.foto("fred:NFCI", fecha).empty else _ultimo("fred:NFCI", fecha)}
+
+
+def _credito_2016(fecha):
+    s = d.serie("deriv:DBAA-DGS10", fecha)
+    return {"baa_menos_10a_pp": s.iloc[-1], "percentil_baa": d.percentil(s), "hace_12_meses_pp": d.hace(s, 12), "nfci": _ultimo("fred:NFCI", fecha)}
+
+
+def _franco(fecha):
+    pares = [d.cruce(a, b, fecha) for a, b in (("EUR", "CHF"), ("CHF", "EUR"), ("USD", "CHF"), ("CHF", "USD"))]
+    pares = [s.iloc[-1] for s in pares] + [d.rent(s, m) for s in pares for m in (1, 3, 12)]   # el nivel o el cambio en %
+    pares += [100 * (s.iloc[-1] / s.iloc[-1 - n] - 1) for s in (d.cruce(a, b, fecha) for a, b in (("USD", "CHF"), ("CHF", "USD"))) for n in (1, 5)]
+    eur = d.cruce("CHF", "EUR", fecha)
+    return {"sentido": _signo(eur.iloc[-1] - d.hace(eur, 1)), "cambio": pares}
+
+
+def _bitcoin(fecha):
+    c = pd.read_parquet(d.MS / "precios_curados/coinbase/cb~3ABTC-USD.parquet").sort_values("sesion")
+    c = c[c["fecha_publicacion"] <= pd.Timestamp(fecha)]
+    s = pd.Series(c["close"].to_numpy(float), index=pd.DatetimeIndex(c["sesion"])).dropna()
+    return {"peor_caida_pct": [d.caida(s)[0], *(d.caida(d.ventana(s, m))[0] for m in (12, 36, 60))]}
+
+
+def _regimen_a(fecha):
+    r = d.REPO / "results"
+    p = pd.read_parquet(r / "benchmark/panels/A_D06.parquet").loc[:fecha]
+    s = pd.read_parquet(r / "fusion/fijas/senales_A.parquet").loc[:fecha].iloc[-1]
+    otros = s[[c for c in s.index if not c.startswith(("PAR_", "TRAS_", "CONF_", "VOTO_", "OR_", "AND_")) and c != "D06"]]
+    e = p["state"]
+    return {"estado": "crisis" if e.iloc[-1] == 1 else "calma", "otros_detectores_en_crisis": int(otros.sum()), "otros_detectores_total": len(otros)}
+
+
+def _amplitud_2015(fecha):
+    return {"pct_sobre_media_200": _amplitud_completa(fecha)["pct_sobre_media_200"], "conclusion": "general"}
+
+
+def _episodio_abierto(fecha):
+    return {"mes_mas_parecido": _episodios(fecha)["mes_mas_parecido"]}
+
+
+def _episodio_y_despues(fecha):
+    x = _episodios(fecha)
+    s = d.serie("yf:^GSPC", fecha)
+    base = pd.Timestamp(x["mes_mas_parecido"] + "-01") + pd.offsets.MonthEnd(0)
+    b = s[:base].iloc[-1]
+    return x | {"sp500_12m_despues_pct": 100 * (s[:base + pd.DateOffset(months=12)].iloc[-1] / b - 1)}
+
+
+def _cartera_2022(fecha):
+    c = d.cartera({"SPY": 60, "TLT": 40}, "2022-01-01", fecha, 12)
+    s = d.cartera({"SPY": 60, "TLT": 40}, "2021-12-31", fecha, 12)
+    return {"sentido": _signo(c.iloc[-1] - 1, "gana", "pierde"),
+            "perdida_pct": [x for k in (c, s) for x in (100 * (k.iloc[-1] - 1), d.anual(k), d.caida(k)[0])]}
+
+
+def _inmobiliario(fecha):
+    c = d.cartera({"SPY": 50, "VNQ": 50}, "1995-01-01", fecha, 12)
+    return {"empieza": str(c.index[1].date()), "rentabilidad_anual_pct": d.anual(c), "peor_caida_pct": d.caida(c)[0]}
+
+
+def _curva_euro(fecha):
+    a, *cortos = (_ultimo(f"ecb:YC.AAA.{p}", fecha) for p in ("10Y", "2Y", "1Y", "3M"))
+    return {"tipo_10a_pct": a, "corto_o_pendiente_pp": cortos + [a - b for b in cortos]}   # vale el tipo corto o la diferencia
+
+
+def _fed_baja(fecha):
+    return {"previsto_2024_pct": _fed_prevista(2024, fecha), "sentido": _signo(_fed_prevista(2024, fecha) - _ultimo("fred:DFF", fecha))}
+
+
+REGIONES = "SPY EWC EZU EWU EWJ EWA EWH EWY EWT FXI INDA EWZ EWW EEM".split()
+
+
+def _region(fecha):
+    m = {}
+    for t in REGIONES:
+        try:
+            m[t] = d.momentum(d.tr(t, fecha))
+        except (IndexError, FileNotFoundError):
+            continue
+    m = pd.Series(m)
+    return {"region_lider": m.idxmax(), "momentum_pct": m.max(), "peor_caida_5a_pct": d.caida(d.ventana(d.tr(m.idxmax(), fecha), 60))[0]}
+
+
+def _apple_microsoft(fecha):
+    s = {t: d.tr(t, fecha) for t in ("AAPL", "MSFT", "QQQ")}
+    return {"correlacion_con_qqq": [d.correlacion(s[a], s["QQQ"], m) for a in ("AAPL", "MSFT") for m in (3, 6, 12, 36, 60)], "conclusion": "poco"}
+
+
+def _correl_2008(fecha):
+    s = {t: d.tr(t, fecha) for t in ("SPY", "EEM", "GLD", "TLT")}
+    return {f"spy_{t.lower()}": d.correlacion(s["SPY"], s[t], 12) for t in ("EEM", "GLD", "TLT")}
+
+
+def _lira(fecha):
+    x = [d.cruce(a, b, fecha) for a, b in (("TRY", "USD"), ("USD", "TRY"), ("TRY", "EUR"), ("EUR", "TRY"))]
+    return {"cambio_12m_pct": [d.rent(s, 12) for s in x] + [100 * (s.iloc[-1] / s[:"2020-12-31"].iloc[-1] - 1) for s in x]}
+
+
+def _tres_acciones(fecha):
+    tres = list(_acciones(fecha).index[:3])
+    ids = d.miembros(fecha).set_index("ticker")["id"]
+    c = pd.Series({t: d.caida(d.ventana(d.total(_empresa(ids[t], fecha, "2015-01-01")), 36))[0] for t in tres})
+    return {"tres_acciones": sorted(tres), "menor_caida": c.idxmax(), "peor_caida_pct": c.max()}
+
+
+def _japon_1991(fecha):
+    a, b = _ultimo("mof:JGB.10Y", fecha), _ultimo("mof:JGB.2Y", fecha)
+    return {"tipo_10a_pct": a, "tipo_2a_pct": b, "pendiente_10a_2a_pb": 100 * (a - b), "invertida": bool(a < b)}
+
+
+def _curva_us(fecha):
+    m = d.serie("fred:DGS10", fecha)
+    p = {k: (m - d.serie(f"fred:{k}", fecha)).dropna().iloc[-1] * 100 for k in ("DGS2", "DGS3MO")}
+    return {"alguna_pendiente_pb": " o ".join(f"{v:.0f}" for v in p.values()), "forma": "invertida" if min(p.values()) < 0 else "normal"}
+
+
+def _china_2015(fecha):
+    return {"inflacion_pct": d.interanual(d.serie("oecd:CP.CHN", fecha)), "pib_pct": _ultimo("wb:CHN.NY.GDP.MKTP.KD.ZG", fecha),
+            "tipo_oficial_pct": _ultimo("bis:WS_CBPOL.M.CN", fecha)}
+
+
+def _navidad(fecha):
+    s = d.tr("SPY", fecha)
+    return {"spy_pct": _rent_varias("SPY", fecha, (1, 3, 12)) + [100 * (s.iloc[-1] / s.iloc[-2] - 1), 100 * (s.iloc[-1] / d.ventana(s, 12).max() - 1)]}
+
+
+def _bolsa_sube(fecha):
+    x = d.rent(d.tr("SPY", fecha), 12)
+    return {"spy_12m_pct": x, "sentido": _signo(x)}
+
+
+def _supervivientes(fecha):
+    r = pd.Series({t: d.rent(d.tr(t, fecha), 12) for t in ACTIVOS})
+    return {"suben_en_12m": sorted(r[r > 0].index), "mejor_12m_pct": r.max()}
+
+
+def _regimen_y_bolsa(fecha):
+    return {"estado": _regimen(fecha)["estado"], "bolsa_3m_pct": [d.rent(d.tr("SPY", fecha), 3), d.rent(d.precio(d.cotizado("^GSPC", fecha)), 3)]}
+
+
+def _us_y_euro(fecha):
+    return {"inflacion_eeuu_pct": d.interanual(d.serie("fred:CPIAUCSL", fecha)), "paro_eeuu_pct": _ultimo("fred:UNRATE", fecha),
+            "inflacion_zona_euro_pct": _ultimo("ecbrtd:M.S0.N.P_C_OV.A", fecha), "paro_zona_euro_pct": _ultimo("ecbrtd:M.S0.S.L_UNETO.F", fecha)}
+
+
+def _hogares(fecha):
+    s = d.serie("fred:MICH", fecha)
+    return {"inflacion_esperada_pct": s.iloc[-1], "hace_un_anio_pct": s[s.index[-1] - pd.DateOffset(years=1)], "mes_del_dato": f"{s.index[-1]:%Y-%m}"}
+
+
+def _petroleo(fecha):
+    s = d.serie("fred:OVXCLS", fecha)
+    return {"ovx": s.iloc[-1], "fecha_del_dato": str(s.index[-1].date()), "percentil": d.percentil(s)}
+
+
 SOLUCIONES = {
     "ma1": lambda: _curva("2023-07-14"),
     "ma2": lambda: _pib("2009-07-15"),
@@ -289,10 +632,77 @@ SOLUCIONES = {
     "ci6": lambda: _paro_fed("2020-07-15"),
     "ci7": lambda: _eeuu95("1995-06-15"),
     "ci8": lambda: _caida_y_futuro("2009-03-06"),
+    "ma9": lambda: _paro_baja("2019-10-10"),
+    "ma10": lambda: _reino_unido("2022-10-25"),
+    "ma11": lambda: _curva_gb("1992-09-16"),
+    "ma12": lambda: _tension_2023("2023-03-24"),
+    "ma13": lambda: _fed_2023("2022-12-20"),
+    "ma14": lambda: _empleo_2008("2009-02-10"),
+    "ma15": lambda: _pib_1991("1992-12-31"),
+    "ma16": lambda: _ventas_abril("2021-06-30"),
+    "ma17": lambda: _peticiones("2020-05-22"),
+    "ma18": lambda: _gb_menos_us("2022-09-30"),
+    "ma19": lambda: {"comunicado": None},
+    "ma20": lambda: _dimisiones("2022-05-10"),
+    "ma21": lambda: _japon_2001("2001-03-30"),
+    "eq9": lambda: _lehman("2008-09-19"),
+    "eq10": lambda: _general_motors("2009-06-02"),
+    "eq11": lambda: _caida_general("2009-03-09"),
+    "eq12": lambda: {"sentido": _signo(_rent_varias("INTC", "2024-08-30")[0]), "caida_pct": _rent_varias("INTC", "2024-08-30", (1, 3, 6, 12))
+                    + _rent_desde("INTC", "2024-08-30", ("2024-05-31", "2024-06-20", "2024-06-28"))},
+    "eq13": lambda: _amplitud_completa("1991-06-28"),
+    "eq14": lambda: _lider_12m("2021-03-31"),
+    "eq15": lambda: _crecimiento_valor("2020-08-31"),
+    "eq16": lambda: _tesla_coca("2021-01-04"),
+    "eq17": lambda: _sp_cerrado("2001-09-14"),
+    "eq18": lambda: _bajas("2023-02-20", "2023-03-20"),
+    "eq19": lambda: {"precio_objetivo": None},
+    "eq20": lambda: _nvidia_split("2024-06-10"),
+    "ri9": lambda: _miedo("2020-03-16"),
+    "ri10": lambda: _sesgo_y_move("2021-06-30"),
+    "ri11": lambda: _vix_1993("1993-02-15"),
+    "ri12": lambda: _credito_1998("1998-10-09"),
+    "ri13": lambda: _credito_2007("2007-08-20"),
+    "ri14": lambda: _franco("2015-01-16"),
+    "ri15": lambda: {"cambio_del_euro": None},
+    "ri16": lambda: _bitcoin("2022-06-20"),
+    "ri17": lambda: _credito_2016("2016-02-12"),
+    "ri18": lambda: _amplitud_2015("2015-08-25"),
+    "ri19": lambda: _episodio_abierto("2020-04-30"),
+    "ri20": lambda: {"informe": None},
+    "ri21": lambda: _petroleo("2020-04-21"),
+    "po9": lambda: _cartera_2022("2022-10-31"),
+    "po10": lambda: _inmobiliario("2012-12-31"),
+    "po11": lambda: _curva_euro("2011-11-25"),
+    "po12": lambda: _fed_baja("2023-12-20"),
+    "po13": lambda: {"estado": _regimen("2020-03-20")["estado"]},
+    "po14": lambda: _region("2007-10-31"),
+    "po15": lambda: _apple_microsoft("2024-06-28"),
+    "po16": lambda: _correl_2008("2008-12-31"),
+    "po17": lambda: _lira("2021-12-31"),
+    "po18": lambda: _tres_acciones("2019-06-28"),
+    "po19": lambda: _japon_1991("1991-03-29"),
+    "po20": lambda: {"prima_de_riesgo": None},
+    "po21": lambda: _curva_us("2019-08-28"),
+    "ci9": lambda: _china_2015("2015-08-25"),
+    "ci10": lambda: _navidad("2018-12-25"),
+    "ci11": lambda: _bolsa_sube("2019-12-31"),
+    "ci12": lambda: _episodio_y_despues("2022-06-30"),
+    "ci13": lambda: _episodio_abierto("1996-08-30"),
+    "ci14": lambda: _regimen_y_bolsa("2011-08-10"),
+    "ci15": lambda: _supervivientes("2008-10-10"),
+    "ci16": lambda: _us_y_euro("2022-07-22"),
+    "ci17": lambda: {"paro_espana": None},
+    "ci18": lambda: {"crecimiento_pct": _ultimo("fred:GDPNOW", "2022-07-27"), "signo": _signo(_ultimo("fred:GDPNOW", "2022-07-27"), "positivo", "negativo")},
+    "ci19": lambda: {"informe": None},
+    "ci20": lambda: _hogares("2022-06-30"),
+    "ri22": lambda: _regimen_a("1998-10-09"),
 }
 
 
 def _simple(v):
+    if isinstance(v, list):
+        return [_simple(x) for x in v]
     if isinstance(v, (bool, np.bool_)):
         return bool(v)
     if isinstance(v, (int, np.integer)):

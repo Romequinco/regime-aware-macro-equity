@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import re
 import warnings
+from dataclasses import dataclass
 from datetime import date, datetime
 
 import numpy as np
@@ -150,6 +151,60 @@ def _multiplicadores_dividendo(dividendo: np.ndarray, cierre: np.ndarray, sesion
     return m, avisos
 
 
+def _factores(split: np.ndarray, dividendo: np.ndarray, cierre: np.ndarray, sesiones: pd.Series, ticker: str
+              ) -> tuple[np.ndarray, np.ndarray, np.ndarray, list[str]]:
+    """``(splits posteriores, factor_splits, factor_dividendos, avisos)`` de las filas visibles de UN ticker, en orden de
+    sesión (as-traded). Es la única cuenta del ajuste: la usan ``ajustar_a_fecha`` y ``cierres_a_fecha``."""
+    p_posterior = _producto_posteriores(split)
+    factor_splits = 1.0 / p_posterior
+    m, avisos = _multiplicadores_dividendo(dividendo * factor_splits, cierre * factor_splits, sesiones, ticker)
+    return p_posterior, factor_splits, _producto_posteriores(m), avisos
+
+
+@dataclass(frozen=True)
+class CierresAjustados:
+    """Lo de ``ajustar_a_fecha`` que hace falta para comparar cierres, en vectores por sesión."""
+
+    sesion: np.ndarray
+    fecha_publicacion: np.ndarray
+    close: np.ndarray           # as-traded
+    volume: np.ndarray          # as-traded
+    close_aj_splits: np.ndarray
+    close_aj_total: np.ndarray
+    open_aj_total: np.ndarray | None   # solo si la tabla trae ``open``
+    avisos: list[str]           # dividendos que no se pueden ajustar
+
+
+#: Columnas que lee ``cierres_a_fecha``.
+COLUMNAS_CIERRES: tuple[str, ...] = ("ticker", "sesion", "close", "volume", "dividendo", "split", "fecha_publicacion")
+
+
+def cierres_a_fecha(precios_ticker: pd.DataFrame, fecha: FechaLike) -> CierresAjustados:
+    """Los cierres de ``ajustar_a_fecha`` (mismas filas, mismos valores) sin montar su tabla: para cientos de tickers a la
+    vez. Basta con ``COLUMNAS_CIERRES``."""
+    f = fecha_decision(fecha)
+    _comprobar_columnas(precios_ticker, COLUMNAS_CIERRES, "precios", ("sesion", "fecha_publicacion"))
+    if precios_ticker["ticker"].isna().any() or precios_ticker["ticker"].nunique() > 1:
+        raise ValueError("cierres_a_fecha espera un único ticker, sin nulos")
+    publicacion = precios_ticker["fecha_publicacion"].to_numpy("datetime64[ns]")
+    filas = np.flatnonzero(publicacion <= f.to_datetime64())
+    sesion = precios_ticker["sesion"].to_numpy("datetime64[ns]")
+    filas = filas[np.argsort(sesion[filas], kind="stable")]
+    sesion = sesion[filas]
+    if (sesion[1:] == sesion[:-1]).any() or np.isnat(sesion).sum() > 1:
+        raise ValueError("cierres_a_fecha: sesiones visibles repetidas (clave (ticker, sesion) del contrato)")
+    cierre, volumen, dividendo, split = (precios_ticker[c].to_numpy(dtype=REAL)[filas]
+                                         for c in ("close", "volume", "dividendo", "split"))
+    ticker = str(precios_ticker["ticker"].iloc[0]) if len(precios_ticker) else ""
+    _, factor_splits, factor_dividendos, avisos = _factores(split, dividendo, cierre, pd.Series(sesion), ticker)
+    ajustado = cierre * factor_splits
+    apertura = (precios_ticker["open"].to_numpy(dtype=REAL)[filas] * factor_splits * factor_dividendos
+                if "open" in precios_ticker else None)
+    return CierresAjustados(sesion=sesion, fecha_publicacion=publicacion[filas], close=cierre, volume=volumen,
+                            close_aj_splits=ajustado, close_aj_total=ajustado * factor_dividendos,
+                            open_aj_total=apertura, avisos=avisos)
+
+
 def ajustar_a_fecha(precios_ticker: pd.DataFrame, fecha: FechaLike, *, avisar: bool = True) -> pd.DataFrame:
     """Precios de UN ticker ajustados con lo que se sabía en ``fecha``.
 
@@ -189,28 +244,21 @@ def ajustar_a_fecha(precios_ticker: pd.DataFrame, fecha: FechaLike, *, avisar: b
         raise ValueError("ajustar_a_fecha: sesiones visibles repetidas (clave (ticker, sesion) del contrato)")
     out = vis.sort_values("sesion", kind="mergesort").reset_index(drop=True)
 
-    split = out["split"].to_numpy(dtype=REAL)
-    p_posterior = _producto_posteriores(split)
-    factor_splits = 1.0 / p_posterior
-    for c in _OHLC:
-        out[f"{c}_aj_splits"] = out[c].to_numpy(dtype=REAL) * factor_splits
-    out["volume_aj_splits"] = out["volume"].to_numpy(dtype=REAL) * p_posterior
-    out["dividendo_aj_splits"] = out["dividendo"].to_numpy(dtype=REAL) * factor_splits
-
     ticker = str(tickers[0]) if len(tickers) else ""
-    m, avisos = _multiplicadores_dividendo(out["dividendo_aj_splits"].to_numpy(),
-                                           out["close_aj_splits"].to_numpy(), out["sesion"], ticker)
+    dividendo = out["dividendo"].to_numpy(dtype=REAL)
+    p_posterior, factor_splits, factor_dividendos, avisos = _factores(
+        out["split"].to_numpy(dtype=REAL), dividendo, out["close"].to_numpy(dtype=REAL), out["sesion"], ticker)
     if avisos and avisar:
         for texto in avisos:
             warnings.warn(texto, RuntimeWarning, stacklevel=2)
-    factor_dividendos = _producto_posteriores(m)
-    for c in _OHLC:
-        out[f"{c}_aj_total"] = out[f"{c}_aj_splits"].to_numpy() * factor_dividendos
-    out["factor_splits"] = factor_splits
-    out["factor_dividendos"] = factor_dividendos
-
-    columnas = [c for c in out.columns if c not in COLUMNAS_AJUSTE] + list(COLUMNAS_AJUSTE)
-    out = out[columnas].astype({c: REAL for c in COLUMNAS_AJUSTE})
+    nuevas = {f"{c}_aj_splits": out[c].to_numpy(dtype=REAL) * factor_splits for c in _OHLC}
+    nuevas |= {f"{c}_aj_total": nuevas[f"{c}_aj_splits"] * factor_dividendos for c in _OHLC}
+    nuevas |= {"volume_aj_splits": out["volume"].to_numpy(dtype=REAL) * p_posterior,
+               "dividendo_aj_splits": dividendo * factor_splits, "factor_splits": factor_splits,
+               "factor_dividendos": factor_dividendos}
+    # todas de una vez: añadirlas una a una a la tabla costaba más que la cuenta
+    out = pd.concat([out[[c for c in out.columns if c not in COLUMNAS_AJUSTE]],
+                     pd.DataFrame(nuevas, columns=list(COLUMNAS_AJUSTE), index=out.index)], axis=1)
     out.attrs = {"avisos": avisos}
     return out
 

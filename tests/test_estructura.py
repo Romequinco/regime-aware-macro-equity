@@ -11,6 +11,7 @@ Corren en la CI sin datos. Fallan si alguien:
 """
 from __future__ import annotations
 
+import ast
 import re
 import subprocess
 
@@ -152,3 +153,19 @@ def test_nada_de_src_ni_tests_importa_el_examen_de_mercados() -> None:
     malos = [str(p.relative_to(rutas.ROOT)) for d in ("src", "tests") for p in (rutas.ROOT / d).rglob("*.py")
              if patron.search(p.read_text(encoding="utf-8", errors="ignore"))]
     assert not malos, malos
+
+
+def test_ninguna_constante_ni_funcion_definida_dos_veces() -> None:
+    """La segunda definición pisa a la primera sin avisar (pasó con ``SESIONES_EFECTIVO`` en ``mercado.py``)."""
+    repetidas = []
+    for ruta in sorted((rutas.ROOT / "src").rglob("*.py")):
+        vistos: set[str] = set()
+        for n in ast.parse(ruta.read_text(encoding="utf-8")).body:
+            if isinstance(n, (ast.FunctionDef, ast.ClassDef)):
+                nombres = [n.name]
+            else:
+                nombres = [t.id for t in getattr(n, "targets", [getattr(n, "target", None)])
+                           if isinstance(t, ast.Name) and not isinstance(n, (ast.AugAssign, ast.For))]
+            repetidas += [f"{ruta.name}:{n.lineno} {x}" for x in nombres if x in vistos and x != "_"]
+            vistos.update(nombres)
+    assert not repetidas

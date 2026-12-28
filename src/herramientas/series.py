@@ -90,19 +90,18 @@ _UNIDAD_DIFERENCIA = re.compile(
 
 
 # --- Huellas para las citas ---------------------------------------------------------------------
-_CACHE_HUELLAS: dict[str, tuple[tuple[int, int], Any]] = {}
+_CACHE_HUELLAS: dict[str, tuple[tuple[int, int, int], Any]] = {}
 
 
-def _firma(ruta: Path) -> tuple[int, int] | None:
+def _firma(ruta: Path) -> tuple[int, int, int] | None:
     try:
-        st = ruta.stat()
+        return almacen.firma_fichero(ruta)
     except FileNotFoundError:
         return None
-    return st.st_mtime_ns, st.st_size
 
 
 def _leer_json(ruta: Path) -> dict[str, Any] | None:
-    """Un JSON local (en caché por mtime y tamaño); None si falta o no se puede leer."""
+    """Un JSON local (en caché por ``almacen.firma_fichero``); None si falta o no se puede leer."""
     firma = _firma(ruta)
     if firma is None:
         return None
@@ -140,7 +139,7 @@ def huella_salida(nombre: str, ruta: Path) -> str | None:
 
 
 def huella_fichero(ruta: Path) -> str | None:
-    """sha256 de un fichero (en caché por mtime y tamaño); None si no existe."""
+    """sha256 de un fichero (en caché por ``almacen.firma_fichero``); None si no existe."""
     firma = _firma(ruta)
     if firma is None:
         return None

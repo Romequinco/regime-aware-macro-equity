@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import shutil
 from datetime import date
@@ -18,7 +19,7 @@ import pytest
 
 from herramientas import invocar
 from herramientas import mercado as m
-from ingesta.mercados_series import almacen, contrato, estado_3b, nube, supervivencia, visibilidad
+from ingesta.mercados_series import almacen, contrato, estado_3b, nube, supervivencia, timegate, visibilidad
 from ingesta.mercados_series import sp500_master as sp
 from ingesta.mercados_series import sp500_nube
 
@@ -155,6 +156,53 @@ def test_alterar_el_futuro_no_cambia_la_respuesta(mundos, monkeypatch, fecha) ->
     origen = [pd.read_parquet(mundos[f] / "origen.parquet") for f in ("igual", "otro")]
     antes = [o.loc[o["date"] <= T(F), "close"].to_numpy()[:50] for o in origen]
     assert not np.allclose(antes[0], antes[1])                          # el ajustado sí llevaba el futuro dentro
+
+
+def test_consultar_tarde_y_luego_pronto_no_ensena_el_futuro(mundos, monkeypatch) -> None:
+    """Las cachés no mezclan fechas: tras preguntar por 2026, 2025 responde igual que en un proceso nuevo."""
+    for futuro in ("igual", "otro"):
+        _apuntar(monkeypatch, mundos[futuro])
+        for cache in (sp._miembros, sp._tramos_en, sp._empresa, almacen._precios_curados):
+            cache.cache_clear()
+        limpia = _respuestas(date(2025, 6, 2))
+        tarde = _respuestas(date(2026, 11, 13))
+        assert _respuestas(date(2025, 6, 2)) == limpia != tarde
+
+
+def test_al_rehacer_las_tablas_se_sirven_las_nuevas(mundos, monkeypatch, tmp_path) -> None:
+    raiz = tmp_path / "corpus"
+    shutil.copytree(mundos["igual"], raiz)
+    _apuntar(monkeypatch, raiz)
+    antes = _respuestas(date(2026, 11, 13))
+    for t in sp.TABLAS_TOOLS:                                   # la actualización cambia los ficheros enteros
+        shutil.copy(mundos["otro"] / sp.CARPETA / f"{t}.parquet", raiz / sp.CARPETA / "nuevo.tmp")
+        (raiz / sp.CARPETA / "nuevo.tmp").replace(raiz / sp.CARPETA / f"{t}.parquet")
+        os.utime(raiz / sp.CARPETA / f"{t}.parquet")
+    despues = _respuestas(date(2026, 11, 13))
+    _apuntar(monkeypatch, mundos["otro"])
+    assert despues[1:] == _respuestas(date(2026, 11, 13))[1:] and despues[1:] != antes[1:]
+
+
+def test_leer_ventana_con_menos_columnas_da_las_mismas_filas(igual) -> None:
+    p, f = pd.read_parquet(sp.ruta("precios")), T(F)
+    ids = [sp.codigo("M1"), sp.codigo("M5"), sp.codigo("M999")]
+    columnas = ["ticker", "sesion", "close", "fecha_publicacion"]
+    poca, toda = sp.leer_ventana(ids, F, 90, columnas), sp.leer_ventana(ids, F, 90)
+    assert set(poca) == set(toda) == set(ids[:2])
+    for i, d in poca.items():
+        e = p[(p["ticker"] == i) & (p["fecha_publicacion"] <= f) & (p["fecha_publicacion"] > f - pd.Timedelta(days=90))]
+        e = e.sort_values("sesion").reset_index(drop=True).astype({"close": "float64"})
+        pd.testing.assert_frame_equal(d.reset_index(drop=True), e[columnas], check_exact=True)
+        pd.testing.assert_frame_equal(toda[i][columnas], d, check_exact=True)
+
+
+def test_leer_ventana_no_lee_ni_un_dia_de_mas(igual) -> None:
+    """Entre semana: al día siguiente ya hay otra sesión publicada."""
+    f, id_ = T("2025-11-12"), sp.codigo("M1")
+    publicadas = pd.read_parquet(sp.ruta("precios")).query("ticker == @id_")["fecha_publicacion"]
+    assert {f, f + pd.Timedelta(days=1), f - pd.Timedelta(days=9), f - pd.Timedelta(days=8)} <= set(publicadas)
+    d = sp.leer_ventana([id_], f, 9)[id_]["fecha_publicacion"]
+    assert d.max() == f and d.min() == f - pd.Timedelta(days=8)
 
 
 def test_ninguna_salida_lleva_nombres_ni_sufijos_posteriores(igual) -> None:
@@ -419,6 +467,37 @@ def test_comparar_filtros_e_incluidos(igual) -> None:
     nada = invocar("comparar_acciones", {"efectivo_min_musd": 1e9}, fecha=F)
     assert nada.acciones == [] and "ninguna acción cumple" in nada.avisos[0]
     assert not invocar("comparar_acciones", {}, fecha=date(1980, 1, 2)).encontrado
+
+
+def test_efectivo_diario_es_la_mediana_de_tres_meses() -> None:
+    """63 sesiones, como dice la descripción: la constante del simulador (un mes) la pisaba."""
+    n = 300
+    efectivo = np.r_[np.full(n - 63, 9e6), np.full(43, 2e6), np.full(20, 7e6)]   # un mes: 7; tres meses: 2
+    uno, dias = np.ones(n), pd.bdate_range("2024-01-01", periods=n).to_numpy()
+    aj = timegate.CierresAjustados(sesion=dias, fecha_publicacion=dias, close=uno, volume=efectivo, close_aj_splits=uno,
+                                   close_aj_total=uno, open_aj_total=None, avisos=[])
+    assert m._medidas_accion(aj)["efectivo_diario_musd"] == 2.0
+    assert "3 meses" in m.FilaAccion.model_fields["efectivo_diario_musd"].description
+
+
+def test_amplitud_de_otro_indice_con_la_fuente_local_del_sp500(igual, monkeypatch, tmp_path) -> None:
+    """Ninguno de sus miembros está en las tablas del S&P 500: antes, error interno de pyarrow por la lista vacía."""
+    assert sp.leer_ventana([], F, 90) == {}
+    shutil.copytree(igual, tmp_path / "c")
+    _apuntar(monkeypatch, tmp_path / "c")
+    base = tmp_path / "c" / almacen.TEMA
+    yahoo = base / almacen.CARPETA_PRECIOS_CURADOS / "yahoo"
+    pd.read_parquet(yahoo / "AAA.parquet").assign(ticker="ADS.DE", mercado="XETR", divisa="EUR").to_parquet(
+        yahoo / "ADS.DE.parquet", index=False)
+    monkeypatch.setattr(m, "_fichas", lambda t: {})
+    for tickers, con in ((["ADS.DE", "NOHAY.DE"], 1), (["NOHAY.DE"], 0)):
+        pd.DataFrame({"indice": "dax", "ticker": tickers, "nombre": "x", "foto_actual": True, "fecha_foto": T("2025-10-01"),
+                      "fecha_publicacion": T("2025-10-01")}).to_parquet(base / "constituyentes" / "dax.parquet", index=False)
+        s = invocar("get_amplitud", {"indice": "dax"}, fecha=F)
+        assert s.encontrado and (s.cobertura.miembros, s.cobertura.con_precio) == (len(tickers), con)
+        assert (s.pct_sobre_media_200 is not None) == bool(con) and any("única foto" in a for a in s.avisos)
+    antes = invocar("get_amplitud", {"indice": "dax"}, fecha=date(2025, 9, 30))
+    assert not antes.encontrado and "sin composición visible" in antes.avisos[0]
 
 
 # --- Nada delata quién sobrevivió ----------------------------------------------------------------

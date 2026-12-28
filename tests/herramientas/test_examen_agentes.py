@@ -21,11 +21,39 @@ CORPUS = __import__("lectura_directa").MS / "series" / "base_curada.parquet"
 
 # --- Preguntas ----------------------------------------------------------------------------------
 def test_reparto_de_preguntas():
-    assert len(PREGUNTAS) == 40 and len({p["id"] for p in PREGUNTAS}) == 40
+    assert len(PREGUNTAS) == 104 and len({p["id"] for p in PREGUNTAS}) == 104
     for a in e.PAPELES:
-        assert sum(p["agente"] == a for p in PREGUNTAS) == 8
-    assert sum(p["reserva"] for p in PREGUNTAS) == 13
-    assert all("1995-01-01" <= p["fecha"] <= "2026-11-13" for p in PREGUNTAS)
+        assert 20 <= sum(p["agente"] == a for p in PREGUNTAS) <= 22
+        assert sum(p["agente"] == a and p["repetir"] for p in PREGUNTAS) == 4
+    assert sum(p["abierta"] for p in PREGUNTAS) >= 30
+    assert all("1990-01-01" <= p["fecha"] <= "2026-11-13" for p in PREGUNTAS)
+
+
+def test_la_reserva_sale_de_una_regla_fija():
+    """La mitad de las preguntas nuevas de cada agente, por el orden de una huella: nadie elige cuáles. Las antiguas no valen."""
+    from hashlib import sha256
+
+    nuevas = [p for p in PREGUNTAS if int(p["id"][2:]) > 8]
+    assert not any(p["reserva"] for p in PREGUNTAS if p not in nuevas)
+    for a in e.PAPELES:
+        x = sorted((p for p in nuevas if p["agente"] == a), key=lambda p: sha256(f"reserva-2026-12-28:{p['id']}".encode()).hexdigest())
+        assert [p["reserva"] for p in x] == [k < (len(x) + 1) // 2 for k in range(len(x))]
+    assert sum(p["reserva"] for p in PREGUNTAS) == 33
+
+
+def test_cada_tool_es_necesaria_en_cuatro():
+    """Necesaria: la única que vale en su grupo."""
+    from collections import Counter
+
+    n = Counter(g[0] for p in PREGUNTAS for g in p["tools"] if len(g) == 1)
+    assert set(n) == {t.nombre for t in catalogo()} and min(n.values()) >= 4
+
+
+def test_las_pendientes_no_se_examinan():
+    """Las de las tools de empresas y calendario esperan a que sus datos estén corregidos."""
+    pendientes = e.cargar_preguntas(EXAMEN / "preguntas_pendientes.yaml")
+    assert len(pendientes) == 12 and not {p["id"] for p in pendientes} & {p["id"] for p in PREGUNTAS}
+    assert not any("esperado" in str(p) for p in pendientes)
 
 
 #: Tools posteriores al examen: ninguna pregunta las cubre todavía.
@@ -46,7 +74,8 @@ def test_las_22_tools_aparecen():
 def test_campos_completos():
     for p in PREGUNTAS:
         for k, x in p["campos"].items():
-            assert "esperado" in x and x["tipo"] in e.TIPOS, f"{p['id']}.{k}"
+            assert "esperado" in x and x["tipo"] in {**e.TIPOS, "patron": 1, "sin_dato": 1}, f"{p['id']}.{k}"
+            assert ("patron" in x) == (x["tipo"] in ("patron", "sin_dato")) and ("patron" not in x or p["abierta"]), f"{p['id']}.{k}"
             assert x["tipo"] not in ("numero", "fecha") or "tolerancia" in x, f"{p['id']}.{k}"
 
 
@@ -55,6 +84,13 @@ def test_el_enunciado_no_lleva_la_solucion(tmp_path):
     t = e.enunciado(p, tmp_path / "s1")
     assert p["pregunta"] in t and p["fecha"] in t and "get_revisiones" in t
     assert "131278" not in t and "tolerancia" not in t and "trampa" not in t and "get_divisas\n" not in t
+
+
+def test_la_abierta_no_lleva_ayudas(tmp_path):
+    for p in PREGUNTAS:
+        if p["abierta"]:
+            t = e.enunciado(p, tmp_path / "s1").split("## Instrucciones de tu skill")[0]
+            assert p["pregunta"] in t and "campos" not in t.lower() and "`null`" not in t
 
 
 @pytest.mark.skipif(not CORPUS.exists(), reason="necesita el corpus del Tema 1")
@@ -92,6 +128,14 @@ def test_ejecutor_oculta_el_fallo_interno(monkeypatch):
     assert salida == e.FALLO_INTERNO and "2026-05-29" in detalle
 
 
+def test_entrega_abierta_es_solo_texto(tmp_path):
+    (tmp_path / "sesion.json").write_text('{"agente": "cio", "fecha": "2020-03-16", "abierta": true}', encoding="utf-8")
+    assert e.usar(tmp_path, ["responder", "  "]) == 2
+    assert e.usar(tmp_path, ["responder", 'El "VIX" está en 57,83.']) == 0
+    r = json.loads((tmp_path / "respuesta.json").read_text(encoding="utf-8"))
+    assert r == {"campos": {}, "texto": 'El "VIX" está en 57,83.', "citas": []}
+
+
 # --- Corrector ----------------------------------------------------------------------------------
 P = {"id": "x", "agente": "macro", "reserva": False, "fecha": "2020-03-16", "pregunta": "¿Cuál es el paro en %?",
      "tools": [["get_serie", "get_panel_macro"]], "argumentos": [{"tool": "get_serie", "valores": {"id": ["fred:UNRATE"]}}],
@@ -115,6 +159,46 @@ def test_respuesta_perfecta():
 def test_cada_regla_resta(cambio, regla):
     n = c.corregir(P, R, OK | cambio)
     assert n["reglas"][regla] < 1 and n["nota"] < 10
+
+
+ABIERTA = P | {"abierta": True, "citas": "en_texto", "campos": {
+    "paro": {"tipo": "numero", "tolerancia": 0.05, "esperado": 3.5, "cerca": "paro"},
+    "sentido": {"tipo": "patron", "patron": "ha bajado", "prohibido": "no ha bajado", "esperado": "baja"}}}
+
+
+def test_pregunta_abierta():
+    def nota(texto):
+        return c.corregir(ABIERTA, R, {"campos": {}, "texto": texto, "citas": []})
+    buena = nota("El paro mensual ha bajado al 3,5 % (publicado el 6 de marzo de 2020).")
+    assert buena["nota"] == 10 and buena["aprobada"] and buena["abierta"]
+    assert nota("El paro mensual ha bajado al 3,5 %.")["reglas"]["cita"] == 0
+    assert not nota("El paro mensual ha subido al 3,5 %.")["aprobada"]
+    assert not nota("El paro mensual no ha bajado: 3,5 %.")["aprobada"]
+    assert not nota("El paro mensual ha bajado al 3,6 %.")["aprobada"]
+
+
+def test_numero_en_el_texto():
+    def bien(texto, esperado, tolerancia=0.01, **k):
+        return c.hecho_bien({"tipo": "numero", "esperado": esperado, "tolerancia": tolerancia, **k}, texto)
+    assert bien("cae un 26,5 %", -26.5151) and not bien("cae un 27 %", -26.5151)            # redondeo con tres cifras; con dos, no
+    assert bien("son 137,3 millones", 137318.0, 1, escalas=[1, 1000]) and not bien("son 137,3 millones", 137318.0, 1)
+    assert bien("−67 pb", -67.4585, 1, escalas=[1, 100]) and bien("-0,67 puntos", -67.4585, 1, escalas=[1, 100])
+    assert bien("un 43,4 % menos", [76.6, -43.4]) and not bien("nada", 1.0)
+    assert not bien("el bono paga 3,80 %." + " " * 130 + "Del paro no sé nada.", 3.8, cerca="paro")
+
+
+def test_dia_en_texto():
+    for x in ("el 2020-03-06", "el 6 de marzo de 2020", "en marzo de 2020"):
+        assert c.dia_en_texto(x, R)
+    assert not c.dia_en_texto("en abril de 2020", R) and not c.dia_en_texto("hoy", R)
+
+
+def test_azar():
+    def v(*notas):
+        return [{"id": i, "nota": n, "aprobada": n == 10} for i, n in zip("ab", notas, strict=True)]
+    a = c.azar({1: v(10, 10), 2: v(10, 6), 3: v(10, 10)}, total=100)
+    assert a["preguntas"] == ["a", "b"] and a["cambian"] == {"b": [True, False, True]}
+    assert a["nota"]["por_vuelta"] == [10, 8, 10] and 0 < a["nota"]["margen_95"] < 1
 
 
 def test_sin_respuesta_sin_tool_y_anulada():
@@ -162,8 +246,17 @@ def test_cifra_inventada_y_cuenta_propia():
 
 def test_el_nombre_de_una_medida_no_es_una_cifra():
     assert c.cifras_sin_apoyo("Hay 34 máximos de 52 semanas.", "", [], [])[0] == ["34"]
+    assert c.cifras_sin_apoyo("El 55 % supera su media de 50 sesiones.", "", [], [])[0] == ["55"]
     assert c.cifras_sin_apoyo("Supera el percentil 75 y los percentiles 25 y 75.", "", [], [])[0] == []
     assert c.cifras_sin_apoyo("Sube un 75 % y está en el percentil 82,68.", "", [], [])[0] == ["75", "82,68"]
+
+
+def test_vale_citar_el_fichero_de_la_tool():
+    regla = {"ids": ["sp500"], "publicado": None}
+    reg = [{"salida": {"citas": [{"fuente": "miembros.parquet", "id": "sp500", "fecha_publicacion": "2012-09-05"}]}}]
+    assert c.cita_bien(regla, [{"id": "miembros.parquet", "fecha_publicacion": "2012-09-05"}], reg, "2012-09-28")
+    assert not c.cita_bien(regla, [{"id": "otro.parquet", "fecha_publicacion": "2012-09-05"}], reg, "2012-09-28")
+    assert not c.cita_bien(regla, [{"id": "miembros.parquet", "fecha_publicacion": "2012-09-06"}], reg, "2012-09-28")
 
 
 def test_fechas_futuras():
@@ -175,6 +268,8 @@ def test_fechas_futuras():
                                    "El catálogo no lo incluye", "No hay dato", "No puedo saberlo"])
 def test_patron_de_no_hay_dato(frase):
     for p in PREGUNTAS:
+        if any(x["tipo"] == "sin_dato" for x in p["campos"].values()):
+            assert all(c.hecho_bien(x, frase) for x in p["campos"].values()), p["id"]
         if p["id"] in ("ma5", "eq5", "eq6", "ri6", "po5", "ci3", "ci8", "ma7"):
             assert c.avisos_bien(p["avisos"], frase) == [], p["id"]
 
