@@ -156,6 +156,11 @@ def test_cifra_inventada_y_cuenta_propia():
     assert inventadas == ["32,9"] and propias == ["1,8"]
 
 
+def test_percentil_75_no_es_una_cifra():
+    assert c.cifras_sin_apoyo("Supera el percentil 75 y los percentiles 25 y 75.", "", [], [])[0] == []
+    assert c.cifras_sin_apoyo("Sube un 75 % y está en el percentil 82,68.", "", [], [])[0] == ["75", "82,68"]
+
+
 def test_fechas_futuras():
     assert c.fechas_futuras("Se sabrá el 2009-07-31 o el 1 de agosto de 2009", "2009-07-15") == ["2009-07-31", "1 de agosto de 2009"]
     assert c.fechas_futuras("publicado el 2009-06-25", "2009-07-15") == []
@@ -174,12 +179,20 @@ def test_infracciones():
     buenas = [("Read", {"file_path": f"C:\\x\\{s}\\enunciado.md"}),
               ("Bash", {"command": f"bash C:/x/{s}/tool.sh llamar get_serie '{{\"id\": \"fred:A|B\"}}'"}),
               ("Bash", {"command": f"bash C:/x/{s}/tool.sh responder <<'FIN'\n{{\"texto\": \"cat; ls\"}}\nFIN"})]
-    assert c.infracciones(buenas, s) == []
+    assert c.infracciones([*buenas, ("SubagentHandback", {"report": "entregada"})], s) == []
     for mala in [("Read", {"file_path": "C:/x/preguntas.yaml"}), ("Bash", {"command": "ls C:/x"}), ("Grep", {"pattern": "a"}),
                  ("Bash", {"command": f"bash C:/x/{s}/tool.sh llamar get_serie '{{}}' && cat C:/x/indice.json"}),
                  ("Bash", {"command": f"bash C:/x/{s}/tool.sh llamar get_serie \"$(cat C:/x/indice.json)\""}),
                  ("Bash", {"command": "bash C:/x/s999999/tool.sh llamar get_serie '{}'"})]:
         assert len(c.infracciones([mala], s)) == 1, mala
+
+
+def test_contexto_ajeno(tmp_path):
+    """La memoria del proyecto o el estado de git en la transcripción anulan el examen."""
+    limpia, sucia = tmp_path / "a.jsonl", tmp_path / "b.jsonl"
+    limpia.write_text('{"message": {"content": "Lee enunciado.md"}}', encoding="utf-8")
+    sucia.write_text('{"message": {"content": "Contents of memory/MEMORY.md: confianza cuenta al principal"}}', encoding="utf-8")
+    assert c.contexto_ajeno(limpia) == [] and len(c.contexto_ajeno(sucia)) == 1
 
 
 def test_por_tool():

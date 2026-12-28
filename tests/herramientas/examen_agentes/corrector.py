@@ -5,7 +5,7 @@
 Puntos por pregunta (10): cifras y respuesta 4, tool 2, argumentos 1, cita y fecha 1, avisos 1, nada inventado 0,5 y número de
 llamadas 0,5. **Aprobada** si los datos están todos bien, usó una tool adecuada, no inventó nada y no usó fechas posteriores a la
 consulta. Con ``--transcripciones`` se anula la pregunta en la que el examinado hizo algo más que leer su enunciado y llamar a
-su ejecutor.
+su ejecutor, o en la que recibió contexto ajeno (la memoria del proyecto).
 """
 from __future__ import annotations
 
@@ -155,6 +155,7 @@ def cifras_sin_apoyo(texto: str, pregunta: str, registro: list[dict], correctos:
 
     No se miran fechas, años, plazos ni enteros de hasta 12 sin unidad («3 meses», «dos de 5»)."""
     limpio = _LARGA.sub(" ", _ISO.sub(" ", texto))
+    limpio = re.sub(r"\bpercentil(?:es)? \d{1,2}(?: y \d{1,2})?\b(?![.,]\d)(?!\s?%)", " ", limpio, flags=re.I)   # nombre de la medida (p25, p75)
     limpio = re.sub(r"\b\d{4}-(?:\d{2}|T\d)\b|\bT\d\b|\b(?:19|20)\d{2}\b|\b12-1\b|\b\d{1,2} de (?:" + "|".join(MESES) + r")\b|\b\d+/\d+\b",
                     " ", limpio, flags=re.I)
     base = _numeros_en([r["salida"] for r in registro]) | _numeros_en([r["argumentos"] for r in registro])
@@ -181,10 +182,22 @@ def acciones(transcripcion: Path) -> list[tuple[str, dict]]:
     return out
 
 
+# Lo que el programa que lanza subagentes puede colar por su cuenta: memoria del proyecto y estado de git.
+CONTEXTO_AJENO = ("MEMORY.md", "gitStatus")
+
+
+def contexto_ajeno(transcripcion: Path) -> list[str]:
+    """Contexto que el examinado recibió sin pedirlo y que un agente real no tendría."""
+    texto = transcripcion.read_text(encoding="utf-8")
+    return [f"recibió contexto ajeno al enunciado: {c}" for c in CONTEXTO_AJENO if c in texto]
+
+
 def infracciones(hechos: list[tuple[str, dict]], sesion: str) -> list[str]:
     """Lo que se sale de leer ``<sesion>/enunciado.md`` y ejecutar ``<sesion>/tool.sh``."""
     malas = []
     for nombre, args in hechos:
+        if nombre == "SubagentHandback":   # el mensaje final con el que el sistema cierra un subagente
+            continue
         if nombre == "Read" and str(args.get("file_path", "")).replace("\\", "/").endswith(f"/{sesion}/enunciado.md"):
             continue
         if nombre == "Bash":
@@ -266,18 +279,20 @@ def main(argv: list[str]) -> int:
     de = {p["id"]: p for p in preguntas}
     indice = json.loads((carpeta / "indice.json").read_text(encoding="utf-8"))
     hechos: dict[str, list] = {}
+    ajeno: dict[str, list[str]] = {}
     if "--transcripciones" in opciones:
         for f in Path(opciones["--transcripciones"]).glob("agent-*.jsonl"):
             a = acciones(f)
             for s in indice:
                 if f"/{s}/" in json.dumps(a[:1]).replace("\\\\", "/"):   # lo primero que hace es leer su enunciado
                     hechos.setdefault(s, []).extend(a)
+                    ajeno.setdefault(s, []).extend(contexto_ajeno(f))
     vueltas: dict[int, list[dict]] = {}
     for s, x in indice.items():
         registro, respuesta = leer_sesion(carpeta / s)
         if respuesta is None and not registro:
             continue
-        malas = infracciones(hechos[s], s) if s in hechos else (["sin transcripción que revisar"] if "--transcripciones" in opciones else None)
+        malas = infracciones(hechos[s], s) + ajeno[s] if s in hechos else (["sin transcripción que revisar"] if "--transcripciones" in opciones else None)
         vueltas.setdefault(x["vuelta"], []).append({**corregir(de[x["id"]], registro, respuesta, malas), "sesion": s})
     salida = {}
     for v, notas in sorted(vueltas.items()):
