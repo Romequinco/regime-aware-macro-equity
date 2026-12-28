@@ -242,8 +242,17 @@ def test_cifra_inventada_y_cuenta_propia():
 
 def test_el_nombre_de_una_medida_no_es_una_cifra():
     assert c.cifras_sin_apoyo("Hay 34 máximos de 52 semanas.", "", [], [])[0] == ["34"]
+    assert c.cifras_sin_apoyo("El 55 % supera su media de 50 sesiones.", "", [], [])[0] == ["55"]
     assert c.cifras_sin_apoyo("Supera el percentil 75 y los percentiles 25 y 75.", "", [], [])[0] == []
     assert c.cifras_sin_apoyo("Sube un 75 % y está en el percentil 82,68.", "", [], [])[0] == ["75", "82,68"]
+
+
+def test_vale_citar_el_fichero_de_la_tool():
+    regla = {"ids": ["sp500"], "publicado": None}
+    reg = [{"salida": {"citas": [{"fuente": "miembros.parquet", "id": "sp500", "fecha_publicacion": "2012-09-05"}]}}]
+    assert c.cita_bien(regla, [{"id": "miembros.parquet", "fecha_publicacion": "2012-09-05"}], reg, "2012-09-28")
+    assert not c.cita_bien(regla, [{"id": "otro.parquet", "fecha_publicacion": "2012-09-05"}], reg, "2012-09-28")
+    assert not c.cita_bien(regla, [{"id": "miembros.parquet", "fecha_publicacion": "2012-09-06"}], reg, "2012-09-28")
 
 
 def test_fechas_futuras():

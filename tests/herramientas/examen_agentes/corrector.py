@@ -128,7 +128,8 @@ def _sin_prefijo(x: Any) -> str:
 
 
 def cita_bien(regla: dict | None, citas: list[dict], registro: list[dict], fecha: str) -> bool:
-    """Alguna cita es de un id válido con su fecha de publicación, y ninguna es posterior a la consulta."""
+    """Alguna cita es de un id válido (o del fichero del que la tool dice que sale) con su fecha de publicación, y ninguna es
+    posterior a la consulta."""
     citas = [c for c in citas if isinstance(c, dict)]
     if any(str(c.get("fecha_publicacion") or "") > fecha for c in citas):
         return False
@@ -136,6 +137,7 @@ def cita_bien(regla: dict | None, citas: list[dict], registro: list[dict], fecha
         return True
     visto = json.dumps([r["salida"] for r in registro], ensure_ascii=False)
     ids = {_sin_prefijo(i) for i in regla["ids"]}
+    ids |= {_sin_prefijo(x.get("fuente")) for r in registro for x in r["salida"].get("citas") or [] if _sin_prefijo(x.get("id")) in ids}
     for c in citas:
         dia = str(c.get("fecha_publicacion") or "")
         if _sin_prefijo(c.get("id")) in ids and _ISO.fullmatch(dia) and dia in visto and (regla["publicado"] is None or dia in regla["publicado"]):
@@ -193,6 +195,7 @@ def cifras_sin_apoyo(texto: str, pregunta: str, registro: list[dict], correctos:
     No se miran fechas, años, plazos ni enteros de hasta 12 sin unidad («3 meses», «dos de 5»)."""
     limpio = _LARGA.sub(" ", _ISO.sub(" ", texto))
     limpio = re.sub(r"\bpercentil(?:es)? \d{1,2}(?: y \d{1,2})?\b(?![.,]\d)(?!\s?%)", " ", limpio, flags=re.I)   # nombre de la medida (p25, p75)
+    limpio = re.sub(r"\bmedias?(?: móvil(?:es)?)? de \d{1,3}(?: y \d{1,3})? (?:sesiones|días)\b", " ", limpio, flags=re.I)   # nombre: media de 50 sesiones
     limpio = re.sub(r"\b52 semanas\b", " ", limpio, flags=re.I)   # otro nombre: máximos y mínimos de 52 semanas
     limpio = re.sub(r"\b\d{4}-(?:\d{2}|T\d)\b|\bT\d\b|\b(?:19|20)\d{2}\b|\b12-1\b|\b\d{1,2} de (?:" + "|".join(MESES) + r")\b|\b\d+/\d+\b",
                     " ", limpio, flags=re.I)

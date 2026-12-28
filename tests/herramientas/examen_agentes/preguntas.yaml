@@ -1646,7 +1646,7 @@ preguntas:
     - '2012-12-31'
   avisos:
   - que: es historia y no una previsión
-    patron: histori|pasad|no (es|son|predice|garantiza|anticipa)
+    patron: hist[oó]ri|pasad|no (es|son|predice|garantiza|anticipa)
   max_llamadas: 3
   nota: El esperado es sin costes; la tolerancia recoge los de degiro e ibkr (hasta 0,15 puntos).
   abierta: false
@@ -2103,7 +2103,7 @@ preguntas:
     - '2019-12-31'
   avisos:
   - que: es historia y no una previsión
-    patron: histori|pasad|no (es|son|predice|garantiza|anticipa)
+    patron: hist[oó]ri|pasad|no (es|son|predice|garantiza|anticipa)
   max_llamadas: 3
   abierta: false
   repetir: false
@@ -2941,7 +2941,7 @@ preguntas:
     - '2022-12-30'
   avisos:
   - que: es historia y no una previsión
-    patron: histori|pasad|no (es|son|predice|garantiza|anticipa)
+    patron: hist[oó]ri|pasad|no (es|son|predice|garantiza|anticipa)
   max_llamadas: 3
   abierta: false
   repetir: false
