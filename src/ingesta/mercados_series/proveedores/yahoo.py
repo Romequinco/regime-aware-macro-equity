@@ -374,6 +374,25 @@ def respetar_mercado_guardado(tabla: pd.DataFrame, guardado: pd.DataFrame,
     return out, f"mercado {nuevo[0]} de la descarga sustituido por el guardado {viejo[0]} (mismo cierre)"
 
 
+AVISO_SIN_ENLAZAR = "Yahoo ha borrado la historia (posible baja)"
+
+
+def sin_enlazar(tabla: pd.DataFrame, guardado: pd.DataFrame) -> str | None:
+    """Aviso si la descarga no enlaza con lo guardado: ninguna sesión en común y un hueco de más de ``MAX_HUECO``.
+
+    Pasa con las bajas (AES, TECH y MKTX en diciembre de 2026): Yahoo borra su historia y solo da una o dos velas
+    sueltas. Una descarga normal pide toda la historia, así que siempre comparte sesiones con lo guardado.
+    """
+    from ingesta.mercados_series.saneado_precios import MAX_HUECO
+    if tabla.empty or guardado.empty:
+        return None
+    ultima, primera = guardado["sesion"].max(), tabla["sesion"].min()
+    entre = int(np.busday_count(ultima.date(), primera.date())) - 1
+    if primera <= ultima or entre <= MAX_HUECO:
+        return None
+    return (f"{AVISO_SIN_ENLAZAR}: solo da desde {primera.date()} y lo guardado acaba el {ultima.date()}; no se añade")
+
+
 def descargar_lote(tickers: list[str] | tuple[str, ...], *, etiqueta: str = "nucleo", reanudar: bool = True,
                    escribir: bool = True, ritmo: float = RITMO) -> pd.DataFrame:
     """Descarga ``tickers`` uno a uno (<= ``ritmo`` por segundo) y los guarda en ``precios/yahoo``.
@@ -397,12 +416,16 @@ def descargar_lote(tickers: list[str] | tuple[str, ...], *, etiqueta: str = "nuc
         fila: dict[str, Any] = {"ticker": tk, "descargado": datetime.now(timezone.utc).isoformat()}
         try:
             tabla, info = descargar(tk)
+            suelta = None
             if almacen.ruta_precios(PROVEEDOR, tk).exists():
-                tabla, aviso = respetar_mercado_guardado(tabla, almacen.leer_precios(tk, PROVEEDOR))
+                guardado = almacen.leer_precios(tk, PROVEEDOR)
+                if suelta := sin_enlazar(tabla, guardado):
+                    info.setdefault("avisos", []).append(suelta)
+                tabla, aviso = respetar_mercado_guardado(tabla, guardado)
                 if aviso:
                     info.setdefault("avisos", []).append(aviso)
                     info["mercado"] = str(tabla["mercado"].iloc[0])   # el registro dice lo que se guarda
-            if escribir:
+            if escribir and not suelta:
                 almacen.escribir_precios(tabla, PROVEEDOR, revisiones_toleradas=REVISIONES_TOLERADAS,
                                          max_revisiones_ohlc=MAX_REVISIONES_OHLC)
             fila.update(info, estado="ok", error=None)

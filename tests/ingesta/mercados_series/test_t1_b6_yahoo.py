@@ -261,3 +261,24 @@ def test_t3b_cobertura_de_cada_lote_en_su_fichero() -> None:
     """La cobertura del refresco 3b-1 no pisa la del nivel ampliado."""
     assert y.fichero_cobertura("ampliado") == "yahoo_ampliado_cobertura.csv"
     assert y.fichero_cobertura("3b1") == "yahoo_3b1_cobertura.csv"
+
+
+def test_baja_con_la_historia_borrada_no_deja_velas_sueltas(tmp_path, monkeypatch) -> None:
+    """AES, 2026-12-28: Yahoo solo da la última vela; lo guardado sigue igual y queda el aviso."""
+    from ingesta.mercados_series.proveedores import yahoo as y
+
+    def velas(*dias: str) -> pd.DataFrame:
+        return pd.DataFrame({"ticker": "AES", "sesion": pd.to_datetime(list(dias)), "mercado": "XNYS"})
+    guardado = velas("2026-11-17", "2026-11-18")
+    assert y.sin_enlazar(velas("2026-11-18", "2026-12-04"), guardado) is None        # enlaza
+    assert y.sin_enlazar(velas("2026-11-27"), guardado) is None                      # hueco corto: lo rellena el curado
+    assert y.sin_enlazar(velas("2026-12-04"), guardado.iloc[:0]) is None
+    fichero = tmp_path / "AES.parquet"
+    fichero.touch()
+    monkeypatch.setattr(y, "_ruta_registro", lambda _e: tmp_path / "r.jsonl")
+    monkeypatch.setattr(y, "descargar", lambda _tk: (velas("2026-12-04"), {}))
+    monkeypatch.setattr(y.almacen, "ruta_precios", lambda *_a: fichero)
+    monkeypatch.setattr(y.almacen, "leer_precios", lambda *_a: guardado)
+    monkeypatch.setattr(y.almacen, "escribir_precios", lambda *_a, **_k: pytest.fail("no se escribe"))
+    (fila,) = y.descargar_lote(["AES"], etiqueta="x", reanudar=False, ritmo=1000.0).itertuples()
+    assert fila.estado == "ok" and y.AVISO_SIN_ENLAZAR in fila.avisos[0]

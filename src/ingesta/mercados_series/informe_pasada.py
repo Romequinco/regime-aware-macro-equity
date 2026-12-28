@@ -349,10 +349,13 @@ def redactar(corte: pd.Timestamp, r: dict[str, Any]) -> str:
     if r.get("tickers_mal"):
         ln.append(f"- Yahoo no ha dado, o el almacén no ha aceptado, {len(r['tickers_mal'])} tickers (se conserva lo "
                   f"guardado): {_lista(r['tickers_mal'])}.")
+    if r.get("tickers_baja"):
+        ln.append(f"- Yahoo ha borrado la historia de {len(r['tickers_baja'])} tickers (posibles bajas; se conserva lo guardado y "
+                  f"no avanzan): {_lista(r['tickers_baja'])}.")
     if r.get("sin_datos"):
         ln.append("- Fuentes que no han dejado descargar (se sigue con lo guardado): "
                   + "; ".join(f"{f} ({_lista(x)})" for f, x in r["sin_datos"].items()) + ".")
-    if fallos.empty and not r.get("tickers_mal") and not r.get("sin_datos"):
+    if fallos.empty and not any(r.get(k) for k in ("tickers_mal", "tickers_baja", "sin_datos")):
         ln.append("Ninguno.")
     ln += ["", "## Duración por paso", "", "| Paso | Tiempo | Veces |", "|---|---:|---:|"]
     t = pasos.groupby("paso", sort=False)["segundos"].agg(["sum", "size"])
@@ -399,6 +402,9 @@ def reunir(corte: pd.Timestamp) -> dict[str, Any]:
     if reg.is_file():
         d = pd.read_json(reg, lines=True, dtype=False).drop_duplicates("ticker", keep="last")
         r["tickers_mal"] = sorted(d.loc[d["estado"] != "ok", "ticker"])
+        if "avisos" in d:
+            from ingesta.mercados_series.proveedores import yahoo
+            r["tickers_baja"] = sorted(d.loc[d["avisos"].astype(str).str.contains(yahoo.AVISO_SIN_ENLAZAR, regex=False), "ticker"])
     rev = logs / "revisiones_precios_yahoo.csv"
     if rev.is_file():
         r["revisiones_yahoo"] = int((pd.to_datetime(pd.read_csv(rev, usecols=["detectado"])["detectado"], utc=True) >= creada).sum())
