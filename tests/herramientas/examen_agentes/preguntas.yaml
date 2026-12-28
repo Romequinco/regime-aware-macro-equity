@@ -1760,7 +1760,7 @@ preguntas:
   citas: en_texto
   avisos:
   - que: el dato es de dos semanas antes
-    patron: 1998-09-2[34]|2[34] de septiembre|2[34]/0?9
+    patron: 1998-09-2[34]|2[34] de septiembre|2[34][/-]0?9
   max_llamadas: 4
   repetir: true
 - id: ri13

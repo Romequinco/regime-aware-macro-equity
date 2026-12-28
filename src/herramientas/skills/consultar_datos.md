@@ -9,7 +9,8 @@ Toda cifra de tu respuesta sale de una tool. Si no la has consultado, no la escr
 
 ## Elige la tool por la pregunta
 
-Usa solo las que te aparezcan: no todos los agentes las tienen todas.
+Esta tabla es común a los cinco agentes y nombra tools que quizá no tengas. Antes de llamar a una, comprueba que está en tu
+lista; si no está, no la pruebes.
 
 | Pregunta | Tool |
 |---|---|
@@ -39,7 +40,8 @@ Usa solo las que te aparezcan: no todos los agentes las tienen todas.
 - **No hagas cuentas tú.** Ni la volatilidad, ni la beta, ni la rentabilidad de una cartera. Para lo demás, `calcular_serie`.
 - **`EMP` y siete cifras** es el código de una empresa sin ticker comprobado en la fecha. Úsalo como un ticker y no adivines
   cuál es.
-- **Una foto basta para empezar.** Pide series sueltas solo si te falta algo.
+- **Una foto basta para empezar.** Pide series sueltas solo si te falta algo. Antes de cada llamada nueva, piensa si puede
+  cambiar tu respuesta; si no, contesta ya. Con cuatro llamadas suele sobrar.
 
 ## Pasos para un dato concreto
 

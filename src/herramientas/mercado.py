@@ -1343,7 +1343,9 @@ class EntradaSimular(EntradaTool):
                                                  "letras como BIL.")
     rebalanceo: Literal["mensual", "trimestral", "anual", "nunca"] = Field(
         default="anual", description="Cada cuánto se vuelve a los pesos pedidos, contando desde el inicio.")
-    desde: date | None = Field(default=None, description=f"Inicio (AAAA-MM-DD); se invierte al primer fin de mes. Sin "
+    desde: date | None = Field(default=None, description=f"Inicio (AAAA-MM-DD); se invierte al primer fin de mes desde "
+                                                         f"ese día. Para «desde enero de 2010» pasa 2010-01-01: invierte el "
+                                                         f"2010-01-29. Di en la respuesta el `desde` que devuelve la tool. Sin "
                                                          f"él, {ANIOS_POR_DEFECTO} años antes de la consulta.")
     broker: Literal["degiro", "ibkr", "sin_costes"] = Field(
         default="degiro", description="Tarifa de los costes. 'sin_costes' solo para medir cuánto pesan.")
