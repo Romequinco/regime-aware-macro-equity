@@ -174,9 +174,13 @@ class ClienteCsv:
 
     def ultima_cache(self, ruta: str, params: dict[str, Any]) -> Path | None:
         """Última descarga archivada de la petición (cualquier día) o None."""
-        h = self.huella(ruta, params)
-        candidatos = sorted(self._dir(ruta).glob(f"*_{h}.csv")) if self._dir(ruta).exists() else []
+        candidatos = self.archivadas(ruta, params)
         return candidatos[-1] if candidatos else None
+
+    def archivadas(self, ruta: str, params: dict[str, Any]) -> list[Path]:
+        """Todas las descargas archivadas de la petición, de la más antigua a la última."""
+        h = self.huella(ruta, params)
+        return sorted(self._dir(ruta).glob(f"*_{h}.csv")) if self._dir(ruta).exists() else []
 
     def texto(self, ruta: str, params: dict[str, Any] | None = None) -> str:
         """CSV de ``ruta`` (caché del día, red o, con ``sin_red``, la última archivada)."""
@@ -326,8 +330,36 @@ def anadir_tramo(t: pd.DataFrame, tramo: pd.DataFrame, nota: str) -> pd.DataFram
     return pd.concat([t, f], ignore_index=True).sort_values("fecha_referencia", kind="mergesort").reset_index(drop=True)
 
 
-AVISO_SIN_VALID_FROM = ("includeHistory=true respondió sin VALID_FROM: la serie no se actualiza (sus filas guardadas "
-                        "siguen como estaban)")
+AVISO_SIN_VALID_FROM = ("includeHistory=true respondió sin VALID_FROM: se usa el último historial archivado y lo nuevo se ve "
+                        "desde el día de su descarga")
+NOTA_SIN_HISTORIAL = "el BCE ya no da la fecha de esta versión: visible desde la descarga del {dia}"
+
+
+def completar_historial(cli: ClienteBce, clave: str, params: dict[str, Any]) -> pd.DataFrame:
+    """Historial de ``clave`` cuando el BCE responde sin ``VALID_FROM`` (desde diciembre de 2026, en CSV y en XML).
+
+    El último archivado que sí lo trae y, de cada descarga posterior, los valores que cambian o que no estaban, como
+    versiones del final de ese día (Nueva York): puede verse tarde, nunca antes de existir. Sin ninguno, tabla vacía.
+    """
+    rutas = [r for r in cli.archivadas(clave, {"format": "csvdata", **params}) if r.name[:8] <= f"{cli.hoy:%Y%m%d}"]
+    leidas = [(r.name[:8], parsear_csv(r.read_text(encoding="utf-8"))) for r in rutas]
+    con = [i for i, (_, d) in enumerate(leidas) if "VALID_FROM" in d]
+    if not con:
+        return pd.DataFrame()
+    hist = leidas[con[-1]][1].assign(NOTA=None)
+    vivas = hist[(hist.get("ACTION", "Replace") == "Replace") & hist["OBS_VALUE"].notna()].sort_values("VALID_FROM")
+    ultimo = dict(zip(vivas["TIME_PERIOD"], vivas["OBS_VALUE"], strict=True))
+    trozos = [hist]
+    for dia, d in leidas[con[-1] + 1:]:
+        d = d[d["OBS_VALUE"].notna()]
+        d = d[[ultimo.get(p) != v for p, v in zip(d["TIME_PERIOD"], d["OBS_VALUE"], strict=True)]]
+        if d.empty:
+            continue
+        ultimo.update(zip(d["TIME_PERIOD"], d["OBS_VALUE"], strict=True))
+        visto = pd.Timestamp(f"{dia} 23:59", tz=HUSO_DECISION).tz_convert("UTC")
+        trozos.append(d.assign(ACTION="Replace", VALID_FROM=visto,
+                               NOTA=NOTA_SIN_HISTORIAL.format(dia=f"{dia[:4]}-{dia[4:6]}-{dia[6:]}")))
+    return pd.concat(trozos, ignore_index=True)
 
 
 def tabla_versiones(sid: str, hist: pd.DataFrame, espec: dict[str, Any]) -> pd.DataFrame:
@@ -355,7 +387,7 @@ def tabla_versiones(sid: str, hist: pd.DataFrame, espec: dict[str, Any]) -> pd.D
     disp = df["VALID_FROM"].astype(UTC)
     pub = primera_decision_vec(disp)
     metodo = pd.Series("vintage_exacto", index=df.index, dtype=object)
-    nota = pd.Series(None, index=df.index, dtype=object)
+    nota = df["NOTA"].astype(object) if "NOTA" in df else pd.Series(None, index=df.index, dtype=object)
     if espec.get("previa"):
         regla = catalogo.fecha_publicacion_clave(df["ref"], espec["previa"])
         # Solo las observaciones cuya regla cae antes del primer vintage de la serie (anteriores al historial
@@ -430,9 +462,12 @@ def tabla_bce(cliente: ClienteBce | None = None, *, sin_red: bool = False,
                                                      publicaciones=publicaciones), e["tramo"]["nota"])
         else:
             hist = cli.datos(e["clave"], detail="dataonly", includeHistory="true")
+            aviso = len(hist) and "VALID_FROM" not in hist   # revisión externa A9: no se deja de actualizar en silencio
+            if aviso:
+                hist = completar_historial(cli, e["clave"], {"detail": "dataonly", "includeHistory": "true"})
             t = tabla_versiones(sid, hist, e)
             med[sid] = {"include_history": _resumen_historial(hist)}
-            if len(hist) and "VALID_FROM" not in hist:   # revisión externa A9: no se deja de actualizar en silencio
+            if aviso:
                 med[sid]["aviso"] = AVISO_SIN_VALID_FROM
                 warnings.warn(f"{sid}: {AVISO_SIN_VALID_FROM}", stacklevel=2)
         partes.append(t)
