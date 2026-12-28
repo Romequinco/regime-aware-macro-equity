@@ -48,18 +48,18 @@ fred:EFFR,completa,REF_NO_MEDIBLE,ámbar,"15931 periodos antes de la primera vin
 fred:EFFR,backtest,REF_NO_MEDIBLE,ámbar,"2301 periodos antes de la primera vintage de ALFRED (2016-03-01): fecha por regla, sin medir (45.85 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
 fred:T10YIE,completa,REF_NO_MEDIBLE,ámbar,"2761 periodos antes de la primera vintage de ALFRED (2014-01-27): fecha por regla, sin medir (46.03 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
 fred:T10YIE,backtest,REF_NO_MEDIBLE,ámbar,"1761 periodos antes de la primera vintage de ALFRED (2014-01-27): fecha por regla, sin medir (35.23 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
-fred:T10Y3M,completa,REF_NO_MEDIBLE,ámbar,"8009 periodos antes de la primera vintage de ALFRED (2014-01-27): fecha por regla, sin medir (71.22 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
-fred:T10Y3M,backtest,REF_NO_MEDIBLE,ámbar,"1761 periodos antes de la primera vintage de ALFRED (2014-01-27): fecha por regla, sin medir (35.23 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
+fred:T5YIFR,completa,REF_NO_MEDIBLE,ámbar,"2761 periodos antes de la primera vintage de ALFRED (2014-01-27): fecha por regla, sin medir (46.03 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
+fred:T5YIFR,backtest,REF_NO_MEDIBLE,ámbar,"1761 periodos antes de la primera vintage de ALFRED (2014-01-27): fecha por regla, sin medir (35.23 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
 fred:T10Y2Y,completa,REF_NO_MEDIBLE,ámbar,"9400 periodos antes de la primera vintage de ALFRED (2014-01-27): fecha por regla, sin medir (74.38 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
 fred:T10Y2Y,backtest,REF_NO_MEDIBLE,ámbar,"1761 periodos antes de la primera vintage de ALFRED (2014-01-27): fecha por regla, sin medir (35.23 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
 fred:VIXCLS,completa,REF_NO_MEDIBLE,ámbar,"5264 periodos antes de la primera vintage de ALFRED (2010-11-22): fecha por regla, sin medir (56.33 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
 fred:VIXCLS,backtest,REF_NO_MEDIBLE,ámbar,"980 periodos antes de la primera vintage de ALFRED (2010-11-22): fecha por regla, sin medir (19.37 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
-fred:T5YIFR,completa,REF_NO_MEDIBLE,ámbar,"2761 periodos antes de la primera vintage de ALFRED (2014-01-27): fecha por regla, sin medir (46.03 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
-fred:T5YIFR,backtest,REF_NO_MEDIBLE,ámbar,"1761 periodos antes de la primera vintage de ALFRED (2014-01-27): fecha por regla, sin medir (35.23 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
+fred:T10Y3M,completa,REF_NO_MEDIBLE,ámbar,"8009 periodos antes de la primera vintage de ALFRED (2014-01-27): fecha por regla, sin medir (71.22 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
+fred:T10Y3M,backtest,REF_NO_MEDIBLE,ámbar,"1761 periodos antes de la primera vintage de ALFRED (2014-01-27): fecha por regla, sin medir (35.23 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
 fred:DEXCHUS,completa,REF_NO_MEDIBLE,ámbar,"5935 periodos antes de la primera vintage de ALFRED (2014-03-18): fecha por regla, sin medir (51.73 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
-fred:DEXSZUS,completa,REF_NO_MEDIBLE,ámbar,"8496 periodos antes de la primera vintage de ALFRED (2014-03-18): fecha por regla, sin medir (60.54 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
-fred:DEXJPUS,completa,REF_NO_MEDIBLE,ámbar,"8490 periodos antes de la primera vintage de ALFRED (2014-03-18): fecha por regla, sin medir (60.53 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
 fred:DEXTAUS,completa,REF_NO_MEDIBLE,ámbar,"5012 periodos antes de la primera vintage de ALFRED (2014-03-18): fecha por regla, sin medir (47.53 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
+fred:DEXJPUS,completa,REF_NO_MEDIBLE,ámbar,"8490 periodos antes de la primera vintage de ALFRED (2014-03-18): fecha por regla, sin medir (60.53 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
+fred:DEXSZUS,completa,REF_NO_MEDIBLE,ámbar,"8496 periodos antes de la primera vintage de ALFRED (2014-03-18): fecha por regla, sin medir (60.54 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
 fred:DEXUSAL,completa,REF_NO_MEDIBLE,ámbar,"8489 periodos antes de la primera vintage de ALFRED (2014-03-18): fecha por regla, sin medir (60.52 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
 fred:LIOR3M,completa,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
 fred:LIOR3M,completa,ESTANCADA,ámbar,sin publicaciones nuevas desde 2017-04-30 (3525 días antes del corte; umbral 275),True,lista curada
@@ -69,12 +69,12 @@ fred:LIOR3M,backtest,ESTANCADA,ámbar,sin publicaciones nuevas desde 2017-04-30 
 fred:LIOR3M,backtest,REF_NO_MEDIBLE,ámbar,"37 periodos antes de la primera vintage de ALFRED (2016-07-01): fecha por regla, sin medir (92.5 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
 fred:TB3SMFFM,completa,REF_NO_MEDIBLE,ámbar,"719 periodos antes de la primera vintage de ALFRED (2014-06-19): fecha por regla, sin medir (82.74 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
 fred:TB3SMFFM,backtest,REF_NO_MEDIBLE,ámbar,"89 periodos antes de la primera vintage de ALFRED (2014-06-19): fecha por regla, sin medir (37.24 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
-fred:RVXCLS,completa,REF_NO_MEDIBLE,ámbar,"2587 periodos antes de la primera vintage de ALFRED (2014-04-17): fecha por regla, sin medir (44.77 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
-fred:RVXCLS,backtest,REF_NO_MEDIBLE,ámbar,"1834 periodos antes de la primera vintage de ALFRED (2014-04-17): fecha por regla, sin medir (36.49 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
 fred:DAAA,completa,REF_NO_MEDIBLE,ámbar,"7848 periodos antes de la primera vintage de ALFRED (2014-04-02): fecha por regla, sin medir (71.09 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
 fred:DAAA,backtest,REF_NO_MEDIBLE,ámbar,"1807 periodos antes de la primera vintage de ALFRED (2014-04-02): fecha por regla, sin medir (36.15 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
 fred:DBAA,completa,REF_NO_MEDIBLE,ámbar,"7089 periodos antes de la primera vintage de ALFRED (2014-04-02): fecha por regla, sin medir (68.96 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
 fred:DBAA,backtest,REF_NO_MEDIBLE,ámbar,"1807 periodos antes de la primera vintage de ALFRED (2014-04-02): fecha por regla, sin medir (36.15 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
+fred:RVXCLS,completa,REF_NO_MEDIBLE,ámbar,"2587 periodos antes de la primera vintage de ALFRED (2014-04-17): fecha por regla, sin medir (44.77 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
+fred:RVXCLS,backtest,REF_NO_MEDIBLE,ámbar,"1834 periodos antes de la primera vintage de ALFRED (2014-04-17): fecha por regla, sin medir (36.49 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
 fred:T5YIE,completa,REF_NO_MEDIBLE,ámbar,"2761 periodos antes de la primera vintage de ALFRED (2014-01-27): fecha por regla, sin medir (46.03 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
 fred:T5YIE,backtest,REF_NO_MEDIBLE,ámbar,"1761 periodos antes de la primera vintage de ALFRED (2014-01-27): fecha por regla, sin medir (35.23 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
 fred:VXDCLS,completa,REF_NO_MEDIBLE,ámbar,"4156 periodos antes de la primera vintage de ALFRED (2014-04-17): fecha por regla, sin medir (56.54 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
@@ -85,26 +85,26 @@ fred:VXTYN,completa,ESTANCADA,ámbar,sin publicaciones nuevas desde 2020-05-16 (
 fred:VXTYN,completa,REF_NO_MEDIBLE,ámbar,"2978 periodos antes de la primera vintage de ALFRED (2014-11-14): fecha por regla, sin medir (68.26 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
 fred:VXTYN,backtest,ESTANCADA,ámbar,sin publicaciones nuevas desde 2020-05-16 (2413 días antes del corte; umbral 45),True,lista curada
 fred:VXTYN,backtest,REF_NO_MEDIBLE,ámbar,"1984 periodos antes de la primera vintage de ALFRED (2014-11-14): fecha por regla, sin medir (58.89 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
-fred:GVZCLS,completa,REF_NO_MEDIBLE,ámbar,"1478 periodos antes de la primera vintage de ALFRED (2014-04-17): fecha por regla, sin medir (31.64 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
-fred:GVZCLS,backtest,REF_NO_MEDIBLE,ámbar,"1478 periodos antes de la primera vintage de ALFRED (2014-04-17): fecha por regla, sin medir (31.64 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
 fred:EVZCLS,completa,ESTANCADA,ámbar,sin publicaciones nuevas desde 2025-03-12 (652 días antes del corte; umbral 45),True,lista curada
 fred:EVZCLS,completa,REF_NO_MEDIBLE,ámbar,"1616 periodos antes de la primera vintage de ALFRED (2014-04-17): fecha por regla, sin medir (37.06 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
 fred:EVZCLS,backtest,ESTANCADA,ámbar,sin publicaciones nuevas desde 2025-03-12 (652 días antes del corte; umbral 45),True,lista curada
 fred:EVZCLS,backtest,REF_NO_MEDIBLE,ámbar,"1616 periodos antes de la primera vintage de ALFRED (2014-04-17): fecha por regla, sin medir (37.06 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
+fred:GVZCLS,completa,REF_NO_MEDIBLE,ámbar,"1478 periodos antes de la primera vintage de ALFRED (2014-04-17): fecha por regla, sin medir (31.64 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
+fred:GVZCLS,backtest,REF_NO_MEDIBLE,ámbar,"1478 periodos antes de la primera vintage de ALFRED (2014-04-17): fecha por regla, sin medir (31.64 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
+fred:OVXCLS,completa,REF_NO_MEDIBLE,ámbar,"1746 periodos antes de la primera vintage de ALFRED (2014-04-17): fecha por regla, sin medir (35.34 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
+fred:OVXCLS,backtest,REF_NO_MEDIBLE,ámbar,"1746 periodos antes de la primera vintage de ALFRED (2014-04-17): fecha por regla, sin medir (35.34 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
 fred:TEDRATE,completa,HUECOS,ámbar,huecos de calendario 2.23 %,True,lista curada
 fred:TEDRATE,completa,ESTANCADA,ámbar,sin publicaciones nuevas desde 2022-01-29 (1790 días antes del corte; umbral 48),True,lista curada
 fred:TEDRATE,completa,REF_NO_MEDIBLE,ámbar,"6880 periodos antes de la primera vintage de ALFRED (2014-01-27): fecha por regla, sin medir (77.71 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
 fred:TEDRATE,backtest,HUECOS,ámbar,huecos de calendario 2.25 %,True,lista curada
 fred:TEDRATE,backtest,ESTANCADA,ámbar,sin publicaciones nuevas desde 2022-01-29 (1790 días antes del corte; umbral 45),True,lista curada
 fred:TEDRATE,backtest,REF_NO_MEDIBLE,ámbar,"1723 periodos antes de la primera vintage de ALFRED (2014-01-27): fecha por regla, sin medir (46.62 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
-fred:OVXCLS,completa,REF_NO_MEDIBLE,ámbar,"1746 periodos antes de la primera vintage de ALFRED (2014-04-17): fecha por regla, sin medir (35.34 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
-fred:OVXCLS,backtest,REF_NO_MEDIBLE,ámbar,"1746 periodos antes de la primera vintage de ALFRED (2014-04-17): fecha por regla, sin medir (35.34 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
-ecbrtd:M.S0.N.P_C_OV.A,completa,LA_FIN_PERIODO,ámbar,4 filas visibles antes de que acabe su periodo,True,README del RTD (flash)
-ecbrtd:M.S0.N.P_C_OV.A,backtest,LA_FIN_PERIODO,ámbar,2 filas visibles antes de que acabe su periodo,True,README del RTD (flash)
-fred:VXEWZCLS,completa,REF_NO_MEDIBLE,ámbar,"776 periodos antes de la primera vintage de ALFRED (2014-04-17): fecha por regla, sin medir (19.56 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
-fred:VXEWZCLS,backtest,REF_NO_MEDIBLE,ámbar,"776 periodos antes de la primera vintage de ALFRED (2014-04-17): fecha por regla, sin medir (19.56 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
 fred:VXEEMCLS,completa,REF_NO_MEDIBLE,ámbar,"776 periodos antes de la primera vintage de ALFRED (2014-04-17): fecha por regla, sin medir (19.56 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
 fred:VXEEMCLS,backtest,REF_NO_MEDIBLE,ámbar,"776 periodos antes de la primera vintage de ALFRED (2014-04-17): fecha por regla, sin medir (19.56 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
+fred:VXEWZCLS,completa,REF_NO_MEDIBLE,ámbar,"776 periodos antes de la primera vintage de ALFRED (2014-04-17): fecha por regla, sin medir (19.56 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
+fred:VXEWZCLS,backtest,REF_NO_MEDIBLE,ámbar,"776 periodos antes de la primera vintage de ALFRED (2014-04-17): fecha por regla, sin medir (19.56 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
+ecbrtd:M.S0.N.P_C_OV.A,completa,LA_FIN_PERIODO,ámbar,4 filas visibles antes de que acabe su periodo,True,README del RTD (flash)
+ecbrtd:M.S0.N.P_C_OV.A,backtest,LA_FIN_PERIODO,ámbar,2 filas visibles antes de que acabe su periodo,True,README del RTD (flash)
 oecd:CP.EA20,completa,ESTANCADA,ámbar,sin publicaciones nuevas desde 2026-03-01 (298 días antes del corte; umbral 153),True,lista curada (historia previa)
 oecd:CP.EA20,backtest,ESTANCADA,ámbar,sin publicaciones nuevas desde 2026-03-01 (298 días antes del corte; umbral 153),True,lista curada (historia previa)
 oecd:CP.FRA,completa,ESTANCADA,ámbar,sin publicaciones nuevas desde 2026-03-01 (298 días antes del corte; umbral 153),True,lista curada
@@ -135,26 +135,26 @@ bis:WS_CBPOL.M.CA,completa,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 %
 bis:WS_CBPOL.M.CA,completa,REF_NO_MEDIBLE,ámbar,fecha por regla (lag_fijo) sin nota de prensa ni vintages con que medirla,True,L10
 bis:WS_CBPOL.M.CA,backtest,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
 bis:WS_CBPOL.M.CA,backtest,REF_NO_MEDIBLE,ámbar,fecha por regla (lag_fijo) sin nota de prensa ni vintages con que medirla,True,L10
-bbk:BBSIS.D.I.ZST.ZI.EUR.S1311.B.A604.R10XX.R.A.A._Z._Z.A,completa,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
-bbk:BBSIS.D.I.ZST.ZI.EUR.S1311.B.A604.R10XX.R.A.A._Z._Z.A,backtest,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
-bis:WS_CBPOL.M.US,completa,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
-bis:WS_CBPOL.M.US,completa,REF_NO_MEDIBLE,ámbar,fecha por regla (lag_fijo) sin nota de prensa ni vintages con que medirla,True,L10
-bis:WS_CBPOL.M.US,backtest,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
-bis:WS_CBPOL.M.US,backtest,REF_NO_MEDIBLE,ámbar,fecha por regla (lag_fijo) sin nota de prensa ni vintages con que medirla,True,L10
 bis:WS_CBPOL.M.GB,completa,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
 bis:WS_CBPOL.M.GB,completa,REF_NO_MEDIBLE,ámbar,fecha por regla (lag_fijo) sin nota de prensa ni vintages con que medirla,True,L10
 bis:WS_CBPOL.M.GB,backtest,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
 bis:WS_CBPOL.M.GB,backtest,REF_NO_MEDIBLE,ámbar,fecha por regla (lag_fijo) sin nota de prensa ni vintages con que medirla,True,L10
+bis:WS_CBPOL.M.US,completa,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
+bis:WS_CBPOL.M.US,completa,REF_NO_MEDIBLE,ámbar,fecha por regla (lag_fijo) sin nota de prensa ni vintages con que medirla,True,L10
+bis:WS_CBPOL.M.US,backtest,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
+bis:WS_CBPOL.M.US,backtest,REF_NO_MEDIBLE,ámbar,fecha por regla (lag_fijo) sin nota de prensa ni vintages con que medirla,True,L10
+bbk:BBSIS.D.I.ZST.ZI.EUR.S1311.B.A604.R10XX.R.A.A._Z._Z.A,completa,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
+bbk:BBSIS.D.I.ZST.ZI.EUR.S1311.B.A604.R10XX.R.A.A._Z._Z.A,backtest,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
 bis:WS_CBPOL.M.XM,completa,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
 bis:WS_CBPOL.M.XM,completa,REF_NO_MEDIBLE,ámbar,fecha por regla (lag_fijo) sin nota de prensa ni vintages con que medirla,True,L10
 bis:WS_CBPOL.M.XM,backtest,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
 bis:WS_CBPOL.M.XM,backtest,REF_NO_MEDIBLE,ámbar,fecha por regla (lag_fijo) sin nota de prensa ni vintages con que medirla,True,L10
 boc:BD.CDN.10YR.DQ.YLD,completa,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
 boc:BD.CDN.10YR.DQ.YLD,backtest,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
-boc:BOND.3Y,completa,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
-boc:BOND.3Y,backtest,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
 boc:BOND.2Y,completa,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
 boc:BOND.2Y,backtest,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
+boc:BOND.3Y,completa,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
+boc:BOND.3Y,backtest,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
 boc:BOND.5Y,completa,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
 boc:BOND.5Y,backtest,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
 boc:BOND.7Y,completa,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
@@ -271,10 +271,10 @@ ecb:YC.AAA.6M,completa,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de 
 ecb:YC.AAA.6M,backtest,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
 ecb:YC.AAA.7Y,completa,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
 ecb:YC.AAA.7Y,backtest,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
-ecb:YC.ALL.10Y,completa,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
-ecb:YC.ALL.10Y,backtest,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
 ecb:YC.ALL.15Y,completa,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
 ecb:YC.ALL.15Y,backtest,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
+ecb:YC.ALL.10Y,completa,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
+ecb:YC.ALL.10Y,backtest,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
 ecb:YC.ALL.1Y,completa,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
 ecb:YC.ALL.1Y,backtest,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
 ecb:YC.ALL.20Y,completa,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
@@ -299,10 +299,10 @@ mof:JGB.10Y,completa,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de la
 mof:JGB.10Y,backtest,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
 mof:JGB.15Y,completa,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
 mof:JGB.15Y,backtest,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
-mof:JGB.20Y,completa,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
-mof:JGB.20Y,backtest,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
 mof:JGB.25Y,completa,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
 mof:JGB.25Y,backtest,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
+mof:JGB.20Y,completa,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
+mof:JGB.20Y,backtest,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
 mof:JGB.1Y,completa,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
 mof:JGB.1Y,backtest,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
 mof:JGB.30Y,completa,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
@@ -325,38 +325,38 @@ rba:FCMYGBAG10D,completa,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % d
 rba:FCMYGBAG10D,backtest,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
 mof:JGB.9Y,completa,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
 mof:JGB.9Y,backtest,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
-boe:NOM.30Y,completa,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
-boe:NOM.30Y,backtest,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
-rba:FIRMMCRTD,completa,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
-rba:FIRMMCRTD,backtest,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
-boc:V39079,completa,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
-boc:V39079,backtest,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
 ust:PAR.20Y,completa,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
 ust:PAR.20Y,backtest,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
+boc:V39079,completa,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
+boc:V39079,backtest,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
+rba:FIRMMCRTD,completa,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
+rba:FIRMMCRTD,backtest,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
+boe:NOM.30Y,completa,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
+boe:NOM.30Y,backtest,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
 ust:PAR.4M,completa,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
 ust:PAR.4M,backtest,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
-boe:NOM.40Y,completa,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
-boe:NOM.40Y,backtest,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
 ust:PAR.2M,completa,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
 ust:PAR.2M,backtest,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
-ust:PAR.6W,completa,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
-ust:PAR.6W,backtest,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
+boe:NOM.40Y,completa,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
+boe:NOM.40Y,backtest,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
 mof:JGB.40Y,completa,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
 mof:JGB.40Y,backtest,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
+ust:PAR.6W,completa,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
+ust:PAR.6W,backtest,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
 wb:CHN.SL.UEM.TOTL.ZS,completa,HUECOS,ámbar,huecos de calendario 2.08 %,True,lista curada
 ff:F3M.Mkt-RF,completa,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
 ff:F3M.Mkt-RF,backtest,NOTA_NO_MEDIBLE,ámbar,fecha no medible en el 100.0 % de las filas,True,L10
-deriv:DBAA-DGS10,completa,DISTINTO_REF,ámbar,1 de 10242 fechas distintas de fred:BAA10Y de FRED (1991-01-29),True,catálogo (revisión del bono de 2020-07-21)
+deriv:DBAA-DGS10,completa,DISTINTO_REF,ámbar,1 de 10243 fechas distintas de fred:BAA10Y de FRED (1991-01-29),True,catálogo (revisión del bono de 2020-07-21)
 deriv:DBAA-DGS10,completa,REF_NO_MEDIBLE,ámbar,"7057 fechas antes de la primera vintage de ALFRED de sus componentes (2014-04-02): fecha por regla, sin medir (68.9 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
 deriv:DBAA-DGS10,backtest,REF_NO_MEDIBLE,ámbar,"1806 fechas antes de la primera vintage de ALFRED de sus componentes (2014-04-02): fecha por regla, sin medir (36.18 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
 deriv:DBAA-DAAA,completa,REF_NO_MEDIBLE,ámbar,"7089 fechas antes de la primera vintage de ALFRED de sus componentes (2014-04-02): fecha por regla, sin medir (68.96 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
 deriv:DBAA-DAAA,backtest,REF_NO_MEDIBLE,ámbar,"1807 fechas antes de la primera vintage de ALFRED de sus componentes (2014-04-02): fecha por regla, sin medir (36.15 %)",True,L10 (README: antes de la primera vintage de ALFRED no hay medición)
 yf:^MOVE,completa,HUECOS,ámbar,huecos de calendario 1.71 %,True,lista curada
 yf:^MOVE,backtest,HUECOS,ámbar,huecos de calendario 1.79 %,True,lista curada
+deriv:DGS10-DFF,completa,DISTINTO_REF,ámbar,1 de 16226 fechas distintas de fred:T10YFF de FRED (1991-01-29),True,catálogo (revisión del bono de 2020-07-21)
 yf:^BCOM,completa,ESTANCADA,ámbar,sin publicaciones nuevas desde 2026-07-18 (159 días antes del corte; umbral 45),True,lista curada
 yf:^BCOM,completa,REF_NO_MEDIBLE,ámbar,^BCOM no está en los precios curados,True,catálogo (sin segunda fuente)
 yf:^BCOM,backtest,ESTANCADA,ámbar,sin publicaciones nuevas desde 2026-07-18 (159 días antes del corte; umbral 45),True,lista curada
 yf:^BCOM,backtest,REF_NO_MEDIBLE,ámbar,^BCOM no está en los precios curados,True,catálogo (sin segunda fuente)
-deriv:DGS10-DFF,completa,DISTINTO_REF,ámbar,1 de 16225 fechas distintas de fred:T10YFF de FRED (1991-01-29),True,catálogo (revisión del bono de 2020-07-21)
 yf:^W5000,completa,HUECOS,ámbar,huecos de calendario 1.05 %,True,lista curada
 yf:^W5000,backtest,HUECOS,ámbar,huecos de calendario 1.91 %,True,lista curada
