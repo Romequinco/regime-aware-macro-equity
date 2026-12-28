@@ -521,10 +521,22 @@ def test_frecuencias_distintas_media_de_periodos_completos(con_series) -> None:
     assert [f.valor for f in inversa.filas] == [-1, -2, -3, -4]
 
 
+def test_un_mes_sin_acabar_no_cuenta_aunque_la_mensual_ya_haya_salido(con_series) -> None:
+    """La mensual puede publicarse antes de fin de mes: la media de la diaria aún sería parcial."""
+    dias = pd.bdate_range("2024-01-01", "2024-07-31")
+    meses = pd.date_range("2024-01-01", "2024-06-01", freq="MS")
+    con_series(serie("fred:DGS10", dias, dias.day.astype(float)), serie("fred:UMCSENT", meses, np.ones(6), retraso=20))
+    args = {"id": "fred:DGS10", "operacion": "cociente", "id2": "fred:UMCSENT"}
+    antes, despues = (invocar("calcular_serie", args, fecha=f) for f in (date(2024, 6, 27), date(2024, 7, 2)))
+    assert antes.fecha_referencia == date(2024, 5, 1) and despues.fecha_referencia == date(2024, 6, 1)
+    junio = dias[(dias >= "2024-06-01") & (dias <= "2024-06-30")]
+    assert despues.valor == pytest.approx(junio.day.to_numpy().mean(), rel=1e-5)
+
+
 def test_agregar_exige_todos_los_meses() -> None:
     meses = _datos(pd.date_range("2023-01-01", periods=8, freq="MS"), range(8)).drop(index=4)
     t = pd.Series(pd.date_range("2023-01-01", periods=3, freq="QS"))
-    out = mc.agregar(meses, "mensual", t, "trimestral")
+    out = mc.agregar(meses, "mensual", t, "trimestral", F)
     assert out["valor"].tolist() == [1.0]   # al segundo trimestre le falta mayo y el tercero no ha acabado
 
 
@@ -564,6 +576,9 @@ def test_episodios_separados_y_ordenados(base) -> None:
     assert min(np.diff(meses)) >= mc.MESES_SEPARACION
     assert all(set(e.valores) == {v.clave for v in mc.EPISODIOS} and e.despues is None for e in s.episodios)
     assert any("no es una predicción" in a for a in s.avisos)
+    assert "sin dividendos" in next(v.nombre for v in s.actual if v.clave == "bolsa")
+    con = invocar("comparar_episodios", {"incluir_despues": True}, fecha=F)
+    assert any("sin dividendos" in a for a in con.avisos)
 
 
 def test_episodios_encuentra_un_mes_calcado(monkeypatch, base) -> None:

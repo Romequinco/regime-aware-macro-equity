@@ -334,11 +334,11 @@ def _divisa_importe(s: Visible) -> str | None:
     return s.divisa or ("EUR" if "euros" in unidad else None)
 
 
-def agregar(fina: pd.DataFrame, frecuencia: str, periodos: pd.Series, destino: str) -> pd.DataFrame:
+def agregar(fina: pd.DataFrame, frecuencia: str, periodos: pd.Series, destino: str, fecha: date) -> pd.DataFrame:
     """Media de ``fina`` en cada uno de ``periodos`` (fechas de referencia de la serie de frecuencia ``destino``).
 
     Mes, trimestre y año: desde su primer día hasta el último. Semana: los 7 días que acaban en su fecha. Solo periodos
-    completos: ``fina`` tiene que llegar al final (con el margen de su propio paso) y, si es mensual o trimestral, traer
+    completos: acabados en ``fecha`` (la mensual puede publicarse antes de fin de mes), ``fina`` tiene que llegar al final (con el margen de su propio paso) y, si es mensual o trimestral, traer
     todos sus meses o trimestres.
     """
     if destino == "semanal":
@@ -349,7 +349,7 @@ def agregar(fina: pd.DataFrame, frecuencia: str, periodos: pd.Series, destino: s
     minimo = MESES[destino] // MESES[frecuencia] if frecuencia in MESES else 1
     refs = fina["fecha_referencia"].to_numpy()
     i, j = refs.searchsorted(desde.to_numpy(), "left"), refs.searchsorted(hasta.to_numpy(), "right")
-    completo = ((j - i >= minimo) & (hasta.to_numpy() - refs[-1] < np.timedelta64(margen, "D"))
+    completo = ((j - i >= minimo) & (hasta.to_numpy() <= np.datetime64(fecha)) & (hasta.to_numpy() - refs[-1] < np.timedelta64(margen, "D"))
                 & (refs[0] - desde.to_numpy() < np.timedelta64(margen, "D")))
     suma = np.r_[0.0, np.cumsum(fina["valor"].to_numpy(float))]
     n = np.maximum(j - i, 1)
@@ -360,7 +360,8 @@ def agregar(fina: pd.DataFrame, frecuencia: str, periodos: pd.Series, destino: s
     return out[completo].reset_index(drop=True)
 
 
-def _alinear(a: Visible, da: pd.DataFrame, b: Visible, db: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, str, list[str]]:
+def _alinear(a: Visible, da: pd.DataFrame, b: Visible, db: pd.DataFrame, fecha: date
+             ) -> tuple[pd.DataFrame, pd.DataFrame, str, list[str]]:
     """Las dos series en los mismos periodos (la frecuencia más baja), la frecuencia y los avisos."""
     pa, pb = ORDEN_FRECUENCIA.index(a.frecuencia), ORDEN_FRECUENCIA.index(b.frecuencia)
     if pa == pb:
@@ -372,11 +373,11 @@ def _alinear(a: Visible, da: pd.DataFrame, b: Visible, db: pd.DataFrame) -> tupl
     aviso = [f"frecuencias distintas: {fina.id} ({fina.frecuencia}) se ha llevado a {baja.frecuencia} con la media de cada "
              f"periodo completo; el resultado es {baja.frecuencia}"]
     if pa > pb:
-        return da, agregar(db, b.frecuencia, da["fecha_referencia"], a.frecuencia), a.frecuencia, aviso
-    return agregar(da, a.frecuencia, db["fecha_referencia"], b.frecuencia), db, b.frecuencia, aviso
+        return da, agregar(db, b.frecuencia, da["fecha_referencia"], a.frecuencia, fecha), a.frecuencia, aviso
+    return agregar(da, a.frecuencia, db["fecha_referencia"], b.frecuencia, fecha), db, b.frecuencia, aviso
 
 
-def _dos(a: Visible, da: pd.DataFrame, b: Visible, db: pd.DataFrame, operacion: str) -> Resultado:
+def _dos(a: Visible, da: pd.DataFrame, b: Visible, db: pd.DataFrame, operacion: str, fecha: date) -> Resultado:
     ua, ub = a.unidad or "", b.unidad or ""
     (fa, base_a), (fb, base_b) = _escala(ua), _escala(ub)
     pct = _es_porcentaje(ua) and _es_porcentaje(ub)
@@ -390,7 +391,7 @@ def _dos(a: Visible, da: pd.DataFrame, b: Visible, db: pd.DataFrame, operacion: 
         avisos.append(f"las dos van en %, pero no miden lo mismo: «{ua}» y «{ub}». Comprueba que la comparación tiene sentido")
     if "año base de la edición" in ua or "año base" in ub:
         avisos.append("el año base de cada índice depende de su edición: compara variaciones, no niveles")
-    da, db, frecuencia, extra = _alinear(a, da, b, db)
+    da, db, frecuencia, extra = _alinear(a, da, b, db, fecha)
     avisos += extra
     misma = base_a == base_b and bool(base_a) and not pct
     if misma and fa != fb:
@@ -428,7 +429,7 @@ def calcular_serie(entrada: EntradaCalculo, fecha: date) -> SalidaCalculo:
     datos = [en_vigor(s.datos, fecha) if s.id in ESCALONES else s.datos for s in vistas]
     comun |= {"operandos": operandos, "citas": citas_de(vistas)}
     try:
-        r = (_dos(vistas[0], datos[0], vistas[1], datos[1], entrada.operacion) if entrada.id2
+        r = (_dos(vistas[0], datos[0], vistas[1], datos[1], entrada.operacion, fecha) if entrada.id2
              else _una(vistas[0], datos[0], entrada.operacion, entrada.ventana))
         if r.datos.empty:
             raise NoCalculable("no hay bastantes datos visibles (o periodos comunes) para esta operación")
@@ -479,7 +480,7 @@ EPISODIOS: tuple[VariableDef, ...] = (
     VariableDef("pendiente", "Tesoro 10 años menos 3 meses", "puntos porcentuales", "fred:T10Y3M", "nivel", "diaria"),
     VariableDef("credito", "diferencial Baa menos Aaa", "puntos porcentuales", "deriv:DBAA-DAAA", "nivel", "diaria"),
     VariableDef("volatilidad", "volatilidad realizada del S&P 500", "% anualizado", "deriv:VOLREAL21_GSPC", "nivel", "diaria"),
-    VariableDef("bolsa", "S&P 500", "% interanual", "yf:^GSPC", "interanual", "diaria"),
+    VariableDef("bolsa", "S&P 500 (índice de precio, sin dividendos)", "% interanual", "yf:^GSPC", "interanual", "diaria"),
 )
 BOLSA = "yf:^GSPC"
 INICIO_FOTOS = pd.Timestamp("1960-01-31")
@@ -562,8 +563,8 @@ class VariableActual(Modelo):
 
 
 class Despues(Modelo):
-    sp500_3m_pct: float | None
-    sp500_12m_pct: float | None
+    sp500_3m_pct: float | None = Field(description="% del S&P 500 en los 3 meses siguientes, sin dividendos.")
+    sp500_12m_pct: float | None = Field(description="% del S&P 500 en los 12 meses siguientes, sin dividendos.")
 
 
 class Episodio(Modelo):
@@ -638,7 +639,7 @@ def comparar_episodios(entrada: EntradaEpisodios, fecha: date) -> SalidaEpisodio
         avisos.insert(0, f"ningún mes se parece mucho a hoy: el más cercano está a {distancia.iloc[0]:.2f} desviaciones típicas "
                          f"de media")
     if entrada.incluir_despues:
-        avisos.append("'despues' son pocos casos y no independientes: no lo uses como previsión")
+        avisos.append("'despues' es el S&P 500 de precio, sin dividendos. Son pocos casos y no independientes: no lo uses como previsión")
     actual = [VariableActual(clave=v.clave, id=v.id, nombre=v.nombre, unidad=v.unidad,
                              valor=_redondear(float(completas[v.clave].iloc[-1]), 4),
                              z=_redondear(float(z[v.clave].iloc[-1]), 3)) for v in EPISODIOS]
