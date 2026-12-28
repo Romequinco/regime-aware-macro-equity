@@ -163,6 +163,15 @@ def test_bund_por_la_api_oficial_y_sin_perder_lo_guardado(tmp_path, monkeypatch,
         assert bancos_centrales.leer(sid, next((tmp_path / "bundesbank").iterdir()).read_bytes()).equals(bueno)
 
 
+def test_un_sitio_que_veta_la_descarga_avisa_y_solo_el_bund_para(monkeypatch, capsys):
+    monkeypatch.setattr(bancos_centrales, "robots_permite", lambda _u: False)
+    monkeypatch.setattr(bancos_centrales, "get", lambda *_a, **_k: pytest.fail("no debe pedir nada"))
+    assert bancos_centrales.main(["--descargar", "--series", "rba:FIRMMCRTD"]) == 0
+    assert "AVISO" in capsys.readouterr().out
+    bund = next(s for s in bancos_centrales.SERIES if s.startswith("bbk:"))
+    assert bancos_centrales.main(["--descargar", "--series", bund]) == 1
+
+
 def test_tabla_banco_visible_el_habil_siguiente(pubs):
     s = pd.Series([2.25, 2.25], index=pd.to_datetime(["2026-10-08", "2026-10-09"]))   # jueves y viernes
     t = bancos_centrales.tabla_banco("boc:V39079", s, publicaciones=pubs)

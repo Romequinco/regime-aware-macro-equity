@@ -427,7 +427,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         fuentes = sorted({SERIES[s]["fuente"] for s in a.series}) if a.series != list(SERIES) else None
         for k, r in fichas_bancos(informe, fuentes=fuentes).items():
             print(k, r)
-    malas = [k for k, v in (informe or {}).items() if v.get("estado") != "ok"]
+    # un sitio que no nos deja descargar (robots.txt) se avisa y sale como serie parada; si falla o es el Bund, se para
+    vetadas = [k for k, v in (informe or {}).items() if v.get("estado") == "vetado_robots" and not k.startswith("bbk:")]
+    if vetadas:
+        print("AVISO: el sitio no permite la descarga; se sigue con lo guardado:", ", ".join(vetadas))
+    malas = [k for k, v in (informe or {}).items() if v.get("estado") != "ok" and k not in vetadas]
     if malas:
         print("NO SE HAN DESCARGADO (se conserva lo guardado):", ", ".join(malas))
     return int(bool(malas))
