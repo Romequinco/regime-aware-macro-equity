@@ -55,28 +55,33 @@ Ninguno de los dos es un dato inventado ni una tool mal elegida. Se quedan como 
 
 En las otras 102 solo se pierden puntos por una cosa: **pasarse de llamadas** (13 preguntas).
 
-### Propuestas de texto, sin aplicar
+### Tres textos cambiados después
 
-Salen solo de las preguntas de ajuste. Ninguna es urgente.
+Salen solo de las preguntas de ajuste. Se aplicaron el mismo día, tras el examen.
 
-**1. `simular_cartera`, campo `desde` (po1).** Falla en 3 de las 4 veces que se ha preguntado.
+| Dónde | Antes | Ahora |
+|---|---|---|
+| `simular_cartera`, campo `desde` | «se invierte al primer fin de mes» | «se invierte al primer fin de mes desde ese día. Para «desde enero de 2010» pasa 2010-01-01: invierte el 2010-01-29. Di en la respuesta el `desde` que devuelve la tool» |
+| Skill `consultar_datos`, gasto | «Pide series sueltas solo si te falta algo» | Añade: «Antes de cada llamada nueva, piensa si puede cambiar tu respuesta; si no, contesta ya. Con cuatro llamadas suele sobrar» |
+| Skill `consultar_datos`, tools ajenas | «Usa solo las que te aparezcan: no todos los agentes las tienen todas» | «Esta tabla es común a los cinco agentes y nombra tools que quizá no tengas. Antes de llamar a una, comprueba que está en tu lista; si no está, no la pruebes» |
 
-- **Actual:** «Inicio (AAAA-MM-DD); se invierte al primer fin de mes. Sin él, 10 años antes de la consulta.»
-- **Propuesto:** «Inicio (AAAA-MM-DD); se invierte al primer fin de mes desde ese día. Para «desde enero de 2010» pasa 2010-01-01:
-  invierte el 2010-01-29. Di en la respuesta el `desde` que devuelve la tool. Sin él, 10 años antes de la consulta.»
+Después se repitieron 34 preguntas: la muestra fija de 20, las otras que más llamadas gastaban y todas las de `simular_cartera`. Son
+36 sesiones, porque po1 se preguntó tres veces ([notas](../../tests/herramientas/examen_agentes/resultados_2026-12-28_textos.json)).
 
-**2. Skill `consultar_datos`, para gastar menos.** En ri19, una pregunta abierta llegó a 22 llamadas; con una se podía contestar.
+| | Antes | Ahora |
+|---|---|---|
+| Aprobadas | 33 de 34 | 34 de 34 |
+| po1 | falla 3 de 4 veces | aprueba 3 de 3 |
+| Llamadas por pregunta, muestra fija de 20 | 4,0 · 3,6 · 3,5 (tres vueltas) | 3,1 |
+| Sesiones que piden una tool ajena | 6 de 144 | 1 de 36 |
 
-- **Actual:** «**Una foto basta para empezar.** Pide series sueltas solo si te falta algo.»
-- **Propuesto:** «**Una foto basta para empezar.** Pide series sueltas solo si te falta algo. Antes de cada llamada nueva, piensa si
-  puede cambiar tu respuesta; si no, contesta ya. Con cuatro llamadas suele sobrar.»
-
-**3. Skill `consultar_datos`, para no pedir tools ajenas.** Pasó en 6 de las 144 sesiones, siempre sin daño: la tool avisa y el
-agente sigue.
-
-- **Actual:** «Usa solo las que te aparezcan: no todos los agentes las tienen todas.»
-- **Propuesto:** «Esta tabla es común a los cinco agentes y nombra tools que quizá no tengas. Antes de llamar a una, comprueba que
-  está en tu lista; si no está, no la pruebes.»
+- **El arreglo de `desde` funciona:** las tres veces invierte el 2010-01-29 y lo dice.
+- **Se gasta algo menos sin fallar más.** Es una sola vuelta: el ahorro real puede ser menor. En las preguntas abiertas el agente
+  sigue pasando a menudo de cuatro llamadas.
+- **El aviso de tools ajenas no se nota:** 1 de 36 es casi lo mismo que 6 de 144. No hace daño.
+- **No es una prueba a ciegas.** Son preguntas ya vistas. Para medir otro cambio hacen falta preguntas nuevas.
+- **Un falso fallo del corrector:** en ri12 no aceptaba la fecha escrita «24-09». Se ha arreglado el patrón; sin eso, la nota de
+  las 34 sería 9,79 en vez de 9,82.
 
 ### Qué cambiaría con datos nuevos
 
