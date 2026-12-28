@@ -351,6 +351,9 @@ def agregar(fina: pd.DataFrame, frecuencia: str, periodos: pd.Series, destino: s
     i, j = refs.searchsorted(desde.to_numpy(), "left"), refs.searchsorted(hasta.to_numpy(), "right")
     completo = ((j - i >= minimo) & (hasta.to_numpy() <= np.datetime64(fecha)) & (hasta.to_numpy() - refs[-1] < np.timedelta64(margen, "D"))
                 & (refs[0] - desde.to_numpy() < np.timedelta64(margen, "D")))
+    if frecuencia == "diaria":   # el último día laborable puede publicarse más tarde: tiene que estar, o haber uno posterior
+        fin_de_semana = pd.to_timedelta((hasta.dt.dayofweek - 4).clip(lower=0), unit="D")
+        completo &= refs[-1] >= (hasta - fin_de_semana).to_numpy()
     suma = np.r_[0.0, np.cumsum(fina["valor"].to_numpy(float))]
     n = np.maximum(j - i, 1)
     pub = fina["fecha_publicacion"].to_numpy()
@@ -389,8 +392,8 @@ def _dos(a: Visible, da: pd.DataFrame, b: Visible, db: pd.DataFrame, operacion: 
         raise NoCalculable(f"no se pueden restar unidades distintas: {a.id} va en «{ua}» y {b.id} en «{ub}».")
     if pct and ua != ub:
         avisos.append(f"las dos van en %, pero no miden lo mismo: «{ua}» y «{ub}». Comprueba que la comparación tiene sentido")
-    if "año base de la edición" in ua or "año base" in ub:
-        avisos.append("el año base de cada índice depende de su edición: compara variaciones, no niveles")
+    if "año base" in ua + ub or (ua != ub and "= 100" in ua + ub):
+        avisos.append("hay índices cuyo nivel depende de su año base: compara variaciones, no niveles")
     da, db, frecuencia, extra = _alinear(a, da, b, db, fecha)
     avisos += extra
     misma = base_a == base_b and bool(base_a) and not pct

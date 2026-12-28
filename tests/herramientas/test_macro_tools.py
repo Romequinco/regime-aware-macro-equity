@@ -501,6 +501,13 @@ def test_resta_y_cociente_con_unidades(con_series) -> None:
     assert real.valor == 1.25 and any("nominales y reales" in a for a in real.avisos)
 
 
+@pytest.mark.parametrize("ids", [("fred:CPIAUCSL", "fred:INDPRO"), ("fred:INDPRO", "fred:CPIAUCSL")])
+def test_avisa_de_los_indices_con_bases_distintas(con_series, ids) -> None:
+    t = pd.date_range("2020-01-01", "2024-01-01", freq="MS")
+    con_series(*(serie(i, t, np.full(len(t), 100.0)) for i in ids))
+    assert any("año base" in a for a in _calcular("cociente", ids[0], id2=ids[1]).avisos)
+
+
 def test_no_mezcla_divisas(con_series) -> None:
     t = pd.date_range("2020-01-01", "2024-01-01", freq="QS")
     europa = serie("ecbrtd:Q.S0.S.G_GDPM_TO_C.E", t, np.full(len(t), 3e6))
@@ -527,7 +534,7 @@ def test_un_mes_sin_acabar_no_cuenta_aunque_la_mensual_ya_haya_salido(con_series
     meses = pd.date_range("2024-01-01", "2024-06-01", freq="MS")
     con_series(serie("fred:DGS10", dias, dias.day.astype(float)), serie("fred:UMCSENT", meses, np.ones(6), retraso=20))
     args = {"id": "fred:DGS10", "operacion": "cociente", "id2": "fred:UMCSENT"}
-    antes, despues = (invocar("calcular_serie", args, fecha=f) for f in (date(2024, 6, 27), date(2024, 7, 2)))
+    antes, despues = (invocar("calcular_serie", args, fecha=f) for f in (date(2024, 6, 28), date(2024, 7, 2)))   # el 28 falta ese día
     assert antes.fecha_referencia == date(2024, 5, 1) and despues.fecha_referencia == date(2024, 6, 1)
     junio = dias[(dias >= "2024-06-01") & (dias <= "2024-06-30")]
     assert despues.valor == pytest.approx(junio.day.to_numpy().mean(), rel=1e-5)
