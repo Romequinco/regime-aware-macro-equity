@@ -116,6 +116,7 @@ ninguna fecha.** Hay que revisar ese campo en el Tema 2: mientras siga así, el 
 
 ## Lo que hay que saber antes de fiarse de la nota
 
+- **Tres tools son posteriores y no se han examinado:** `get_fundamentales`, `comparar_fundamentales` y `get_calendario`.
 - **Hubo una primera pasada que se descartó.** El programa que lanza los subagentes les añadía el índice de la memoria del
   proyecto. Daba 39 de 40. Una nota antigua de esa memoria decía justo lo contrario de lo que hace hoy `get_regimen`. Se decidió
   repetir el examen entero sin ella, y que esa segunda pasada fuera la oficial, antes de ver sus notas. El corrector anula

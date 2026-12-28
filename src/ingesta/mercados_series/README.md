@@ -864,9 +864,12 @@ fecha se conoce el mismo día del evento (`mismo_dia_sin_prueba`).
 | Fed | 1996 | 83 % |
 | BCE | 1999 | todas desde junio de 2004; antes, ninguna |
 | IPCA, PIB y paro de la zona euro | sep. 2010 | 73-79 % |
-@@BOE@@
+| Banco de Japón | 2010 | casi todas desde 2011 |
+| Banco de Inglaterra | 2021 | casi todas |
 
-- **Hueco en la zona euro:** no hay publicaciones de 2024 ni de los primeros meses de 2012; las de 2025 y 2026 solo se ven el mismo día.
+- **Hueco en la zona euro:** no hay publicaciones de 2024 (Eurostat ya no da ese año y el archivo no lo guardó) ni de los primeros meses de 2012; las de 2025 y 2026 solo se ven el mismo día.
+- **`programado` con fecha ya pasada:** no hay una captura posterior que confirme el resultado (sobre todo, la zona euro en 2023 y el Banco
+  de Inglaterra).
 - **Retrasos y anulaciones:** si no hay prueba de cuándo se avisó, la fecha vieja se anula el día en que falla y la nueva se ve
   al llegar (cierres del Gobierno de 2013 y 2025). El BCE rehízo su calendario de 2015: las fechas viejas se anulan con el primer
   calendario que ya no las trae.
