@@ -321,7 +321,7 @@ FUENTES_CLI = {
     "oecd": ("ingesta.mercados_series.fuentes.oecd", ["--descargar", "--ficha"]),
     "philly": ("ingesta.mercados_series.fuentes.philly_rtdsm", ["--descargar", "--ficha"]),
     "bancos": ("ingesta.mercados_series.fuentes.bancos_centrales", ["--descargar", "--fichas"]),
-    "curvas": ("ingesta.mercados_series.fuentes.curvas", ["--descargar", "--fichas", "--escribir"]),
+    "curvas": ("ingesta.mercados_series.fuentes.curvas", ["--descargar", "--historico-boe", "--fichas", "--escribir"]),
     "cripto": ("ingesta.mercados_series.fuentes.cripto", ["--coinbase", "--binance", "--comparar", "--fichas"]),
 }
 

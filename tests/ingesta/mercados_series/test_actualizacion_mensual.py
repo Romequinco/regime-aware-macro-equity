@@ -32,6 +32,12 @@ def test_el_plan_lleva_todo_y_en_orden():
     assert "tests/herramientas" in pasada.PRUEBAS and "tests/ingesta/mercados_series" in pasada.PRUEBAS
 
 
+def test_las_curvas_bajan_tambien_el_historico_del_banco_de_inglaterra():
+    """El fichero corto solo trae el mes en curso: con más de un mes entre pasadas, sin el histórico faltarían días."""
+    from ingesta.mercados_series.__main__ import FUENTES_CLI
+    assert "--historico-boe" in FUENTES_CLI["curvas"][1]
+
+
 def test_sin_publicar_solo_se_simula():
     for publicar in (False, True):
         ps, i = _indices(publicar=publicar, revision=3)
@@ -259,6 +265,30 @@ def test_redactar_cabe_en_una_pagina_y_cuenta_los_fallos():
     assert "PARADA en `curar`" in t and "resuelto al repetirlo" in t and "**sin resolver**" in t
     assert "verde → rojo: 1 (`AAA`)" in t and "paradas desde esta pasada (199)" in t and "| alfred | 30 min | 2 |" in t
     assert len(t.splitlines()) < 70 and max(map(len, t.splitlines())) < 700
+
+
+def test_una_fuente_que_no_da_datos_sale_en_el_informe(tmp_path):
+    """El paso acaba con 0 porque se sigue con lo guardado: tiene que verse igual."""
+    desde = T("2026-12-28 10:00", tz="UTC")
+
+    def meta(fuente, nombre, hora, **kw):
+        (tmp_path / "crudo" / fuente).mkdir(parents=True, exist_ok=True)
+        p = tmp_path / "crudo" / fuente / f"{nombre}.meta.json"
+        p.write_text(json.dumps({"descargado_utc": f"2026-12-28T{hora}:00:00+00:00", **kw}), encoding="utf-8")
+        os.utime(p, (desde.timestamp() + 60,) * 2)
+        return p
+    meta("bis", "20261228_WS_DSR.csv", 11, error="503")
+    meta("oecd", "20261228_a.csv", 11, error="503")
+    meta("oecd", "20261229_a.csv", 12)                                       # al repetir, bien
+    os.utime(meta("mof", "20261120_b.csv", 11, error="x"), (0, 0))           # de otra pasada
+    log = tmp_path / "logs" / refrescar.CARPETA_LOGS / f"{CORTE:%Y%m%d}_descargar-bancos.log"
+    log.parent.mkdir(parents=True)
+    log.write_text("\n### 1\nNO SE HAN DESCARGADO (se conserva lo guardado): bbk:X\n\n### 2\n"
+                   "AVISO: el sitio no permite la descarga; se sigue con lo guardado: rba:A, rba:B\n", encoding="utf-8")
+    r = informe_pasada.fuentes_sin_datos(tmp_path, CORTE, desde)
+    assert r == {"bis": ["WS_DSR.csv"], "rba": ["rba:A", "rba:B"]}
+    pasos = pd.DataFrame({"paso": ["x"], "codigo": 0, "segundos": 1.0, "inicio": desde, "log": "x"})
+    assert "bis (`WS_DSR.csv`); rba (`rba:A`, `rba:B`)" in informe_pasada.redactar(CORTE, {"pasos": pasos, "sin_datos": r})
 
 
 def test_foto_no_se_rehace_ni_la_toca_una_publicacion(tmp_path, monkeypatch):

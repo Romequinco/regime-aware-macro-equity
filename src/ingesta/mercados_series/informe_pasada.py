@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 from collections.abc import Sequence
 from pathlib import Path
@@ -229,6 +230,33 @@ def leer_pasos(corte: pd.Timestamp, desde: pd.Timestamp | None) -> pd.DataFrame:
     return d.assign(segundos=(d["fin"] - d["inicio"]).dt.total_seconds()).reset_index(drop=True)
 
 
+def fuentes_sin_datos(base: Path, corte: pd.Timestamp, desde: pd.Timestamp) -> dict[str, list[str]]:
+    """Ficheros que una fuente no ha dado en esta pasada, por fuente. El paso acaba bien (se sigue con lo guardado), así
+    que solo se ve en el ``.meta.json`` de cada descarga y, para los bancos centrales, en el log del paso."""
+    ultimo: dict[tuple[str, str], tuple[pd.Timestamp, bool]] = {}
+    for p in (base / "crudo").glob("*/*.meta.json"):
+        if p.stat().st_mtime < desde.timestamp():
+            continue
+        m = json.loads(p.read_text(encoding="utf-8"))
+        if not isinstance(m, dict) or "descargado_utc" not in m:
+            continue
+        clave = p.parent.name, re.sub(r"^\d{8}_", "", p.name.removesuffix(".meta.json"))
+        cuando = pd.Timestamp(m["descargado_utc"])
+        if clave not in ultimo or cuando >= ultimo[clave][0]:
+            ultimo[clave] = cuando, bool(m.get("error"))
+    r: dict[str, list[str]] = {}
+    for (fuente, nombre), (_, mal) in sorted(ultimo.items()):
+        if mal:
+            r.setdefault(fuente, []).append(nombre)
+    log = base / "logs" / refrescar.CARPETA_LOGS / f"{corte:%Y%m%d}_descargar-bancos.log"
+    if log.is_file():
+        intento = log.read_text(encoding="utf-8", errors="replace").rsplit("\n### ", 1)[-1]
+        for linea in re.findall(r"^(?:AVISO: el sitio|NO SE HAN).*: (.+)$", intento, re.M):
+            for sid in linea.split(", "):
+                r.setdefault(sid.split(":")[0], []).append(sid)
+    return r
+
+
 # --- Texto --------------------------------------------------------------------------------------
 def _n(x: float) -> str:
     return f"{int(x):,}".replace(",", ".")
@@ -321,7 +349,10 @@ def redactar(corte: pd.Timestamp, r: dict[str, Any]) -> str:
     if r.get("tickers_mal"):
         ln.append(f"- Yahoo no ha dado, o el almacén no ha aceptado, {len(r['tickers_mal'])} tickers (se conserva lo "
                   f"guardado): {_lista(r['tickers_mal'])}.")
-    if fallos.empty and not r.get("tickers_mal"):
+    if r.get("sin_datos"):
+        ln.append("- Fuentes que no han dejado descargar (se sigue con lo guardado): "
+                  + "; ".join(f"{f} ({_lista(x)})" for f, x in r["sin_datos"].items()) + ".")
+    if fallos.empty and not r.get("tickers_mal") and not r.get("sin_datos"):
         ln.append("Ninguno.")
     ln += ["", "## Duración por paso", "", "| Paso | Tiempo | Veces |", "|---|---:|---:|"]
     t = pasos.groupby("paso", sort=False)["segundos"].agg(["sum", "size"])
@@ -339,6 +370,8 @@ def reunir(corte: pd.Timestamp) -> dict[str, Any]:
     info = json.loads((previa / FICHERO_FOTO).read_text(encoding="utf-8")) if (previa / FICHERO_FOTO).is_file() else {}
     creada = pd.Timestamp(info["creada_utc"]) if info else None
     r: dict[str, Any] = {"pasos": leer_pasos(corte, creada), "corte_previo": info.get("corte_previo")}
+    if creada is not None:
+        r["sin_datos"] = fuentes_sin_datos(almacen.corpus_dir(TEMA), corte, creada)
     if not info.get("corte_previo"):
         return r
     cp, bien = pd.Timestamp(info["corte_previo"]), r["pasos"]
