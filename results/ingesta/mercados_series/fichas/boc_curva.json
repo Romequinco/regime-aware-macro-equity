@@ -18,17 +18,17 @@
   "frecuencia": "diaria (hábiles del publicador)",
   "retraso_publicacion": "dato de D publicado el hábil canadiense siguiente; se fija a las 18:00 Toronto (conservador) → decisión D+2; medido en la tabla: mediana 2 días naturales, máximo 6",
   "formato": "csv (Valet)",
-  "volumen_estimado": "0.41 MB de crudos descargados (1 fichero(s))",
+  "volumen_estimado": "0.00 MB de crudos descargados (1 fichero(s))",
   "limites": "1 petición/s por host; robots.txt permite la descarga",
-  "estado_sonda": "ok",
+  "estado_sonda": "fallo",
   "mediciones": {
     "descargas": [
       {
         "clave": "bond_yields_benchmark.csv",
-        "estado": 200,
-        "bytes": 410299,
-        "descargado_utc": "2026-11-19T13:18:50.808223+00:00",
-        "error": null,
+        "estado": null,
+        "bytes": null,
+        "descargado_utc": "2026-12-28T11:53:18.579693+00:00",
+        "error": "robots.txt no permite la descarga con nuestro User-Agent",
         "last_modified": null
       }
     ],
@@ -107,5 +107,5 @@
     "Hora no verificada: el 2026-10-13 a las 07:44 Toronto el último dato era el del 8 (viernes 9 aún sin publicar tras el festivo del 12): se fija a las 18:00 Toronto del hábil siguiente (conservador)",
     "Solo curva: los tipos oficiales del Banco de Canadá los carga otro bloque"
   ],
-  "fecha_sonda": "2026-11-19"
+  "fecha_sonda": "2026-12-28"
 }

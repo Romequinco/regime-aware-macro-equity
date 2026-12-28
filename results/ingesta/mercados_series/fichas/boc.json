@@ -15,7 +15,7 @@
   "cobertura_inicio": "1996-01-01",
   "cobertura_fin": "2026-12-22",
   "frecuencia": "diaria (y mensual: STATIC_ATABLE_V39079, objetivo a fin de mes)",
-  "retraso_publicacion": "medido en la sonda: días naturales del último dato a la fecha de la sonda: V39079 1; BD.CDN.10YR.DQ.YLD 1; STATIC_ATABLE_V39079 52. Regla conservadora: hábil siguiente a las 12:00 locales",
+  "retraso_publicacion": "medido en la sonda: días naturales del último dato a la fecha de la sonda: V39079 6; BD.CDN.10YR.DQ.YLD 6; STATIC_ATABLE_V39079 57. Regla conservadora: hábil siguiente a las 12:00 locales",
   "formato": "json",
   "volumen_estimado": "1.44 MB (3 series)",
   "limites": "sin clave; 1 petición/s; reintento único ante error",
@@ -30,7 +30,7 @@
         "n_obs": 4597,
         "filas_contrato": 4597,
         "bytes": 543120,
-        "dias_naturales_ultimo_dato_a_sonda": 1,
+        "dias_naturales_ultimo_dato_a_sonda": 6,
         "fecha_publicacion_mediana_menos_fecha_dias": 1.0
       },
       "boc:BD.CDN.10YR.DQ.YLD": {
@@ -41,7 +41,7 @@
         "n_obs": 6495,
         "filas_contrato": 6495,
         "bytes": 845476,
-        "dias_naturales_ultimo_dato_a_sonda": 1,
+        "dias_naturales_ultimo_dato_a_sonda": 6,
         "fecha_publicacion_mediana_menos_fecha_dias": 1.0
       },
       "boc:STATIC_ATABLE_V39079": {
@@ -52,11 +52,24 @@
         "n_obs": 371,
         "filas_contrato": 371,
         "bytes": 49644,
-        "dias_naturales_ultimo_dato_a_sonda": 52,
+        "dias_naturales_ultimo_dato_a_sonda": 57,
         "fecha_publicacion_mediana_menos_fecha_dias": 31.0
       }
     },
-    "descarga": {}
+    "descarga": {
+      "boc:V39079": {
+        "estado": "vetado_robots",
+        "url": "https://www.bankofcanada.ca/valet/observations/V39079/json"
+      },
+      "boc:BD.CDN.10YR.DQ.YLD": {
+        "estado": "vetado_robots",
+        "url": "https://www.bankofcanada.ca/valet/observations/BD.CDN.10YR.DQ.YLD/json"
+      },
+      "boc:STATIC_ATABLE_V39079": {
+        "estado": "vetado_robots",
+        "url": "https://www.bankofcanada.ca/valet/observations/STATIC_ATABLE_V39079/json"
+      }
+    }
   },
   "notas": [
     "vintage 'unico': series de mercado/política monetaria sin revisiones",
@@ -64,5 +77,5 @@
     "limitación boc:V39079 (diaria antes de 2009-04-21): Valet no sirve el objetivo diario antes de 2009-04-21 (ni V39079 ni B114039); se añade el objetivo a fin de mes desde 1996-01 (boc:STATIC_ATABLE_V39079). Antes de 1996 no había objetivo del tipo a un día (el tipo oficial era el Bank Rate; el tipo oficial mensual largo ya está en bis:WS_CBPOL.M.CA, desde 1960)",
     "limitación boc:BD.CDN.10YR.DQ.YLD (antes de 2001-01-02): Valet no tiene el bono de referencia a 10 años antes de 2001: los vectores mensuales de Statistics Canada que sirve (V122538, V122539, V122487) empiezan en 2005 y el de 10 años (V122543) da 404. La fuente sería la tabla 10-10-0122-01 de Statistics Canada (otro publicador, fuera del alcance de este extractor)"
   ],
-  "fecha_sonda": "2026-12-23"
+  "fecha_sonda": "2026-12-28"
 }
