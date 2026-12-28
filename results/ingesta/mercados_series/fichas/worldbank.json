@@ -14,24 +14,24 @@
   "cobertura_inicio": "1960-01-01",
   "cobertura_fin": "2025-01-01",
   "frecuencia": "anual",
-  "retraso_publicacion": "sin vintages: lag fijo 12M desde el fin del año (fin de t+1); medido: último año publicado por indicador en 'ultimo_anio' (retraso observado mínimo 324 días desde el fin de ese año)",
+  "retraso_publicacion": "sin vintages: lag fijo 12M desde el fin del año (fin de t+1); medido: último año publicado por indicador en 'ultimo_anio' (retraso observado mínimo 362 días desde el fin de ese año)",
   "formato": "json",
-  "volumen_estimado": "27546 filas en 603 series",
+  "volumen_estimado": "27556 filas en 603 series",
   "limites": "sin clave; per_page hasta 20000 (una página por indicador)",
   "estado_sonda": "ok",
   "mediciones": {
     "cobertura_inicio": "1960-01-01",
     "cobertura_fin": "2025-01-01",
     "series": 603,
-    "observaciones": 27546,
-    "retraso_observado_dias_min": 324,
-    "retraso_observado_dias_mediana": 324.0,
+    "observaciones": 27556,
+    "retraso_observado_dias_min": 362,
+    "retraso_observado_dias_mediana": 362.0,
     "lag_aplicado_dias_mediana": 365.0,
     "errores": {},
     "ultimo_anio": {
       "NY.GDP.MKTP.KD.ZG": {
         "ultimo_anio": 2025,
-        "paises_ultimo_anio": 189,
+        "paises_ultimo_anio": 201,
         "paises_penultimo_anio": 203
       },
       "FP.CPI.TOTL.ZG": {
@@ -101,26 +101,26 @@
       },
       "NY.GDP.MKTP.KD.ZG": {
         "error": null,
-        "bytes": 3820100,
-        "segundos": 1.16,
+        "bytes": 3820189,
+        "segundos": 1.32,
         "total": 17556,
-        "lastupdated": "2026-11-11",
+        "lastupdated": "2026-12-16",
         "n_anios": 66
       },
       "FP.CPI.TOTL.ZG": {
         "error": null,
-        "bytes": 4012597,
-        "segundos": 0.87,
+        "bytes": 4012595,
+        "segundos": 0.88,
         "total": 17556,
-        "lastupdated": "2026-11-11",
+        "lastupdated": "2026-12-16",
         "n_anios": 66
       },
       "SL.UEM.TOTL.ZS": {
         "error": null,
-        "bytes": 4426832,
-        "segundos": 0.79,
+        "bytes": 4426836,
+        "segundos": 1.27,
         "total": 17556,
-        "lastupdated": "2026-11-11",
+        "lastupdated": "2026-12-16",
         "n_anios": 66
       }
     }
@@ -129,5 +129,5 @@
     "solo países y los agregados de D3 (WLD, LMY, EMU); el resto de agregados se descarta (region.id 'NA')",
     "paro: estimación modelizada de la OIT, muy revisada; inflación y PIB revisados en cada actualización del WDI (lastupdated en informe)"
   ],
-  "fecha_sonda": "2026-11-20"
+  "fecha_sonda": "2026-12-28"
 }

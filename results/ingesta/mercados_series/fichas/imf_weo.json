@@ -222,5 +222,5 @@
     "FECHAS_EDICION: 2025-04, 2025-10, 2026-04 y 2026-10 coinciden con el PUBLICATION_DATE de sus ficheros (2026-10: 02:00 UTC, mañana de Bangkok; disponible_utc = la hora medida, más tardía)",
     "Estimación del año en curso y proyecciones en series .PROY.H0-H5 (no se mezclan con los datos)"
   ],
-  "fecha_sonda": "2026-11-20"
+  "fecha_sonda": "2026-12-28"
 }

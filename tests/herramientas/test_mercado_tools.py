@@ -448,6 +448,16 @@ def test_aviso_de_cambios_que_no_trae_la_fuente() -> None:
     assert not any("no recoge" in a for a in m._avisos_composicion("sp500", primero - pd.Timedelta(days=1)))
 
 
+def test_sin_aviso_si_la_fuente_ya_trae_los_cambios(tmp_path, monkeypatch) -> None:
+    from ingesta.mercados_series import estado_3b as e
+
+    monkeypatch.setattr(m, "_ruta_constituyentes", lambda _i: tmp_path / "sp500.parquet")
+    (tmp_path / "sp500.parquet").touch()
+    ultimo = pd.Timestamp(max(d for d, _, _ in e.CAMBIOS_SP500_POSTERIORES))
+    monkeypatch.setattr(m, "_tramos_visibles", lambda *_: [m.Tramo("NUEVA", ultimo, None)])
+    assert not any("no recoge" in a for a in m._avisos_composicion("sp500", ultimo.date()))
+
+
 def test_sin_fichero_de_constituyentes(tmp_path, monkeypatch) -> None:
     _apuntar(monkeypatch, tmp_path)
     s = invocar("get_constituyentes", {"indice": "sp500"}, fecha=F)

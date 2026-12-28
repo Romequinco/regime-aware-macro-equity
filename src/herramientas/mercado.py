@@ -910,7 +910,9 @@ def _avisos_composicion(indice: str, fecha: date) -> list[str]:
         log.warning("faltan las tablas del S&P 500 histórico: se usa la fuente de reserva. Bájalas con: %s",
                     sp500_master.ORDEN_BAJAR)
         avisos.insert(0, AVISO_RESERVA)
-    pendientes = [(d, a, b) for d, a, b in e.CAMBIOS_SP500_POSTERIORES if d <= fecha.isoformat()]
+    tramos = _tramos_visibles(indice, fecha) if _ruta_constituyentes(indice).is_file() else []
+    ultimo = max((f"{max(t.desde, t.hasta or t.desde):%Y-%m-%d}" for t in tramos), default="")
+    pendientes = [(d, a, b) for d, a, b in e.CAMBIOS_SP500_POSTERIORES if ultimo < d <= fecha.isoformat()]
     if not pendientes:
         return avisos
     detalle = "; ".join(f"{d}: entran {', '.join(a) or 'ninguno'}, salen {', '.join(b) or 'ninguno'}"

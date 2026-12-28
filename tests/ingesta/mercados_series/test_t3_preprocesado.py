@@ -139,7 +139,10 @@ def test_ofr_cubre_dos_habiles_y_bis_cinco_meses_y_medio(plan):
 
 def test_tramo_sale_de_las_tablas(plan, lista, lags):
     propuesta = pp.propuesta_tramo(plan, lista, lags=lags)
-    assert propuesta == plan["tramo_no_fiable"]["series"]
+    escrito = plan["tramo_no_fiable"]["series"]
+    sin_n = lambda t: {s: {k: v for k, v in e.items() if k != "n"} for s, e in t.items()}   # noqa: E731
+    assert sin_n(propuesta) == sin_n(escrito)
+    assert all(propuesta[s]["n"] >= e["n"] for s, e in escrito.items())      # ``n`` crece con cada pasada
     # medidas por serie de la ronda de corrección: sin el episodio de Moody's y sin heredar la regla
     s = plan["tramo_no_fiable"]["series"]
     assert s["fred:DAAA"]["adelanto_dias"] == 5 and s["fred:BAAFFM"]["adelanto_dias"] == 18

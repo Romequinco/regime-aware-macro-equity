@@ -1,6 +1,5 @@
-# Fechas oficiales de publicación de las releases de la Fed («Release Dates» de ALFRED; solo fechas).
-# fed_h15 desde 2014-03-31 (antes el H.15 oficial era semanal); fed_h10 entera. Las usa visibilidad.ajustar_fecha_oficial.
-# Regenerar: python -m ingesta.mercados_series fechas-oficiales-fed
+# Fechas oficiales de publicación de las releases de la Fed (solo fechas). Las usa visibilidad.ajustar_fecha_oficial.
+# Regenerar: python -m ingesta.mercados_series fechas-oficiales-fed (también lo hace excepciones-alfred)
 publicador,fecha,origen
 fed_h15,2014-03-31,ALFRED release 18 (2026-12-22)
 fed_h15,2014-04-02,ALFRED release 18 (2026-12-22)
@@ -3176,6 +3175,8 @@ fed_h15,2026-12-16,ALFRED release 18 (2026-12-22)
 fed_h15,2026-12-17,ALFRED release 18 (2026-12-22)
 fed_h15,2026-12-18,ALFRED release 18 (2026-12-22)
 fed_h15,2026-12-21,ALFRED release 18 (2026-12-22)
+fed_h15,2026-12-22,FRED release 18 (2026-12-28)
+fed_h15,2026-12-23,FRED release 18 (2026-12-28)
 fed_h10,1999-01-11,ALFRED release 17 (2026-12-22)
 fed_h10,1999-01-19,ALFRED release 17 (2026-12-22)
 fed_h10,1999-01-25,ALFRED release 17 (2026-12-22)

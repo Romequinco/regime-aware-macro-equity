@@ -274,11 +274,8 @@ def _excepciones(a: argparse.Namespace) -> int:
     if a.sin_red:
         cliente._transporte = _sin_red
     exc, medida = fred.medir_excepciones(cliente, a.ids or None, registro=print)
-    exc = exc[list(catalogo.COLUMNAS_EXCEPCIONES)]
-    if a.ids:   # actualización parcial: conserva las excepciones del resto de series
-        previas = catalogo.cargar_excepciones()
-        exc = pd.concat([previas[~previas["serie"].isin(a.ids)], exc], ignore_index=True)
-    exc = exc.copy()
+    # Solo acumula: aquí se miden las series de regla (no las que ya van por vintages) y una fecha medida antes no se pierde.
+    exc = fred.unir_excepciones(catalogo.cargar_excepciones(catalogo.RUTA_EXCEPCIONES), exc)
     for c in ("fecha_referencia", "fecha_publicacion"):
         exc[c] = pd.to_datetime(exc[c]).dt.strftime("%Y-%m-%d")
     exc = exc.sort_values(["serie", "fecha_referencia"], kind="mergesort")
@@ -287,9 +284,9 @@ def _excepciones(a: argparse.Namespace) -> int:
     carpeta.mkdir(parents=True, exist_ok=True)
     ruta_medida = carpeta / "publicacion_alfred_medida.csv"
     medida["origen"] = f"{fred.ORIGEN_EXCEPCION}_{cliente.hoy:%Y%m%d}"
-    if a.ids and ruta_medida.exists():
+    if ruta_medida.exists():
         previa = pd.read_csv(ruta_medida)
-        medida = pd.concat([previa[~previa["serie"].isin(a.ids)], medida], ignore_index=True)
+        medida = pd.concat([previa[~previa["serie"].isin(medida["serie"])], medida], ignore_index=True)
     medida.sort_values("serie").to_csv(ruta_medida, index=False, encoding="utf-8", lineterminator="\n")
     errores = int(medida["error"].notna().sum()) if "error" in medida else 0
     print(f"{len(exc)} excepciones -> {catalogo.RUTA_EXCEPCIONES}\nmedida -> {ruta_medida}; "
@@ -321,7 +318,7 @@ FUENTES_CLI = {
     "oecd": ("ingesta.mercados_series.fuentes.oecd", ["--descargar", "--ficha"]),
     "philly": ("ingesta.mercados_series.fuentes.philly_rtdsm", ["--descargar", "--ficha"]),
     "bancos": ("ingesta.mercados_series.fuentes.bancos_centrales", ["--descargar", "--fichas"]),
-    "curvas": ("ingesta.mercados_series.fuentes.curvas", ["--descargar", "--fichas", "--escribir"]),
+    "curvas": ("ingesta.mercados_series.fuentes.curvas", ["--descargar", "--historico-boe", "--fichas", "--escribir"]),
     "cripto": ("ingesta.mercados_series.fuentes.cripto", ["--coinbase", "--binance", "--comparar", "--fichas"]),
 }
 
@@ -381,6 +378,12 @@ def _nube(a: argparse.Namespace) -> int:
     else:
         from ingesta.mercados_series import nube as modulo
     return modulo.main(list(a.resto))
+
+
+def _cambiar_corpus(a: argparse.Namespace) -> int:
+    from ingesta.mercados_series import cambiar_corpus
+
+    return cambiar_corpus.main(list(a.resto))
 
 
 def _curar(a: argparse.Namespace) -> int:
@@ -511,8 +514,12 @@ def main(argv: Sequence[str] | None = None) -> int:
                          "curado, precios, examen y pruebas, con comprobaciones)", add_help=False)
     pd_.add_argument("resto", nargs=argparse.REMAINDER, help="argumentos de ingesta.mercados_series.pasada_definitiva")
     pd_.set_defaults(func=_pasada)
+    cc = sub.add_parser("cambiar-corpus", help="pone el corpus de una pasada hecha en una copia en el sitio del de siempre "
+                        "(simula sin --ejecutar)", add_help=False)
+    cc.add_argument("resto", nargs=argparse.REMAINDER, help="argumentos de ingesta.mercados_series.cambiar_corpus")
+    cc.set_defaults(func=_cambiar_corpus)
     a, resto = p.parse_known_args(argv)
-    if a.func in (_paso3, _refrescar, _pasada):
+    if a.func in (_paso3, _refrescar, _pasada, _cambiar_corpus):
         # Tal cual van tras la orden (parse_known_args separa las opciones de los posicionales y las desordena).
         crudos = list(sys.argv[1:] if argv is None else argv)
         a.resto = crudos[crudos.index(a.orden) + 1:]

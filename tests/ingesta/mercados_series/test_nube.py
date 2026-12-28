@@ -7,7 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from ingesta.mercados_series import nube
+from ingesta.mercados_series import nube, nube_bajar
+from ingesta.mercados_series.corte import corte_vigente
 
 
 @pytest.fixture
@@ -16,6 +17,7 @@ def s3(tmp_path, monkeypatch):
     base, raiz, tablas, cubo = (tmp_path / n for n in ("corpus", "repo", "res", "cubo"))
     for n in (*nube.SERIES_LIMPIAS, *nube.SERIES_TRABAJO, "respaldo_x.parquet"):
         _f(base / "series" / n, n)
+    _f(base / "series/curada_manifiesto.json", json.dumps({"corte_g2": corte_vigente().date().isoformat()}))
     _f(base / "precios_curados/yahoo/AAA.parquet", "a")
     _f(base / "crudo/fred/x.json.gz", "x")
     _f(base / "logs/revisiones_precios_yahoo.csv", "y")
@@ -39,6 +41,7 @@ def s3(tmp_path, monkeypatch):
         return ""
 
     monkeypatch.setattr(nube, "aws", aws)
+    monkeypatch.setattr(nube_bajar, "_aws", lambda a, _p: (cubo / a[0].removeprefix(f"s3://{nube.BUCKET}/")).read_bytes())
     monkeypatch.setattr(nube, "ROOT", raiz)
     monkeypatch.setattr(nube, "corpus_dir", lambda tema: base)
     monkeypatch.setattr(nube, "resultados_dir", lambda tema: tablas)
@@ -82,6 +85,27 @@ def test_una_version_publicada_no_se_toca(s3):
     assert {p: p.read_bytes() for p in cubo.rglob("*") if p.is_file()} == antes
 
 
+def test_subida_cortada_antes_del_puntero(s3, capsys):
+    """Con el manifiesto subido y ``vigente.json`` sin cambiar, repetir no puede decir «intacta»."""
+    base, cubo, _ = s3
+    vigente = cubo / "mercados_series/limpios/vigente.json"
+    assert nube.main(["limpios", "--ejecutar"]) == 0
+    v1 = vigente.read_bytes()
+    _f(base / "precios_curados/yahoo/AAA.parquet", "b")
+    assert nube.main(["limpios", "--revision", "2", "--ejecutar"]) == 0
+    v2 = json.loads(vigente.read_text(encoding="utf-8"))
+    for resto in (v1, None):                                                 # se quedó el anterior, o no había ninguno
+        vigente.write_bytes(resto) if resto else vigente.unlink()
+        assert nube.main(["limpios", "--revision", "2", "--ejecutar"]) == 1
+        assert "--hacer-vigente" in capsys.readouterr().out and (vigente.read_bytes() if resto else None) == resto
+        assert nube.main(["limpios", "--revision", "2", "--hacer-vigente"]) == 0        # simulacro: no lo cambia
+        assert (vigente.read_bytes() if resto else None) == resto and vigente.exists() == bool(resto)
+        assert nube.main(["limpios", "--revision", "2", "--ejecutar", "--hacer-vigente"]) == 0
+        nuevo = json.loads(vigente.read_text(encoding="utf-8"))
+        assert {k: nuevo[k] for k in nuevo if k != "publicado_utc"} == {k: v2[k] for k in v2 if k != "publicado_utc"}
+    assert nube.main(["limpios", "--revision", "2", "--ejecutar"]) == 0
+
+
 def test_originales_sin_respaldos_y_solo_lo_cambiado(s3):
     base, cubo, _ = s3
     assert nube.main(["originales", "--ejecutar"]) == 0
@@ -97,6 +121,29 @@ def test_fallo_de_subida_no_publica(s3, monkeypatch):
     monkeypatch.setattr(nube, "subir", lambda *a, **k: None)
     assert nube.main(["limpios", "--ejecutar"]) == 1
     assert not (cubo / "mercados_series/limpios/vigente.json").exists()
+
+
+def test_la_version_es_la_de_los_datos(s3, monkeypatch, capsys):
+    """Con ``T1_CORTE`` (la pasada) la versión es la de ese corte, y no se sube una curada de otro corte."""
+    base, _, _ = s3
+    monkeypatch.setenv("T1_CORTE", "2030-01-04")
+    with pytest.raises(RuntimeError, match="2030-01-04"):
+        nube.main(["limpios"])
+    _f(base / "series/curada_manifiesto.json", json.dumps({"corte_g2": "2030-01-04"}))
+    assert nube.main(["limpios", "--revision", "2"]) == 0
+    assert "limpios/2030-01-04_r2/" in capsys.readouterr().out
+
+
+def test_sin_llevar_a_main_se_simula_pero_no_se_publica(s3, monkeypatch, capsys):
+    _, cubo, _ = s3
+
+    def sin_llevar():
+        raise RuntimeError("configuración o catálogo sin llevar a main: ['x']")
+    monkeypatch.setattr(nube, "commit_de_los_datos", sin_llevar)
+    assert nube.main(["limpios"]) == 0 and "AVISO" in capsys.readouterr().out
+    with pytest.raises(RuntimeError, match="a main"):
+        nube.main(["limpios", "--ejecutar"])
+    assert not cubo.exists()
 
 
 def test_etag_por_partes(tmp_path):

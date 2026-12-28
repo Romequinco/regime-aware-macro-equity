@@ -118,9 +118,58 @@ def test_lectores_bancos():
     bbk = ('﻿"";BBSIS.X;BBSIS.X_FLAGS\n"";Zinsstrukturkurve;\nEinheit;Prozent;\n'
            "2026-10-11;.;Kein Wert vorhanden\n2026-10-12;3,53;\n2026-10-13;3,49;\n").encode("utf-8")
     assert list(bancos_centrales.leer_bundesbank(bbk)) == [3.53, 3.49]
+    api = ('﻿DATAFLOW;TIME_PERIOD;OBS_VALUE;OBS_STATUS;BBK_DIFF\nBBK:BBSIS(1.0);2026-10-11;.;K;\n'
+           "BBK:BBSIS(1.0);2026-10-12;3.53;;\nBBK:BBSIS(1.0);2026-10-13;3.49;;-0.04\n").encode("utf-8")
+    pd.testing.assert_series_equal(bancos_centrales.leer_bundesbank(api), bancos_centrales.leer_bundesbank(bbk))
+    with pytest.raises(ValueError, match="página web"):
+        bancos_centrales.leer_bundesbank(b"<!DOCTYPE html><html>challenge</html>")
     rba = ("﻿F1 INTEREST RATES\nTitle,Cash Rate Target,Otro\nSeries ID,FIRMMCRTD,FOTRO\n"
            "09-Oct-2026,3.60,1\n12-Oct-2026,3.60,1,extra\n13-Oct-2026,,1\n").encode("utf-8")
     assert list(bancos_centrales.leer_rba(rba, "FIRMMCRTD")) == [3.6, 3.6]
+
+
+def test_bund_por_la_api_oficial_y_sin_perder_lo_guardado(tmp_path, monkeypatch, capsys):
+    """Se pide con la cabecera oficial; una respuesta mala o más corta no sustituye lo guardado y la orden sale con 1."""
+    sid = next(s for s in bancos_centrales.SERIES if s.startswith("bbk:"))
+    pedidas = []
+    fila = "TIME_PERIOD;OBS_VALUE\n2026-10-12;3.53\n".encode()
+
+    def crudo(fuente, *_a):
+        (tmp_path / fuente).mkdir(exist_ok=True)
+        return tmp_path / fuente
+
+    def guardar(fuente, nombre, contenido):
+        r = crudo(fuente) / nombre
+        r.write_bytes(contenido)
+        return r
+    monkeypatch.setattr(bancos_centrales, "ruta_crudo", crudo)
+    monkeypatch.setattr(bancos_centrales, "guardar_crudo", guardar)
+    monkeypatch.setattr(bancos_centrales, "robots_permite", lambda _u: True)
+
+    def poner(contenido):
+        def get(url, **kw):
+            pedidas.append((url, kw))
+            return type("R", (), {"content": contenido})()
+        monkeypatch.setattr(bancos_centrales, "get", get)
+    poner(fila + b"2026-10-13;3.49\n")
+    assert bancos_centrales.main(["--descargar", "--series", sid]) == 0
+    assert pedidas[0][1]["headers"] == {"Accept": "application/vnd.sdmx.data+csv;version=1.0.0"}
+    assert pedidas[0][1]["params"] == {"detail": "dataonly"} and pedidas[0][1]["reintentos"] >= 3
+    bueno = bancos_centrales.leer(sid, next((tmp_path / "bundesbank").iterdir()).read_bytes())
+    for malo in (b"<html>reto</html>", fila, b"TIME_PERIOD;OBS_VALUE\n"):
+        poner(malo)
+        assert bancos_centrales.main(["--descargar", "--series", sid]) == 1
+        assert "NO SE HAN DESCARGADO" in capsys.readouterr().out
+        assert bancos_centrales.leer(sid, next((tmp_path / "bundesbank").iterdir()).read_bytes()).equals(bueno)
+
+
+def test_un_sitio_que_veta_la_descarga_avisa_y_solo_el_bund_para(monkeypatch, capsys):
+    monkeypatch.setattr(bancos_centrales, "robots_permite", lambda _u: False)
+    monkeypatch.setattr(bancos_centrales, "get", lambda *_a, **_k: pytest.fail("no debe pedir nada"))
+    assert bancos_centrales.main(["--descargar", "--series", "rba:FIRMMCRTD"]) == 0
+    assert "AVISO" in capsys.readouterr().out
+    bund = next(s for s in bancos_centrales.SERIES if s.startswith("bbk:"))
+    assert bancos_centrales.main(["--descargar", "--series", bund]) == 1
 
 
 def test_tabla_banco_visible_el_habil_siguiente(pubs):

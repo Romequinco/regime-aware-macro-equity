@@ -26,7 +26,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 
-from ingesta.comun.rutas import ROOT, corpus_dir, resultados_dir
+from ingesta.comun.rutas import ROOT, corpus_dir, env, resultados_dir
 from ingesta.mercados_series import corte as corte_mod
 
 TEMA = "mercados_series"
@@ -152,12 +152,27 @@ def _git(*args: str) -> str:
 
 
 def commit_de_los_datos() -> str:
-    """Último commit de ``origin/main`` con la configuración y el catálogo de estos datos."""
+    """Último commit de ``origin/main`` con el código, la configuración y el catálogo de estos datos."""
     c = _git("merge-base", "HEAD", "origin/main")
-    rutas = ["src/ingesta/mercados_series/config", "results/ingesta/mercados_series/tablas/catalogo_agentes.csv"]
-    if cambios := _git("diff", "--name-only", c, "--", *rutas):
-        raise RuntimeError(f"configuración o catálogo sin llevar a main: {cambios.split()}")
+    codigo = ["src/ingesta/comun", "src/ingesta/mercados_series", "tests/ingesta/mercados_series",
+              "notebooks/fase2/revision_mercados/examen"]
+    cambios = _git("diff", "--name-only", c, "--", *codigo, "results/ingesta/mercados_series/tablas/catalogo_agentes.csv")
+    if cambios := cambios.split() + _git("ls-files", "--others", "--exclude-standard", "--", *codigo).split():
+        raise RuntimeError(f"código, configuración o catálogo sin llevar a main: {cambios[:10]}")
     return c
+
+
+def _version(revision: int) -> tuple[str, str]:
+    """``(corte, versión)`` de los datos del corpus. El corte es el de la curada, no el que diga la configuración: así una
+    pasada con un corte nuevo no se sube con el nombre del anterior."""
+    corte = corte_mod.corte_vigente().date().isoformat()
+    manifiesto = corpus_dir(TEMA) / "series" / "curada_manifiesto.json"
+    if manifiesto.is_file():
+        real = json.loads(manifiesto.read_text(encoding="utf-8")).get("corte_g2")
+        if real and real != corte:
+            raise RuntimeError(f"la curada del corpus es del corte {real} y se pide publicar el {corte}: revisa el corte "
+                               f"o INGESTA_CORPUS_DIR")
+    return corte, f"{corte}_r{revision}"
 
 
 def _publicar(locales: dict[str, Path], version: str, corte: str, perfil: str | None) -> None:
@@ -169,19 +184,50 @@ def _publicar(locales: dict[str, Path], version: str, corte: str, perfil: str | 
     _subir_json(comun | {"manifiesto_sha256": sha, "publicado_utc": ahora}, f"{PREFIJO}/limpios/vigente.json", perfil)
 
 
+def _revisar_vigente(version: str, corte: str, perfil: str | None, ejecutar: bool, hacer_vigente: bool) -> int:
+    """La versión ya está publicada: comprueba que ``vigente.json`` la señala. Si no (una subida cortada entre los dos
+    ficheros, o una versión antigua), solo lo cambia con ``hacer_vigente``: repetir una antigua no debe hacer retroceder a
+    nadie."""
+    from ingesta.mercados_series import nube_bajar
+    raiz = f"s3://{BUCKET}/{PREFIJO}/limpios"
+    perfil_bajar = perfil or env("AWS_PROFILE", nube_bajar.PERFIL)
+    datos = nube_bajar._aws([f"{raiz}/{version}/manifiesto.json", "-"], perfil_bajar)
+    puntero = {"version": version, "corte": corte, "commit": nube_bajar._json(datos, "manifiesto.json").get("commit"),
+               "manifiesto_sha256": hashlib.sha256(datos).hexdigest()}
+    hay = listar(f"{PREFIJO}/limpios/vigente.json", perfil)
+    vigente = nube_bajar._json(nube_bajar._aws([f"{raiz}/vigente.json", "-"], perfil_bajar), "vigente.json") if hay else {}
+    if all(vigente.get(k) == puntero[k] for k in ("version", "manifiesto_sha256")):
+        print("Versión ya publicada: intacta y vigente.")
+        return 0
+    if not (ejecutar and hacer_vigente):
+        print(f"La versión {version} está subida, pero la vigente es {vigente.get('version')}: los demás bajan esa. Para "
+              f"cambiarla: python -m ingesta.mercados_series nube subir limpios --revision {version.rsplit('_r', 1)[1]} "
+              f"--ejecutar --hacer-vigente")
+        return int(ejecutar)
+    _subir_json(puntero | {"publicado_utc": datetime.now(timezone.utc).isoformat(timespec="seconds")},
+                f"{PREFIJO}/limpios/vigente.json", perfil)
+    print(f"Versión vigente: {version}.")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="python -m ingesta.mercados_series nube subir", description=__doc__.split("\n")[0])
     p.add_argument("que", choices=("limpios", "originales"))
     p.add_argument("--revision", type=int, default=1, help="N de la versión <corte>_rN")
     p.add_argument("--ejecutar", action="store_true", help="sube de verdad (por defecto solo simula)")
+    p.add_argument("--hacer-vigente", action="store_true", help="limpios: usar esta versión, ya subida, en vez de la vigente")
     p.add_argument("--perfil", default=None)
     a = p.parse_args(argv)
-    corte = corte_mod.corte_config().date().isoformat()
-    version, base = f"{corte}_r{a.revision}", corpus_dir(TEMA)
+    (corte, version), base = _version(a.revision), corpus_dir(TEMA)
     if a.que == "limpios":
         locales = ficheros_limpios(base, resultados_dir(TEMA) / "tablas" / "catalogo_agentes.csv")
         prefijo = f"{PREFIJO}/limpios/{version}"
-        commit_de_los_datos()
+        try:
+            commit_de_los_datos()
+        except RuntimeError as e:
+            if a.ejecutar:
+                raise RuntimeError(f"{e}. Lleva antes estos cambios a main (PR) y repite la publicación") from None
+            print(f"AVISO, para publicar de verdad falta un paso: {e}")
         publicada = bool(listar(f"{prefijo}/manifiesto.json", a.perfil))
     else:
         locales, prefijo, publicada = ficheros_originales(base, version), f"{PREFIJO}/originales", False
@@ -190,8 +236,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     total = sum(f.stat().st_size for f in locales.values()) / 1e6
     print(f"s3://{BUCKET}/{prefijo}/: {len(locales)} ficheros ({total:.0f} MB); por subir {len(faltan)} ({megas:.0f} MB)")
     if publicada:
-        print("Versión ya publicada: " + ("intacta." if not faltan else "NO coincide con lo local; usa otra --revision."))
-        return int(bool(faltan))
+        if faltan:
+            print("Versión ya publicada: NO coincide con lo local; usa otra --revision.")
+            return 1
+        return _revisar_vigente(version, corte, a.perfil, a.ejecutar, a.hacer_vigente)
     if not a.ejecutar:
         print("Simulacro: no se ha subido nada. Añade --ejecutar.")
         return 0

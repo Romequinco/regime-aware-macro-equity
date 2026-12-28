@@ -1,0 +1,5 @@
+# Altas o bajas del S&P 500 ya guardadas que la fuente corrige y que hemos comprobado (fuentes/constituyentes.py).
+# Sin apuntar aquí, un cambio en lo ya guardado para la pasada. Formato, con el texto que da el error:
+# - cambio: "ya no está: XYZ, baja 2026-12-02"
+#   motivo: "la baja fue el 2026-12-04 (nota de S&P del 2026-11-28, enlace)"
+[]

@@ -64,7 +64,7 @@ import numpy as np
 import pandas as pd
 import requests
 
-from .. import contrato, generico
+from .. import caducidad, contrato, generico
 from .. import universo as uni
 from ..motivos import Motivo
 from . import Pendiente, Referencia
@@ -247,13 +247,19 @@ def descargar_hoy(fuente: str, clave: str) -> dict[str, Any]:
     """Fichero de hoy de ``(fuente, clave)`` en ``<caché>/academicas/crudo/<fuente>/<AAAAMMDD>_<nombre>``."""
     from ingesta.mercados_series.fuentes import academicos as ac
     p = _hoy_existente(fuente, clave)
-    if p is not None:
+    if p is not None and not caducidad.vieja(pd.Timestamp(p.name[:8])):
         REGISTRO["cache"] += 1
         return json.loads(p.with_name(p.name + ".meta.json").read_text(encoding="utf-8"))
     nombre, url = ac.FICHEROS[fuente][clave]
     hoy = pd.Timestamp.now(tz="America/New_York").strftime("%Y%m%d")
-    return _descargar_fichero(url, _raiz_crudo() / fuente / f"{hoy}_{nombre}", extra_meta={"fuente": fuente,
-                                                                                            "clave": clave})
+    try:
+        return _descargar_fichero(url, _raiz_crudo() / fuente / f"{hoy}_{nombre}", extra_meta={"fuente": fuente,
+                                                                                                "clave": clave})
+    except Exception as e:  # noqa: BLE001 - se sigue con el que hay
+        if p is None:
+            raise
+        caducidad.FALLOS[str(p)] = f"{type(e).__name__}: {e}"[:200]
+        return json.loads(p.with_name(p.name + ".meta.json").read_text(encoding="utf-8"))
 
 
 # --------------------------------------------------------------------------- #
@@ -263,7 +269,15 @@ def descargar_hoy(fuente: str, clave: str) -> dict[str, Any]:
 def _french_archivo_enlaces() -> list[dict[str, str]]:
     """Enlaces del archivo oficial de factores de French: una fila por año (CSV si hay; si no, TXT)."""
     destino = carpeta("ref", "ken_french") / "f-f_factors_archive.html"
-    _descargar_fichero(FRENCH_ARCHIVO, destino)
+    if not destino.exists():
+        _descargar_fichero(FRENCH_ARCHIVO, destino)
+    elif robots_permite(FRENCH_ARCHIVO):      # cada año trae una edición más
+
+        def bajar() -> bytes:
+            r = _peticion(FRENCH_ARCHIVO)
+            r.raise_for_status()
+            return r.content
+        caducidad.fichero(destino, bajar)
     html = destino.read_text(encoding="latin-1")
     filas: dict[str, dict[str, str]] = {}
     for href in re.findall(r'href="(Historical_Archives/[^"]+)"', html):

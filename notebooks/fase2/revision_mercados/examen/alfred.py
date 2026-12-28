@@ -35,8 +35,9 @@ import pandas as pd
 from pandas.tseries.holiday import USFederalHolidayCalendar
 
 try:
-    from . import contrato, muestra_eeuu
+    from . import caducidad, contrato, muestra_eeuu
 except ImportError:  # ejecutado como script desde la carpeta examen/
+    import caducidad  # type: ignore[no-redef]
     import contrato  # type: ignore[no-redef]
     import muestra_eeuu  # type: ignore[no-redef]
 
@@ -309,13 +310,14 @@ def cierres_gobierno(id_: str) -> pd.DataFrame:
 def _g17_oficial() -> pd.DataFrame:
     """Fechas oficiales del G.17 (página de la Fed, 1997 → hoy): ``fecha_oficial, tipo`` (mensual / revision)."""
     f = muestra_eeuu.carpeta("oficial") / "g17_default.htm"
-    if not f.exists():
+
+    def bajar() -> bytes:
         # federalreserve.gov rechaza (403) el User-Agent de urllib; con curl responde (sin robots.txt: 404)
         import subprocess
-        b = subprocess.run(["curl", "-sS", "-f", "--max-time", "120",
-                            "https://www.federalreserve.gov/releases/g17/default.htm"],
-                           check=True, capture_output=True).stdout
-        f.write_bytes(b)
+        return subprocess.run(["curl", "-sS", "-f", "--max-time", "120",
+                               "https://www.federalreserve.gov/releases/g17/default.htm"],
+                              check=True, capture_output=True).stdout
+    caducidad.fichero(f, bajar)
     html = f.read_text(encoding="utf-8", errors="replace")
     filas = []
     for m in re.finditer(r'href="(Revisions/)?(\d{8})/(?:g17|g17rev)\.txt"', html):
@@ -760,8 +762,7 @@ def fechas_oficiales_h15() -> pd.DatetimeIndex:
     2014-03 el H.15 oficial era SEMANAL (lunes, o martes tras festivo) y traía los datos diarios de la semana
     anterior; desde 2014-03-31, diario."""
     f = muestra_eeuu.carpeta("oficial") / "h15_release_dates.txt"
-    if not f.exists():
-        f.write_bytes(muestra_eeuu._peticion(URL_FECHAS_H15))
+    caducidad.fichero(f, lambda: muestra_eeuu._peticion(URL_FECHAS_H15))
     return pd.DatetimeIndex(sorted(set(pd.to_datetime(re.findall(r"\d{4}-\d{2}-\d{2}", f.read_text(encoding="utf-8"))))))
 
 

@@ -254,6 +254,7 @@ def _csv_rba(codigo, fechas, valores):
 
 def test_rba_historico_alarga_la_misma_serie(tmp_path, monkeypatch, pubs):
     monkeypatch.setattr(bancos_centrales, "ruta_crudo", lambda fuente: tmp_path)
+    monkeypatch.setattr(bancos_centrales.bis.org, "ruta_crudo", lambda *_a: tmp_path)     # sin el fichero del BIS real
     (tmp_path / "rba_FIRMMCRTD.csv").write_bytes(_csv_rba("FIRMMCRTD", ["2011-01-04", "2011-01-05"], [4.75, 4.75]))
     h = _xlsx_rba("FIRMMCRTD", ["2010-12-30", "2010-12-31", "2011-01-04"], [4.75, 4.70, 9.99])
     assert list(bancos_centrales.leer_rba_xls(h, "FIRMMCRTD")) == [4.75, 4.70, 9.99]
@@ -273,6 +274,7 @@ def test_rba_historico_alarga_la_misma_serie(tmp_path, monkeypatch, pubs):
 
 def test_rba_sin_historico_igual_que_antes(tmp_path, monkeypatch, pubs):
     monkeypatch.setattr(bancos_centrales, "ruta_crudo", lambda fuente: tmp_path)
+    monkeypatch.setattr(bancos_centrales.bis.org, "ruta_crudo", lambda *_a: tmp_path)     # sin el fichero del BIS real
     assert bancos_centrales.tabla_serie("rba:FCMYGBAG10D") is None                 # sin crudo
     (tmp_path / "rba_FCMYGBAG10D.csv").write_bytes(_csv_rba("FCMYGBAG10D", ["2013-05-20"], [3.1]))
     t = bancos_centrales.tabla_serie("rba:FCMYGBAG10D", publicaciones=pubs)
@@ -284,6 +286,7 @@ def test_rba_sin_historico_igual_que_antes(tmp_path, monkeypatch, pubs):
 
 def test_rba_descarga_historicos_una_vez(tmp_path, monkeypatch):
     monkeypatch.setattr(bancos_centrales, "ruta_crudo", lambda fuente: tmp_path)
+    monkeypatch.setattr(bancos_centrales.bis.org, "ruta_crudo", lambda *_a: tmp_path)     # sin el fichero del BIS real
     (tmp_path / "rba_hist_f02dhist.xls").write_bytes(b"x")
     inf = bancos_centrales.descargar_historicos("rba:FCMYGBAG10D")
     assert inf == {"f02dhist.xls": {"estado": "en_cache", "bytes": 1}}           # congelado: no se vuelve a pedir
@@ -310,6 +313,7 @@ def test_boc_objetivo_mensual_a_fin_de_mes(pubs):
 def test_base_carga_bancos_con_historico(tmp_path, monkeypatch):
     from ingesta.mercados_series import base
     monkeypatch.setattr(bancos_centrales, "ruta_crudo", lambda fuente: tmp_path)
+    monkeypatch.setattr(bancos_centrales.bis.org, "ruta_crudo", lambda *_a: tmp_path)     # sin el fichero del BIS real
     (tmp_path / "rba_FIRMMCRTD.csv").write_bytes(_csv_rba("FIRMMCRTD", ["2011-01-04"], [4.75]))
     (tmp_path / "rba_hist_f01dhist.xls").write_bytes(_xlsx_rba("FIRMMCRTD", ["2010-12-31"], [4.75]))
     t = base.tabla_oficial("bancos_centrales")

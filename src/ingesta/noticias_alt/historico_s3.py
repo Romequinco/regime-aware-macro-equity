@@ -189,7 +189,7 @@ def descargar_ccnews(hasta: date, bytes_warc: int) -> tuple[list[dict], dict]:
         detalle = dict(mes=f"{anio}-{mes:02d}", warc=[], errores=[])
         documentos = []
         with requests.Session() as sesion:
-            sesion.headers.update({"User-Agent": user_agent()})
+            sesion.headers.update({"User-Agent": user_agent(CCNEWS_ROOT)})
             sesion.mount("https://", HTTPAdapter(max_retries=reintentos))
             try:
                 esperar_turno()

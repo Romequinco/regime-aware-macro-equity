@@ -349,6 +349,9 @@ def test_examen_admite_el_redondeo_de_la_web_y_nada_mas(examen_revision, desvio,
     t = pd.DataFrame({"fecha_referencia": d, "fecha_publicacion": pd.to_datetime(["2020-02-01"]), "vintage": "2020-02-01",
                       "valor": [0.1234567 + desvio]})
     assert bool(medidas.fuga(tr, t, "dif")["distinto"].iloc[0]) is distinto
+    # publicado el día en que se bajó la referencia o después: esa copia de ALFRED no podía tenerlo y no se juzga
+    assert not medidas.fuga(tr, t, "dif", t["fecha_publicacion"].min())["distinto"].any()
+    assert bool(medidas.fuga(tr, t, "dif", t["fecha_publicacion"].max() + pd.Timedelta(days=1))["distinto"].iloc[0]) is distinto
 
 
 def _vista(valores, dias, vintage="unico"):

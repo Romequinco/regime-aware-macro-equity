@@ -1,7 +1,9 @@
 """Bloque 4: BIS, FMI (WEO por edición) y Banco Mundial. Sin red salvo el test ``live``."""
 from __future__ import annotations
 
+import io
 import json
+import zipfile
 
 import pandas as pd
 import pytest
@@ -23,6 +25,113 @@ CSV_CBPOL = """FREQ,REF_AREA,TIME_PERIOD,OBS_VALUE
 M,US,2024-01,5.375
 M,US,2024-02,5.375
 """
+
+
+def _completo(filas: str) -> bytes:
+    """El zip de data.bis.org: códigos con su etiqueta y columnas de más."""
+    b = io.BytesIO()
+    with zipfile.ZipFile(b, "w") as z:
+        z.writestr("WS_CBPOL_csv_flat.csv", "STRUCTURE,FREQ:Frequency,REF_AREA:Reference area,TIME_PERIOD:Time period or range,"
+                   "OBS_VALUE:Observation Value,TITLE:Title\n" + filas)
+    return b.getvalue()
+
+
+COMPLETO = """dataflow,M: Monthly,US: United States,2024-01,9.999,x
+dataflow,M: Monthly,US: United States,2024-03,5.5,x
+dataflow,M: Monthly,US: United States,2024-04,NaN,x
+dataflow,M: Monthly,BR: Brazil,2024-03,10,x
+dataflow,D: Daily,AU: Australia,2024-03-14,4.35,x
+dataflow,D: Daily,AU: Australia,2024-03-15,4.35,x
+dataflow,D: Daily,AU: Australia,2024-03-18,4.1,x
+"""
+
+
+@pytest.fixture
+def red_bis(tmp_path, monkeypatch):
+    """La API del BIS caída (503) y el fichero completo disponible. Devuelve qué fichero sirve y su fecha."""
+    sirve = {"zip": _completo(COMPLETO), "fecha": "Tue, 23 Apr 2024 16:12:29 GMT", "dia": "20240424"}
+
+    def get(url, **_kw):
+        if url != bis.URL_COMPLETO:
+            raise OSError("503")
+        return type("R", (), {"content": sirve["zip"], "status_code": 200,
+                              "headers": {"Content-Type": "application/zip", "Last-Modified": sirve["fecha"]}})()
+    monkeypatch.setattr(org.http, "get", get)
+    monkeypatch.setattr(org.http, "robots_permite", lambda _u: True)
+    monkeypatch.setattr(org, "hoy_ny", lambda: sirve["dia"])
+    (tmp_path / "bis").mkdir()
+    (tmp_path / "bis" / "20240305_WS_CBPOL.csv").write_text(CSV_CBPOL, encoding="utf-8")
+    return tmp_path, sirve
+
+
+def test_bis_reserva_solo_anade_meses_nuevos(red_bis, capsys):
+    raiz, sirve = red_bis
+    antes = bis.tabla_flujo(bis.leer_csv(CSV_CBPOL, "WS_CBPOL"), "WS_CBPOL")
+    t, informe = bis.tabla_bis(["WS_CBPOL"], raiz=raiz)
+    assert informe["WS_CBPOL"]["error"] and "2024" in capsys.readouterr().out
+    pd.testing.assert_frame_equal(t.iloc[:2].reset_index(drop=True), antes)             # ni el valor distinto de enero
+    (nuevo,) = t.iloc[2:].itertuples()
+    assert (nuevo.serie, nuevo.fecha_referencia, nuevo.valor) == ("bis:WS_CBPOL.M.US", pd.Timestamp("2024-03-01"), 5.5)
+    assert nuevo.fecha_publicacion == pd.Timestamp("2024-04-23")          # la regla daba 2024-04-07: aún no estaba en el fichero
+    assert bis.NOTA_COMPLETO in nuevo.nota
+    assert sorted(p.name for p in (raiz / "bis").glob("*completo*")) == [
+        "20240424_WS_CBPOL_completo.csv", "20240424_WS_CBPOL_completo.csv.meta.json"]
+    # otro fichero posterior no cambia ni el valor ni la fecha de lo ya visto
+    sirve |= {"zip": _completo(COMPLETO.replace("2024-03,5.5", "2024-03,7.7")), "fecha": "Tue, 21 May 2024 16:00:00 GMT", "dia": "20240522"}
+    pd.testing.assert_frame_equal(bis.tabla_bis(["WS_CBPOL"], raiz=raiz)[0], t)
+    # y cuando la API vuelve con ese mes, manda ella
+    (raiz / "bis" / "20240523_WS_CBPOL.csv").write_text(CSV_CBPOL + "M,US,2024-03,5.5\n", encoding="utf-8")
+    assert bis.tabla_bis(["WS_CBPOL"], raiz=raiz, sin_red=True)[0]["nota"].isna().all()
+
+
+def test_bis_fichero_completo_roto_no_cambia_nada(red_bis):
+    raiz, sirve = red_bis
+    sirve["zip"] = b"<html>mantenimiento</html>"
+    t, _ = bis.tabla_bis(["WS_CBPOL"], raiz=raiz)
+    assert len(t) == 2 and bis.descargar_completo(raiz=raiz)["error"]
+
+
+def test_tipo_de_australia_sigue_con_el_fichero_del_bis(red_bis, monkeypatch):
+    from ingesta.mercados_series.fuentes import bancos_centrales as bc
+    raiz, sirve = red_bis
+    sirve["fecha"] = "Tue, 19 Mar 2024 16:12:29 GMT"
+    monkeypatch.setattr(bc, "ruta_crudo", lambda f: raiz / f)
+    monkeypatch.setattr(org, "ruta_crudo", lambda f, _r=None: raiz / f)
+    (raiz / "rba").mkdir()
+    (raiz / "rba" / "rba_FIRMMCRTD.csv").write_text(
+        "F1\nSeries ID,FIRMMCRTD\n13-Mar-2024,4.35\n14-Mar-2024,4.35\n", encoding="utf-8")
+    sin = bc.tabla_serie("rba:FIRMMCRTD")
+    bis.descargar_completo(raiz=raiz)
+    con = bc.tabla_serie("rba:FIRMMCRTD")
+    pd.testing.assert_frame_equal(con.iloc[:len(sin)].reset_index(drop=True), sin)
+    n = con.iloc[len(sin):]
+    assert list(n["fecha_referencia"]) == [pd.Timestamp("2024-03-15"), pd.Timestamp("2024-03-18")] and list(n["valor"]) == [4.35, 4.1]
+    assert (n["fecha_publicacion"] >= n["fecha_referencia"] + pd.Timedelta(days=7)).all()
+    assert (n["disponible_utc"] >= pd.Timestamp("2024-03-19 16:12:29", tz="UTC")).all()
+    # un fichero de mucho después: manda la fecha del fichero, no la regla, o se vería un dato antes de estar publicado
+    for p in (raiz / "bis").glob("*completo*"):
+        p.unlink()
+    sirve |= {"fecha": "Tue, 21 May 2024 16:00:00 GMT", "dia": "20240522"}
+    bis.descargar_completo(raiz=raiz)
+    tarde = bc.tabla_serie("rba:FIRMMCRTD").iloc[len(sin):]
+    assert len(tarde) == 2 and (tarde["disponible_utc"] >= pd.Timestamp("2024-05-21 16:00", tz="UTC")).all()
+    assert (tarde["fecha_publicacion"] >= pd.Timestamp("2024-05-21")).all()
+    assert set(n["fuente"]) == {"rba"} and n["nota"].str.contains("data.bis.org").all()
+
+
+def test_bono_australiano_congelado_no_se_pide(monkeypatch):
+    from ingesta.mercados_series import catalogo, preprocesado
+    from ingesta.mercados_series.fuentes import bancos_centrales as bc
+    monkeypatch.setattr(bc, "robots_permite", lambda _u: pytest.fail("no se pide"))
+    assert bc.main(["--descargar", "--series", "rba:FCMYGBAG10D"]) == 0
+    lista, cat = preprocesado.cargar_lista(), catalogo.cargar_catalogo()
+    mensual = "fred:IRLTLT01AUM156N"
+    assert mensual in lista["rba:FCMYGBAG10D"]["nota"] and lista[mensual]["decision"] == "queda"
+    assert "completa_a" not in lista[mensual] and "completa_a" not in lista["rba:FCMYGBAG10D"]          # no se unen
+    assert cat[mensual]["metodo"] == "vintage_exacto"
+    from ingesta.mercados_series import tools
+    avisos = [any("congelada" in a for a in tools._avisos_lista("rba:FCMYGBAG10D", f)) for f in ("2026-12-24", "2026-12-28")]
+    assert avisos == [False, True]                           # antes no se sabía
 
 
 def _dbnomics() -> dict:

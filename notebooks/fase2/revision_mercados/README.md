@@ -22,6 +22,7 @@ Código del examen completo (`examen/`):
 | `familias/fred*.py` | Familias 1, 2 y 7: ALFRED (formulario público), fecha oficial del H.15 y la H.10, revisiones, fuga de valor, cambios de base, derivadas recalculadas (amplía `muestra_eeuu.py`: `lag_fijo` y `cierre_mercado`) |
 | `familias/oficiales*.py` | Familias 3, 4 y 5: RTD del BCE (con el relleno del paro de Eurostat), ediciones de la OCDE, Eurostat, BCE, BIS, Banco Mundial (archivo del WDI), bancos centrales y curvas; notas de prensa de `lags.yaml`, ALFRED como segunda referencia |
 | `familias/academicas.py`, `familias/precios.py` | Familia 6 (Ken French con su archivo de ediciones, Shiller, Goyal-Welch, OFR) y familia 8 (tickers en agregado con las tablas de metadatos; amplía `precios.py`) |
+| `caducidad.py` | Referencias viejas: `--descargar` renueva las bajadas el día del corte o antes (en ALFRED, solo las vintages nuevas; las ediciones cerradas del WDI y de French no cambian). Si una fuente falla, se sigue con la que hay. Lo publicado desde el día de la referencia no se juzga: se cuenta por serie (`x_fuga_sin_juzgar_n`, con la fecha en `x_ref_descargada`) y da ámbar (`REF_VIEJA`) |
 | `familias/__init__.py` | La interfaz común de las familias (`descargar`, `cargar_muestra`, `referencia`) y las métricas estándar |
 | `motivos.py`, `conocidos.py` | Los motivos del semáforo con código y la clase **«ámbar conocido»**: lo ya declarado en L1–L17, en el catálogo o en la lista curada |
 | `ejecutar.py` | **El cálculo**: `python -m examen.ejecutar --muestra|--corpus` deja las tablas en `resultados/` |
@@ -120,10 +121,10 @@ jupyter nbconvert --to notebook --execute --inplace 02_examen_completo.ipynb   #
 ## Pasada definitiva en el PC, con el corpus
 
 Una sola orden, desde la raíz del repo, con `INGESTA_CORPUS_DIR=D:/tfm_corpus` y `FRED_API_KEY` en `.env`
-(detalle en el [README del tema](../../../src/ingesta/mercados_series/README.md#pasada-definitiva-en-el-pc)):
+(detalle en el [README del tema](../../../src/ingesta/mercados_series/README.md#actualización-mensual)):
 
 ```bash
-python -m ingesta.mercados_series pasada-definitiva --plan     # los 30 pasos
+python -m ingesta.mercados_series pasada-definitiva --plan     # enseña los pasos
 python -m ingesta.mercados_series pasada-definitiva            # descargas, base, curado, precios, examen y pruebas
 ```
 

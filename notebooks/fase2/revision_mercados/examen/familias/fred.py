@@ -15,6 +15,7 @@ Ejecutar desde ``notebooks/fase2/revision_mercados`` (con ``REVISION_CACHE`` fue
 from __future__ import annotations
 
 import argparse
+import json
 import time
 from functools import lru_cache
 from pathlib import Path
@@ -23,7 +24,7 @@ from typing import Any
 import pandas as pd
 import yaml
 
-from .. import contrato, muestra_eeuu, universo
+from .. import caducidad, contrato, muestra_eeuu, universo
 from . import Pendiente, Referencia
 
 FAMILIAS = (1, 2, 7)
@@ -160,9 +161,12 @@ def descargar_uno(sid: str) -> dict[str, Any]:
     p0, t0 = muestra_eeuu._peticiones[0], time.monotonic()
     fila = {"serie": sid, "alfred_id": aid, "estado": "ok", "motivo": ""}
     previo = _estado_previo(aid)
-    if previo.get("estado") in ("sin_api",):       # ALFRED no tiene la serie: no se vuelve a preguntar
-        return fila | {"estado": previo["estado"], "motivo": previo.get("motivo", ""), "peticiones": 0, "segundos": 0}
+    if previo.get("estado") in ("sin_api",):       # ALFRED no tenía la serie: solo se vuelve a preguntar con otro corte
+        if not caducidad.vieja(caducidad.dia(previo.get("cuando"))):
+            return fila | {"estado": previo["estado"], "motivo": previo.get("motivo", ""), "peticiones": 0, "segundos": 0}
+        (muestra_eeuu.carpeta(aid) / "downloaddata.html").unlink(missing_ok=True)
     try:
+        sin_renovar = muestra_eeuu.renovar(aid)
         html = muestra_eeuu._pagina_descarga(aid)
         if "form_selected_vintage_dates" not in html:
             f = muestra_eeuu.carpeta(aid) / "downloaddata.html"
@@ -187,6 +191,7 @@ def descargar_uno(sid: str) -> dict[str, Any]:
                 fila["motivo"] = f"sin «Initial Release Only» ({str(e)[:120]})"
                 muestra_eeuu._guardar_meta(aid, sin_primera=str(e)[:200])
         fila["n_vintages"] = len(vint)
+        fila["motivo"] = "; ".join(x for x in (sin_renovar, fila["motivo"]) if x)
     except muestra_eeuu.Bloqueada as e:
         fila |= {"estado": "bloqueada", "motivo": str(e)[:200]}
     except muestra_eeuu.SinSerie as e:
@@ -250,8 +255,9 @@ def descargar(ids: list[str] | None = None, *, log: Path | None = None) -> pd.Da
         partes = [i] if i.startswith("fred:") else [c for c in componentes(i) if c.startswith("fred:")]
         rs = [por_alfred[p] for p in partes]
         malos = [r for r in rs if r["estado"] != "ok"]
+        avisos = malos or [r for r in rs if "sin renovar" in r["motivo"]]
         filas.append({"serie": i, "estado": malos[0]["estado"] if malos else "ok",
-                      "motivo": "; ".join(f"{r['serie']}: {r['motivo']}" for r in malos),
+                      "motivo": "; ".join(f"{r['serie']}: {r['motivo']}" for r in avisos),
                       "peticiones": sum(r["peticiones"] for r in rs), "segundos": sum(r["segundos"] for r in rs)})
     out = pd.DataFrame(filas, columns=["serie", "estado", "motivo", "peticiones", "segundos"])
     anota(f"FIN: {out['estado'].value_counts().to_dict()}")
@@ -325,6 +331,12 @@ def cargar_muestra(id_: str, corte: pd.Timestamp = contrato.CORTE_MUESTRA) -> pd
 def _tr(sid: str, corte: pd.Timestamp) -> pd.DataFrame:
     _pendiente_si_falta(sid)
     return muestra_eeuu.tiempo_real(alfred_id(sid), corte)
+
+
+def _descargado(*sids: str) -> pd.Timestamp | None:
+    """Día (UTC) en que se bajó la referencia de ALFRED de la serie; con varias, la más vieja. ``None`` si no consta."""
+    dias = [d for s in sids if (d := muestra_eeuu.descargada(alfred_id(s))) is not None]
+    return min(dias) if dias else None
 
 
 @lru_cache(maxsize=1)

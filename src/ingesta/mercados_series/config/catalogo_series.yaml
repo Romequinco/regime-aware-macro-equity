@@ -2349,6 +2349,33 @@ series:
     - 'FRED (2026-10-12): ''Interest Rates: Long-Term Government Bond Yields: 10-Year: Main (Including Benchmark) for United
       States'', Percent, Monthly, NSA, 1953-04-01 a 2026-08-01'
     verificado: false
+  fred:IRLTLT01AUM156N:
+    alias: null
+    nombre: Rendimiento del bono del Gobierno australiano a 10 años, media mensual (OCDE)
+    fuente: fred_alfred
+    id_origen: IRLTLT01AUM156N
+    frecuencia: mensual
+    unidad: '% anual'
+    divisa: null
+    metodo: vintage_exacto
+    publicador: oecd_mei
+    regla_previa_alfred:
+      lag_clave: IRLTLT01USM156N
+      primer_vintage: '2013-06-03'
+    revisable: true
+    rol_fase1: null
+    licencia: 'OCDE (CC BY 4.0); vía FRED: solo local, sin redistribuir'
+    estado: activa
+    grupo: dinero_credito
+    agentes:
+    - macro
+    - risk
+    release: Main Economic Indicators
+    notas:
+    - 'ALFRED: 146 vintages desde 2013-06-03, observaciones desde 1969-07-01; vintage_exacto (cada fila = valor nuevo o
+      revisado, vintage = realtime_start); el dato de un mes sale hacia el día 15 del siguiente'
+    - 'entra el 2026-12-28 al congelarse la diaria rba:FCMYGBAG10D: serie aparte, no se empalman (media mensual y dato diario)'
+    verificado: false
   fred:TWEXMMTH:
     alias: TWEXMMTH
     nombre: Índice del dólar frente a monedas principales, media mensual (G.5)
