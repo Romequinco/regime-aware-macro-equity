@@ -50,6 +50,8 @@ from typing import Any
 import pandas as pd
 
 from ingesta.comun.http import get, robots_permite
+from ingesta.mercados_series.contrato import primera_decision_vec, validar_series
+from ingesta.mercados_series.fuentes import bis
 from ingesta.mercados_series.fuentes.b4_comun import TEMA, guardar_crudo, ruta_crudo, tabla_contrato
 
 CABECERA_BUNDESBANK = {"Accept": "application/vnd.sdmx.data+csv;version=1.0.0"}
@@ -71,9 +73,13 @@ SERIES: dict[str, dict[str, Any]] = {
         "codigo": "BBSIS.D.I.ZST.ZI.EUR.S1311.B.A604.R10XX.R.A.A._Z._Z.A",
         "url": "https://api.statistiken.bundesbank.de/rest/data/BBSIS/D.I.ZST.ZI.EUR.S1311.B.A604.R10XX.R.A.A._Z._Z.A",
         "params": {"detail": "dataonly"}, "headers": CABECERA_BUNDESBANK, "reintentos": 5},
-    "rba:FIRMMCRTD": {"fuente": "rba", "publicador": "rba_diario", "codigo": "FIRMMCRTD",
+    # Si el RBA no deja descargar, los días nuevos salen del fichero completo del BIS, que lo recoge del RBA (4.041 días
+    # comunes, 0 distintos, medido el 2026-12-28).
+    "rba:FIRMMCRTD": {"reserva_bis": "D.AU", "fuente": "rba", "publicador": "rba_diario", "codigo": "FIRMMCRTD",
                       "url": "https://www.rba.gov.au/statistics/tables/csv/f1-data.csv"},
-    "rba:FCMYGBAG10D": {"fuente": "rba", "publicador": "rba_diario", "codigo": "FCMYGBAG10D",
+    # Congelada el 2026-12-28 (el RBA da 403 y no hay otra fuente diaria oficial): no se vuelve a pedir. La mensual es una
+    # serie aparte, fred:IRLTLT01AUM156N. El aviso para el agente está en lista_curada.yaml (nota).
+    "rba:FCMYGBAG10D": {"congelada": True, "fuente": "rba", "publicador": "rba_diario", "codigo": "FCMYGBAG10D",
                         "url": "https://www.rba.gov.au/statistics/tables/csv/f2-data.csv"},
 }
 URL_BOE = "https://www.bankofengland.co.uk/boeapps/database/_iadb-FromShowColumns.asp?csv.x=yes&SeriesCodes=IUDBEDR"
@@ -232,7 +238,25 @@ def tabla_serie(sid: str, *, publicaciones: dict[str, Any] | None = None) -> pd.
         if rh.exists():
             historicos.append((h["fichero"], leer_rba_xls(rh.read_bytes(), info["codigo"])))
     s, nota = unir_historico(s, historicos)
-    return tabla_banco(sid, s, publicaciones=publicaciones, nota=nota)
+    t = tabla_banco(sid, s, publicaciones=publicaciones, nota=nota)
+    if info.get("reserva_bis"):
+        t = _con_reserva_bis(sid, t, publicaciones)
+    return t
+
+
+def _con_reserva_bis(sid: str, t: pd.DataFrame, publicaciones: dict[str, Any] | None) -> pd.DataFrame:
+    """``t`` más los días posteriores a su último dato que trae el fichero completo del BIS. Lo de ``t`` no cambia.
+
+    Se ven con la regla más tardía de las dos (la del RBA y la del BIS) y nunca antes de estar en el fichero.
+    """
+    n = bis.nuevos_del_completo(SERIES[sid]["reserva_bis"], t["fecha_referencia"].max())
+    if n.empty:
+        return t
+    x = tabla_banco(sid, n.set_index("fecha")["valor"], publicaciones=publicaciones, nota=pd.Series(bis.NOTA_COMPLETO, index=n.index))
+    regla_bis = (n["fecha"] + bis.LAG_DIARIO).dt.tz_localize("UTC")
+    disp = pd.concat([x["disponible_utc"], regla_bis, n["visto"]], axis=1).max(axis=1)
+    x = x.assign(disponible_utc=disp, fecha_publicacion=primera_decision_vec(disp))
+    return validar_series(pd.concat([t, x], ignore_index=True))
 
 
 def _nombre_crudo(sid: str) -> str:
@@ -271,6 +295,9 @@ def descargar(sids: Iterable[str] = tuple(SERIES)) -> dict[str, dict[str, Any]]:
     informe: dict[str, dict[str, Any]] = {}
     for sid in sids:
         info = SERIES[sid]
+        if info.get("congelada"):
+            informe[sid] = {"estado": "congelada"}
+            continue
         if not robots_permite(info["url"]):
             informe[sid] = {"estado": "vetado_robots", "url": info["url"]}
             continue
@@ -431,7 +458,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     vetadas = [k for k, v in (informe or {}).items() if v.get("estado") == "vetado_robots" and not k.startswith("bbk:")]
     if vetadas:
         print("AVISO: el sitio no permite la descarga; se sigue con lo guardado:", ", ".join(vetadas))
-    malas = [k for k, v in (informe or {}).items() if v.get("estado") != "ok" and k not in vetadas]
+    malas = [k for k, v in (informe or {}).items() if v.get("estado") not in ("ok", "congelada") and k not in vetadas]
     if malas:
         print("NO SE HAN DESCARGADO (se conserva lo guardado):", ", ".join(malas))
     return int(bool(malas))

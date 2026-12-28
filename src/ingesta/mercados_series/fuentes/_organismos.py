@@ -66,6 +66,8 @@ def descargar(fuente: str, nombre: str, url: str, *, params: dict | None = None,
             meta["segundos"] = round((pd.Timestamp.now() - t0).total_seconds(), 2)
             tipo = r.headers.get("Content-Type", "")
             meta["content_type"] = tipo
+            if "Last-Modified" in r.headers:
+                meta["last_modified"] = r.headers["Last-Modified"]
             if "html" in tipo.lower():
                 meta["error"] = "respuesta HTML en lugar de datos (posible reto o bloqueo; no se esquiva)"
             else:
