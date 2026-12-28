@@ -730,6 +730,8 @@ def leer_ventana(ids: list[str], fecha: Any, dias: int, columnas: Sequence[str] 
     ``columnas`` (con ``ticker`` y ``sesion``): leer solo las necesarias es varias veces más rápido."""
     import pyarrow.parquet as pq
 
+    if not len(ids):   # los miembros de los demás índices no están aquí, y pyarrow no filtra por una lista vacía
+        return {}
     f = pd.Timestamp(fecha)
     d = pq.read_table(ruta("precios"), columns=list(columnas), filters=[
         ("fecha_publicacion", "<=", f.to_datetime64()),

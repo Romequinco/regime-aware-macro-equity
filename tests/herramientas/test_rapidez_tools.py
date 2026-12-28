@@ -241,7 +241,7 @@ def test_medidas_con_un_hueco_en_la_cotizacion(hueco, hay) -> None:
 
 
 def test_efectivo_con_el_cierre_visto_y_solo_la_ventana() -> None:
-    n, v = 300, m.SESIONES_EFECTIVO
+    n, v = 300, m.SESIONES_EFECTIVO_3M
     dias = pd.bdate_range("2023-01-02", periods=n)
     volumen = np.r_[np.full(n - v, 9e9), np.full(v // 2 + 1, 2e6), np.full(v - v // 2 - 1, 7e6)]
     aj = _cierres(dias, np.full(n, 0.5), total=np.full(n, 0.4), close=np.full(n, 10.0), volume=volumen)   # split 20:1 después

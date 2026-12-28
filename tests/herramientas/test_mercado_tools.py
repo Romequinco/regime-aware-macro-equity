@@ -7,6 +7,7 @@ después. Los ``@pytest.mark.datos`` leen el corpus real y comparan con un cálc
 from __future__ import annotations
 
 import json
+import shutil
 from datetime import date
 from pathlib import Path
 
@@ -525,6 +526,63 @@ def test_simular_no_inventa(args: dict, pista: str) -> None:
     assert not s.simulada and s.cartera is None and pista in " ".join(s.avisos)
 
 
+@pytest.fixture
+def en_euros(mundos, monkeypatch, tmp_path):
+    """``SIE.DE``, en euros, cotiza desde 2017; ``fx(d)`` cambia el EUR/USD guardado."""
+    raiz = tmp_path / "c"
+    shutil.copytree(mundos["igual"], raiz)
+    _apuntar(monkeypatch, raiz)
+    base = raiz / almacen.TEMA
+    _precios("KO", futuro="igual").assign(ticker="SIE.DE", mercado="XETR", divisa="EUR").to_parquet(
+        base / almacen.CARPETA_PRECIOS_CURADOS / "yahoo" / "SIE.DE.parquet", index=False)
+
+    def fx(quedan):
+        d = _fx("igual")
+        contrato.validar_series(d[quedan(d["fecha_publicacion"])]).to_parquet(
+            base / "series" / almacen.FICHERO_SERIES_CURADA, index=False)
+    return fx
+
+
+def _simular_euros(desde: str | None, fecha: date = F, **pesos):
+    return invocar("simular_cartera", {"pesos": pesos or {"SIE.DE": 100}, "desde": desde, "broker": "sin_costes"}, fecha=fecha)
+
+
+def test_simular_sin_tipo_de_cambio_al_empezar(en_euros) -> None:
+    en_euros(lambda p: p >= "2019-01-04")
+    for pesos in ({"SIE.DE": 100}, {"SIE.DE": 50, "SPY": 50}):
+        s = _simular_euros("2018-02-01", **pesos)
+        assert not s.simulada and s.cartera is None and "falta el tipo de cambio" in s.avisos[0]
+        assert "SIE.DE cotiza en EUR" in s.avisos[1] and "2019-01-04" in s.avisos[1]
+    s = _simular_euros("2019-01-04")
+    assert s.simulada and s.desde == date(2019, 1, 31) and None not in [a.cartera for a in s.por_anio]
+    assert _simular_euros("2018-02-01", SPY=100).simulada
+    antes = _simular_euros("2018-02-01", date(2018, 12, 31))   # aún no se sabe cuándo empezará: no se dice
+    assert not antes.simulada and "no hay tipo de cambio publicado" in antes.avisos[1] and "2019" not in str(antes.avisos)
+
+
+def test_simular_sin_desde_empieza_con_el_tipo_de_cambio(en_euros) -> None:
+    en_euros(lambda p: p >= "2019-01-04")
+    s, pedido = _simular_euros(None), _simular_euros("2019-01-04")
+    assert s.simulada and s.desde == date(2019, 1, 31) and s.cartera == pedido.cartera and s.por_anio == pedido.por_anio
+    assert any("SIE.DE cotiza en EUR" in a and "2019-01-04" in a and "empieza después" in a for a in s.avisos)
+    assert not any("tipo de cambio desde" in a for a in pedido.avisos)
+    mezcla = _simular_euros(None, **{"SIE.DE": 50, "SPY": 50})
+    assert mezcla.simulada and mezcla.desde == date(2019, 1, 31)
+    antes = _simular_euros(None, date(2018, 12, 31))           # aún no hay: ni resultado ni pista de cuándo
+    assert not antes.simulada and "no hay tipo de cambio publicado" in antes.avisos[1] and "2019" not in str(antes.avisos)
+    pronto = _simular_euros(None, date(2019, 3, 1))
+    assert not pronto.simulada and "menos de 90 días" in pronto.avisos[-1]
+
+
+def test_simular_con_un_hueco_en_el_tipo_de_cambio(en_euros) -> None:
+    en_euros(lambda p: (p < "2019-02-15") | (p >= "2020-06-08"))
+    s = _simular_euros("2018-02-01")
+    assert not s.simulada and "2020-06-08" in s.avisos[0] and "SIE.DE (EUR)" in s.avisos[0]
+    assert _simular_euros("2020-06-08").simulada
+    dentro = _simular_euros("2018-02-01", date(2020, 5, 29))
+    assert not dentro.simulada and "2020-06" not in str(dentro.avisos)
+
+
 def test_simular_tope_de_calculo(monkeypatch) -> None:
     monkeypatch.setattr(m, "MAX_CONTROLES", 10)
     s = invocar("simular_cartera", {"pesos": {"SPY": 100}, "rebalanceo": "mensual", "desde": "2020-01-01"}, fecha=F)
@@ -637,3 +695,41 @@ def test_datos_ajuste_por_splits_solo_con_lo_visible() -> None:
     a = timegate.cierres_a_fecha(d, f).close_aj_splits
     b = timegate.ajustar_a_fecha(almacen.leer_precios("AAPL", curada=True), f, avisar=False)["close_aj_splits"].to_numpy()
     assert np.allclose(a, b[-len(a):], rtol=1e-12) and d["fecha_publicacion"].max() <= pd.Timestamp(f)
+
+
+@pytest.mark.datos
+@sin_corpus
+@pytest.mark.parametrize("indice", list(m.INDICES))
+def test_datos_todos_los_indices_responden(indice: str) -> None:
+    """Las dos tools con ``indice``, en 11 fechas: antes de la foto no hay composición; desde ella, hay cifras."""
+    for dia in ("1995-06-15", "2003-03-12", "2008-10-10", "2012-06-29", "2020-03-16", "2024-07-03", "2026-10-12",
+                "2026-10-13", "2026-10-20", "2026-11-06", "2026-11-13"):
+        fecha = date.fromisoformat(dia)
+        c, a = (invocar(t, {"indice": indice}, fecha=fecha) for t in ("get_constituyentes", "get_amplitud"))
+        assert a.encontrado == c.encontrado == (indice == "sp500" or fecha >= date(2026, 10, 13)), dia
+        if a.encontrado:
+            assert a.cobertura.miembros == c.n_miembros and a.cobertura.pct_con_precio >= 90, dia
+            assert None not in (a.pct_sobre_media_200, a.pct_sobre_media_50, a.pct_suben_dia) and a.ultima_sesion <= fecha
+        else:
+            assert a.avisos and a.pct_sobre_media_200 is None
+
+
+@pytest.mark.datos
+@sin_corpus
+@pytest.mark.parametrize("indice", ["dax", "cac40", "ibex35"])
+def test_datos_amplitud_de_otro_indice_frente_a_calculo_aparte(indice: str) -> None:
+    fecha = date(2026, 11, 13)
+    encima, suben = [], []
+    for t in invocar("get_constituyentes", {"indice": indice}, fecha=fecha).miembros:
+        c = _crudo_precio(t, fecha)
+        encima += [c.iloc[-1] > c[-200:].mean()] if len(c) >= 200 else []
+        suben.append(c.iloc[-1] > c.iloc[-2])
+    s = invocar("get_amplitud", {"indice": indice}, fecha=fecha)
+    assert (s.pct_sobre_media_200, s.pct_suben_dia) == (round(100 * np.mean(encima), 1), round(100 * np.mean(suben), 1))
+
+
+def _crudo_precio(ticker: str, fecha: date) -> pd.Series:
+    """Cierres ajustados solo por splits, con pandas y directo del fichero."""
+    d = pd.read_parquet(almacen.ruta_precios("yahoo", ticker, curada=True)).sort_values("sesion")
+    d = d[(d["fecha_publicacion"] <= pd.Timestamp(fecha)) & (d["close"] > 0)]
+    return d["close"] * d["split"].cumprod()

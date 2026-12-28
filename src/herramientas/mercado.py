@@ -1164,7 +1164,7 @@ def get_amplitud(entrada: EntradaAmplitud, fecha: date) -> SalidaAmplitud:
 Medida = Literal["momentum_12_1", "rentabilidad_12m", "rentabilidad_6m", "rentabilidad_3m", "rentabilidad_1m",
                  "volatilidad_12m", "caida_desde_maximo_12m", "distancia_media_200", "efectivo_diario_musd"]
 MEDIDAS: tuple[str, ...] = Medida.__args__
-SESIONES_EFECTIVO = 63      # tres meses
+SESIONES_EFECTIVO_3M = 63      # ``efectivo_diario_musd``
 MIN_OBS_VOL_ANUAL = 200
 
 
@@ -1241,7 +1241,7 @@ def _medidas_accion(aj: CierresAjustados) -> dict[str, float | None]:
     ultimo, anio = float(v[-1]), v[max(int(dias.searchsorted(_hace_meses(fin, 12), side="right")) - 1, 0):]
     r = np.diff(np.log(anio))
     # el volumen as-traded va con el cierre as-traded
-    efectivo = _mediana((aj.close * aj.volume)[-SESIONES_EFECTIVO:])
+    efectivo = _mediana((aj.close * aj.volume)[-SESIONES_EFECTIVO_3M:])
     return {
         "momentum_12_1": rent(pos[12], pos[1]), **{f"rentabilidad_{m}m": rent(i, -1) for m, i in pos.items()},
         "volatilidad_12m": 100.0 * float(np.std(r, ddof=1)) * math.sqrt(SESIONES_ANIO)
@@ -1320,13 +1320,14 @@ MESES_REBALANCEO = {"mensual": 1, "trimestral": 3, "anual": 12, "nunca": 12}
 MAX_CONTROLES = 800         # controles por ticker: unos 12 s de cálculo
 ANIOS_POR_DEFECTO = 10
 DIAS_MINIMOS = 90
+DIAS_HUECO_FX = 21          # días sin publicar un tipo de cambio que ya son un hueco (el de la Fed es semanal)
 _CLASES_NO_INVERTIBLES = ("indice", "volatilidad", "divisa", "futuro")
 _CLASE_COSTE = {"accion": "EQUITY", "etf": "ETF", "etp": "ETF_UCITS", "fondo": "MUTUALFUND", "cripto": "CRYPTO"}
 _MERCADOS_EEUU = ("ARCX", "XNAS", "XNYS", "BATS", "NAV_US")
 _MESES_ANCLA = ("JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC")
-EFECTIVO_MINIMO_OPERAR = 100_000.0   # USD al día: mediana de las últimas ``SESIONES_EFECTIVO`` sesiones
+EFECTIVO_MINIMO_OPERAR = 100_000.0   # USD al día: mediana de las últimas ``SESIONES_OPERABLE`` sesiones
 CIERRE_MINIMO_OPERAR = 1.0            # USD, el que se vio en pantalla
-SESIONES_EFECTIVO = 21
+SESIONES_OPERABLE = 21                # un mes
 AVISO_HISTORIA = ("es historia hasta la fecha de consulta, no una predicción: que una cartera fuera bien no dice que "
                   "vaya a ir bien, y elegir los pesos mirando estos resultados los hace parecer mejores")
 
@@ -1456,11 +1457,38 @@ def _por_anio(curva: pd.Series) -> dict[int, float]:
 def _no_operable(d: pd.DataFrame, fecha: pd.Timestamp) -> bool:
     """¿Una acción de EE. UU. no se podía comprar a su precio con lo sabido en ``fecha``? De céntimos, casi sin
     negociarse o suspendida (más de dos días hábiles sin sesión)."""
-    v = d[d["fecha_publicacion"] <= fecha].tail(SESIONES_EFECTIVO)
+    v = d[d["fecha_publicacion"] <= fecha].tail(SESIONES_OPERABLE)
     if v.empty:
         return True
     return bool(v["close"].iloc[-1] < CIERRE_MINIMO_OPERAR or (v["close"] * v["volume"]).median() < EFECTIVO_MINIMO_OPERAR
                 or len(pd.bdate_range(v["sesion"].iloc[-1], fecha)) > 4)
+
+
+def _primer_cambio(precios: dict[str, pd.DataFrame], fx: pd.DataFrame, f: pd.Timestamp
+                   ) -> dict[str, tuple[str, pd.Timestamp | None]]:
+    """``{ticker: (divisa, primera sesión que se puede pasar a USD)}`` de los que no cotizan en USD, con lo publicado hasta
+    ``f``; None si aún no hay tipo de cambio."""
+    from ingesta.mercados_series import divisas
+
+    out = {}
+    for t, d in precios.items():
+        d = d.loc[d["divisa"].notna(), ["sesion", "divisa"]].sort_values("sesion")
+        if not set(d["divisa"]) <= {"USD"}:
+            con = d.loc[divisas.a_usd(d, [], "divisa", fx, f, "sesion")["fx_usd"].notna(), "sesion"]
+            out[t] = str(d["divisa"].iloc[-1]), None if con.empty else con.iloc[0]
+    return out
+
+
+def _hueco_de_cambio(precios: dict[str, pd.DataFrame], fx: pd.DataFrame, dia: pd.Timestamp) -> str:
+    """Por qué no hay valor en ``dia`` y desde cuándo vuelve a publicarse el tipo de cambio (``fx``: solo lo ya publicado)."""
+    otras = {t: str(d["divisa"].iloc[-1]) for t, d in precios.items() if d["divisa"].iloc[-1] != "USD"}
+    vuelve = []
+    for _, publicadas in fx.groupby("serie")["fecha_publicacion"]:
+        p = pd.Series(publicadas.drop_duplicates().sort_values().to_numpy())
+        vuelve += list(p[(p.diff() > pd.Timedelta(days=DIAS_HUECO_FX)) & (p >= dia)])
+    return (f"el {dia.date()} no había un tipo de cambio reciente para pasar a USD "
+            + _lista(f"{t} ({x})" for t, x in otras.items())
+            + (f". Lo vuelve a haber desde el {max(vuelve).date()}: pide 'desde' a partir de ese día" if vuelve else ""))
 
 
 @registrar("simular_cartera", EntradaSimular, version=version_datos, agentes=("risk", "portfolio", "cio"))
@@ -1471,7 +1499,7 @@ def simular_cartera(entrada: EntradaSimular, fecha: date) -> SalidaSimular:
     Úsala para contrastar una propuesta de pesos. Los pesos van en % y suman 100.
     No la uses como previsión (es solo historia), con índices, futuros o divisas (usa un ETF) ni para el riesgo de un
     activo suelto (get_riesgo). Si no sabes un ticker, búscalo con buscar_series.
-    Empieza cuando todos los activos tienen precio: mira 'desde', que puede ser posterior al pedido."""
+    Empieza cuando todos los activos tienen precio y tipo de cambio: mira 'desde', que puede ser posterior al pedido."""
     from ingesta.mercados_series.cartera import baselines as b
     from ingesta.mercados_series.cartera import costes as c
     from ingesta.mercados_series.cartera import informe
@@ -1518,6 +1546,20 @@ def simular_cartera(entrada: EntradaSimular, fecha: date) -> SalidaSimular:
     if (tarde := max(primeras, key=primeras.get)) and primeras[tarde] > pedido:
         avisos.append(f"{tarde} no tiene precio hasta el {primeras[tarde].date()}: la simulación empieza después de lo "
                       f"pedido ({pedido.date()}) y puede saltarse crisis anteriores")
+    fx = informe.base_fx({t: precios[t] for t in pesos})
+    fx = fx[fx["fecha_publicacion"] <= f]
+    cambio = _primer_cambio({t: precios[t] for t in pesos}, fx, f)
+    if nunca := [f"{t} cotiza en {x} y no hay tipo de cambio publicado hasta la fecha de consulta"
+                 for t, (x, dia) in cambio.items() if dia is None]:
+        return no("no se ha simulado: falta el tipo de cambio a USD", *nunca, citas=citas)
+    if tarde_fx := {t: (x, dia) for t, (x, dia) in cambio.items() if dia > inicio}:
+        motivos = [f"{t} cotiza en {x} y solo hay tipo de cambio desde el {dia.date()}" for t, (x, dia) in tarde_fx.items()]
+        if entrada.desde is not None:   # la fecha que pide quien pregunta no se cambia
+            return no("no se ha simulado: falta el tipo de cambio a USD al empezar",
+                      *(f"{x}: pide 'desde' a partir de ese día" for x in motivos), citas=citas)
+        inicio = pd.offsets.BMonthEnd().rollforward(max(dia for _, dia in tarde_fx.values()))
+        avisos += [f"{x}: la simulación empieza después de los {ANIOS_POR_DEFECTO} años habituales y puede saltarse crisis "
+                   f"anteriores" for x in motivos]
     if (f - inicio).days < DIAS_MINIMOS:
         return no(*avisos[1:], f"no se ha simulado: quedan menos de {DIAS_MINIMOS} días de historia común hasta la fecha",
                   citas=citas)
@@ -1527,8 +1569,6 @@ def simular_cartera(entrada: EntradaSimular, fecha: date) -> SalidaSimular:
         return no(f"no se ha simulado: demasiado cálculo ({n_controles} fechas por {len(pesos)} activos). Usa un "
                   f"rebalanceo menos frecuente o un 'desde' más reciente", citas=citas)
 
-    fx = informe.base_fx({t: precios[t] for t in pesos})
-    fx = fx[fx["fecha_publicacion"] <= f]
     eur = informe._eur_usd()
     if isinstance(eur, pd.Series):
         eur = eur[eur.index <= f]
@@ -1567,6 +1607,9 @@ def simular_cartera(entrada: EntradaSimular, fecha: date) -> SalidaSimular:
     if len(r.curva) < 2 or r.rebalanceos.empty:
         return no("no se ha simulado: en las fechas de compra no había precio reciente de todos los activos",
                   *avisos[1:], *_agrupar_motor(r.avisos), citas=citas)
+    if r.curva.isna().any():   # se operó sin tipo de cambio reciente: no se inventa
+        return no("no se ha simulado: " + _hueco_de_cambio({t: precios[t] for t in pesos}, fx, r.curva.index[r.curva.isna()][0]),
+                  citas=citas)
     empieza = r.curva.index[0]
     ref = b.simular(b.cartera_fija("60/40", COMPARADOR, mes_rebalanceo=None, sustitutos=COMPARADOR_SUSTITUTOS), precios,
                     empieza, f, capital=capital, costes=modelo, frecuencia=_frecuencia("anual", empieza))
