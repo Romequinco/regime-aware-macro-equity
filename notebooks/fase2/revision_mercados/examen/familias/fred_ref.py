@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 
 from .. import alfred as _alfred
-from .. import contrato, universo
+from .. import caducidad, contrato, universo
 from ..motivos import Motivo
 from . import Pendiente, Referencia
 from . import fred as F
@@ -224,7 +224,8 @@ def referencia_fred(id_: str, tabla: pd.DataFrame, corte: pd.Timestamp) -> Refer
         d.loc[ok, "fecha_regla"] = ffred._fecha_regla(e, d.loc[ok, "fecha_referencia"]).to_numpy()
     medida = _medida_repo().get(id_)
     rv = M.revisiones(tr, d, tipo, corte)
-    fg = M.fuga(tr, tabla, tipo, F._descargado(id_))
+    bajada = F._descargado(id_)
+    fg, pendientes = M.fuga(tr, tabla, tipo, bajada), caducidad.sin_juzgar(tabla, bajada, corte)
     # cambio de base: solo en niveles positivos (la razón nuevo/anterior no tiene sentido en %, puntos, índices en
     # desviaciones o de difusión, que oscilan alrededor de 0)
     u = str(e.get("unidad") or "").lower()
@@ -239,7 +240,7 @@ def referencia_fred(id_: str, tabla: pd.DataFrame, corte: pd.Timestamp) -> Refer
         m: dict[str, Any] = {"ref_fuente": FUENTE_ALFRED + (f" + {por}" if por else "")}
         m |= M.resumen_fechas(d, ven)
         m |= M.resumen_revisiones(rv, ven)
-        m |= M.resumen_fuga(fg, sdr, ven)
+        m |= M.resumen_fuga(fg, sdr, ven) | caducidad.metricas(pendientes, bajada, ven)
         m |= _anterior(d, ven, v0)
         if por:
             m["x_ref_tarde_por"] = por
@@ -252,7 +253,7 @@ def referencia_fred(id_: str, tabla: pd.DataFrame, corte: pd.Timestamp) -> Refer
             m["x_medida_repo_primera_vintage"] = medida.get("primera_vintage")
         m["x_tipo_variacion"] = tipo
         m["x_vintages"] = int(tr.loc[M.en_ventana(tr["realtime_start"], ven), "realtime_start"].nunique())
-        mot = _motivo_antes(m) + _motivo_fuga(m) + _motivo_prudencia(m)
+        mot = _motivo_antes(m) + _motivo_fuga(m) + _motivo_prudencia(m) + caducidad.motivo(m)
         if m["anterior_ref_n"]:
             pct = m["anterior_ref_pct"]
             if fam == 1:
@@ -392,6 +393,10 @@ def referencia_derivada(id_: str, tabla: pd.DataFrame, corte: pd.Timestamp) -> R
     v = t["valor"].to_numpy()
     alf0, alf1 = va[a][0] - va[b][0], va[a][1] - va[b][1]
     med = ~np.isnan(alf0) | ~np.isnan(alf1)
+    bajada = F._descargado(a, b)
+    pendientes = caducidad.sin_juzgar(t, bajada, corte)
+    if bajada is not None:
+        med &= (t["fecha_publicacion"] < bajada).to_numpy()
     ig = lambda z: np.isclose(v, z, rtol=0, atol=1e-6) & ~np.isnan(z)  # noqa: E731
     fg = pd.DataFrame({"fecha_referencia": t["fecha_referencia"].to_numpy(), "medible": med,
                        "distinto": med & ~ig(alf0) & ~ig(alf1),
@@ -410,7 +415,7 @@ def referencia_derivada(id_: str, tabla: pd.DataFrame, corte: pd.Timestamp) -> R
               "ref_pct_antes": M._r(100 * n_antes / len(r), 3) if len(r) else None,
               "ref_va_tarde_n": n_antes - n_se, "prudencia_mediana_dias": M._r(r["dias"].median(), 1),
               "x_dias_antes_max": int(-r.loc[r["antes"], "dias"].min()) if n_antes else 0}
-        m |= M.resumen_fuga(fg, sdr, ven)
+        m |= M.resumen_fuga(fg, sdr, ven) | caducidad.metricas(pendientes, bajada, ven)
         ant = dv[dv["fecha_repo"] < v0]
         m |= {"anterior_ref_n": int(len(ant)), "anterior_ref_pct": M._r(100 * len(ant) / len(dv), 2) if len(dv) else None,
               "x_primera_vintage": v0.date().isoformat()}
@@ -452,7 +457,7 @@ def referencia_derivada(id_: str, tabla: pd.DataFrame, corte: pd.Timestamp) -> R
             mot.append(Motivo("LA_REF_ANTES", "rojo" if pct > UMBRAL_PCT else "ámbar",
                               f"{n_se} fechas visibles antes que la primera vintage de ALFRED de algún componente "
                               f"({pct:.2f} %; {n_antes - n_se} más los explica el H.15 oficial)"))
-        mot += _motivo_fuga(m)
+        mot += _motivo_fuga(m) + caducidad.motivo(m)
         if m["anterior_ref_n"]:
             mot.append(Motivo("REF_NO_MEDIBLE", "ámbar",
                               f"{m['anterior_ref_n']} fechas antes de la primera vintage de ALFRED de sus componentes "

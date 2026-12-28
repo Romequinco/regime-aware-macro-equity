@@ -193,11 +193,11 @@ def ruta_fechas_oficiales(rid: int):
 
 
 def bajar_fechas_oficiales(rid: int) -> int:
-    """Baja (una vez) las fechas de publicación de la release ``rid`` que guarda ALFRED. Solo en ``descargar``."""
-    from .. import muestra_eeuu
+    """Baja (o renueva) las fechas de publicación de la release ``rid`` que guarda ALFRED. Solo en ``descargar``."""
+    from .. import caducidad, muestra_eeuu
     f = ruta_fechas_oficiales(rid)
-    if not f.exists():
-        f.write_bytes(muestra_eeuu._peticion(f"{muestra_eeuu.HOST}/release/downloaddates?rid={rid}&ff=txt"))
+    caducidad.fichero(f, lambda: muestra_eeuu._peticion(f"{muestra_eeuu.HOST}/release/downloaddates?rid={rid}&ff=txt"))
+    fechas_oficiales.cache_clear()
     return len(fechas_oficiales(rid))
 
 

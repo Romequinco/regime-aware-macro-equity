@@ -331,6 +331,58 @@ def test_split_que_yahoo_no_aplica_a_sus_precios():
     assert y.sin_ajuste_fantasma(lejos, guardado)[1] is None
 
 
+def test_evento_falso_aplicado_o_no_por_yahoo():
+    """IB01.L: Yahoo dio primero el split de 2021 sin aplicarlo y luego lo aplicó a sus precios. Se ignora igual."""
+    g = _tabla_split({"2021-07-23": 102.0, "2021-07-26": 102.1}, {})
+    aplicada = _tabla_split({"2021-07-23": 102.0, "2021-07-26": 102.1, "2021-07-27": 102.2}, {"2021-07-26": 0.05})
+    ok, aviso = y.sin_ajuste_fantasma(aplicada, g)
+    assert ok["close"].tolist() == [102.0, 102.1, 102.2] and (ok["split"] == 1.0).all() and "ignorado" in aviso
+    # con un salto de precio como el del split, el que falta es el nuestro: no se toca y el almacén lo rechaza
+    g2 = _tabla_split({"2021-07-23": 100.0, "2021-07-26": 50.0}, {})
+    real = _tabla_split({"2021-07-23": 100.0, "2021-07-26": 50.0}, {"2021-07-26": 2.0})
+    assert y.sin_ajuste_fantasma(real, g2) == (real, None)
+    chico = _tabla_split({"2021-07-23": 102.0, "2021-07-26": 102.1}, {"2021-07-26": 1.05})      # no se distingue de un día normal
+    assert y.sin_ajuste_fantasma(chico, g)[1] is None
+
+
+@pytest.mark.parametrize("caso", ["sin aplicar (IP)", "redondeo (000120.KS)"])
+def test_dos_pasadas_seguidas_con_el_split_ya_guardado(tmp_path, caso):
+    """El split entra en una pasada y en las siguientes Yahoo sigue igual: el valor no se queda parado."""
+    from ingesta.mercados_series import almacen
+    f = pd.Timestamp("2026-12-07")
+    reales = {"2026-11-17": 32.0, "2026-11-18": 32.5, "2026-12-04": 32.73, "2026-12-07": 32.05, "2026-12-08": 32.1,
+              "2026-12-28": 33.0}
+    mal = 1.118 if "IP" in caso else 1 + 3e-7
+    def descarga(hasta):
+        d = _tabla_split({k: v * (mal if k < "2026-12-07" else 1.0) for k, v in reales.items() if k <= hasta},
+                         {"2026-12-07": 1.118} if hasta >= "2026-12-07" else {})
+        return d
+    guardado = _tabla_split({k: v for k, v in reales.items() if k <= "2026-11-18"}, {})
+    ohlc = ["open", "high", "low", "close"]
+    for hasta in ("2026-12-07", "2026-12-08", "2026-12-28", "2026-12-28"):
+        d, aviso = y.sin_ajuste_fantasma(descarga(hasta), guardado, {f: 1.118})
+        assert aviso and d["split"].tolist() == [1.118 if s == f else 1.0 for s in d["sesion"]]
+        comunes = d["sesion"].isin(guardado["sesion"])
+        assert np.allclose(d.loc[comunes, [*ohlc, "split"]], guardado[[*ohlc, "split"]], rtol=almacen.TOLERANCIA_PRECIOS, atol=0)
+        assert np.allclose(d["close"], [v for k, v in reales.items() if k <= hasta], rtol=1e-6)
+        guardado = d
+    # ya guardado, no hace falta que siga confirmado; y un cambio de verdad en una vela se sigue rechazando
+    assert y.sin_ajuste_fantasma(descarga("2026-12-28"), guardado)[1]
+    roto = descarga("2026-12-28")
+    roto.loc[1, "close"] *= 1.01
+    assert y.sin_ajuste_fantasma(roto, guardado, {f: 1.118})[1] is None
+
+
+def test_redondeo_solo_con_un_split_en_la_descarga():
+    g = _tabla_split({"2026-11-17": 32.0, "2026-11-18": 32.5}, {})
+    d = _tabla_split({"2026-11-17": 32.0 * (1 + 3e-7), "2026-11-18": 32.5, "2026-12-07": 33.0}, {})
+    assert y.sin_ajuste_fantasma(d, g) == (d, None)
+    # ni después del último split: ahí no hay ningún factor que redondear
+    g = _tabla_split({"2026-11-17": 32.0, "2026-11-18": 16.0, "2026-11-19": 16.1}, {"2026-11-18": 2.0})
+    d = _tabla_split({"2026-11-17": 32.0, "2026-11-18": 16.0, "2026-11-19": 16.1 * (1 + 3e-7)}, {"2026-11-18": 2.0})
+    assert y.sin_ajuste_fantasma(d, g)[1] is None
+
+
 def test_eventos_confirmados_llevan_fuente():
     import yaml
     d = yaml.safe_load((Path(y.__file__).parents[1] / "config" / "eventos_confirmados.yaml").read_text(encoding="utf-8"))

@@ -26,6 +26,7 @@ import pandas as pd
 
 from ingesta.comun.rutas import resultados_dir
 from ingesta.mercados_series import almacen, curada_precios, inventario, refrescar, seleccion, supervivencia
+from ingesta.mercados_series import corte as corte_mod
 from ingesta.mercados_series.sp500_master import CAMBIOS_TRAS_EMPALME, FIN_ORIGEN
 
 TEMA = "mercados_series"
@@ -33,11 +34,14 @@ MOTIVO = "queda: entra en el S&P 500 el {fecha} (apuntada por la pasada de actua
 _CABECERA = re.compile(r"^(# Precios: )(\d+) \(([^)]*)\)", re.MULTILINE)
 
 
-def altas(tramos: pd.DataFrame, lista: Mapping[str, Mapping[str, Any]]) -> tuple[dict[str, pd.Timestamp], list[str]]:
-    """``({ticker de Yahoo: fecha de alta} por apuntar, [miembros que la lista tiene fuera])``."""
+def altas(tramos: pd.DataFrame, lista: Mapping[str, Mapping[str, Any]],
+          corte: pd.Timestamp | None = None) -> tuple[dict[str, pd.Timestamp], list[str]]:
+    """``({ticker de Yahoo: fecha de alta} por apuntar, [miembros que la lista tiene fuera])``, con las altas hasta
+    ``corte`` (por defecto, el vigente): la fuente puede traer ya las siguientes."""
+    corte = corte or corte_mod.corte_vigente()
     nuevas: dict[str, pd.Timestamp] = {}
     fuera = []
-    for r in tramos[tramos["alta"] > FIN_ORIGEN].sort_values(["alta", "ticker"]).itertuples():
+    for r in tramos[(tramos["alta"] > FIN_ORIGEN) & (tramos["alta"] <= corte)].sort_values(["alta", "ticker"]).itertuples():
         tk = supervivencia.ticker_yahoo(r.ticker)
         tk = CAMBIOS_TRAS_EMPALME.get(tk, tk)
         if tk not in lista:

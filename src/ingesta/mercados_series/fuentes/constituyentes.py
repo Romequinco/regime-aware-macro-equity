@@ -58,6 +58,7 @@ _RAIZ_SP500 = "https://raw.githubusercontent.com/fja05680/sp500/"
 URL_SP500 = _RAIZ_SP500 + "master/" + quote("S&P 500 Historical Components.csv")
 COMMIT_CONGELADO = "a2430f2af0c79ddf0748e91de11bdeb1616ab5a7"
 URL_SP500_CONGELADO = _RAIZ_SP500 + f"{COMMIT_CONGELADO}/" + quote("S&P 500 Historical Components & Changes (Updated).csv")
+RUTA_CORRECCIONES = Path(__file__).resolve().parents[1] / "config" / "sp500_correcciones_aceptadas.yaml"
 SHA_CONGELADO = "36326709d46d6cd25834de5df457b16f5f96fad3a06b9beac28f7b88aa0b0d54"
 FIN_CONGELADO = pd.Timestamp("2026-08-18")
 CRUDO_CONGELADO = "sp500_historico_hasta_20260818.csv"
@@ -187,6 +188,14 @@ def unir_historicos(congelado: pd.DataFrame, vivo: pd.DataFrame, fin: pd.Timesta
     return pd.concat([a, vivo[vivo["fecha"] > fin]], ignore_index=True)
 
 
+def correcciones_aceptadas(ruta: Path | None = None) -> dict[str, str]:
+    """``{cambio: motivo}`` de ``config/sp500_correcciones_aceptadas.yaml``. El cambio, con el texto de
+    ``cambios_en_lo_guardado``."""
+    import yaml
+    d = yaml.safe_load((ruta or RUTA_CORRECCIONES).read_text(encoding="utf-8")) or []
+    return {str(x["cambio"]): str(x["motivo"]) for x in d}
+
+
 def cambios_en_lo_guardado(previo: pd.DataFrame, nuevo: pd.DataFrame) -> list[str]:
     """Altas y bajas ya guardadas que la descarga nueva no trae igual (hasta el último cambio guardado)."""
     tope = max(previo["alta"].max(), previo["baja"].max()) if previo["baja"].notna().any() else previo["alta"].max()
@@ -234,8 +243,13 @@ def descargar_sp500(raiz: Path | None = None) -> tuple[pd.DataFrame, dict[str, A
             raise ValueError(f"composición del S&P 500: la última alta es del {df['alta'].max().date()} y la guardada, del "
                              f"{previo['alta'].max().date()}: la fuente ha retrocedido y no se cambia nada")
         diferencias = cambios_en_lo_guardado(previo, df)
+        aceptadas = correcciones_aceptadas()
+        if sin := [x for x in diferencias if x not in aceptadas]:
+            raise ValueError(
+                f"composición del S&P 500: la fuente cambia {len(sin)} altas o bajas ya guardadas y no se cambia nada: "
+                f"{'; '.join(sin[:10])}. Si la corrección es buena, apúntala con su motivo en config/{RUTA_CORRECCIONES.name}")
         for linea in diferencias:
-            print("AVISO, la fuente corrige la composición guardada:", linea)
+            print("corrección aceptada de la composición guardada:", linea)
     tmp = destino.with_name(destino.name + ".tmp")
     df.to_parquet(tmp, index=False)
     os.replace(tmp, destino)

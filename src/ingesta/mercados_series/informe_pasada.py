@@ -24,7 +24,7 @@ import numpy as np
 import pandas as pd
 
 from ingesta.comun.rutas import ROOT, resultados_dir
-from ingesta.mercados_series import almacen, refrescar
+from ingesta.mercados_series import almacen, pasada_definitiva, refrescar
 
 TEMA = "mercados_series"
 RESULTADOS_EXAMEN = ROOT / "notebooks" / "fase2" / "revision_mercados" / "resultados"
@@ -289,8 +289,12 @@ def redactar(corte: pd.Timestamp, r: dict[str, Any]) -> str:
     pasos: pd.DataFrame = r["pasos"]
     ultimos = pasos.drop_duplicates("paso", keep="last")
     mal = ultimos[ultimos["codigo"] != 0]
+    faltan = [p for p in r.get("plan") or [] if p not in set(ultimos["paso"])]
     estado = "sin pasos registrados" if pasos.empty else (
-        f"PARADA en `{mal['paso'].iloc[-1]}`" if len(mal) else "completa, sin fallos pendientes")
+        f"PARADA en `{mal['paso'].iloc[-1]}`" if len(mal) else
+        "sin plan apuntado: no se sabe si está completa" if not r.get("plan") else
+        f"a medias, faltan {len(faltan)} pasos de {len(r['plan'])} ({_lista(faltan)})" if faltan else
+        "completa, sin fallos pendientes")
     ln = [f"# Pasada de datos {corte:%Y-%m-%d}", "",
           f"Estado: **{estado}**. Corte anterior: {r.get('corte_previo') or 'desconocido'}. "
           f"Tiempo de los pasos: {_tiempo(pasos['segundos'].sum())}. Los datos no están aquí, solo su recuento.", ""]
@@ -374,7 +378,8 @@ def reunir(corte: pd.Timestamp) -> dict[str, Any]:
     previa, o = carpeta_foto(corte), _origenes()
     info = json.loads((previa / FICHERO_FOTO).read_text(encoding="utf-8")) if (previa / FICHERO_FOTO).is_file() else {}
     creada = pd.Timestamp(info["creada_utc"]) if info else None
-    r: dict[str, Any] = {"pasos": leer_pasos(corte, creada), "corte_previo": info.get("corte_previo")}
+    r: dict[str, Any] = {"pasos": leer_pasos(corte, creada), "plan": pasada_definitiva.leer_plan(corte),
+                         "corte_previo": info.get("corte_previo")}
     if creada is not None:
         r["sin_datos"] = fuentes_sin_datos(almacen.corpus_dir(TEMA), corte, creada)
     if not info.get("corte_previo"):

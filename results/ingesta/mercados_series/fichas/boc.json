@@ -61,19 +61,19 @@
         "estado": "ok",
         "bytes": 543238,
         "segundos": 0.73,
-        "ruta": "D:\\tfm_corpus_pasada_20261224\\mercados_series\\crudo\\boc\\boc_V39079.json"
+        "ruta": "<corpus>/mercados_series/crudo/boc/boc_V39079.json"
       },
       "boc:BD.CDN.10YR.DQ.YLD": {
         "estado": "ok",
         "bytes": 845736,
         "segundos": 1.23,
-        "ruta": "D:\\tfm_corpus_pasada_20261224\\mercados_series\\crudo\\boc\\boc_BD.CDN.10YR.DQ.YLD.json"
+        "ruta": "<corpus>/mercados_series/crudo/boc/boc_BD.CDN.10YR.DQ.YLD.json"
       },
       "boc:STATIC_ATABLE_V39079": {
         "estado": "ok",
         "bytes": 49644,
         "segundos": 1.0,
-        "ruta": "D:\\tfm_corpus_pasada_20261224\\mercados_series\\crudo\\boc\\boc_STATIC_ATABLE_V39079.json"
+        "ruta": "<corpus>/mercados_series/crudo/boc/boc_STATIC_ATABLE_V39079.json"
       }
     }
   },

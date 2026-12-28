@@ -36,7 +36,6 @@ cb:ETH-USD,coinbase,sesion_faltante,2,2016-05-21,2016-05-22,solo aviso,marcar,ca
 000120.KS,yahoo,apertura_igual_cierre_con_volumen,9,2000-11-03,2009-02-04,nulo,nulo + aviso,"open, high y low a nulo: OHLC plano con volumen > 0, no es una apertura ejecutable"
 000120.KS,yahoo,cierre_repetido,511,2000-03-31,2026-11-17,solo aviso,marcar,
 000120.KS,yahoo,contrasplit,2,2001-08-03,2009-04-22,solo aviso,marcar,
-000120.KS,yahoo,no_llega_corte,25,2026-11-19,2026-12-24,solo aviso,,"último dato 2026-11-19, anterior a la última sesión del calendario antes del corte (2026-12-24)"
 000120.KS,yahoo,relleno_ffill,7,2007-03-02,2026-07-17,relleno,,"hueco de calendario de hasta 5 sesiones: vela plana del cierre anterior (open/high/low nulos, volumen 0); no vale como apertura de t+1"
 000120.KS,yahoo,salto_real,5,2005-09-29,2009-05-15,solo aviso,revisar a mano,movimiento real o sin confirmar: se mantiene (saneado P11; ver precios_curados_saltos.csv)
 000120.KS,yahoo,salto_sin_split,8,2005-09-29,2009-05-15,solo aviso,revisar a mano,
@@ -4167,11 +4166,12 @@ IAU,yahoo,cierre_repetido,138,2005-03-24,2026-05-26,solo aviso,marcar,
 IAU,yahoo,contrasplit,1,2021-05-24,2021-05-24,solo aviso,marcar,
 IB01.L,yahoo,apertura_igual_cierre,31,2019-02-20,2025-10-24,nulo,nulo + aviso,"open, high y low a nulo (sin volumen)"
 IB01.L,yahoo,apertura_igual_cierre_con_volumen,2,2019-07-29,2021-12-31,nulo,nulo + aviso,"open, high y low a nulo: OHLC plano con volumen > 0, no es una apertura ejecutable"
-IB01.L,yahoo,aviso_lista,1958,2019-02-20,2026-11-19,solo aviso,,"alias UCITS con correlación semanal baja con SHV (0,783 < 0,90)"
-IB01.L,yahoo,cierre_repetido,499,2019-02-21,2026-11-13,solo aviso,marcar,
-IB01.L,yahoo,no_llega_corte,25,2026-11-19,2026-12-24,solo aviso,,"último dato 2026-11-19, anterior a la última sesión del calendario antes del corte (2026-12-24)"
+IB01.L,yahoo,aviso_lista,1983,2019-02-20,2026-12-24,solo aviso,,"alias UCITS con correlación semanal baja con SHV (0,783 < 0,90)"
+IB01.L,yahoo,cierre_repetido,506,2019-02-21,2026-12-22,solo aviso,marcar,
+IB01.L,yahoo,relleno_ffill,2,2026-12-18,2026-12-21,relleno,,"hueco de calendario de hasta 5 sesiones: vela plana del cierre anterior (open/high/low nulos, volumen 0); no vale como apertura de t+1"
 IB01.L,yahoo,salto_sin_split,1,2019-02-22,2019-02-22,solo aviso,revisar a mano,
 IB01.L,yahoo,salto_split_registrado,1,2019-02-22,2019-02-22,split registrado,revisar a mano,cambio de nivel persistente con razón de split limpio: factor en la columna split (saneado P11; ver precios_curados_saltos.csv)
+IB01.L,yahoo,sesion_faltante,2,2026-12-18,2026-12-21,solo aviso,marcar,calendario XLON desde 2019-02-20
 IB01.L,yahoo,volumen_cero,31,2019-02-20,2025-10-24,solo aviso,marcar,
 IBE.MC,yahoo,apertura_igual_cierre,16,2000-05-09,2002-03-28,nulo,nulo + aviso,"open, high y low a nulo (sin volumen)"
 IBE.MC,yahoo,apertura_igual_cierre_con_volumen,6,2002-05-07,2007-06-01,nulo,nulo + aviso,"open, high y low a nulo: OHLC plano con volumen > 0, no es una apertura ejecutable"
@@ -4406,7 +4406,6 @@ INW.MI,yahoo,cierre_repetido,71,2015-07-13,2026-12-21,solo aviso,marcar,
 INW.MI,yahoo,sesion_fuera_calendario_relleno,1,2015-12-31,2015-12-31,quitada,nulo + aviso,
 IP,yahoo,apertura_igual_cierre_con_volumen,1,1989-01-18,1989-01-18,nulo,nulo + aviso,"open, high y low a nulo: OHLC plano con volumen > 0, no es una apertura ejecutable"
 IP,yahoo,cierre_repetido,825,1962-01-11,2026-04-27,solo aviso,marcar,
-IP,yahoo,no_llega_corte,25,2026-11-18,2026-12-24,solo aviso,,"último dato 2026-11-18, anterior a la última sesión del calendario antes del corte (2026-12-24)"
 IPGP,yahoo,cierre_repetido,26,2006-12-29,2026-04-13,solo aviso,marcar,
 IQV,yahoo,cierre_repetido,11,2014-05-29,2025-09-08,solo aviso,marcar,
 IR,yahoo,cierre_repetido,10,2017-05-17,2025-10-13,solo aviso,marcar,

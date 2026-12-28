@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from ingesta.mercados_series import nube
+from ingesta.mercados_series import nube, nube_bajar
 from ingesta.mercados_series.corte import corte_vigente
 
 
@@ -41,6 +41,7 @@ def s3(tmp_path, monkeypatch):
         return ""
 
     monkeypatch.setattr(nube, "aws", aws)
+    monkeypatch.setattr(nube_bajar, "_aws", lambda a, _p: (cubo / a[0].removeprefix(f"s3://{nube.BUCKET}/")).read_bytes())
     monkeypatch.setattr(nube, "ROOT", raiz)
     monkeypatch.setattr(nube, "corpus_dir", lambda tema: base)
     monkeypatch.setattr(nube, "resultados_dir", lambda tema: tablas)
@@ -82,6 +83,27 @@ def test_una_version_publicada_no_se_toca(s3):
     _f(base / "precios_curados/yahoo/AAA.parquet", "b")
     assert nube.main(["limpios", "--ejecutar"]) == 1
     assert {p: p.read_bytes() for p in cubo.rglob("*") if p.is_file()} == antes
+
+
+def test_subida_cortada_antes_del_puntero(s3, capsys):
+    """Con el manifiesto subido y ``vigente.json`` sin cambiar, repetir no puede decir «intacta»."""
+    base, cubo, _ = s3
+    vigente = cubo / "mercados_series/limpios/vigente.json"
+    assert nube.main(["limpios", "--ejecutar"]) == 0
+    v1 = vigente.read_bytes()
+    _f(base / "precios_curados/yahoo/AAA.parquet", "b")
+    assert nube.main(["limpios", "--revision", "2", "--ejecutar"]) == 0
+    v2 = json.loads(vigente.read_text(encoding="utf-8"))
+    for resto in (v1, None):                                                 # se quedó el anterior, o no había ninguno
+        vigente.write_bytes(resto) if resto else vigente.unlink()
+        assert nube.main(["limpios", "--revision", "2", "--ejecutar"]) == 1
+        assert "--hacer-vigente" in capsys.readouterr().out and (vigente.read_bytes() if resto else None) == resto
+        assert nube.main(["limpios", "--revision", "2", "--hacer-vigente"]) == 0        # simulacro: no lo cambia
+        assert (vigente.read_bytes() if resto else None) == resto and vigente.exists() == bool(resto)
+        assert nube.main(["limpios", "--revision", "2", "--ejecutar", "--hacer-vigente"]) == 0
+        nuevo = json.loads(vigente.read_text(encoding="utf-8"))
+        assert {k: nuevo[k] for k in nuevo if k != "publicado_utc"} == {k: v2[k] for k in v2 if k != "publicado_utc"}
+    assert nube.main(["limpios", "--revision", "2", "--ejecutar"]) == 0
 
 
 def test_originales_sin_respaldos_y_solo_lo_cambiado(s3):

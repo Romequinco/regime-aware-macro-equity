@@ -39,7 +39,7 @@
         "estado": "ok",
         "bytes": 222794,
         "segundos": 2.57,
-        "ruta": "D:\\tfm_corpus_pasada_20261224\\mercados_series\\crudo\\boj\\boj_FM01.STRDCLUCON.json"
+        "ruta": "<corpus>/mercados_series/crudo/boj/boj_FM01.STRDCLUCON.json"
       }
     }
   },

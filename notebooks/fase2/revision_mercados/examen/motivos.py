@@ -42,6 +42,7 @@ CODIGOS = {
     "CAMBIO_BASE": "cambio de base entre vintages sin marcar",
     "PRUDENCIA": "exceso de prudencia: la fecha va muy por detrás de la publicación real",
     "REF_NO_MEDIBLE": "la referencia no permite medir la fecha (sin vintages, sin calendario oficial)",
+    "REF_VIEJA": "la referencia se bajó antes que parte de lo publicado: esos valores quedan sin juzgar",
     "CATALOGO": "metadato del catálogo de los agentes erróneo",
     "DISTINTO_REF": "los valores no coinciden con la fuente oficial o con un segundo camino",
     "SALTO_REAL": "precio: salto de más del 50 % sin split que el curado deja como real",

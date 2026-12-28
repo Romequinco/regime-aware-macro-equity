@@ -39,7 +39,7 @@
         "estado": "ok",
         "bytes": 902102,
         "segundos": 1.16,
-        "ruta": "D:\\tfm_corpus_pasada_20261224\\mercados_series\\crudo\\bundesbank\\bbk_BBSIS.D.I.ZST.ZI.EUR.S1311.B.A604.R10XX.R.A.A._Z._Z.A.csv"
+        "ruta": "<corpus>/mercados_series/crudo/bundesbank/bbk_BBSIS.D.I.ZST.ZI.EUR.S1311.B.A604.R10XX.R.A.A._Z._Z.A.csv"
       }
     }
   },

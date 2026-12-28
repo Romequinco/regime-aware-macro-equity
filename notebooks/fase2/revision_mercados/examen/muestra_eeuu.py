@@ -49,8 +49,9 @@ from typing import Any
 import pandas as pd
 
 try:
-    from . import contrato
+    from . import caducidad, contrato
 except ImportError:  # ejecutado como script desde la carpeta examen/
+    import caducidad  # type: ignore[no-redef]
     import contrato  # type: ignore[no-redef]
 
 HOST = "https://alfred.stlouisfed.org"
@@ -61,6 +62,7 @@ NS = "datetime64[ns]"
 IDS_EEUU = ["PAYEMS", "GDPC1", "CPIAUCSL", "INDPRO", "ICSA", "DGS10", "T10Y2Y"]
 # file_type del formulario de descarga
 TIPO_TIEMPO_REAL = "1"      # Observations by Real-Time Period (= API output_type=1)
+OPCIONES_VINTAGE = "form_selected_vintage_dates"
 TIPO_PRIMERA = "4"          # Observations, Initial Release Only
 
 _ultima_peticion = [0.0]
@@ -140,7 +142,7 @@ def _opciones(html: str, id_select: str) -> list[str]:
 
 def vintage_dates(alfred_id: str) -> list[pd.Timestamp]:
     """Fechas de vintage de la serie según ALFRED (todas, también las posteriores al corte)."""
-    return [pd.Timestamp(v) for v in _opciones(_pagina_descarga(alfred_id), "form_selected_vintage_dates")]
+    return [pd.Timestamp(v) for v in _opciones(_pagina_descarga(alfred_id), OPCIONES_VINTAGE)]
 
 
 def _zip_formulario(alfred_id: str, tipo: str) -> list[bytes]:
@@ -154,7 +156,21 @@ def _zip_formulario(alfred_id: str, tipo: str) -> list[bytes]:
     if hechos and (c / f"{base}.ok").exists():
         return [f.read_bytes() for f in hechos]
     html = _pagina_descarga(alfred_id)
-    vint = _opciones(html, "form_selected_vintage_dates")
+    zips = _tandas(alfred_id, tipo, html, _opciones(html, OPCIONES_VINTAGE))
+    for k, b in enumerate(zips):
+        _guardar_zip(c / f"{base}_{k:03d}.zip", b)
+    (c / f"{base}.ok").write_text(f"{len(zips)} tandas", encoding="utf-8")
+    return zips
+
+
+def _guardar_zip(f: Path, b: bytes) -> None:
+    tmp = f.with_name(f.name + ".tmp")
+    tmp.write_bytes(b)
+    tmp.replace(f)
+
+
+def _tandas(alfred_id: str, tipo: str, html: str, vint: list[str]) -> list[bytes]:
+    """Pide al formulario (red) las vintages ``vint``, en tandas si ALFRED no las da todas a la vez."""
     ini = re.search(r'id="form_obs_start_date"[^>]*value="([^"]+)"', html)
     fin = re.search(r'id="form_obs_end_date"[^>]*value="([^"]+)"', html)
 
@@ -178,15 +194,61 @@ def _zip_formulario(alfred_id: str, tipo: str) -> list[bytes]:
         tam = int(m.group(1))
         _guardar_meta(alfred_id, max_vintages_formulario=tam)
     zips = [b]
-    (c / f"{base}_000.zip").write_bytes(b)
     for k, vs in enumerate(tandas[1:], start=1):
         b = pedir(vs)
         if not b.startswith(b"PK"):
             raise RuntimeError(f"{alfred_id}: tanda {k} sin zip ({b[:80]!r})")
-        (c / f"{base}_{k:03d}.zip").write_bytes(b)
         zips.append(b)
-    (c / f"{base}.ok").write_text(f"{len(zips)} tandas de {tam} vintages", encoding="utf-8")
     return zips
+
+
+def descargada(alfred_id: str) -> pd.Timestamp | None:
+    """Día (UTC) en que se bajó la referencia de ALFRED; ``None`` si no consta."""
+    return caducidad.dia(_meta(alfred_id).get("descargado"))
+
+
+def renovar(alfred_id: str) -> str:
+    """Pone al día el tiempo real ya bajado, si está viejo (``caducidad.fijar``). Devuelve por qué no se ha podido, o «».
+
+    Solo pide las vintages nuevas y la última que ya estaba. Esta hace falta: trae las observaciones que seguían vigentes
+    con su fecha de fin real, y al unir las tandas (``_csv_formulario``) esa cierra la que se guardó abierta. Si ALFRED ha
+    cambiado las vintages viejas se baja todo otra vez. Lo guardado no se toca hasta tener lo nuevo entero, y la fecha de la
+    referencia (``descargado``) se cambia lo último. No renueva «Initial Release Only»: ``referencia`` no la usa."""
+    c, base = carpeta(alfred_id), "tiempo_real"
+    pagina = c / "downloaddata.html"
+    if not ((c / f"{base}.ok").exists() and pagina.exists()) or not caducidad.vieja(descargada(alfred_id)):
+        return ""
+    if alfred_id in caducidad.FALLOS:
+        return caducidad.FALLOS[alfred_id]
+    try:
+        ahora = pd.Timestamp.now(tz="UTC").isoformat()
+        cuerpo = _peticion(f"{HOST}/series/downloaddata?seid={alfred_id}")
+        html = cuerpo.decode("utf-8", errors="replace")
+        antes, hoy = (_opciones(h, OPCIONES_VINTAGE) for h in (pagina.read_text(encoding="utf-8", errors="replace"), html))
+        if not antes or not hoy:
+            raise RuntimeError("el formulario de ALFRED no trae vintages (¿mantenimiento o control antirrobots?)")
+        hechos = sorted(c.glob(f"{base}_*.zip"))
+        if hoy[:len(antes)] != antes or antes != sorted(antes):
+            zips = _tandas(alfred_id, TIPO_TIEMPO_REAL, html, hoy)
+            (c / f"{base}.ok").unlink()      # si se corta aquí, la próxima vez se baja entera
+            for f in hechos:
+                f.unlink()
+            desde = 0
+        else:
+            nuevas = hoy[len(antes):]
+            zips = _tandas(alfred_id, TIPO_TIEMPO_REAL, html, [antes[-1], *nuevas]) if nuevas else []
+            desde = len(hechos)
+        for k, b in enumerate(zips, start=desde):
+            _guardar_zip(c / f"{base}_{k:03d}.zip", b)
+        (c / f"{base}.ok").write_text(f"{desde + len(zips)} tandas", encoding="utf-8")
+        pagina.write_bytes(cuerpo)
+        _guardar_meta(alfred_id, descargado=ahora)
+        return ""
+    except Exception as e:  # noqa: BLE001 - se sigue con la que hay, y se dice
+        caducidad.FALLOS[alfred_id] = f"sin renovar: {type(e).__name__}: {e}"[:200]
+        if isinstance(e, Bloqueada):
+            raise
+        return caducidad.FALLOS[alfred_id]
 
 
 def _csv_del_zip(b: bytes) -> pd.DataFrame:

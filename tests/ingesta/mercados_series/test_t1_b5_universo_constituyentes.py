@@ -92,6 +92,45 @@ def test_t1_b5_cons_empalme_de_la_composicion():
     assert C.cambios_en_lo_guardado(b, a) == ["ya no está: C, baja 2026-12-02", "ya no está: SN, alta 2026-12-02"]
 
 
+def test_t1_b5_cons_composicion_guardada_no_se_cambia_sola(tmp_path, monkeypatch, capsys):
+    """Ni retrocede ni corrige lo guardado: para, y lo guardado sigue igual. Salvo la corrección apuntada con su motivo."""
+    from ingesta.comun import http
+    base = 'date,tickers\n2000-01-03,"A,B"\n2026-08-18,"A,C"\n'
+    fuente = {}
+    monkeypatch.setattr(http, "robots_permite", lambda _u: True)
+    monkeypatch.setattr(http, "get", lambda *_a, **_k: type("R", (), {"content": fuente["csv"].encode(), "status_code": 200})())
+    monkeypatch.setattr(C, "_congelado", lambda _r: base.encode())
+    monkeypatch.setattr(C, "MIEMBROS_RAZONABLES", (1, 9))
+    monkeypatch.setattr(C, "RUTA_CORRECCIONES", tmp_path / "c.yaml")
+    C.RUTA_CORRECCIONES.write_text("[]\n", encoding="utf-8")
+    ruta = tmp_path / "constituyentes" / "sp500.parquet"
+
+    fuente["csv"] = base + '2026-12-02,"A,SN"\n'
+    C.descargar_sp500(raiz=tmp_path)
+    fuente["csv"] += '2026-12-04,"A,RKT"\n'
+    C.descargar_sp500(raiz=tmp_path)                                         # un cambio nuevo entra
+    antes = ruta.read_bytes()
+    fuente["csv"] = base + '2026-12-02,"A,SN"\n'
+    with pytest.raises(ValueError, match="retrocedido"):
+        C.descargar_sp500(raiz=tmp_path)
+    fuente["csv"] = base + '2026-12-03,"A,SN"\n2026-12-04,"A,RKT"\n'          # el alta de SN pasa del 2 al 3
+    with pytest.raises(ValueError, match="ya no está: SN, alta 2026-12-02"):
+        C.descargar_sp500(raiz=tmp_path)
+    assert ruta.read_bytes() == antes
+    cambios = ["ya no está: C, baja 2026-12-02", "ya no está: SN, alta 2026-12-02", "aparece: C, baja 2026-12-03",
+               "aparece: SN, alta 2026-12-03"]
+    C.RUTA_CORRECCIONES.write_text("".join(f"- cambio: '{c}'\n  motivo: prueba\n" for c in cambios[:-1]), encoding="utf-8")
+    with pytest.raises(ValueError, match="cambia 1 altas"):
+        C.descargar_sp500(raiz=tmp_path)                                     # aceptada a medias: no vale
+    C.RUTA_CORRECCIONES.write_text("".join(f"- cambio: '{c}'\n  motivo: prueba\n" for c in cambios), encoding="utf-8")
+    df, _ = C.descargar_sp500(raiz=tmp_path)
+    assert df.set_index("ticker").at["SN", "alta"] == pd.Timestamp("2026-12-03") and "aceptada" in capsys.readouterr().out
+
+
+def test_t1_b5_cons_correcciones_aceptadas_del_repo():
+    assert all(motivo.strip() for motivo in C.correcciones_aceptadas().values())
+
+
 @pytest.mark.live
 def test_t1_b5_cons_live_sp500(tmp_path):
     df, med = C.descargar_sp500(raiz=tmp_path)

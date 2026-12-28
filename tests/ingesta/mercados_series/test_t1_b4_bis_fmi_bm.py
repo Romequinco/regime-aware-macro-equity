@@ -108,6 +108,14 @@ def test_tipo_de_australia_sigue_con_el_fichero_del_bis(red_bis, monkeypatch):
     assert list(n["fecha_referencia"]) == [pd.Timestamp("2024-03-15"), pd.Timestamp("2024-03-18")] and list(n["valor"]) == [4.35, 4.1]
     assert (n["fecha_publicacion"] >= n["fecha_referencia"] + pd.Timedelta(days=7)).all()
     assert (n["disponible_utc"] >= pd.Timestamp("2024-03-19 16:12:29", tz="UTC")).all()
+    # un fichero de mucho después: manda la fecha del fichero, no la regla, o se vería un dato antes de estar publicado
+    for p in (raiz / "bis").glob("*completo*"):
+        p.unlink()
+    sirve |= {"fecha": "Tue, 21 May 2024 16:00:00 GMT", "dia": "20240522"}
+    bis.descargar_completo(raiz=raiz)
+    tarde = bc.tabla_serie("rba:FIRMMCRTD").iloc[len(sin):]
+    assert len(tarde) == 2 and (tarde["disponible_utc"] >= pd.Timestamp("2024-05-21 16:00", tz="UTC")).all()
+    assert (tarde["fecha_publicacion"] >= pd.Timestamp("2024-05-21")).all()
     assert set(n["fuente"]) == {"rba"} and n["nota"].str.contains("data.bis.org").all()
 
 

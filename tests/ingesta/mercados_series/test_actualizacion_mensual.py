@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import subprocess
 
 import numpy as np
 import pandas as pd
@@ -99,8 +100,9 @@ def test_entorno_junta_todos_los_problemas(entorno, monkeypatch, capsys):
 PLAN = ["curar", "examen", "pruebas"]
 
 
-def _estado(*filas):
-    return pd.DataFrame([{"paso": p, "codigo": c, "inicio": f"2026-12-28T{h:02d}:00:00+00:00"} for p, c, h in filas])
+def _estado(*filas, huella="h"):
+    return pd.DataFrame([{"paso": p, "codigo": c, "inicio": f"2026-12-28T{h:02d}:00:00+00:00", "huella": huella}
+                         for p, c, h in filas])
 
 
 @pytest.mark.parametrize(("filas", "texto"), [
@@ -111,12 +113,196 @@ def _estado(*filas):
     ([("curar", 0, 1), ("examen", 0, 2), ("pruebas", 0, 3), ("curar", 0, 4)], "es anterior a la última vez que se hizo curar"),
 ])
 def test_verde(filas, texto):
-    malos = pasada.problemas_verde(PLAN, _estado(*filas))
+    malos = pasada.problemas_verde(PLAN, _estado(*filas), "h")
     assert (malos == []) if texto is None else any(texto in m for m in malos)
 
 
 def test_verde_pide_examen_y_pruebas():
-    assert len(pasada.problemas_verde(["curar"], _estado(("curar", 0, 1)))) == 2
+    assert len(pasada.problemas_verde(["curar"], _estado(("curar", 0, 1)), "h")) == 2
+
+
+@pytest.mark.parametrize(("probada", "ahora", "texto"), [
+    ("h", "h2", "han cambiado"), ("h", "", "no se sabe"), (np.nan, "h", "no se sabe"), ("", "h", "no se sabe")])
+def test_verde_pide_el_mismo_codigo_que_las_pruebas(probada, ahora, texto):
+    e = _estado(("curar", 0, 1), ("examen", 0, 2), ("pruebas", 0, 3), huella=probada)
+    (malo,) = pasada.problemas_verde(PLAN, e, ahora)
+    assert texto in malo
+    assert any("no se sabe" in m for m in pasada.problemas_verde(PLAN, e.drop(columns="huella"), "h"))   # registro viejo
+
+
+def _git(d, *a):
+    subprocess.run(["git", "-c", "user.name=x", "-c", "user.email=x@x", *a], cwd=d, check=True, capture_output=True)
+
+
+def test_la_huella_es_del_contenido_y_no_del_commit(tmp_path):
+    def v():
+        return refrescar.version_codigo(tmp_path, ("src", "tests", "no_esta"))
+    for f in ("src/a.py", "tests/t.py", "docs/d.md"):
+        (tmp_path / f).parent.mkdir(exist_ok=True)
+        (tmp_path / f).write_text("1\n", encoding="utf-8")
+    _git(tmp_path, "init", "-q")
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-qm", "uno")
+    uno = v()
+    assert uno["huella"] and uno["cambios"] == "0"
+    (tmp_path / "docs/d.md").write_text("2\n", encoding="utf-8")
+    assert v() == uno                                                       # la documentación no cuenta
+    (tmp_path / "src/nuevo.py").write_text("2\n", encoding="utf-8")
+    dos = v()
+    assert dos["huella"] != uno["huella"] and (dos["cambios"], dos["commit"]) == ("1", uno["commit"])
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-qm", "dos")
+    tres = v()
+    assert tres["huella"] == dos["huella"] and tres["commit"] != dos["commit"] and tres["cambios"] == "0"
+
+
+def test_el_registro_viejo_gana_las_columnas_nuevas(tmp_path):
+    r = tmp_path / "estado.csv"
+    r.write_text("corte,paso,grupo,inicio,fin,codigo,intentos,log\n20261224,curar,curado,a,b,0,1,x.log\n", encoding="utf-8")
+    refrescar._anotar(r, {"corte": "20261224", "paso": "pruebas", "codigo": 0, "huella": "abc"})
+    d = pd.read_csv(r, dtype=str)
+    assert tuple(d.columns) == refrescar.COLUMNAS_ESTADO and d["paso"].tolist() == ["curar", "pruebas"]
+    assert d["log"].iloc[0] == "x.log" and d["huella"].iloc[1] == "abc"
+
+
+@pytest.fixture
+def cadena(tmp_path, monkeypatch):
+    """``main`` con pasos de mentira: ``hechos`` son los lanzados y ``codigos`` lo que devuelve cada uno."""
+    hechos, codigos, version = [], {}, {"commit": "c", "cambios": "0", "huella": "h"}
+
+    def lanzar(cmd, *, env, log):
+        hechos.append(log.stem.split("_", 1)[1])
+        return codigos.get(hechos[-1], 0)
+    monkeypatch.setattr(almacen, "corpus_dir", lambda *_a: tmp_path)
+    monkeypatch.setattr(refrescar, "_lanzar", lanzar)
+    monkeypatch.setattr(refrescar, "version_codigo", lambda *_a: dict(version))
+    monkeypatch.setattr(refrescar, "tickers_yahoo", lambda: ["AAA"])
+    monkeypatch.setattr(pasada, "_escribir_informe", lambda _c: None)
+    for x in ("PYTHONPATH", "PYTHONUTF8", "INGESTA_CORPUS_DIR"):
+        monkeypatch.setenv(x, os.environ.get(x, "") or str(tmp_path))
+    return hechos, codigos, version
+
+
+SUBIDAS = ["publicar-limpios", "publicar-originales", "publicar-sp500"]
+
+
+def test_publicar_siempre_comprueba_el_verde(cadena, capsys):
+    hechos, codigos, version = cadena
+    corte = ["--corte", "2026-12-24"]
+    for x in (["--desde", "publicar-limpios"], ["--solo", "publicar-limpios"], ["--solo", "publicar-sp500"]):
+        assert pasada.main([*corte, "--publicar", *x]) == 1 and hechos == []          # no hay ninguna pasada
+    codigos["pruebas"] = 1
+    assert pasada.main(corte) == 1 and hechos[-1] == "pruebas"
+    hechos.clear()
+    assert pasada.main([*corte, "--publicar", "--desde", "publicar-limpios"]) == 1 and hechos == []
+    codigos.clear()
+    assert pasada.main([*corte, "--desde", "pruebas"]) == 0
+    hechos.clear()
+    version["huella"] = "otra"                                                       # se ha tocado el código después
+    assert pasada.main([*corte, "--publicar", "--solo", "publicar-limpios"]) == 1 and hechos == []
+    version["huella"] = "h"
+    assert pasada.main([*corte, "--publicar", "--desde", "publicar-limpios"]) == 0 and hechos == SUBIDAS
+    assert "han cambiado" in capsys.readouterr().out
+
+
+def test_un_plan_mas_corto_no_borra_un_paso_fallido(cadena, capsys):
+    hechos, codigos, _ = cadena
+    corte = ["--corte", "2026-12-24"]
+    codigos["precios-yahoo"] = 1
+    assert pasada.main([*corte, "--refrescar"]) == 1
+    codigos.clear()
+    hechos.clear()
+    assert pasada.main(corte) == 1 and hechos == [] and "--plan-nuevo" in capsys.readouterr().out
+    assert "precios-yahoo" in pasada.leer_plan(CORTE)
+    assert pasada.main([*corte, "--plan-nuevo"]) == 0 and "precios-yahoo" not in pasada.leer_plan(CORTE)
+
+
+def test_solo_con_un_nombre_mal_escrito_se_dice(capsys):
+    with pytest.raises(SystemExit):
+        pasada.main(["--solo", "examen", "prueba", "--plan"])
+    assert "'prueba'" in capsys.readouterr().err
+
+
+# --- Comprobaciones de los datos ----------------------------------------------------------------
+@pytest.mark.parametrize(("mal", "codigo"), [(5, 0), (6, 1)])
+@pytest.mark.parametrize("como", ["error", "sin enlazar", "no intentado"])
+def test_limite_de_precios_que_fallan(tmp_path, monkeypatch, capsys, mal, codigo, como):
+    """Hasta el 5 % de lo pedido, y cuenta igual lo que falla, lo que no enlaza y lo que no se llegó a pedir."""
+    from ingesta.mercados_series.proveedores import yahoo
+    monkeypatch.setattr(almacen, "corpus_dir", lambda *_a: tmp_path)
+    monkeypatch.setattr(pasada.corte_mod, "corte_vigente", lambda: CORTE)
+    lista = pasada._ruta_tickers(tmp_path / "logs" / refrescar.CARPETA_LOGS, CORTE)
+    assert pasada.comprobar_descarga_precios() == 1                                   # sin lista de pedidos
+    lista.parent.mkdir(parents=True)
+    tk = [f"T{i}" for i in range(99)] + ["NA"]                                         # NA es un ticker, no un vacío
+    pd.DataFrame({"ticker": tk}).to_csv(lista, index=False)
+    r = pd.DataFrame({"ticker": tk, "estado": "ok", "error": None, "avisos": [[] for _ in tk]})
+    if como == "error":
+        r.loc[r.index[-mal:], ["estado", "error"]] = ["error", "HTTP 500"]
+    elif como == "sin enlazar":
+        r["avisos"] = [[f"{yahoo.AVISO_SIN_ENLAZAR}: x"] if i >= 100 - mal else [] for i in range(100)]
+    else:
+        r = r.iloc[:-mal]
+    monkeypatch.setattr(yahoo, "leer_registro", lambda _e: r)
+    assert pasada.comprobar_descarga_precios() == codigo
+    assert f"{100 - mal} de 100" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(("sin", "codigo"), [(3, 0), (4, 1)])
+def test_limite_de_miembros_sin_precio(monkeypatch, tmp_path, sin, codigo):
+    from ingesta.mercados_series import sp500_master
+    ids = [f"E{i}" for i in range(500)]
+    monkeypatch.setattr(pasada.corte_mod, "corte_vigente", lambda: CORTE)
+    monkeypatch.setattr(sp500_master, "tramos_en", lambda _c: pd.DataFrame(
+        {"id": ids, "clave": ids, "desde": T("2026-12-21"), "hasta": pd.NaT}))
+    pd.DataFrame({"ticker": ids[sin:], "sesion": CORTE, "fecha_publicacion": CORTE}).to_parquet(tmp_path / "p.parquet")
+    monkeypatch.setattr(sp500_master, "ruta", lambda _t: tmp_path / "p.parquet")
+    assert pasada.comprobar_sp500() == codigo
+
+
+def test_una_tabla_de_verificaciones_vacia_no_pasa(tmp_path, monkeypatch, capsys):
+    from ingesta.comun import rutas
+    t = tmp_path / "tablas"
+    t.mkdir()
+    avisos = [(tk, "dividendo_anulado", 1, "") for tk in pasada.ANULACIONES_A11]
+    pd.DataFrame(avisos, columns=["ticker", "tipo", "n", "nota"]).to_csv(t / "precios_curados_avisos.csv", index=False)
+    pd.DataFrame({"serie": ["s"]}).to_csv(t / "curada_resumen.csv", index=False)
+    (tmp_path / "curada_manifiesto.json").touch()
+    monkeypatch.setattr(rutas, "resultados_dir", lambda *_a: tmp_path)
+    monkeypatch.setattr(almacen, "ruta_series", lambda *_a: tmp_path / "x.parquet")
+    monkeypatch.setattr(pasada, "_lista", lambda: (None, None, {"s"}, None, None))
+    for f, comprobar in (("precios_curados", pasada.comprobar_precios), ("curada", pasada.comprobar_curada)):
+        v = pd.DataFrame({"verificacion": ["a"], "estado": ["ok"], "filas_fallan": [0], "detalle": [""]})
+        v.to_csv(t / f"{f}_verificaciones.csv", index=False)
+        assert comprobar() == 0
+        v.iloc[:0].to_csv(t / f"{f}_verificaciones.csv", index=False)
+        assert comprobar() == 1 and "vacía" in capsys.readouterr().out
+
+
+def test_ficha_sin_la_ruta_del_pc(tmp_path):
+    from ingesta.comun.fichas import sin_ruta_local
+    raiz = tmp_path / "corpus"
+    x = {"a": [{"ruta": str(raiz / "crudo" / "x.json"), "n": 1}], "b": f"{raiz}_copia/x", "c": raiz.as_posix() + "/y"}
+    assert sin_ruta_local(x, raiz) == {"a": [{"ruta": "<corpus>/crudo/x.json", "n": 1}], "b": f"{raiz}_copia/x", "c": "<corpus>/y"}
+
+
+def test_publicacion_cortada_devuelve_todo_el_conjunto_previo(tmp_path):
+    """Sin manifiesto, lo que haya puede ser ya de la publicación nueva: no se mezcla con la anterior."""
+    from ingesta.mercados_series import curada
+    nombres = ["base_curada.parquet", "alias.parquet", curada.FICHERO_MANIFIESTO]
+    previa = tmp_path / f"{curada.PREFIJO_PREVIA}x"
+
+    def monta(en_previa, en_series):
+        previa.mkdir()
+        for d, ns, texto in ((previa, en_previa, "vieja"), (tmp_path, en_series, "nueva")):
+            for n in ns:
+                (d / n).write_text(texto, encoding="utf-8")
+    monta(nombres, nombres[:1])                                    # cortada al mover lo nuevo, antes del manifiesto
+    curada._limpiar_restos(tmp_path, nombres)
+    assert {(tmp_path / n).read_text(encoding="utf-8") for n in nombres} == {"vieja"} and not previa.exists()
+    monta(nombres, nombres)                                        # ya estaba todo cambiado: se queda lo nuevo
+    curada._limpiar_restos(tmp_path, nombres)
+    assert {(tmp_path / n).read_text(encoding="utf-8") for n in nombres} == {"nueva"} and not previa.exists()
 
 
 def test_una_reanudacion_no_recorta_el_plan(tmp_path, monkeypatch):
@@ -162,6 +348,13 @@ def test_altas_se_apuntan_una_vez_y_sin_tocar_lo_demas(tmp_path, capsys):
     lista = curada_precios.cargar_lista_precios(ruta)
     assert list(lista) == sorted(lista) and lista["SN"]["regla"] == refrescar.REGLA_ALTA
     assert altas_sp500.anotar(TRAMOS, ruta) == {} and ruta.read_text(encoding="utf-8").splitlines() == despues
+
+
+def test_altas_solo_hasta_el_corte(tmp_path):
+    """La fuente puede traer ya cambios de después del corte: esos son de la pasada siguiente."""
+    lista = curada_precios.cargar_lista_precios(_lista(tmp_path / "lista.yaml"))
+    assert set(altas_sp500.altas(TRAMOS, lista, T("2026-12-20"))[0]) == {"SN"}
+    assert set(altas_sp500.altas(TRAMOS, lista, T("2026-12-21"))[0]) == {"SN", "BF-C", "ECHO"}
 
 
 def test_las_altas_se_descargan_aunque_no_tengan_fichero(tmp_path):

@@ -294,7 +294,8 @@ def comprobar_curada() -> int:
     _, _, queda, _, _ = _lista()
     v = pd.read_csv(resultados_dir("mercados_series") / "tablas" / "curada_verificaciones.csv")
     print(v[["verificacion", "filas_fallan", "detalle"]].to_string(index=False, max_colwidth=90))
-    malos = [] if (v["filas_fallan"] == 0).all() else ["alguna verificación de la curada falla"]
+    malos = ["la tabla de verificaciones de la curada está vacía"] if v.empty else (
+        [] if (v["filas_fallan"] == 0).all() else ["alguna verificación de la curada falla"])
     man = almacen.ruta_series().with_name("curada_manifiesto.json")
     if not man.exists():
         malos.append("no hay curada_manifiesto.json")
@@ -309,8 +310,9 @@ def comprobar_precios() -> int:
     from ingesta.mercados_series import almacen
     t = resultados_dir("mercados_series") / "tablas"
     v = pd.read_csv(t / "precios_curados_verificaciones.csv")
-    malos = [] if v["estado"].isin(["ok", "no aplica"]).all() else [
-        "verificaciones de precios: " + ", ".join(v.loc[v["estado"] == "fallo", "verificacion"])]
+    raras = v.loc[~v["estado"].isin(["ok", "no aplica"]), "verificacion"].astype(str)
+    malos = ["la tabla de verificaciones de precios está vacía"] if v.empty else (
+        ["verificaciones de precios: " + ", ".join(raras)] if len(raras) else [])
     av = pd.read_csv(t / "precios_curados_avisos.csv").set_index(["ticker", "tipo"])
     for tk in ANULACIONES_A11:
         if (tk, "dividendo_descuadre") in av.index:      # solo afecta a este ticker: se avisa y se sigue
@@ -330,18 +332,32 @@ def comprobar_precios() -> int:
 
 
 def comprobar_descarga_precios() -> int:
+    """Cuenta como mal lo que falló, lo que no enlaza con lo guardado y lo que se pidió y no se intentó."""
+    from ingesta.mercados_series import almacen
     from ingesta.mercados_series.proveedores import yahoo
-    etiqueta = f"refresco_{corte_mod.corte_vigente():%Y%m%d}"
-    d = yahoo.leer_registro(etiqueta)
-    if d.empty:
-        return _falla(f"no hay registro de la descarga de precios (yahoo_{etiqueta}.jsonl)")
-    d = d.drop_duplicates("ticker", keep="last")
-    mal = d[d["estado"] != "ok"]
-    print(f"precios de Yahoo: {len(d) - len(mal)} de {len(d)} tickers bien")
-    for r in mal.itertuples():
-        print(f"  {r.ticker}: {str(r.error)[:160]}")
-    return _falla(f"{len(mal)} tickers con error, más del {MAX_FALLOS_YAHOO:.0%}: repite con --desde precios-yahoo (solo pide "
-                  f"los que faltan)") if len(mal) > MAX_FALLOS_YAHOO * len(d) else 0
+    corte = corte_mod.corte_vigente()
+    lista = _ruta_tickers(almacen.corpus_dir(almacen.TEMA) / "logs" / refrescar.CARPETA_LOGS, corte)
+    if not lista.is_file():
+        return _falla(f"no está la lista de tickers pedidos ({lista.name})")
+    pedidos = list(dict.fromkeys(pd.read_csv(lista, dtype=str, keep_default_na=False)["ticker"]))
+    if not pedidos:
+        return _falla("la lista de tickers pedidos está vacía")
+    d = yahoo.leer_registro(f"refresco_{corte:%Y%m%d}")
+    d = d.drop_duplicates("ticker", keep="last").set_index("ticker") if len(d) else pd.DataFrame(columns=["estado", "error"])
+    d = d.reindex(columns=["estado", "error", "avisos"])
+    mal: dict[str, str] = {}
+    for tk in pedidos:
+        if tk not in d.index:
+            mal[tk] = "no se ha intentado"
+        elif d.at[tk, "estado"] != "ok":
+            mal[tk] = str(d.at[tk, "error"])[:160]
+        elif yahoo.AVISO_SIN_ENLAZAR in str(d.at[tk, "avisos"]):
+            mal[tk] = yahoo.AVISO_SIN_ENLAZAR
+    print(f"precios de Yahoo: {len(pedidos) - len(mal)} de {len(pedidos)} tickers bien")
+    for tk, motivo in mal.items():
+        print(f"  {tk}: {motivo}")
+    return _falla(f"{len(mal)} tickers mal, más del {MAX_FALLOS_YAHOO:.0%}: repite con --desde precios-yahoo (solo pide "
+                  f"los que faltan)") if len(mal) > MAX_FALLOS_YAHOO * len(pedidos) else 0
 
 
 def comprobar_sp500() -> int:
@@ -368,24 +384,39 @@ def comprobar_sp500() -> int:
     return _falla("; ".join(malos)) if malos else 0
 
 
+def _ruta_tickers(logs: Path, corte: pd.Timestamp) -> Path:
+    return logs / f"tickers_yahoo_{corte:%Y%m%d}.csv"
+
+
 def _ruta_plan(corte: pd.Timestamp) -> Path:
     from ingesta.mercados_series import almacen
     return almacen.corpus_dir(almacen.TEMA) / "logs" / refrescar.CARPETA_LOGS / f"{corte:%Y%m%d}_plan.json"
 
 
-def apuntar_plan(corte: pd.Timestamp, lista: Sequence[Paso], completa: bool) -> None:
-    """Guarda los pasos de la pasada para ``comprobar-verde``. Una reanudación solo lo cambia si pide lo mismo o más."""
+def leer_plan(corte: pd.Timestamp) -> list[str] | None:
+    ruta = _ruta_plan(corte)
+    return json.loads(ruta.read_text(encoding="utf-8")) if ruta.is_file() else None
+
+
+def apuntar_plan(corte: pd.Timestamp, lista: Sequence[Paso], completa: bool, nuevo: bool = False) -> list[str]:
+    """Guarda los pasos de la pasada para ``comprobar-verde``. Uno apuntado solo se cambia por otro igual o más largo.
+
+    Devuelve los pasos ya apuntados que una pasada ``completa`` dejaría fuera (y entonces no cambia nada): recortar el
+    plan borraría un paso fallido. ``nuevo`` (``--plan-nuevo``) lo cambia de todos modos."""
     ruta, nombres = _ruta_plan(corte), [p.nombre for p in lista if p.grupo != GRUPO_PUBLICAR]
-    previo = json.loads(ruta.read_text(encoding="utf-8")) if ruta.is_file() else None
-    if completa or previo is None or set(previo) <= set(nombres):
-        ruta.parent.mkdir(parents=True, exist_ok=True)
-        ruta.write_text(json.dumps(nombres), encoding="utf-8")
+    fuera = [p for p in leer_plan(corte) or [] if p not in nombres]
+    if fuera and not nuevo:
+        return fuera if completa else []
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    ruta.write_text(json.dumps(nombres), encoding="utf-8")
+    return []
 
 
-def problemas_verde(plan: Sequence[str], estado: pd.DataFrame) -> list[str]:
+def problemas_verde(plan: Sequence[str], estado: pd.DataFrame, huella: str) -> list[str]:
     """Por qué no se puede publicar: pasos sin hacer, con fallo, o que se quedaron viejos porque uno anterior se repitió.
 
-    ``estado``: filas de ``refrescar_estado.csv`` de este corte (``paso, inicio, codigo``)."""
+    ``estado``: filas de ``refrescar_estado.csv`` de este corte (``paso, inicio, codigo, huella``). ``huella``: la del
+    código de ahora (``refrescar.version_codigo``); tiene que ser la que había al empezar las pruebas."""
     malos = [f"la pasada se hizo sin «{p}»" for p in ("examen", "pruebas") if p not in plan]
     ult = estado.drop_duplicates("paso", keep="last").set_index("paso")
     previo = None
@@ -400,19 +431,29 @@ def problemas_verde(plan: Sequence[str], estado: pd.DataFrame) -> list[str]:
             malos.append(f"{p}: es anterior a la última vez que se hizo {previo[0]}")
         else:
             previo = (p, t)
+    if "pruebas" in ult.index:
+        probada = ult["huella"].get("pruebas") if "huella" in ult else None
+        if not huella or not isinstance(probada, str) or not probada:
+            malos.append("pruebas: no se sabe con qué versión del código se hicieron")
+        elif probada != huella:
+            malos.append("pruebas: el código, la configuración, los tests o el examen han cambiado después; repite con "
+                         "--desde pruebas")
     return malos
 
 
-def comprobar_verde() -> int:
+def comprobar_verde(corte: pd.Timestamp | None = None) -> int:
     from ingesta.mercados_series import almacen
-    corte = corte_mod.corte_vigente()
-    ruta = _ruta_plan(corte)
-    if not ruta.is_file():
+    corte = corte or corte_mod.corte_vigente()
+    plan = leer_plan(corte)
+    if plan is None:
         return _falla(f"no hay ninguna pasada apuntada para el corte {corte.date()}")
-    e = pd.read_csv(almacen.corpus_dir(almacen.TEMA) / "logs" / refrescar.FICHERO_ESTADO, dtype={"corte": str})
-    malos = problemas_verde(json.loads(ruta.read_text(encoding="utf-8")), e[e["corte"] == f"{corte:%Y%m%d}"])
+    estado = almacen.corpus_dir(almacen.TEMA) / "logs" / refrescar.FICHERO_ESTADO
+    if not estado.is_file():
+        return _falla(f"no se ha hecho ningún paso ({estado.name} no está)")
+    e = pd.read_csv(estado, dtype={"corte": str, "huella": str})
+    malos = problemas_verde(plan, e[e["corte"] == f"{corte:%Y%m%d}"], refrescar.version_codigo()["huella"])
     print("todos los pasos de la pasada están en verde" if not malos else "\n".join(malos))
-    return _falla(f"no se publica: {len(malos)} pasos pendientes, p. ej. {malos[0]}") if malos else 0
+    return _falla(f"no se publica: {len(malos)} problemas, p. ej. {malos[0]}") if malos else 0
 
 
 def comprobar_catalogo() -> int:
@@ -510,6 +551,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                     help="sube a S3 si todo está en verde (sin esta opción, solo un simulacro)")
     ap.add_argument("--revision", type=int, default=1, help="N de la versión de S3 <corte>_rN (por defecto, 1)")
     ap.add_argument("--sin-nube", action="store_true", help="sin comprobar AWS ni simular la subida")
+    ap.add_argument("--plan-nuevo", action="store_true",
+                    help="empieza otra pasada de este corte aunque tenga menos pasos que la ya apuntada")
     ap.add_argument("--plan", action="store_true")
     ap.add_argument("--desde", help="empieza en este paso")
     ap.add_argument("--solo", nargs="+", help="solo estos pasos")
@@ -542,6 +585,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             ap.error(f"--desde {a.desde}: pasos posibles: {', '.join(nombres)}")
         lista = lista[nombres.index(a.desde):]
     if a.solo:
+        if raros := sorted(set(a.solo) - set(nombres)):
+            ap.error(f"--solo: pasos desconocidos {raros}; posibles: {', '.join(nombres)}")
         lista = [p for p in lista if p.nombre in a.solo]
     print(f"pasada definitiva: corte {corte.date()}; {len(lista)} pasos")
     for i, p in enumerate(lista, 1):
@@ -550,14 +595,21 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
     logs = almacen.corpus_dir(almacen.TEMA) / "logs" / refrescar.CARPETA_LOGS
     if a.refrescar:   # el CSV de tickers de Yahoo que pide el paso precios-yahoo de refrescar
-        fichero = logs / f"tickers_yahoo_{corte:%Y%m%d}.csv"
+        fichero = _ruta_tickers(logs, corte)
         logs.mkdir(parents=True, exist_ok=True)
         pd.DataFrame({"ticker": refrescar.tickers_yahoo()}).to_csv(fichero, index=False)
         lista = [Paso(p.nombre, p.grupo, tuple(str(fichero) if x.startswith("<logs/") else x for x in p.argv),
                       p.modulo, p.repetir_si, p.max_intentos, p.tolera) for p in lista]
     os.environ["PYTHONPATH"] = os.pathsep.join([str(REVISION), os.environ.get("PYTHONPATH", "")]).rstrip(os.pathsep)
-    apuntar_plan(corte, completa, completa=not (a.desde or a.solo))
-    codigo = refrescar.ejecutar(lista, corte, logs)
+    if fuera := apuntar_plan(corte, completa, completa=not (a.desde or a.solo), nuevo=a.plan_nuevo):
+        print(f"PARADA: ya hay una pasada apuntada para este corte y esta dejaría fuera {len(fuera)} de sus pasos "
+              f"({', '.join(fuera[:8])}). Reanúdala con --desde <paso> y sus mismas opciones, o añade --plan-nuevo para "
+              f"empezar otra.")
+        return 1
+    subir = [p for p in lista if a.publicar and p.nombre.startswith("publicar-")]
+    codigo = refrescar.ejecutar([p for p in lista if p not in subir], corte, logs)
+    if subir and codigo == 0:      # aquí y no solo como paso: con --desde o --solo el paso se puede quedar fuera
+        codigo = comprobar_verde(corte) or refrescar.ejecutar(subir, corte, logs)
     if any(p.grupo != GRUPO_PUBLICAR for p in lista):      # publicar no cambia los datos: el informe ya está hecho
         _escribir_informe(corte)
     print("TERMINADO SIN FALLOS" if codigo == 0 else f"PARADA con código {codigo}: mira el log del último paso y "
