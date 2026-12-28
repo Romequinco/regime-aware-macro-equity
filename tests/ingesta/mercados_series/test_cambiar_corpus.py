@@ -143,3 +143,95 @@ def test_pasada_sin_alguna_carpeta(corpus):
     shutil.rmtree(nuevo / "sp500_master")
     codigo, dicho = _cambiar(actual, nuevo, ejecutar=True)
     assert codigo == 1 and "faltan ['sp500_master']" in dicho
+
+
+# --- Revisión de la PR 26 ---------------------------------------------------------------------------------------
+def test_el_verde_es_el_de_la_pasada_aunque_el_env_apunte_al_corpus_de_siempre(corpus, tmp_path, monkeypatch):
+    from ingesta.comun import rutas
+    from ingesta.mercados_series import refrescar
+    actual, nuevo = corpus
+    _f(tmp_path / ".env", f"INGESTA_CORPUS_DIR={actual}\n")
+    monkeypatch.setattr(rutas, "ENV_FILE", tmp_path / ".env")
+    monkeypatch.setattr(refrescar, "version_codigo", lambda *_a, **_k: {"huella": "h"})
+
+    def pasada(raiz, codigo):
+        logs = raiz / "mercados_series" / "logs"
+        _f(logs / refrescar.CARPETA_LOGS / "20261224_plan.json", '["examen", "pruebas"]')
+        _f(logs / refrescar.FICHERO_ESTADO, "corte,paso,inicio,codigo,huella\n20261224,examen,2026-12-28T10:00:00+00:00,0,h\n"
+           f"20261224,pruebas,2026-12-28T11:00:00+00:00,{codigo},h\n")
+    pasada(actual, 0)
+    pasada(nuevo, 1)
+    assert not cc.en_verde(nuevo, "2026-12-24")
+    pasada(actual, 1)
+    pasada(nuevo, 0)
+    assert cc.en_verde(nuevo, "2026-12-24")
+
+
+@pytest.mark.parametrize("borradas", [cc.PIEZAS, cc.PIEZAS[1:2]])
+@pytest.mark.parametrize("otra_pasada", [False, True])
+def test_no_deshace_si_falta_la_version_anterior(corpus, borradas, otra_pasada):
+    actual, nuevo = corpus
+    assert _cambiar(actual, nuevo, ejecutar=True)[0] == 0
+    for p in borradas:
+        shutil.rmtree(actual.with_name("corpus_anterior_2026-11-13") / p)
+        if otra_pasada:
+            _f(nuevo / p / "dato.txt", "otra pasada")
+    antes = _foto(actual.parent)
+    for ejecutar in (False, True):
+        with pytest.raises(cc.ErrorCambio, match="no se mueve nada"):
+            _cambiar(actual, None, deshacer=True, ejecutar=ejecutar)
+    assert _foto(actual.parent) == antes
+
+
+def test_no_deshace_si_la_carpeta_de_la_pasada_tiene_otra(corpus):
+    actual, nuevo = corpus
+    assert _cambiar(actual, nuevo, ejecutar=True)[0] == 0
+    _f(nuevo / "revision_mercados/dato.txt", "otra pasada")
+    antes = _foto(actual.parent)
+    with pytest.raises(cc.ErrorCambio, match="otra pasada"):
+        _cambiar(actual, None, deshacer=True, ejecutar=True)
+    assert _foto(actual.parent) == antes and cc._leer_diario(actual)["estado"] == "terminado"
+    shutil.rmtree(nuevo / "revision_mercados")
+    assert _cambiar(actual, None, deshacer=True, ejecutar=True)[0] == 0
+
+
+@pytest.mark.parametrize("corte_en", [1, 3])
+def test_con_rutas_relativas_se_reanuda_desde_otra_carpeta(corpus, tmp_path, monkeypatch, corte_en):
+    actual, nuevo = corpus
+    monkeypatch.setattr(cc, "en_verde", lambda *_a: True)
+    monkeypatch.setitem(cc.cambiar.__kwdefaults__, "verde", lambda *_a: True)
+
+    class Apagon(BaseException):
+        pass
+    mover, hechos = cc._mover, []
+
+    def corta(a, b):
+        if len(hechos) == corte_en:
+            raise Apagon
+        hechos.append(a)
+        mover(a, b)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(cc, "_mover", corta)
+    with pytest.raises(Apagon):
+        cc.main(["--actual", "corpus", "--nuevo", "corpus_pasada", "--ejecutar"])
+    monkeypatch.setattr(cc, "_mover", mover)
+    (tmp_path / "otra").mkdir()
+    monkeypatch.chdir(tmp_path / "otra")
+    assert cc.main(["--actual", str(actual), "--ejecutar"]) == 0
+    for p in cc.PIEZAS:
+        assert (actual / p / "dato.txt").read_text(encoding="utf-8") == f"{p} 2026-12-24"
+        assert (actual.with_name("corpus_anterior_2026-11-13") / p / "dato.txt").exists()
+
+
+@pytest.mark.parametrize("deshacer", [False, True])
+def test_una_carpeta_que_no_esta_en_ningun_sitio_para_sin_mover_nada(corpus, monkeypatch, deshacer):
+    actual, nuevo = corpus
+    monkeypatch.setattr(cc, "_avanzar", lambda *_a: None)                          # apuntado, y nada movido todavía
+    assert _cambiar(actual, nuevo, ejecutar=True)[0] == 0
+    monkeypatch.undo()
+    for raiz in (actual, nuevo):
+        shutil.rmtree(raiz / "sp500_master")
+    antes = _foto(actual.parent)
+    with pytest.raises(cc.ErrorCambio, match="sp500_master"):
+        _cambiar(actual, None if deshacer else nuevo, deshacer=deshacer, ejecutar=True)
+    assert _foto(actual.parent) == antes

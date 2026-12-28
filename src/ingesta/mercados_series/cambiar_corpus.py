@@ -65,16 +65,9 @@ def _corte_de(raiz: Path) -> str | None:
 
 
 def en_verde(nuevo: Path, corte: str) -> bool:
-    """``comprobar-verde`` de la pasada que hay en ``nuevo``."""
+    """``comprobar-verde`` de la pasada que hay en ``nuevo``, diga lo que diga el ``.env``."""
     from ingesta.mercados_series import pasada_definitiva
-    antes = os.environ.get("INGESTA_CORPUS_DIR")
-    os.environ["INGESTA_CORPUS_DIR"] = str(nuevo)
-    try:
-        return pasada_definitiva.comprobar_verde(pd.Timestamp(corte)) == 0
-    finally:
-        os.environ.pop("INGESTA_CORPUS_DIR")
-        if antes is not None:
-            os.environ["INGESTA_CORPUS_DIR"] = antes
+    return pasada_definitiva.comprobar_verde(pd.Timestamp(corte), nuevo) == 0
 
 
 def revisar(actual: Path, nuevo: Path, *, verde: Callable[[Path, str], bool] = en_verde) -> tuple[list[str], list[str]]:
@@ -112,8 +105,34 @@ def _apuntar(actual: Path, d: dict[str, Any]) -> None:
     os.replace(tmp, actual / DIARIO)
 
 
+def _comprobar_sitio(actual: Path, d: dict[str, Any]) -> None:
+    """Antes de mover nada: cada carpeta está donde la deja un cambio sin empezar, a medias o hecho. Si no, para."""
+    nuevo, anterior = Path(d["nuevo"]), Path(d["anterior"])
+    malos = []
+    for p in PIEZAS:
+        habia = p in d["habia"]
+        esta = tuple((r / p).exists() for r in (actual, nuevo, anterior))
+        validos = {(True, False, habia)}                                    # hecha
+        if d["estado"] != "terminado":
+            validos |= {(habia, True, False), (False, True, habia)}         # sin empezar; ya apartada la que había
+        if esta in validos:
+            continue
+        if habia and not esta[2] and not esta[1]:
+            malos.append(f"{p}: falta la versión anterior en {anterior}")
+        elif not esta[0] and not esta[1]:
+            malos.append(f"{p}: no está ni en {actual} ni en {nuevo}")
+        elif esta[0] and esta[1]:
+            malos.append(f"{p}: está a la vez en {actual} y en {nuevo} (¿hay otra pasada?)")
+        else:
+            malos.append(f"{p}: no está donde dice el diario")
+    if malos:
+        raise ErrorCambio("no se mueve nada, las carpetas no están donde las dejó el cambio: " + "; ".join(malos)
+                          + f". Míralo a mano; el diario es {actual / DIARIO}")
+
+
 def _avanzar(actual: Path, d: dict[str, Any], registro=print) -> None:
     """Lo que falte del cambio, según dónde está cada carpeta: se puede repetir tras un corte en cualquier punto."""
+    _comprobar_sitio(actual, d)
     nuevo, anterior = Path(d["nuevo"]), Path(d["anterior"])
     for p in PIEZAS:
         if p in d["habia"] and not (anterior / p).exists():
@@ -128,6 +147,7 @@ def _avanzar(actual: Path, d: dict[str, Any], registro=print) -> None:
 
 def _retroceder(actual: Path, d: dict[str, Any], registro=print) -> None:
     """Lo contrario de ``_avanzar``, desde cualquier punto. El diario se borra al final."""
+    _comprobar_sitio(actual, d)
     nuevo, anterior = Path(d["nuevo"]), Path(d["anterior"])
     _apuntar(actual, d | {"estado": "deshaciendo"})
     for p in reversed(PIEZAS):
@@ -144,11 +164,14 @@ def _retroceder(actual: Path, d: dict[str, Any], registro=print) -> None:
 
 def cambiar(actual: Path, nuevo: Path | None, *, ejecutar: bool = False, deshacer: bool = False,
             dejar_en_la_anterior: bool = False, verde: Callable[[Path, str], bool] = en_verde, registro=print) -> int:
+    # Completas: el diario las guarda y se puede reanudar desde otra carpeta.
+    actual, nuevo = actual.resolve(), nuevo.resolve() if nuevo is not None else None
     d = _leer_diario(actual)
     if deshacer:
         if d is None:
             raise ErrorCambio(f"en {actual} no hay ningún cambio que deshacer")
         registro(f"deshacer: {actual} vuelve a lo de {d['anterior']} y lo cambiado vuelve a {d['nuevo']}")
+        _comprobar_sitio(actual, d)
         if not ejecutar:
             registro("Simulacro: no se ha tocado nada. Añade --ejecutar.")
             return 0
@@ -160,6 +183,7 @@ def cambiar(actual: Path, nuevo: Path | None, *, ejecutar: bool = False, deshace
         if nuevo is not None and nuevo != Path(d["nuevo"]):
             raise ErrorCambio(f"hay un cambio a medias con {d['nuevo']}: termínalo (repite con esa carpeta) o usa --deshacer")
         registro(f"hay un cambio a medias con {d['nuevo']}: se termina")
+        _comprobar_sitio(actual, d)
         if not ejecutar:
             registro("Simulacro: no se ha tocado nada. Añade --ejecutar.")
             return 0
@@ -167,7 +191,7 @@ def cambiar(actual: Path, nuevo: Path | None, *, ejecutar: bool = False, deshace
         return 0
     if nuevo is None:
         raise ErrorCambio("falta --nuevo <carpeta de la pasada>")
-    if not nuevo.is_dir() or not actual.is_dir() or nuevo.resolve() == actual.resolve():
+    if not nuevo.is_dir() or not actual.is_dir() or nuevo == actual:
         raise ErrorCambio(f"tienen que ser dos carpetas que existan y distintas: {actual} y {nuevo}")
     malos, solo = revisar(actual, nuevo, verde=verde)
     anterior = actual.with_name(f"{actual.name}_anterior_{_corte_de(actual) or 'sin_corte'}")
@@ -199,8 +223,8 @@ def cambiar(actual: Path, nuevo: Path | None, *, ejecutar: bool = False, deshace
     _apuntar(actual, d)
     try:
         _avanzar(actual, d, registro)
-    except Exception:
-        registro("ha fallado: se deja como estaba")
+    except Exception as e:
+        registro(f"ha fallado ({e}): se deja como estaba")
         _retroceder(actual, d, registro)
         raise
     registro(f"Hecho. La versión anterior está en {anterior}; bórrala cuando no haga falta.")

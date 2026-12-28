@@ -388,13 +388,17 @@ def _ruta_tickers(logs: Path, corte: pd.Timestamp) -> Path:
     return logs / f"tickers_yahoo_{corte:%Y%m%d}.csv"
 
 
-def _ruta_plan(corte: pd.Timestamp) -> Path:
+def _corpus_tema(corpus: Path | None) -> Path:
     from ingesta.mercados_series import almacen
-    return almacen.corpus_dir(almacen.TEMA) / "logs" / refrescar.CARPETA_LOGS / f"{corte:%Y%m%d}_plan.json"
+    return almacen.corpus_dir(almacen.TEMA) if corpus is None else corpus / almacen.TEMA
 
 
-def leer_plan(corte: pd.Timestamp) -> list[str] | None:
-    ruta = _ruta_plan(corte)
+def _ruta_plan(corte: pd.Timestamp, corpus: Path | None = None) -> Path:
+    return _corpus_tema(corpus) / "logs" / refrescar.CARPETA_LOGS / f"{corte:%Y%m%d}_plan.json"
+
+
+def leer_plan(corte: pd.Timestamp, corpus: Path | None = None) -> list[str] | None:
+    ruta = _ruta_plan(corte, corpus)
     return json.loads(ruta.read_text(encoding="utf-8")) if ruta.is_file() else None
 
 
@@ -441,13 +445,13 @@ def problemas_verde(plan: Sequence[str], estado: pd.DataFrame, huella: str) -> l
     return malos
 
 
-def comprobar_verde(corte: pd.Timestamp | None = None) -> int:
-    from ingesta.mercados_series import almacen
+def comprobar_verde(corte: pd.Timestamp | None = None, corpus: Path | None = None) -> int:
+    """``corpus``: el de la pasada, si no es el configurado (``INGESTA_CORPUS_DIR``)."""
     corte = corte or corte_mod.corte_vigente()
-    plan = leer_plan(corte)
+    plan = leer_plan(corte, corpus)
     if plan is None:
         return _falla(f"no hay ninguna pasada apuntada para el corte {corte.date()}")
-    estado = almacen.corpus_dir(almacen.TEMA) / "logs" / refrescar.FICHERO_ESTADO
+    estado = _corpus_tema(corpus) / "logs" / refrescar.FICHERO_ESTADO
     if not estado.is_file():
         return _falla(f"no se ha hecho ningún paso ({estado.name} no está)")
     e = pd.read_csv(estado, dtype={"corte": str, "huella": str})
