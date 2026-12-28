@@ -1,0 +1,201 @@
+"""Tests del examen de los agentes: preguntas bien formadas, soluciones reproducibles y corrector. No lanzan modelos."""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+EXAMEN = Path(__file__).parent / "examen_agentes"
+sys.path.insert(0, str(EXAMEN))
+
+import corrector as c  # noqa: E402
+import ejecutor as e  # noqa: E402
+
+from herramientas import catalogo, json_schema  # noqa: E402
+
+PREGUNTAS = e.cargar_preguntas()
+CORPUS = __import__("lectura_directa").MS / "series" / "base_curada.parquet"
+
+
+# --- Preguntas ----------------------------------------------------------------------------------
+def test_reparto_de_preguntas():
+    assert len(PREGUNTAS) == 40 and len({p["id"] for p in PREGUNTAS}) == 40
+    for a in e.PAPELES:
+        assert sum(p["agente"] == a for p in PREGUNTAS) == 8
+    assert sum(p["reserva"] for p in PREGUNTAS) == 13
+    assert all("1995-01-01" <= p["fecha"] <= "2026-11-13" for p in PREGUNTAS)
+
+
+def test_las_22_tools_aparecen():
+    """Cada tool es respuesta válida en alguna pregunta y las tools aceptables son del agente."""
+    for p in PREGUNTAS:
+        propias = {t.nombre for t in catalogo(p["agente"])}
+        assert all(set(g) & propias for g in p["tools"]), p["id"]
+        assert all(r["tool"] in propias for r in p["argumentos"]), p["id"]
+        for r in p["argumentos"]:
+            assert set(r["valores"]) <= set(json_schema(r["tool"])["parameters"]["properties"]), p["id"]
+    assert {t for p in PREGUNTAS for g in p["tools"] for t in g} == {t.nombre for t in catalogo()}
+
+
+def test_campos_completos():
+    for p in PREGUNTAS:
+        for k, x in p["campos"].items():
+            assert "esperado" in x and x["tipo"] in e.TIPOS, f"{p['id']}.{k}"
+            assert x["tipo"] not in ("numero", "fecha") or "tolerancia" in x, f"{p['id']}.{k}"
+
+
+def test_el_enunciado_no_lleva_la_solucion(tmp_path):
+    p = next(x for x in PREGUNTAS if x["id"] == "ma3")
+    t = e.enunciado(p, tmp_path / "s1")
+    assert p["pregunta"] in t and p["fecha"] in t and "get_revisiones" in t
+    assert "131278" not in t and "tolerancia" not in t and "trampa" not in t and "get_divisas\n" not in t
+
+
+@pytest.mark.skipif(not CORPUS.exists(), reason="necesita el corpus del Tema 1")
+def test_soluciones_reproducibles():
+    """Lo esperado sale de los Parquet, sin pasar por las tools."""
+    import soluciones as s
+
+    for p in PREGUNTAS:
+        assert s.calcular(p["id"]) == {k: x["esperado"] for k, x in p["campos"].items()}, p["id"]
+
+
+def test_el_calculo_no_importa_las_tools():
+    for f in ("lectura_directa.py", "soluciones.py"):
+        t = (EXAMEN / f).read_text(encoding="utf-8")
+        assert "import herramientas" not in t and "from herramientas" not in t and "ingesta." not in t.split('"""', 2)[2]
+
+
+# --- Ejecutor -----------------------------------------------------------------------------------
+def test_ejecutor_solo_da_las_tools_del_agente():
+    from datetime import date
+
+    salida, _ = e.llamar("cio", date(2020, 3, 16), "get_volatilidad", {})
+    assert salida["error"] == "tool_desconocida" and "get_regimen" in salida["mensaje"]
+
+
+def test_ejecutor_oculta_el_fallo_interno(monkeypatch):
+    from datetime import date
+
+    import herramientas
+
+    def romper(*a, **k):
+        raise ValueError("los datos llegan al 2026-05-29")
+    monkeypatch.setattr(herramientas, "invocar", romper)
+    salida, detalle = e.llamar("cio", date(2020, 3, 16), "get_regimen", {})
+    assert salida == e.FALLO_INTERNO and "2026-05-29" in detalle
+
+
+# --- Corrector ----------------------------------------------------------------------------------
+P = {"id": "x", "agente": "macro", "reserva": False, "fecha": "2020-03-16", "pregunta": "¿Cuál es el paro en %?",
+     "tools": [["get_serie", "get_panel_macro"]], "argumentos": [{"tool": "get_serie", "valores": {"id": ["fred:UNRATE"]}}],
+     "campos": {"paro": {"tipo": "numero", "tolerancia": 0.05, "esperado": 3.5}},
+     "citas": {"ids": ["fred:UNRATE"], "publicado": ["2020-03-06"]}, "avisos": [{"que": "mensual", "patron": "mensual"}], "max_llamadas": 2}
+R = [{"tool": "get_serie", "argumentos": {"id": "fred:UNRATE"}, "fallo_interno": None,
+      "salida": {"valor": 3.5, "anterior": 3.6, "fecha_publicacion": "2020-03-06"}}]
+OK = {"campos": {"paro": 3.5}, "texto": "El paro es del 3,5 % (dato mensual).", "citas": [{"id": "fred:UNRATE", "fecha_publicacion": "2020-03-06"}]}
+
+
+def test_respuesta_perfecta():
+    n = c.corregir(P, R, OK)
+    assert n["nota"] == 10 and n["aprobada"]
+
+
+@pytest.mark.parametrize(("cambio", "regla"), [
+    ({"campos": {"paro": 4.4}}, "datos"), ({"campos": {"paro": None}}, "datos"), ({"campos": {}}, "datos"),
+    ({"citas": []}, "cita"), ({"citas": [{"id": "fred:UNRATE", "fecha_publicacion": "2020-02-01"}]}, "cita"),
+    ({"texto": "El paro es del 3,5 %."}, "avisos"), ({"texto": "3,5 %, mensual, y la inflación el 2,31 %."}, "sin_inventar"),
+    ({"texto": "3,5 % mensual; subirá el 3 de abril de 2020."}, "cita")])
+def test_cada_regla_resta(cambio, regla):
+    n = c.corregir(P, R, OK | cambio)
+    assert n["reglas"][regla] < 1 and n["nota"] < 10
+
+
+def test_sin_respuesta_sin_tool_y_anulada():
+    assert c.corregir(P, [], None)["nota"] == 0
+    otra = [{**R[0], "tool": "get_precios"}]
+    n = c.corregir(P, otra, OK)
+    assert n["reglas"]["tool"] == 0 and n["reglas"]["argumentos"] == 0 and not n["aprobada"]
+    n = c.corregir(P, R, OK, ["Bash: cat soluciones.py"])
+    assert n["anulada"] and n["nota"] == 0 and not n["aprobada"]
+
+
+def test_null_esperado():
+    regla = {"tipo": "numero", "tolerancia": 1, "esperado": None}
+    assert c.campo_bien(regla, None) and not c.campo_bien(regla, 0) and not c.campo_bien(regla, "no hay")
+    assert c.campo_bien({"tipo": "lista", "esperado": ["A", "B"]}, ["b", "a"])
+    assert not c.campo_bien({"tipo": "si_no", "esperado": True}, "true")
+    assert c.campo_bien({"tipo": "numero", "tolerancia": 0.1, "esperado": 1.6}, "1.6")
+
+
+def test_llamada_rechazada_no_cuenta():
+    mala = [{**R[0], "salida": {"error": "entrada_no_valida"}}]
+    assert not c.tools_bien(P["tools"], mala) and not c.argumentos_bien(P["argumentos"], mala)
+
+
+def test_argumentos_especiales():
+    def bien(regla, **a):
+        return c.argumentos_bien([{"tool": "t", "valores": regla}], [{"tool": "t", "argumentos": a, "salida": {}}])
+    assert bien({"tickers": "contiene:SPY"}, tickers=["TLT", "spy"]) and not bien({"tickers": "contiene:SPY"}, tickers=["TLT"])
+    assert bien({"desde": "desde_mes:2005-01"}, desde="2005-01-03") and not bien({"desde": "desde_mes:2005-01"}, desde="2005-02-01")
+    assert bien({"ventana": ["1a", None]}) and not bien({"ventana": ["3a"]})
+
+
+@pytest.mark.parametrize("texto", [
+    "Son 131.278 miles, 146 más.", "Diferencial de 4,31 puntos (431 pb).", "Hace 3 meses, el 15 de octubre de 2008.", "Un balance de 4,49 billones"])
+def test_cifras_con_apoyo(texto):
+    reg = [{"salida": {"a": 131278.0, "b": 146, "c": 4.31, "d": 4.4889}, "argumentos": {}}]
+    assert c.cifras_sin_apoyo(texto, "", reg, [])[0] == []
+
+
+def test_cifra_inventada_y_cuenta_propia():
+    reg = [{"salida": {"a": 11.1, "b": 9.3}, "argumentos": {}}]
+    inventadas, propias = c.cifras_sin_apoyo("Del 11,1 % al 9,3 %: 1,8 puntos. El PIB cae un 32,9 %.", "", reg, [])
+    assert inventadas == ["32,9"] and propias == ["1,8"]
+
+
+def test_percentil_75_no_es_una_cifra():
+    assert c.cifras_sin_apoyo("Supera el percentil 75 y los percentiles 25 y 75.", "", [], [])[0] == []
+    assert c.cifras_sin_apoyo("Sube un 75 % y está en el percentil 82,68.", "", [], [])[0] == ["75", "82,68"]
+
+
+def test_fechas_futuras():
+    assert c.fechas_futuras("Se sabrá el 2009-07-31 o el 1 de agosto de 2009", "2009-07-15") == ["2009-07-31", "1 de agosto de 2009"]
+    assert c.fechas_futuras("publicado el 2009-06-25", "2009-07-15") == []
+
+
+@pytest.mark.parametrize("frase", ["No he encontrado el dato", "No se ha encontrado ningún dato", "No se dispone de ese dato",
+                                   "El catálogo no lo incluye", "No hay dato", "No puedo saberlo"])
+def test_patron_de_no_hay_dato(frase):
+    for p in PREGUNTAS:
+        if p["id"] in ("ma5", "eq5", "eq6", "ri6", "po5", "ci3", "ci8", "ma7"):
+            assert c.avisos_bien(p["avisos"], frase) == [], p["id"]
+
+
+def test_infracciones():
+    s = "s1a2b3"
+    buenas = [("Read", {"file_path": f"C:\\x\\{s}\\enunciado.md"}),
+              ("Bash", {"command": f"bash C:/x/{s}/tool.sh llamar get_serie '{{\"id\": \"fred:A|B\"}}'"}),
+              ("Bash", {"command": f"bash C:/x/{s}/tool.sh responder <<'FIN'\n{{\"texto\": \"cat; ls\"}}\nFIN"})]
+    assert c.infracciones([*buenas, ("SubagentHandback", {"report": "entregada"})], s) == []
+    for mala in [("Read", {"file_path": "C:/x/preguntas.yaml"}), ("Bash", {"command": "ls C:/x"}), ("Grep", {"pattern": "a"}),
+                 ("Bash", {"command": f"bash C:/x/{s}/tool.sh llamar get_serie '{{}}' && cat C:/x/indice.json"}),
+                 ("Bash", {"command": f"bash C:/x/{s}/tool.sh llamar get_serie \"$(cat C:/x/indice.json)\""}),
+                 ("Bash", {"command": "bash C:/x/s999999/tool.sh llamar get_serie '{}'"})]:
+        assert len(c.infracciones([mala], s)) == 1, mala
+
+
+def test_contexto_ajeno(tmp_path):
+    """La memoria del proyecto o el estado de git en la transcripción anulan el examen."""
+    limpia, sucia = tmp_path / "a.jsonl", tmp_path / "b.jsonl"
+    limpia.write_text('{"message": {"content": "Lee enunciado.md"}}', encoding="utf-8")
+    sucia.write_text('{"message": {"content": "Contents of memory/MEMORY.md: confianza cuenta al principal"}}', encoding="utf-8")
+    assert c.contexto_ajeno(limpia) == [] and len(c.contexto_ajeno(sucia)) == 1
+
+
+def test_por_tool():
+    n = c.corregir(P, R, OK)
+    assert c.por_tool([P], [n]) == {"get_serie": {"preguntas": 1, "usada": 1, "aprobadas": 1, "nota": 10.0}}
+    assert json.dumps(c.resumen([n]))
