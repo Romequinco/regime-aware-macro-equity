@@ -380,6 +380,12 @@ def _nube(a: argparse.Namespace) -> int:
     return modulo.main(list(a.resto))
 
 
+def _cambiar_corpus(a: argparse.Namespace) -> int:
+    from ingesta.mercados_series import cambiar_corpus
+
+    return cambiar_corpus.main(list(a.resto))
+
+
 def _curar(a: argparse.Namespace) -> int:
     _fijar_corte(a)
     from ingesta.mercados_series import curada
@@ -508,8 +514,12 @@ def main(argv: Sequence[str] | None = None) -> int:
                          "curado, precios, examen y pruebas, con comprobaciones)", add_help=False)
     pd_.add_argument("resto", nargs=argparse.REMAINDER, help="argumentos de ingesta.mercados_series.pasada_definitiva")
     pd_.set_defaults(func=_pasada)
+    cc = sub.add_parser("cambiar-corpus", help="pone el corpus de una pasada hecha en una copia en el sitio del de siempre "
+                        "(simula sin --ejecutar)", add_help=False)
+    cc.add_argument("resto", nargs=argparse.REMAINDER, help="argumentos de ingesta.mercados_series.cambiar_corpus")
+    cc.set_defaults(func=_cambiar_corpus)
     a, resto = p.parse_known_args(argv)
-    if a.func in (_paso3, _refrescar, _pasada):
+    if a.func in (_paso3, _refrescar, _pasada, _cambiar_corpus):
         # Tal cual van tras la orden (parse_known_args separa las opciones de los posicionales y las desordena).
         crudos = list(sys.argv[1:] if argv is None else argv)
         a.resto = crudos[crudos.index(a.orden) + 1:]

@@ -842,8 +842,33 @@ pasada cambia en el repo (tablas, lista, catálogo y corte). Después:
 python -m ingesta.mercados_series pasada-definitiva --corte 2026-12-24 --refrescar --desde comprobar-verde --publicar
 ```
 
-`comprobar-verde` no deja publicar si algún paso falta, falló o se quedó viejo porque uno anterior se repitió. Si la versión
-`_r1` ya existe y los datos son otros, hace falta `--revision 2`.
+Con `--publicar` siempre se comprueba el verde justo antes de subir, aunque se use `--desde` o `--solo`. No deja publicar si
+algún paso falta, falló, se quedó viejo porque uno anterior se repitió, o si el código, la configuración, los tests o el
+examen no son los que pasaron las `pruebas` (se compara el contenido, no el commit: fusionar con «squash» no lo cambia). Si
+han cambiado, basta con `--desde pruebas`. Los pasos que cuentan son los de la primera orden: otra más corta para el mismo
+corte se rechaza, salvo con `--plan-nuevo`. Si la versión `_r1` ya existe y los datos son otros, hace falta `--revision 2`; si
+la subida se cortó antes de cambiar `vigente.json`, la orden lo dice y se arregla con `--hacer-vigente`.
+
+**Paradas que piden una decisión.** Si más del 5 % de los precios pedidos falla, no enlaza con lo guardado o no se llegó a
+pedir, la pasada para. También si la fuente del S&P 500 cambia un alta o una baja ya guardada: se apunta, con su motivo, en
+[`sp500_correcciones_aceptadas.yaml`](config/sp500_correcciones_aceptadas.yaml) solo si se ha comprobado que es buena.
+
+**En una copia.** Lo normal es hacer la pasada en una copia y cambiarla por la de siempre al final. Con `D:/tfm_corpus` como
+corpus y `D:/tfm_corpus_pasada` como copia (PowerShell):
+
+```powershell
+foreach ($c in "mercados_series","sp500_master","revision_mercados","datos_agentes") { robocopy "D:\tfm_corpus\$c" "D:\tfm_corpus_pasada\$c" /E /DCOPY:T /NFL /NDL }
+$env:INGESTA_CORPUS_DIR = "D:/tfm_corpus_pasada"      # y aquí, la pasada
+Remove-Item Env:INGESTA_CORPUS_DIR
+python -m ingesta.mercados_series cambiar-corpus --actual D:/tfm_corpus --nuevo D:/tfm_corpus_pasada               # simulacro
+python -m ingesta.mercados_series cambiar-corpus --actual D:/tfm_corpus --nuevo D:/tfm_corpus_pasada --ejecutar
+```
+
+[`cambiar_corpus`](cambiar_corpus.py) solo cambia `mercados_series`, `sp500_master` y `revision_mercados`; `datos_agentes` y
+los demás temas se quedan como están. Va después de fusionar en `main` lo de la pasada, y con las tools y los notebooks
+cerrados. La versión anterior queda en `D:/tfm_corpus_anterior_<corte>`. Son cambios de nombre: si se corta, la misma orden
+lo termina y `--deshacer --ejecutar` vuelve a lo de antes. Para si la pasada no está en verde o si en el corpus de siempre
+hay algo que la copia no tiene.
 
 Sin `--refrescar` solo rehace lo de siempre con el corte vigente (así se hizo la pasada definitiva de diciembre de 2026).
 En orden: comprobar el entorno; descargas (ALFRED hasta completar, RTD

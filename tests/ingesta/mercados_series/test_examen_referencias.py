@@ -1,6 +1,7 @@
 """Las referencias del examen se renuevan con el corte y se cuenta lo que no pueden juzgar. Sin red ni corpus."""
 from __future__ import annotations
 
+import importlib
 import io
 import os
 import sys
@@ -12,8 +13,8 @@ import pytest
 from ingesta.comun.rutas import ROOT
 
 sys.path.insert(0, str(ROOT / "notebooks" / "fase2" / "revision_mercados"))
-from examen import caducidad, conocidos, motivos, muestra_eeuu  # noqa: E402
-from examen.familias import fred_medidas, oficiales_fuentes  # noqa: E402
+caducidad, conocidos, motivos, muestra_eeuu, fred_medidas, oficiales_fuentes = (importlib.import_module(f"examen.{m}") for m in (
+    "caducidad", "conocidos", "motivos", "muestra_eeuu", "familias.fred_medidas", "familias.oficiales_fuentes"))
 
 T = pd.Timestamp
 
