@@ -271,7 +271,7 @@ def test_baja_con_la_historia_borrada_no_deja_velas_sueltas(tmp_path, monkeypatc
         return pd.DataFrame({"ticker": "AES", "sesion": pd.to_datetime(list(dias)), "mercado": "XNYS"})
     guardado = velas("2026-11-17", "2026-11-18")
     assert y.sin_enlazar(velas("2026-11-18", "2026-12-04"), guardado) is None        # enlaza
-    assert y.sin_enlazar(velas("2026-11-27"), guardado) is None                      # hueco corto: lo rellena el curado
+    assert y.sin_enlazar(velas("2026-11-25"), guardado) is None                      # hueco corto: lo rellena el curado
     assert y.sin_enlazar(velas("2026-12-04"), guardado.iloc[:0]) is None
     fichero = tmp_path / "AES.parquet"
     fichero.touch()
