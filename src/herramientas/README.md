@@ -15,12 +15,14 @@ una fuente pueden cambiar sin romperlos. La decisión está en
 | `macro.py` | `get_panel_macro`, `get_curva_tipos`, `get_condiciones_financieras`, `get_volatilidad` y `get_divisas` |
 | `macro_calculo.py` | `get_revisiones`, `calcular_serie` y `comparar_episodios` |
 | `mercado.py` | `get_resumen_mercado`, `get_riesgo`, `get_correlaciones`, `get_momentum`, `get_constituyentes`, `get_amplitud`, `comparar_acciones` y `simular_cartera` (con el motor de `cartera/baselines.py`) |
+| `empresas.py` | `get_fundamentales` y `comparar_fundamentales`: cuentas de las empresas del S&P 500 con [`ingesta.empresas.estados`](../ingesta/empresas/README.md) |
+| `calendario.py` | `get_calendario`: publicaciones macro y reuniones de bancos centrales conocidas en la fecha |
 | `publicaciones.py` | `buscar_publicaciones` consulta el catálogo documental del Tema 2 |
 | [`skills/consultar_datos.md`](skills/consultar_datos.md) | Skill para el agente: cómo buscar, leer y citar datos numéricos. Vive junto a las tools que explica; `src/agentes/` se creará con el grafo (ADR-012) |
 
 ## Tools
 
-Son 21. Para elegir: si una tool de «foto» o de «cálculo» ya responde, úsala; `get_serie` y `get_precios` quedan para el
+Son 25. Para elegir: si una tool de «foto» o de «cálculo» ya responde, úsala; `get_serie` y `get_precios` quedan para el
 dato suelto o su historia. `buscar_series` va antes si no sabes el id o el ticker.
 
 ### Buscar y leer un dato
@@ -45,6 +47,8 @@ dato suelto o su historia. `buscar_series` va antes si no sabes el id o el ticke
 | `get_divisas` | Unidades de una divisa por 1 de la otra, con el cambio a 1, 3 y 12 meses | risk, portfolio |
 | `get_resumen_mercado` | Conjunto fijo (bolsas, bonos, oro, petróleo, dólar, VIX): cambio a 1 día y a 1, 3 y 12 meses, y distancia a máximos | macro, equity, cio |
 | `get_constituyentes` | Miembros de un índice en la fecha, con altas y bajas. Solo el S&P 500 tiene historia (1990); los demás son una foto del 2026-10-13, no visible antes | equity |
+| `get_fundamentales` | Hasta 8 empresas: ventas, beneficios, EBITDA y flujo de caja de doce meses, balance, márgenes, crecimiento, PER, precio sobre valor en libros, deuda/EBITDA, últimos trimestres y cifras corregidas después. Desde 2009 | equity, risk |
+| `get_calendario` | Próximas publicaciones macro y reuniones de bancos centrales cuya fecha ya se conocía, y las recientes | macro, risk, portfolio, cio |
 | `get_amplitud` | % de miembros de un índice sobre su media de 200 y 50 sesiones, máximos y mínimos de 52 semanas, y cobertura de precios | equity, risk |
 
 ### Cálculo y comparación
@@ -58,6 +62,7 @@ dato suelto o su historia. `buscar_series` va antes si no sabes el id o el ticke
 | `get_correlaciones` | Matriz de 2 a 12 activos, cambio frente a la ventana anterior y pares extremos. Semanal si los mercados cierran a horas distintas | risk, portfolio |
 | `get_momentum` | Orden por momentum 12-1 u otra ventana, de un grupo declarado (sectores, regiones, clases de activo, factores) o de una lista | equity, portfolio |
 | `comparar_acciones` | Todas las acciones que formaban el S&P 500 ese día, ordenadas por momentum, rentabilidad, volatilidad, caída, distancia a su media o efectivo negociado, con filtros y el reparto del conjunto | equity, portfolio |
+| `comparar_fundamentales` | Todas las empresas que formaban el S&P 500 ese día, ordenadas por PER, márgenes, crecimiento, rentabilidad, deuda/EBITDA o tamaño, con filtros y el reparto del conjunto | equity, portfolio |
 | `simular_cartera` | Historia de una cartera de pesos fijos con costes y ejecución en la apertura siguiente, comparada con una 60/40 | risk, portfolio, cio |
 
 ### Cuál elegir si dos se parecen
@@ -69,6 +74,7 @@ dato suelto o su historia. `buscar_series` va antes si no sabes el id o el ticke
 | Percentil o cambio anual: `calcular_serie` o `get_serie` | `get_serie` ya los da. `calcular_serie` para otra ventana, otra cuenta o dos series |
 | Riesgo: `get_riesgo` o `simular_cartera` | La primera para activos sueltos; la segunda para una cartera con pesos |
 | Acciones: `comparar_acciones` o `get_momentum` | La primera ordena todo el S&P 500 de ese día; la segunda, sectores, países o tu lista |
+| Empresas: `comparar_fundamentales` o `comparar_acciones` | La primera mira sus cuentas; la segunda, su precio |
 | Pasado: `comparar_episodios` o `get_regimen` | La primera busca meses parecidos; la segunda dice el estado actual |
 
 ### Lo que comparten las tools de foto y cálculo

@@ -84,7 +84,7 @@ python -m ingesta.empresas.contraste_estados
 - **Fecha.** Manda la presentación, con la regla del TimeGate de arriba y la hora oficial de `fsds`. La nota de resultados
   (8-K) suele salir antes que el informe: las cifras se ven algo tarde, nunca antes.
 - **Cobertura** (`results/ingesta/empresas/cobertura_estados.csv`, miembros reales de cada fecha, también los que ya no
-  están): 47 % en 2009, 86 % en 2010 y más del 99 % desde 2011. Beneficio neto, 98-100 % desde 2012. Las que salieron del
+  están): 47 % en 2009, 86 % en 2010 y más del 99 % desde 2011. Doce meses desde 2012: beneficio neto, 96-99 %; ventas, 90-98 %. Las que salieron del
   índice están igual de cubiertas que las que siguen.
 - **Antes de 2009 no hay nada** y no se rellena. En 2009 y 2010 solo están las grandes, y los doce meses faltan casi siempre
   hasta el primer informe anual con XBRL.
@@ -94,11 +94,11 @@ python -m ingesta.empresas.contraste_estados
   aparecen en el informe original y la hora de aceptación coincide con la oficial en los 26 que la llevan.
 
 Límites que hay que conocer:
-- **Beneficio operativo** en tres de cada cuatro empresas: bancos, aseguradoras y otras no lo dan. **Deuda** en el 88 %; si no consta
+- **Beneficio operativo** en tres de cada cuatro empresas: bancos, aseguradoras y otras no lo dan. **Deuda** en el 82-90 %; si no consta
   la parte a corto plazo, `deuda_tipo` dice `parcial`.
 - **Ventas** es la mayor de las etiquetas de ingresos del informe. En un banco, intereses netos más otros ingresos.
 - **Escisiones.** Hasta el siguiente informe anual, los trimestres salen sin el negocio vendido y el año anterior con él. Los
-  doce meses quedan vacíos en vez de mezclarlos.
+  doce meses quedan vacíos en vez de mezclarlos. Esta regla vacía en torno al 2 % de las fotos.
 - **Acciones.** Con varias clases se usa la media diluida. Sin valor en bolsa ni PER: Berkshire, Visa, Constellation, Hershey y
   alguna más, que solo dan las acciones por clase.
 - **Erratas de los informes** (cifras en miles o millones): se reconocen por el informe anterior y se corrigen o se descartan.
