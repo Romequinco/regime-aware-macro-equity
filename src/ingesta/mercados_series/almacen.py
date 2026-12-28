@@ -619,8 +619,15 @@ def escribir_precios(df: pd.DataFrame, proveedor: str, ruta: Path | None = None,
     return rutas
 
 
+def firma_fichero(ruta: Path) -> tuple[int, int, int]:
+    """``(mtime, tamaño, inodo)``: la clave de las cachés de ficheros. El inodo delata un fichero sustituido por otro con la
+    misma fecha y el mismo tamaño (las actualizaciones escriben aparte y sustituyen)."""
+    e = Path(ruta).stat()
+    return e.st_mtime_ns, e.st_size, e.st_ino
+
+
 @lru_cache(maxsize=64)
-def _precios_curados(fichero: str, _firma: tuple[int, int]) -> pd.DataFrame:
+def _precios_curados(fichero: str, _firma: tuple[int, int, int]) -> pd.DataFrame:
     return validar_precios(_leer_parquet(Path(fichero)))
 
 
@@ -633,7 +640,7 @@ def leer_precios(ticker: str, proveedor: str = "yahoo", ruta: Path | None = None
     ``ErrorContrato`` si el fichero contiene otro ticker (fichero renombrado a mano).
 
     Los curados quedan en memoria (los últimos 64, con toda su historia: el TimeGate lo aplica quien consulta), mientras no
-    cambien la fecha ni el tamaño del fichero. Se devuelve una copia.
+    cambie el fichero (``firma_fichero``). Se devuelve una copia.
     """
     if curada and ruta is None:
         _exigir_curada(_carpeta_precios(proveedor, curada=True))
@@ -642,8 +649,7 @@ def leer_precios(ticker: str, proveedor: str = "yahoo", ruta: Path | None = None
     if not fichero.exists():
         return vacio_precios()
     if curada and ruta is None:
-        e = fichero.stat()
-        out = _precios_curados(str(fichero), (e.st_mtime_ns, e.st_size)).copy()
+        out = _precios_curados(str(fichero), firma_fichero(fichero)).copy()
     else:
         out = validar_precios(_leer_parquet(fichero))
     otros = sorted(set(out["ticker"]) - {ticker})

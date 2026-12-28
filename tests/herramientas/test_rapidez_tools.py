@@ -16,6 +16,7 @@ import pytest
 import yaml
 
 from herramientas import invocar, macro
+from herramientas import mercado as m
 from ingesta.mercados_series import almacen, contrato, timegate, tools, visibilidad
 from ingesta.mercados_series.cartera import baselines
 
@@ -78,14 +79,25 @@ def test_cierres_a_fecha_rechaza_lo_mismo() -> None:
                 funcion(malo, "2024-12-31")
 
 
-@pytest.mark.parametrize("fecha", ["2020-06-30", "2022-07-01"])
-def test_vista_del_simulador_es_la_de_get_precios(fecha) -> None:
-    d, f, desde = _precios("SPY"), pd.Timestamp(fecha), pd.Timestamp(fecha) - pd.Timedelta(days=500)
+@pytest.mark.parametrize(("columna", "filas"), [("ticker", 1), ("ticker", None), ("sesion", 2)])
+def test_cierres_a_fecha_rechaza_los_mismos_nulos(columna, filas) -> None:
+    d = _precios("SPY")
+    d.loc[d.index[:filas], columna] = None if columna == "ticker" else pd.NaT
+    for funcion in (timegate.ajustar_a_fecha, timegate.cierres_a_fecha):
+        with pytest.raises(ValueError):
+            funcion(d, "2024-12-31")
+
+
+@pytest.mark.parametrize(("fecha", "con_aviso"), [("2020-12-15", True), ("2022-07-01", False)])
+def test_vista_del_simulador_es_la_de_get_precios(fecha, con_aviso) -> None:
+    """Con varios tickers en la base y, el 1 de diciembre de 2020, un dividendo imposible, que da aviso."""
+    f, desde = pd.Timestamp(fecha), pd.Timestamp(fecha) - pd.Timedelta(days=500)
+    d = pd.concat([_precios("TLT"), _precios("SPY")], ignore_index=True)
     avisos: list[str] = []
     vista = baselines._vista("SPY", f, d, desde, None, avisos)
     r = tools.get_precios("SPY", f, ajuste="total", divisa="original", base=d[(d["sesion"] >= desde) & (d["sesion"] <= f)])
     pd.testing.assert_frame_equal(vista, r.datos[["sesion", "fecha_publicacion", "open", "close"]], check_exact=True)
-    assert avisos == r.avisos
+    assert avisos == r.avisos and any("SPY: dividendos que no se pueden ajustar" in a for a in avisos) == con_aviso
 
 
 def test_el_lector_de_yaml_en_c_lee_lo_mismo() -> None:
@@ -142,6 +154,51 @@ def test_tras_una_actualizacion_se_sirve_lo_nuevo(corpus) -> None:
     assert cierre("SPY").resumen.ultimo_cierre == pytest.approx(2 * antes, rel=1e-6) and cierre("EFA").encontrado
 
 
+def _sustituir(ruta: Path, d: pd.DataFrame, cambia: str) -> None:
+    """Escribe ``d`` en ``ruta`` de modo que de la firma del fichero (fecha, tamaño, inodo) solo varíe ``cambia``."""
+    antes = ruta.stat()
+    nuevo = ruta.with_suffix(".tmp")
+    d.to_parquet(nuevo, index=False, compression="gzip" if cambia == "tamaño" else None, use_dictionary=False)
+    if cambia == "inodo":
+        os.replace(nuevo, ruta)
+    else:
+        ruta.write_bytes(nuevo.read_bytes())                 # en el mismo fichero
+        nuevo.unlink()
+    os.utime(ruta, ns=(antes.st_atime_ns, antes.st_mtime_ns + (10**9 if cambia == "fecha" else 0)))
+    ahora = ruta.stat()
+    assert [c for c, x in (("fecha", "st_mtime_ns"), ("tamaño", "st_size"), ("inodo", "st_ino"))
+            if getattr(antes, x) != getattr(ahora, x)] == [cambia]
+
+
+@pytest.mark.parametrize("cambia", ["fecha", "tamaño", "inodo"])
+def test_basta_con_que_cambie_algo_del_fichero(corpus, cambia) -> None:
+    ruta, viejo = corpus / "SPY.parquet", _precios("SPY")
+    viejo.to_parquet(ruta, index=False, compression=None, use_dictionary=False)
+    antes = almacen.leer_precios("SPY", curada=True)
+    _sustituir(ruta, _precios("SPY", factor=2.0), cambia)
+    np.testing.assert_allclose(almacen.leer_precios("SPY", curada=True)["close"], 2 * antes["close"])
+
+
+@pytest.mark.parametrize("cambia", ["fecha", "tamaño", "inodo"])
+def test_basta_con_que_cambie_algo_de_las_tablas_del_sp500(tmp_path, monkeypatch, cambia) -> None:
+    from ingesta.mercados_series import sp500_master as sp
+
+    monkeypatch.setattr(sp, "ruta", lambda t: tmp_path / f"{t}.parquet")
+    f, sin_comprimir = pd.Timestamp(TARDE), {"index": False, "compression": None, "use_dictionary": False}
+    miembros = pd.DataFrame({"id": ["E1", "E2"], "ticker": ["AAA", "BBB"], "alta": pd.Timestamp("2010-01-04"),
+                             "baja": pd.to_datetime(["2030-01-02", "2030-01-02"]), "ticker_desde": pd.Timestamp("2010-01-04")})
+    precios = _precios("SPY")
+    miembros.to_parquet(sp.ruta("miembros"), **sin_comprimir)
+    precios.to_parquet(sp.ruta("precios_empresa"), **sin_comprimir)
+    assert sp.tramos_en(f)["hasta"].isna().all() and len(sp.leer_tabla_miembros()) == 2
+    antes = sp.leer_empresa("SPY", f)["close"]
+    _sustituir(sp.ruta("miembros"), miembros.assign(baja=pd.to_datetime(["2020-01-02", "2030-01-02"])), cambia)
+    _sustituir(sp.ruta("precios_empresa"), _precios("SPY", factor=2.0), cambia)
+    assert sp.tramos_en(f).set_index("id")["hasta"].notna().to_dict() == {"E1": True, "E2": False}
+    assert sp.leer_tabla_miembros()["baja"].min() == pd.Timestamp("2020-01-02")
+    np.testing.assert_allclose(sp.leer_empresa("SPY", f)["close"], 2 * antes)
+
+
 def test_quien_modifica_lo_leido_no_toca_la_cache(corpus) -> None:
     d = almacen.leer_precios("SPY", curada=True)
     bueno = d.copy()
@@ -155,6 +212,48 @@ def test_las_caches_tienen_limite() -> None:
 
     assert almacen._precios_curados.cache_info().maxsize <= 64 and sp._empresa.cache_info().maxsize <= 64
     assert sp._tramos_en.cache_info().maxsize <= 16
+
+
+# --- Las medidas de comparar_acciones y get_amplitud ----------------------------------------------
+def _cierres(dias, precio, *, total=None, close=None, volume=None) -> timegate.CierresAjustados:
+    dias = pd.DatetimeIndex(dias).to_numpy()
+    precio = np.asarray(precio, dtype=float)
+    total = precio if total is None else np.asarray(total, dtype=float)
+    return timegate.CierresAjustados(
+        sesion=dias, fecha_publicacion=dias, close=precio if close is None else np.asarray(close, dtype=float),
+        volume=np.ones(len(dias)) if volume is None else np.asarray(volume, dtype=float), close_aj_splits=precio,
+        close_aj_total=total, open_aj_total=None, avisos=[])
+
+
+def test_mediana_como_la_de_pandas() -> None:
+    for x in ([3.0, np.nan, 1.0, 10.0], [np.nan, 2.0, 4.0], [np.nan, np.nan], []):
+        assert m._mediana(np.array(x, dtype=float)) == pytest.approx(pd.Series(x, dtype=float).median(), nan_ok=True)
+
+
+@pytest.mark.parametrize(("hueco", "hay"), [(31, True), (32, False)])
+def test_medidas_con_un_hueco_en_la_cotizacion(hueco, hay) -> None:
+    """El cierre de hace 3 meses vale si es, como mucho, ``TOLERANCIA_PRECIO_DIAS`` anterior."""
+    dias = pd.date_range("2022-01-03", "2024-06-14")
+    objetivo = dias[-1] - pd.DateOffset(months=3)
+    dias = dias[(dias <= objetivo - pd.Timedelta(days=hueco)) | (dias > objetivo)]
+    precio = np.where(dias <= objetivo, 50.0, 100.0)
+    assert m._medidas_accion(_cierres(dias, precio))["rentabilidad_3m"] == (100.0 if hay else None)
+
+
+def test_efectivo_con_el_cierre_visto_y_solo_la_ventana() -> None:
+    n, v = 300, m.SESIONES_EFECTIVO
+    dias = pd.bdate_range("2023-01-02", periods=n)
+    volumen = np.r_[np.full(n - v, 9e9), np.full(v // 2 + 1, 2e6), np.full(v - v // 2 - 1, 7e6)]
+    aj = _cierres(dias, np.full(n, 0.5), total=np.full(n, 0.4), close=np.full(n, 10.0), volume=volumen)   # split 20:1 después
+    assert m._medidas_accion(aj)["efectivo_diario_musd"] == 20.0
+
+
+def test_amplitud_sin_dividendos() -> None:
+    """El último cierre está por debajo de su media sin ajustar por dividendos; con ellos parecería por encima."""
+    dias = pd.bdate_range("2023-01-02", periods=300)
+    precio = np.r_[np.full(299, 100.0), 99.0]
+    s = m._amplitud_de(_cierres(dias, precio, total=np.r_[np.full(299, 90.0), 99.0]))
+    assert not s["m200"] and not s["m50"] and s["minimo"] and not s["maximo"] and not s["sube"]
 
 
 # --- Los YAML se leen una vez ---------------------------------------------------------------------

@@ -132,22 +132,21 @@ def _modo_base(base: BaseLike) -> tuple[pd.DataFrame | None, bool]:
 
 
 # Caché de ``alias_curada``: ruta → ((mtime_ns, tamaño) del fichero, tabla). Se relee si el fichero cambia.
-_CACHE_ALIAS: dict[str, tuple[tuple[int, int], dict[str, tuple[str, str | None]]]] = {}
+_CACHE_ALIAS: dict[str, tuple[tuple[int, int, int], dict[str, tuple[str, str | None]]]] = {}
 
 
 def alias_curada() -> dict[str, tuple[str, str | None]]:
     """``{alias: (canónico, motivo)}`` de la tabla de alias del paso 4 (``almacen.leer_alias``); vacío sin fichero.
 
-    En caché por ruta, ``mtime`` y tamaño de ``series/alias.parquet``: solo se relee si el fichero cambia.
+    En caché por ruta y ``almacen.firma_fichero`` de ``series/alias.parquet``: solo se relee si el fichero cambia.
     Devuelve una copia (la caché no se puede modificar desde fuera).
     """
     ruta = almacen.ruta_alias()
     try:
-        st = ruta.stat()
+        firma = almacen.firma_fichero(ruta)
     except FileNotFoundError:
         _CACHE_ALIAS.pop(str(ruta), None)
         return {}
-    firma = (st.st_mtime_ns, st.st_size)
     guardado = _CACHE_ALIAS.get(str(ruta))
     if guardado is None or guardado[0] != firma:
         t = almacen.leer_alias(ruta)

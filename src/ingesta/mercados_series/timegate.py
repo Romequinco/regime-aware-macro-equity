@@ -184,14 +184,14 @@ def cierres_a_fecha(precios_ticker: pd.DataFrame, fecha: FechaLike) -> CierresAj
     vez. Basta con ``COLUMNAS_CIERRES``."""
     f = fecha_decision(fecha)
     _comprobar_columnas(precios_ticker, COLUMNAS_CIERRES, "precios", ("sesion", "fecha_publicacion"))
-    if precios_ticker["ticker"].nunique(dropna=False) > 1:
-        raise ValueError("cierres_a_fecha espera un único ticker")
+    if precios_ticker["ticker"].isna().any() or precios_ticker["ticker"].nunique() > 1:
+        raise ValueError("cierres_a_fecha espera un único ticker, sin nulos")
     publicacion = precios_ticker["fecha_publicacion"].to_numpy("datetime64[ns]")
     filas = np.flatnonzero(publicacion <= f.to_datetime64())
     sesion = precios_ticker["sesion"].to_numpy("datetime64[ns]")
     filas = filas[np.argsort(sesion[filas], kind="stable")]
     sesion = sesion[filas]
-    if (sesion[1:] == sesion[:-1]).any():
+    if (sesion[1:] == sesion[:-1]).any() or np.isnat(sesion).sum() > 1:
         raise ValueError("cierres_a_fecha: sesiones visibles repetidas (clave (ticker, sesion) del contrato)")
     cierre, volumen, dividendo, split = (precios_ticker[c].to_numpy(dtype=REAL)[filas]
                                          for c in ("close", "volume", "dividendo", "split"))

@@ -196,6 +196,15 @@ def test_leer_ventana_con_menos_columnas_da_las_mismas_filas(igual) -> None:
         pd.testing.assert_frame_equal(toda[i][columnas], d, check_exact=True)
 
 
+def test_leer_ventana_no_lee_ni_un_dia_de_mas(igual) -> None:
+    """Entre semana: al día siguiente ya hay otra sesión publicada."""
+    f, id_ = T("2025-11-12"), sp.codigo("M1")
+    publicadas = pd.read_parquet(sp.ruta("precios")).query("ticker == @id_")["fecha_publicacion"]
+    assert {f, f + pd.Timedelta(days=1), f - pd.Timedelta(days=9), f - pd.Timedelta(days=8)} <= set(publicadas)
+    d = sp.leer_ventana([id_], f, 9)[id_]["fecha_publicacion"]
+    assert d.max() == f and d.min() == f - pd.Timedelta(days=8)
+
+
 def test_ninguna_salida_lleva_nombres_ni_sufijos_posteriores(igual) -> None:
     for fecha, prohibidos in ((date(2024, 6, 3), ("ZNEW", "BBN", "FFF", "2025-", "2026-")),
                               (F, ("ZNEW", "BBN", "FFF", "2026-")),

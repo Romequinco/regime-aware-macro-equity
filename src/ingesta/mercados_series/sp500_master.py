@@ -647,18 +647,17 @@ def construir(origen: Path | None = None) -> dict[str, Any]:
 
 # --- Lectura para las tools ---------------------------------------------------------------------
 @functools.lru_cache(maxsize=2)
-def _miembros(p: str, firma: tuple[int, int]) -> pd.DataFrame:
+def _miembros(p: str, firma: tuple[int, int, int]) -> pd.DataFrame:
     return pd.read_parquet(p)
 
 
 def leer_tabla_miembros() -> pd.DataFrame:
     p = ruta("miembros")
-    e = p.stat()
-    return _miembros(str(p), (e.st_mtime_ns, e.st_size))
+    return _miembros(str(p), almacen.firma_fichero(p))
 
 
 @functools.lru_cache(maxsize=16)
-def _tramos_en(p: str, firma: tuple[int, int], f: pd.Timestamp) -> pd.DataFrame:
+def _tramos_en(p: str, firma: tuple[int, int, int], f: pd.Timestamp) -> pd.DataFrame:
     d = _miembros(p, firma)
     d = d[d["ticker_desde"] <= f].sort_values(["id", "alta", "ticker_desde"], kind="mergesort")
     u = d.drop_duplicates(["id", "alta"], keep="last")
@@ -671,8 +670,7 @@ def _tramos_en(p: str, firma: tuple[int, int], f: pd.Timestamp) -> pd.DataFrame:
 def _tramos(f: pd.Timestamp) -> pd.DataFrame:
     """``tramos_en`` sin copiar (en caché): solo para leer."""
     p = ruta("miembros")
-    e = p.stat()
-    return _tramos_en(str(p), (e.st_mtime_ns, e.st_size), f)
+    return _tramos_en(str(p), almacen.firma_fichero(p), f)
 
 
 def tramos_en(fecha: Any) -> pd.DataFrame:
@@ -711,7 +709,7 @@ def identificar(ticker: str, fecha: Any) -> str | None:
 
 
 @functools.lru_cache(maxsize=64)
-def _empresa(p: str, firma: tuple[int, int], id_: str) -> pd.DataFrame:
+def _empresa(p: str, firma: tuple[int, int, int], id_: str) -> pd.DataFrame:
     import pyarrow.parquet as pq
 
     return pq.read_table(p, columns=list(COLUMNAS_PRECIOS), filters=[("ticker", "==", id_)]).to_pandas().astype(
@@ -721,8 +719,7 @@ def _empresa(p: str, firma: tuple[int, int], id_: str) -> pd.DataFrame:
 def leer_empresa(id_: str, fecha: Any, ticker: str | None = None) -> pd.DataFrame:
     """Precios de una empresa publicados hasta ``fecha`` (contrato, as-traded), con ``ticker`` como nombre."""
     p = ruta("precios_empresa")
-    e = p.stat()
-    d = _empresa(str(p), (e.st_mtime_ns, e.st_size), id_)
+    d = _empresa(str(p), almacen.firma_fichero(p), id_)
     d = d[d["fecha_publicacion"] <= pd.Timestamp(fecha)].reset_index(drop=True)
     return d.assign(ticker=ticker) if ticker else d
 
