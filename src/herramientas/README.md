@@ -12,19 +12,78 @@ una fuente pueden cambiar sin romperlos. La decisión está en
 | `registro.py` | `registrar` (decorador), `catalogo(agente)`, `json_schema(nombre)` (lo que ve el LLM) e `invocar(nombre, args, fecha=...)` |
 | `regimen.py` | `get_regimen`: envoltorio tipado de `regimenes.regimen.get_regimen` |
 | `series.py` | `get_serie`, `get_precios`, `get_proyeccion` y `buscar_series`: envoltorios tipados de [`ingesta.mercados_series.tools`](../ingesta/mercados_series/tools.py) y del catálogo de agentes del Tema 1 |
+| `macro.py` | `get_panel_macro`, `get_curva_tipos`, `get_condiciones_financieras`, `get_volatilidad` y `get_divisas` |
+| `macro_calculo.py` | `get_revisiones`, `calcular_serie` y `comparar_episodios` |
+| `mercado.py` | `get_resumen_mercado`, `get_riesgo`, `get_correlaciones`, `get_momentum`, `get_constituyentes`, `get_amplitud` y `simular_cartera` (con el motor de `cartera/baselines.py`) |
 | `publicaciones.py` | `buscar_publicaciones` consulta el catálogo documental del Tema 2 |
 | [`skills/consultar_datos.md`](skills/consultar_datos.md) | Skill para el agente: cómo buscar, leer y citar datos numéricos. Vive junto a las tools que explica; `src/agentes/` se creará con el grafo (ADR-012) |
 
 ## Tools
 
+Son 21. Para elegir: si una tool de «foto» o de «cálculo» ya responde, úsala; `get_serie` y `get_precios` quedan para el
+dato suelto o su historia. `buscar_series` va antes si no sabes el id o el ticker.
+
+### Buscar y leer un dato
+
 | Tool | Qué devuelve al LLM | Agentes |
 |---|---|---|
-| `get_regimen` | Régimen de mercado publicado hasta la fecha y el consenso de detectores | macro, risk, portfolio, cio |
+| `buscar_series` | Fichas del catálogo de datos del Tema 1 que encajan con un texto o unos filtros (tema, zona, agente, tipo), con su `puntuacion` | todos |
 | `get_serie` | Serie macro o de mercado de la base curada: resumen (último dato, cambio frente al periodo anterior y a hace un año, percentil histórico, días desde su publicación, mínimo y máximo de la ventana) y las últimas `max_filas` (24) filas | todos |
 | `get_precios` | Hasta 10 tickers (Yahoo, o Coinbase con `cb:`): por ticker, último cierre, rentabilidad a 1, 3 y 12 meses, volatilidad a 3 meses, caída desde el máximo de 12 meses, días desde su publicación y las últimas `max_filas` (20) sesiones OHLCV | todos |
 | `get_proyeccion` | Proyecciones de la Fed (SEP del FOMC; el WEO del FMI salió de la curada en el saneado P16): por periodo, la última edición visible, con su horizonte | macro, portfolio, cio |
-| `buscar_series` | Fichas del catálogo de datos del Tema 1 que encajan con un texto o unos filtros (tema, zona, agente, tipo), con su `puntuacion` | todos |
 | `buscar_publicaciones` | Fichas por título, carpeta y entidad emisora, con pasajes opcionales | todos |
+
+### Foto de la situación
+
+| Tool | Qué devuelve al LLM | Agentes |
+|---|---|---|
+| `get_regimen` | Régimen de mercado publicado hasta la fecha y el consenso de detectores | macro, risk, portfolio, cio |
+| `get_panel_macro` | Último dato visible de actividad, precios, empleo y tipo oficial de una zona, con el anterior, el de hace un año y los días desde su publicación. Zonas: US, EA, GB, JP, CA, CN, DE, FR, IT, AU, EM y WLD | macro, cio |
+| `get_curva_tipos` | Tipos por plazo, pendientes en puntos básicos, su cambio a 1 y 3 meses y desde cuándo está invertida o no. Zonas: US, EA, GB, JP, CA, DE y AU | macro, portfolio |
+| `get_condiciones_financieras` | Diferenciales de crédito Baa, SOFR-EFFR, NFCI y estrés, con percentil histórico y el sentido de cada uno | macro, risk |
+| `get_volatilidad` | VIX y sus plazos, VVIX, SKEW, MOVE, volatilidad realizada, y las relaciones VIX/VIX3M y VIX - realizada | risk |
+| `get_divisas` | Unidades de una divisa por 1 de la otra, con el cambio a 1, 3 y 12 meses | risk, portfolio |
+| `get_resumen_mercado` | Conjunto fijo (bolsas, bonos, oro, petróleo, dólar, VIX): cambio a 1 día y a 1, 3 y 12 meses, y distancia a máximos | macro, equity, cio |
+| `get_constituyentes` | Miembros de un índice en la fecha, con altas y bajas. Solo el S&P 500 tiene historia (1996); los demás son una foto del 2026-10-13, no visible antes | equity |
+| `get_amplitud` | % de miembros de un índice sobre su media de 200 y 50 sesiones, máximos y mínimos de 52 semanas, y cobertura de precios | equity, risk |
+
+### Cálculo y comparación
+
+| Tool | Qué devuelve al LLM | Agentes |
+|---|---|---|
+| `calcular_serie` | Una cuenta de una lista cerrada sobre una o dos series: variación interanual o mensual, diferencia, media móvil, z-score, percentil, resta o cociente | macro |
+| `get_revisiones` | Primera cifra publicada de un periodo, última visible, corrección y ediciones | macro |
+| `comparar_episodios` | Los meses pasados más parecidos al actual en 8 variables, vistas como se veían entonces | macro, risk, cio |
+| `get_riesgo` | Hasta 10 activos: volatilidad anual, peor caída con fechas, beta y correlación con un índice, VaR y pérdida media en la cola (históricos, a un día) | equity, risk, portfolio |
+| `get_correlaciones` | Matriz de 2 a 12 activos, cambio frente a la ventana anterior y pares extremos. Semanal si los mercados cierran a horas distintas | risk, portfolio |
+| `get_momentum` | Orden por momentum 12-1 u otra ventana, de un grupo declarado (sectores, regiones, clases de activo, factores) o de una lista | equity, portfolio |
+| `simular_cartera` | Historia de una cartera de pesos fijos con costes y ejecución en la apertura siguiente, comparada con una 60/40 | risk, portfolio, cio |
+
+### Cuál elegir si dos se parecen
+
+| Duda | Elige |
+|---|---|
+| VIX: `get_volatilidad` o `get_resumen_mercado` | La primera para sus plazos y lo que descuenta; la segunda para verlo junto a bolsas y bonos |
+| Una divisa: `get_divisas` o `get_precios` | `get_divisas`: fixing oficial y sentido claro. `get_precios` solo si hace falta el precio de mercado |
+| Percentil o cambio anual: `calcular_serie` o `get_serie` | `get_serie` ya los da. `calcular_serie` para otra ventana, otra cuenta o dos series |
+| Riesgo: `get_riesgo` o `simular_cartera` | La primera para activos sueltos; la segunda para una cartera con pesos |
+| Pasado: `comparar_episodios` o `get_regimen` | La primera busca meses parecidos; la segunda dice el estado actual |
+
+### Lo que comparten las tools de foto y cálculo
+
+- **Calculan sobre lo visible en la fecha.** También los percentiles, los z-scores y las normalizaciones.
+- **Los ids y tickers de sus conjuntos están en tablas** al principio de cada módulo, y un test comprueba que siguen en el
+  catálogo. Lo que falta en la fecha se dice por concepto, sin nombrar una serie que aún no existe.
+- **Un día de diferencia entre mercados.** El precio de una bolsa o un ETF se ve el mismo día de su sesión. Los cierres de
+  Cboe (VIX y familia), el MOVE, los futuros y el DXY se ven al día siguiente. Así, a 2020-03-16, SPY es del 16 y el VIX,
+  del viernes 13: no es un error, y las respuestas llevan la fecha de cada dato. Las relaciones entre dos series usan
+  días comunes.
+- **Rentabilidad.** Las de `mercado.py` dicen siempre cuál usan: `total` (con dividendos), `precio` o `nivel` (el VIX o un
+  tipo de interés no son activos).
+- **Tiempo.** Casi todas tardan menos de 2 s con los datos ya cargados. `get_amplitud` lee cientos de tickers y puede
+  tardar unos 10 s.
+
+### Detalle de las tools de lectura
 
 Las tools de datos devuelven un **resumen más las últimas N filas**, nunca la ventana entera, para no saturar al
 modelo. Las reglas del resumen (cuándo el cambio es una diferencia y cuándo un %, el percentil, la volatilidad) están
@@ -36,7 +95,7 @@ El esquema de `buscar_series` lleva el vocabulario real: `tipo` cerrado (`serie`
 temas y las zonas de `config/catalogo_agentes.yaml` en la descripción de `tema` y `zona`. Si ninguna ficha recoge
 todas las palabras de la búsqueda, un aviso dice cuáles faltan.
 
-- **Tamaño:** una respuesta de estas cuatro tools no pasa de 12.000 caracteres (`series.TOPE_CARACTERES`). Si no cabe,
+- **Tamaño:** una respuesta de cualquier tool del Tema 1 no pasa de 12.000 caracteres (`series.TOPE_CARACTERES`). Si no cabe,
   se quitan las filas más antiguas o las peores fichas, y un aviso dice cómo pedir el resto. `desde` y `hasta` acotan la
   ventana de filas.
 - **Frescura:** `dias_desde_publicacion` cuenta desde la publicación visible del último dato con valor hasta la consulta.
@@ -53,8 +112,9 @@ pasajes en los primeros resultados. El pasaje muestra las coincidencias para que
    `fecha`, e `invocar` la recibe aparte. Así ninguna tool puede mirar el futuro (TimeGate).
 2. **Toda salida lleva citas.** Cada `SalidaTool` dice de qué fichero o serie sale y cuándo se publicó. Esas
    citas son las que usa el memo final.
-3. **Solo se envuelve.** La lógica vive en su paquete (`regimenes`, `ingesta/<tema>/tools.py`). Aquí solo se
-   tipa y se registra.
+3. **No se duplica lógica.** La lectura, el TimeGate y los ajustes viven en su paquete (`regimenes`,
+   `ingesta/<tema>/tools.py`). Aquí se tipa y se registra; `macro.py`, `macro_calculo.py` y `mercado.py` además
+   calculan sobre lo que devuelven esas funciones.
 4. **El docstring de la tool es lo que lee el LLM.** `registrar` lo usa entero: qué hace, cuándo usarla y cuándo no.
 5. **`invocar` no lanza por culpa del LLM.** Una tool inexistente, unos argumentos no válidos o la falta de los datos
    locales (`FileNotFoundError`) devuelven `SalidaError`, con `error` y un `mensaje` corregible. Un fallo del código sí
@@ -77,6 +137,8 @@ s = invocar("get_serie", {"id": "fred:DGS10", "max_filas": 5}, fecha=f)
 s.resumen.ultimo_valor, s.resumen.cambio_anual, s.citas        # resumen, sin la historia entera
 p = invocar("get_precios", {"tickers": ["SPY", "cb:BTC-USD"]}, fecha=f)
 p.tickers[0].resumen.rentabilidad_12m
+c = invocar("calcular_serie", {"id": "fred:DGS10", "operacion": "resta", "id2": "fred:DGS2"}, fecha=f)
+c.valor, c.unidad, c.formula                                   # la cuenta la hace la tool
 salida = s.model_dump_json()                                   # lo que se pasa al LLM
 s.traza.model_dump()                                           # lo que se guarda para auditoría
 ```
