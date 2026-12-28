@@ -49,20 +49,20 @@
       "BTC-USD": {
         "par": "BTC-USD",
         "peticiones": 1,
-        "velas": 39,
-        "descargado": "2026-12-28T11:54:04.123016+00:00",
-        "desde": "2026-11-20",
+        "velas": 1,
+        "descargado": "2026-12-28T13:37:10.755693+00:00",
+        "desde": "2026-12-28",
         "hasta": "2026-12-28",
-        "filas_nuevas": 38
+        "filas_nuevas": 0
       },
       "ETH-USD": {
         "par": "ETH-USD",
         "peticiones": 1,
-        "velas": 39,
-        "descargado": "2026-12-28T11:54:05.221920+00:00",
-        "desde": "2026-11-20",
+        "velas": 1,
+        "descargado": "2026-12-28T13:37:11.980385+00:00",
+        "desde": "2026-12-28",
         "hasta": "2026-12-28",
-        "filas_nuevas": 38
+        "filas_nuevas": 0
       }
     }
   },

@@ -1003,6 +1003,7 @@ LLY,yahoo,accion,,False,1972-06-01,2026-11-18,13731,queda,d10_abierta,queda: D10
 LMP.L,yahoo,accion,,False,2007-11-07,2026-11-19,4810,queda,d10_abierta,queda: D10 abierta (elegibilidad punto a punto en la Fase 4),,,,tema3,False,True,True,True,True,False,False
 LMT,yahoo,accion,,False,1962-01-02,2026-11-18,16329,queda,d10_abierta,queda: D10 abierta (elegibilidad punto a punto en la Fase 4),,,,tema3,True,True,True,True,True,False,False
 LNC,yahoo,accion,,False,1980-03-17,2026-11-18,11765,queda,d10_abierta,queda: D10 abierta (elegibilidad punto a punto en la Fase 4),,,,tema3,True,True,True,True,True,False,False
+LNG,yahoo,accion,,False,1994-04-04,2026-12-24,8238,queda,alta_sp500,queda: entra en el S&P 500 el 2026-12-21 (apuntada por la pasada de actualización),,,,tema3,True,True,True,True,True,False,False
 LNT,yahoo,accion,,False,1973-02-21,2026-11-18,13551,queda,d10_abierta,queda: D10 abierta (elegibilidad punto a punto en la Fase 4),,,,tema3,True,True,True,True,True,False,False
 LOG.MC,yahoo,accion,,False,2014-07-14,2026-11-19,3162,queda,d10_abierta,queda: D10 abierta (elegibilidad punto a punto en la Fase 4),,,,tema3,False,False,True,True,True,False,False
 LOGN.SW,yahoo,accion,,False,1995-04-03,2026-10-13,8036,queda,d10_abierta,queda: D10 abierta (elegibilidad punto a punto en la Fase 4),,,,tema3,True,True,True,True,True,False,False
@@ -1246,12 +1247,14 @@ RI.PA,yahoo,accion,,False,2000-01-03,2026-11-19,6908,queda,d10_abierta,queda: D1
 RIG,yahoo,accion,,False,1993-05-28,2026-11-18,8427,queda,d10_abierta,queda: D10 abierta (elegibilidad punto a punto en la Fase 4),,,,tema3,True,True,True,True,True,False,False
 RIO.L,yahoo,accion,,False,1988-07-01,2026-11-19,9843,queda,d10_abierta,queda: D10 abierta (elegibilidad punto a punto en la Fase 4),,,,tema3,True,True,True,True,True,False,False
 RJF,yahoo,accion,,False,1983-07-01,2026-11-18,10932,queda,d10_abierta,queda: D10 abierta (elegibilidad punto a punto en la Fase 4),,,,tema3,True,True,True,True,True,False,False
+RKT,yahoo,accion,,False,2020-08-06,2026-12-24,1605,queda,alta_sp500,queda: entra en el S&P 500 el 2026-12-04 (apuntada por la pasada de actualización),,,,tema3,False,False,False,True,True,False,False
 RKT.L,yahoo,accion,,False,1988-07-01,2026-11-19,9844,queda,d10_abierta,queda: D10 abierta (elegibilidad punto a punto en la Fase 4),,,,tema3,True,True,True,True,True,False,False
 RL,yahoo,accion,,False,1997-06-12,2026-11-18,7406,queda,d10_abierta,queda: D10 abierta (elegibilidad punto a punto en la Fase 4),,,,tema3,True,True,True,True,True,False,False
 RMD,yahoo,accion,,False,1995-06-02,2026-11-18,7919,queda,d10_abierta,queda: D10 abierta (elegibilidad punto a punto en la Fase 4),,,,tema3,True,True,True,True,True,False,False
 RML,yahoo,accion,,False,2026-09-09,2026-11-18,51,fuera,reutilizado,"ticker reutilizado: precios de otra empresa (saneado P02, 2026-11-21); antes: queda: D10 abierta (elegibilidad punto a punto en la Fase 4); ticker reutilizado: el fichero no es el miembro del S&P (fichero 2026-09-09 a 2026-11-18; en el S&P 500: 1996-01-02 a 2000-12-12)",,,ticker reutilizado: el fichero no es el miembro del S&P,tema3,False,False,False,True,True,False,False
 RMS.PA,yahoo,accion,,False,2000-01-03,2026-11-19,6908,queda,d10_abierta,queda: D10 abierta (elegibilidad punto a punto en la Fase 4),,,,tema3,True,True,True,True,True,False,False
 RNO.PA,yahoo,accion,,False,2000-01-03,2026-11-19,6908,queda,d10_abierta,queda: D10 abierta (elegibilidad punto a punto en la Fase 4),,,,tema3,True,True,True,True,True,False,False
+ROIV,yahoo,accion,,False,2020-12-08,2026-12-24,1519,queda,alta_sp500,queda: entra en el S&P 500 el 2026-12-21 (apuntada por la pasada de actualización),,,,tema3,False,False,False,True,True,False,False
 ROK,yahoo,accion,,False,1981-12-31,2026-11-18,11312,queda,d10_abierta,queda: D10 abierta (elegibilidad punto a punto en la Fase 4),,,,tema3,True,True,True,True,True,False,False
 ROL,yahoo,accion,,False,1980-03-17,2026-11-18,11765,queda,d10_abierta,queda: D10 abierta (elegibilidad punto a punto en la Fase 4),,,,tema3,True,True,True,True,True,False,False
 ROP,yahoo,accion,,False,1992-02-13,2026-11-18,8753,queda,d10_abierta,queda: D10 abierta (elegibilidad punto a punto en la Fase 4),,,,tema3,True,True,True,True,True,False,False
@@ -1323,6 +1326,7 @@ SLV,yahoo,etf,metales_preciosos,True,2006-04-28,2026-11-18,5173,queda,d10_abiert
 SMCI,yahoo,accion,,False,2007-03-29,2026-11-18,4943,queda,d10_abierta,queda: D10 abierta (elegibilidad punto a punto en la Fase 4),,,,tema3,False,True,True,True,True,False,False
 SMIN.L,yahoo,accion,,False,1988-07-01,2026-11-19,9844,queda,d10_abierta,queda: D10 abierta (elegibilidad punto a punto en la Fase 4),,,,tema3,True,True,True,True,True,False,False
 SMT.L,yahoo,accion,,False,1968-12-31,2026-11-19,14932,queda,d10_abierta,queda: D10 abierta (elegibilidad punto a punto en la Fase 4),,,,tema3,True,True,True,True,True,False,False
+SN,yahoo,accion,,False,2023-07-31,2026-12-24,856,queda,alta_sp500,queda: entra en el S&P 500 el 2026-12-02 (apuntada por la pasada de actualización),,,,tema3,False,False,False,True,True,False,False
 SN.L,yahoo,accion,,False,1988-07-01,2026-11-19,9843,queda,d10_abierta,queda: D10 abierta (elegibilidad punto a punto en la Fase 4),,,,tema3,True,True,True,True,True,False,False
 SNA,yahoo,accion,,False,1973-02-21,2026-11-18,13551,queda,d10_abierta,queda: D10 abierta (elegibilidad punto a punto en la Fase 4),,,,tema3,True,True,True,True,True,False,False
 SNDK,yahoo,accion,,False,2025-02-13,2026-11-18,420,queda,d10_abierta,queda: D10 abierta (elegibilidad punto a punto en la Fase 4),,,,tema3,False,False,False,True,True,False,False

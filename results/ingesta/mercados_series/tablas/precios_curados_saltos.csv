@@ -328,6 +328,11 @@ KPN.AS,yahoo,1999-12-31,pico,0.5,,1,2000-01-03,revierte en 1 sesión(es)
 KPN.AS,yahoo,2000-01-03,pico,2.1,,0,,parte del pico que empieza en la sesión 1206
 LLOY.L,yahoo,2009-01-28,real,1.5,,0,,movimiento real (razón sin split limpio): se mantiene
 LNC,yahoo,1984-02-01,real,0.5,,0,,movimiento real (razón sin split limpio): se mantiene
+LNG,yahoo,1994-05-25,split,2.0,0.5,3,1994-05-31,cambio de nivel persistente con razón de split limpio
+LNG,yahoo,1996-08-07,real,3.7,,0,,movimiento real (razón sin split limpio): se mantiene
+LNG,yahoo,1999-04-13,real,1.6,,0,,movimiento real (razón sin split limpio): se mantiene
+LNG,yahoo,2008-08-11,real,1.5,,0,,movimiento real (razón sin split limpio): se mantiene
+LNG,yahoo,2011-10-26,real,1.7,,0,,movimiento real (razón sin split limpio): se mantiene
 LOGN.SW,yahoo,2001-01-08,real,0.0,,0,,movimiento real (razón sin split limpio): se mantiene
 LUMN,yahoo,2024-08-06,real,1.9,,0,,movimiento real (razón sin split limpio): se mantiene
 LVS,yahoo,2008-10-29,real,1.8,,0,,movimiento real revisado a mano (saneado P11): se mantiene
@@ -421,6 +426,7 @@ REGN,yahoo,2003-03-31,real,0.4,,0,,movimiento real (razón sin split limpio): se
 RELIANCE.NS,yahoo,2005-07-28,pico,4.4,,1,2005-07-29,revierte en 1 sesión(es)
 RELIANCE.NS,yahoo,2005-07-29,pico,0.2,,0,,parte del pico que empieza en la sesión 2415
 RIG,yahoo,2020-06-05,real,1.5,,0,,movimiento real (no persiste): se mantiene
+RKT,yahoo,2021-03-02,real,1.7,,0,,movimiento real (no persiste): se mantiene
 RR.L,yahoo,1990-01-01,real,0.3,,0,,movimiento real (razón sin split limpio): se mantiene
 RRC,yahoo,1987-01-06,real,1.6,,0,,movimiento real (razón sin split limpio): se mantiene
 RRC,yahoo,1990-04-10,split,0.3,3.0,3,1990-04-16,cambio de nivel persistente con razón de split limpio

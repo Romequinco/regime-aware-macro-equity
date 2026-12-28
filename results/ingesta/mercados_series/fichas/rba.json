@@ -51,8 +51,7 @@
         "url": "https://www.rba.gov.au/statistics/tables/csv/f1-data.csv"
       },
       "rba:FCMYGBAG10D": {
-        "estado": "vetado_robots",
-        "url": "https://www.rba.gov.au/statistics/tables/csv/f2-data.csv"
+        "estado": "congelada"
       }
     }
   },

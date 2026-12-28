@@ -1,13 +1,13 @@
 serie,fuente,frecuencia,inicio,fin,n_obs,n_vintages,retraso_observado_dias,lag_mediano_dias,unidad
-bis:WS_CBPOL.M.CA,bis,mensual,1960-07-01,2026-10-01,796,1,58,7.0,% anual (fin de mes)
-bis:WS_CBPOL.M.CN,bis,mensual,1996-01-01,2026-10-01,370,1,58,7.0,% anual (fin de mes)
+bis:WS_CBPOL.M.CA,bis,mensual,1960-07-01,2026-11-01,797,1,28,7.0,% anual (fin de mes)
+bis:WS_CBPOL.M.CN,bis,mensual,1996-01-01,2026-11-01,371,1,28,7.0,% anual (fin de mes)
 bis:WS_CBPOL.M.DE,bis,mensual,1948-07-01,1998-12-01,606,1,10224,7.0,% anual (fin de mes)
 bis:WS_CBPOL.M.FR,bis,mensual,1945-01-01,1998-12-01,648,1,10224,7.0,% anual (fin de mes)
-bis:WS_CBPOL.M.GB,bis,mensual,1946-01-01,2026-10-01,970,1,58,7.0,% anual (fin de mes)
+bis:WS_CBPOL.M.GB,bis,mensual,1946-01-01,2026-11-01,971,1,28,7.0,% anual (fin de mes)
 bis:WS_CBPOL.M.IT,bis,mensual,1945-01-01,1998-12-01,648,1,10224,7.0,% anual (fin de mes)
-bis:WS_CBPOL.M.JP,bis,mensual,1946-01-01,2026-10-01,854,1,58,7.0,% anual (fin de mes)
-bis:WS_CBPOL.M.US,bis,mensual,1954-07-01,2026-10-01,868,1,58,7.0,% anual (fin de mes)
-bis:WS_CBPOL.M.XM,bis,mensual,1999-01-01,2026-10-01,334,1,58,7.0,% anual (fin de mes)
+bis:WS_CBPOL.M.JP,bis,mensual,1946-01-01,2026-11-01,855,1,28,7.0,% anual (fin de mes)
+bis:WS_CBPOL.M.US,bis,mensual,1954-07-01,2026-11-01,869,1,28,7.0,% anual (fin de mes)
+bis:WS_CBPOL.M.XM,bis,mensual,1999-01-01,2026-11-01,335,1,28,7.0,% anual (fin de mes)
 bis:WS_CREDIT_GAP.Q.CA.P.A.C,bis,trimestral,1965-10-01,2026-01-01,242,1,272,183.0,puntos porcentuales del PIB
 bis:WS_CREDIT_GAP.Q.CN.P.A.C,bis,trimestral,1995-10-01,2026-01-01,122,1,272,183.0,puntos porcentuales del PIB
 bis:WS_CREDIT_GAP.Q.DE.P.A.C,bis,trimestral,1970-10-01,2026-01-01,222,1,272,183.0,puntos porcentuales del PIB

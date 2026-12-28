@@ -13,9 +13,9 @@
   "coste": "0 €",
   "licencia_y_terminos": "Términos del Banco de Canadá (https://www.bankofcanada.ca/terms/): uso libre citando la fuente",
   "cobertura_inicio": "1996-01-01",
-  "cobertura_fin": "2026-12-22",
+  "cobertura_fin": "2026-12-24",
   "frecuencia": "diaria (y mensual: STATIC_ATABLE_V39079, objetivo a fin de mes)",
-  "retraso_publicacion": "medido en la sonda: días naturales del último dato a la fecha de la sonda: V39079 6; BD.CDN.10YR.DQ.YLD 6; STATIC_ATABLE_V39079 57. Regla conservadora: hábil siguiente a las 12:00 locales",
+  "retraso_publicacion": "medido en la sonda: días naturales del último dato a la fecha de la sonda: V39079 5; BD.CDN.10YR.DQ.YLD 4; STATIC_ATABLE_V39079 57. Regla conservadora: hábil siguiente a las 12:00 locales",
   "formato": "json",
   "volumen_estimado": "1.44 MB (3 series)",
   "limites": "sin clave; 1 petición/s; reintento único ante error",
@@ -24,24 +24,24 @@
     "series": {
       "boc:V39079": {
         "inicio": "2009-04-21",
-        "fin": "2026-12-22",
+        "fin": "2026-12-23",
         "inicio_tabla_vigente": "2009-04-21",
         "filas_tramo_historico": 0,
-        "n_obs": 4597,
-        "filas_contrato": 4597,
-        "bytes": 543120,
-        "dias_naturales_ultimo_dato_a_sonda": 6,
+        "n_obs": 4598,
+        "filas_contrato": 4598,
+        "bytes": 543238,
+        "dias_naturales_ultimo_dato_a_sonda": 5,
         "fecha_publicacion_mediana_menos_fecha_dias": 1.0
       },
       "boc:BD.CDN.10YR.DQ.YLD": {
         "inicio": "2001-01-02",
-        "fin": "2026-12-22",
+        "fin": "2026-12-24",
         "inicio_tabla_vigente": "2001-01-02",
         "filas_tramo_historico": 0,
-        "n_obs": 6495,
-        "filas_contrato": 6495,
-        "bytes": 845476,
-        "dias_naturales_ultimo_dato_a_sonda": 6,
+        "n_obs": 6497,
+        "filas_contrato": 6497,
+        "bytes": 845736,
+        "dias_naturales_ultimo_dato_a_sonda": 4,
         "fecha_publicacion_mediana_menos_fecha_dias": 1.0
       },
       "boc:STATIC_ATABLE_V39079": {
@@ -58,16 +58,22 @@
     },
     "descarga": {
       "boc:V39079": {
-        "estado": "vetado_robots",
-        "url": "https://www.bankofcanada.ca/valet/observations/V39079/json"
+        "estado": "ok",
+        "bytes": 543238,
+        "segundos": 0.73,
+        "ruta": "D:\\tfm_corpus_pasada_20261224\\mercados_series\\crudo\\boc\\boc_V39079.json"
       },
       "boc:BD.CDN.10YR.DQ.YLD": {
-        "estado": "vetado_robots",
-        "url": "https://www.bankofcanada.ca/valet/observations/BD.CDN.10YR.DQ.YLD/json"
+        "estado": "ok",
+        "bytes": 845736,
+        "segundos": 1.23,
+        "ruta": "D:\\tfm_corpus_pasada_20261224\\mercados_series\\crudo\\boc\\boc_BD.CDN.10YR.DQ.YLD.json"
       },
       "boc:STATIC_ATABLE_V39079": {
-        "estado": "vetado_robots",
-        "url": "https://www.bankofcanada.ca/valet/observations/STATIC_ATABLE_V39079/json"
+        "estado": "ok",
+        "bytes": 49644,
+        "segundos": 1.0,
+        "ruta": "D:\\tfm_corpus_pasada_20261224\\mercados_series\\crudo\\boc\\boc_STATIC_ATABLE_V39079.json"
       }
     }
   },
