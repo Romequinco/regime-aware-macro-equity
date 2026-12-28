@@ -108,6 +108,7 @@ Estados provisionales: ``{calma, crisis}``. ``crisis`` es el estado canónico
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date
 from functools import lru_cache
 import hashlib
 from pathlib import Path
@@ -133,7 +134,14 @@ LECTURAS = {
 
 
 class FechaFueraDeRango(ValueError):
-    """La fecha pedida cae fuera del OOS disponible de la pista/detector."""
+    """La fecha pedida cae fuera del OOS disponible de la pista/detector.
+
+    ``ultimo``: último día del panel si la fecha es posterior; ``None`` si es anterior al inicio.
+    """
+
+    def __init__(self, mensaje: str, ultimo: date | None = None) -> None:
+        super().__init__(mensaje)
+        self.ultimo = ultimo
 
 
 # --------------------------------------------------------------------------- #
@@ -392,7 +400,8 @@ def _posicion(panel: _Panel, ts: pd.Timestamp, pista: str, detector: str) -> int
         if len(laborables):
             raise FechaFueraDeRango(
                 f"{ts.date()} es posterior al último dato de {pista}/{detector} "
-                f"({ultimo.date()}): faltan días laborables desde {laborables[0].date()}."
+                f"({ultimo.date()}): faltan días laborables desde {laborables[0].date()}.",
+                ultimo=ultimo.date(),
             )
     return int(panel.index.searchsorted(ts, side="right")) - 1
 

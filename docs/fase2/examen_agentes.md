@@ -1,9 +1,45 @@
 # Examen de los agentes: ¿saben usar las 22 tools?
 
 Fecha: 2026-12-28. Modelo examinado: Sonnet. Código en [`tests/herramientas/examen_agentes`](../../tests/herramientas/examen_agentes);
-notas por pregunta en [`resultados_2026-12-28.json`](../../tests/herramientas/examen_agentes/resultados_2026-12-28.json).
+notas por pregunta [antes](../../tests/herramientas/examen_agentes/resultados_2026-12-28.json) y
+[después](../../tests/herramientas/examen_agentes/resultados_2026-12-28_mejoras.json) de las mejoras.
 
-## Resultado
+## Resultado después de las mejoras
+
+Se aplicaron las seis mejoras de este informe y se repitió el examen entero, con agentes nuevos y el mismo montaje.
+
+| Grupo | Antes | Después |
+|---|---|---|
+| **Todas (40)** | **36 · 9,70** | **39 · 9,93** |
+| Ajuste (27) | 24 · 9,66 | 27 · 10,00 |
+| Reserva (13) | 12 · 9,77 | 12 · 9,77 |
+| Macro (8) | 8 · 10,00 | 8 · 10,00 |
+| Equity (8) | 7 · 9,88 | 8 · 10,00 |
+| Risk (8) | 7 · 9,67 | 8 · 10,00 |
+| Portfolio (8) | 7 · 9,62 | 7 · 9,62 |
+| CIO (8) | 7 · 9,31 | 8 · 10,00 |
+
+Aprobadas y nota media. Las tres preguntas que mejoran se repitieron dos veces más, para separar mejora de azar:
+
+| Pregunta | Antes | Después | Qué es |
+|---|---|---|---|
+| ri5 | 0 de 2 | 3 de 3 | **Mejora.** El agente ya no resta al detector principal y dice que no lo cuenta |
+| ci3 | 0 de 2 | 3 de 3 | **Mejora.** La tool explica que no llega a la fecha y el agente deja el régimen sin dato |
+| eq1 | 1 de 2 | 3 de 3 | **No se sabe.** Ya aprobaba a veces; con tan pocas pruebas puede ser azar |
+| po1 (reserva) | 1 de 2 | 0 de 1 | **Sin cambio.** Falla igual que antes: empieza la simulación un día antes. No era solo mala suerte |
+
+- **La mejora demostrada es `get_regimen`:** pasa de 0 de 2 a 2 de 2 preguntas. El resto ya aprobaba.
+- **La reserva no sube.** Las mejoras arreglan fallos concretos; no hay prueba de que ayuden en general. Tampoco estropean nada.
+- **Hay menos llamadas:** 74 frente a 84. Baja donde se cambió el texto: ci3 (de 6 a 2), ma7 (de 6 a 4) y po5 (de 4 a 2). El resto
+  se mueve una arriba o abajo, que es azar.
+- **El corrector se corrigió otra vez.** Suspendía eq2 por el 52 de «máximos de 52 semanas», que es el nombre de la medida. Sin ese
+  arreglo serían 38 de 40. Las notas de antes no cambian con él.
+- **`simular_cartera` queda pendiente.** po1 es de la reserva, así que no se ha tocado ningún texto por ella. Si se ajusta, hará
+  falta una pregunta nueva para medirlo.
+
+El resto del informe describe el examen de antes.
+
+## Resultado antes de las mejoras
 
 **36 de 40 preguntas aprobadas. Nota media: 9,70 sobre 10.** Al repetir una vez las cuatro falladas, dos aprueban (mala
 suerte) y dos vuelven a fallar (fallo real). Las dos reales son de la misma tool: `get_regimen`.
@@ -39,10 +75,10 @@ Ojo: 8 tools se midieron con una sola pregunta. Su 10 dice que se entienden, no 
 
 No hubo ningún fallo del buscador de series. Nadie intentó leer datos por otro camino.
 
-## Mejoras propuestas
+## Mejoras
 
-Salen solo de las 27 preguntas de ajuste. Están ordenadas por las preguntas que arreglarían. **No están aplicadas**: otra
-sesión trabaja en `src/herramientas`.
+Salen solo de las 27 preguntas de ajuste. Están ordenadas por las preguntas que arreglarían. **Están aplicadas**; «actual» es el
+texto que había.
 
 ### 1. `get_regimen`: decir qué cuentan los números (arregla ri5)
 
@@ -81,7 +117,8 @@ El arreglo de fondo es calcular el régimen hasta el corte de los datos (2026-11
 
 El agente buscó cuatro veces y siempre recibió una lista vacía sin explicación. En la copia del catálogo del repositorio,
 las 7.326 filas tienen `apto_historico_acreditado` en falso. **Con el filtro por defecto, la tool no devuelve nada en
-ninguna fecha.** Hay que revisar ese campo en el Tema 2: mientras siga así, el agente no puede leer ningún documento.
+ninguna fecha.** Mientras siga así, el agente no puede leer ningún documento. El porqué y cómo arreglarlo están en
+[la investigación](bancos_riesgo/acreditacion_versiones.md).
 
 - **Actual (docstring):** «Busca documentos de bancos centrales y riesgo por título, carpeta y emisor, con lectura opcional
   de pasajes.»
@@ -127,7 +164,8 @@ ninguna fecha.** Hay que revisar ese campo en el Tema 2: mientras siga así, el 
 - **ci3 y eq1 se corrigen con dureza.** En ci3 el agente dijo que «calma» era su juicio y no la señal oficial. En eq1 el
   anuncio era real y anterior a la fecha. Las reglas estaban escritas antes y no se han cambiado.
 - **El enunciado ayuda.** Pide campos concretos y recuerda poner `null` si no hay dato. Un agente libre lo tendrá más difícil.
-- **`buscar_publicaciones` solo se probó vacía**, con la copia del catálogo del repositorio y no con S3.
+- **`buscar_publicaciones` solo se examinó vacía**, con la copia del catálogo del repositorio. Aparte se probó contra S3: también
+  vacía, con su aviso, y sin sesión de AWS da un error claro sin rutas internas.
 - **La reserva ya no es del todo ciega.** Se vio el detalle de dos de sus preguntas, eq3 y po1, para comprobar el corrector.
   Ninguna mejora sale de ellas.
 
@@ -135,9 +173,10 @@ ninguna fecha.** Hay que revisar ese campo en el Tema 2: mientras siga así, el 
 
 ```bash
 python tests/herramientas/examen_agentes/ejecutor.py preparar <carpeta>        # un enunciado y un tool.sh por pregunta
-# un subagente nuevo por carpeta: «lee enunciado.md y haz lo que pide». Sin memoria del proyecto (en Claude Code, tipo Explore)
+# un subagente nuevo por carpeta: «lee enunciado.md y haz lo que pide». El programa que lanza los subagentes no debe pasarles
+# la memoria del proyecto ni el estado de git: el corrector anula esos exámenes
 python tests/herramientas/examen_agentes/corrector.py <carpeta> --transcripciones <carpeta> --salida notas.json
 ```
 
-Hacen falta `INGESTA_CORPUS_DIR` y `PYTHONPATH=src`. Tras aplicar las mejoras, repite primero las 27 de ajuste y deja las 13 de
-reserva para el final. Los tests normales no lanzan ningún modelo.
+Hacen falta `INGESTA_CORPUS_DIR` y `PYTHONPATH=src`. Si cambias un texto, repite primero las 27 de ajuste y deja las 13 de reserva
+para el final. Los tests normales no lanzan ningún modelo.

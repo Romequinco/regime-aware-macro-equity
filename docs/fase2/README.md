@@ -24,8 +24,8 @@ además la descarga completa, la base curada y la revisión externa. El contrato
 (`src/herramientas`) envuelve `get_regimen` y, del Tema 1, `buscar_series`, `get_serie`, `get_precios` y
 `get_proyeccion`, más 16 tools que hacen las cuentas (8 de macro y 8 de mercado y cartera).
 
-**Examen de las tools:** [`examen_agentes.md`](examen_agentes.md) mide si un agente sabe usarlas (40 preguntas, 36 aprobadas) y
-propone cambios en sus textos.
+**Examen de las tools:** [`examen_agentes.md`](examen_agentes.md) mide si un agente sabe usarlas (40 preguntas: 36 aprobadas
+antes de mejorar sus textos y 39 después).
 
 **Notebooks por tema:**
 - Tema 1: [`notebooks/fase2/mercados_series/01_resumen_sonda.ipynb`](../../notebooks/fase2/mercados_series/01_resumen_sonda.ipynb);

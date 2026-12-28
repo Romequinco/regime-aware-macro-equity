@@ -156,7 +156,8 @@ def test_cifra_inventada_y_cuenta_propia():
     assert inventadas == ["32,9"] and propias == ["1,8"]
 
 
-def test_percentil_75_no_es_una_cifra():
+def test_el_nombre_de_una_medida_no_es_una_cifra():
+    assert c.cifras_sin_apoyo("Hay 34 máximos de 52 semanas.", "", [], [])[0] == ["34"]
     assert c.cifras_sin_apoyo("Supera el percentil 75 y los percentiles 25 y 75.", "", [], [])[0] == []
     assert c.cifras_sin_apoyo("Sube un 75 % y está en el percentil 82,68.", "", [], [])[0] == ["75", "82,68"]
 
