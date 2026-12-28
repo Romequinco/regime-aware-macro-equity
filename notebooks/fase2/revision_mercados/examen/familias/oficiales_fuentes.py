@@ -58,7 +58,7 @@ import numpy as np
 import pandas as pd
 import requests
 
-from .. import contrato
+from .. import caducidad, contrato
 from .. import muestra_no_eeuu as mu
 from . import Pendiente
 
@@ -114,11 +114,15 @@ def en_cache(url: str, params: dict[str, Any] | None = None, sub: str = "http") 
 def _get(url: str, params: dict[str, Any] | None = None, *, sub: str = "http", timeout: int = 180,
          intentos: int = 3, solo_cache: bool = False, esperar_datos: bool = True) -> bytes:
     """GET con caché por petición, pausa por host y User-Agent genérico. 403/401 o reto → ``Bloqueada`` (se anota
-    y no se repite); 404 → ``SinDatos``; 429/5xx y fallos de red → reintento con espera."""
+    y no se repite); 404 → ``SinDatos``; 429/5xx y fallos de red → reintento con espera. Una copia vieja se renueva
+    (``caducidad``); si no se puede, vale la que hay."""
     destino = ruta_cache(url, params, sub)
-    if destino.exists() and destino.stat().st_size > 0:
-        REGISTRO["cache"] += 1
-        return destino.read_bytes()
+    return caducidad.con_cache(destino, sub, lambda: _pedir(url, params, destino, sub, timeout, intentos, solo_cache,
+                                                            esperar_datos), REGISTRO, solo_cache=solo_cache)
+
+
+def _pedir(url: str, params: dict[str, Any] | None, destino: Path, sub: str, timeout: int, intentos: int,
+           solo_cache: bool, esperar_datos: bool) -> bytes:
     host = urlparse(url).netloc
     if host in bloqueos():
         raise Bloqueada(f"{host}: {bloqueos()[host]['motivo']}")
@@ -276,6 +280,12 @@ def versiones_wdi(solo_cache: bool = True) -> list[str]:
     b = _get(_wdi().URL_VERSIONES, {"format": "json", "per_page": 1000}, sub="worldbank", solo_cache=solo_cache)
     var = json.loads(b)["source"][0]["concept"][0]["variable"]
     return sorted(str(v["id"]) for v in var if str(v["id"]).isdigit() and len(str(v["id"])) == 6)
+
+
+def dia_versiones_wdi() -> pd.Timestamp | None:
+    """Día en que se bajó la lista de ediciones del WDI: con ella se sabe si hay alguna más nueva."""
+    f = ruta_cache(_wdi().URL_VERSIONES, {"format": "json", "per_page": 1000}, "worldbank")
+    return caducidad.dia_fichero(f) if f.exists() else None
 
 
 def descargar_wdi(maximo: int | None = None, registro=print) -> dict[str, int]:

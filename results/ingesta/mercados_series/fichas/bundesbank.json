@@ -13,32 +13,39 @@
   "coste": "0 €",
   "licencia_y_terminos": "Deutsche Bundesbank: uso libre citando la fuente",
   "cobertura_inicio": "1997-08-07",
-  "cobertura_fin": "2026-12-23",
+  "cobertura_fin": "2026-12-28",
   "frecuencia": "diaria",
   "retraso_publicacion": "medido en la sonda: días naturales del último dato a la fecha de la sonda: BBSIS.D.I.ZST.ZI.EUR.S1311.B.A604.R10XX.R.A.A._Z._Z.A 0. Regla conservadora: hábil siguiente a las 12:00 locales",
   "formato": "csv",
-  "volumen_estimado": "0.24 MB (1 series)",
+  "volumen_estimado": "0.90 MB (1 series)",
   "limites": "sin clave; 1 petición/s; reintento único ante error",
   "estado_sonda": "ok",
   "mediciones": {
     "series": {
       "bbk:BBSIS.D.I.ZST.ZI.EUR.S1311.B.A604.R10XX.R.A.A._Z._Z.A": {
         "inicio": "1997-08-07",
-        "fin": "2026-12-23",
+        "fin": "2026-12-28",
         "inicio_tabla_vigente": "1997-08-07",
         "filas_tramo_historico": 0,
-        "n_obs": 7459,
-        "filas_contrato": 7459,
-        "bytes": 236241,
+        "n_obs": 7460,
+        "filas_contrato": 7460,
+        "bytes": 902102,
         "dias_naturales_ultimo_dato_a_sonda": 0,
         "fecha_publicacion_mediana_menos_fecha_dias": 1.0
       }
     },
-    "descarga": {}
+    "descarga": {
+      "bbk:BBSIS.D.I.ZST.ZI.EUR.S1311.B.A604.R10XX.R.A.A._Z._Z.A": {
+        "estado": "ok",
+        "bytes": 902102,
+        "segundos": 1.16,
+        "ruta": "<corpus>/mercados_series/crudo/bundesbank/bbk_BBSIS.D.I.ZST.ZI.EUR.S1311.B.A604.R10XX.R.A.A._Z._Z.A.csv"
+      }
+    }
   },
   "notas": [
     "vintage 'unico': series de mercado/política monetaria sin revisiones",
     "huecos de la fuente (festivos, '.') descartados: no se inventan filas"
   ],
-  "fecha_sonda": "2026-12-23"
+  "fecha_sonda": "2026-12-28"
 }

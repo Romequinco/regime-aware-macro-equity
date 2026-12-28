@@ -71,8 +71,9 @@ import pandas as pd
 import requests
 
 try:
-    from . import contrato
+    from . import caducidad, contrato
 except ImportError:  # ejecutado como script desde la carpeta examen/
+    import caducidad  # type: ignore[no-redef]
     import contrato  # type: ignore[no-redef]
 
 ID_HICP = "eurostat:HICP_EMP.EA"
@@ -130,9 +131,10 @@ def _get(url: str, params: dict[str, Any] | None = None, *, timeout: int = 180, 
     """GET con caché por petición (``no_eeuu/<sub>/<hash>``), pausa por host y User-Agent genérico."""
     completa = url + ("?" + urlencode(sorted((params or {}).items())) if params else "")
     destino = carpeta() / sub / hashlib.sha256(completa.encode()).hexdigest()[:16]
-    if destino.exists() and destino.stat().st_size > 0:
-        REGISTRO["cache"] += 1
-        return destino.read_bytes()
+    return caducidad.con_cache(destino, sub, lambda: _pedir(url, params, completa, destino, timeout, intentos), REGISTRO)
+
+
+def _pedir(url: str, params: dict[str, Any] | None, completa: str, destino: Path, timeout: int, intentos: int) -> bytes:
     host = urlparse(url).netloc
     error: Exception | None = None
     for k in range(intentos):

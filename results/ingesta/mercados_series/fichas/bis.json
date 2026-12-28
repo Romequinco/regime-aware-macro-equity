@@ -13,69 +13,75 @@
   "coste": "0 €",
   "licencia_y_terminos": "BIS: reutilización libre citando la fuente (términos de uso de bis.org)",
   "cobertura_inicio": "1945-01-01",
-  "cobertura_fin": "2026-10-01",
+  "cobertura_fin": "2026-11-01",
   "frecuencia": "mensual (CBPOL, EER) y trimestral (brecha de crédito, DSR)",
-  "retraso_publicacion": "sin vintages ni hora: lag fijo conservador desde el fin del periodo WS_CBPOL 7D, WS_CREDIT_GAP 6M, WS_DSR 6M, WS_EER 1M; retraso observado mínimo medido 20 días",
+  "retraso_publicacion": "sin vintages ni hora: lag fijo conservador desde el fin del periodo WS_CBPOL 7D, WS_CREDIT_GAP 6M, WS_DSR 6M, WS_EER 1M; retraso observado mínimo medido 28 días",
   "formato": "csv (SDMX)",
-  "volumen_estimado": "12268 observaciones en 35 series",
+  "volumen_estimado": "12274 observaciones en 35 series",
   "limites": "sin clave; 1 petición/s por cortesía; una petición por flujo",
-  "estado_sonda": "ok",
+  "estado_sonda": "parcial",
   "mediciones": {
     "cobertura_inicio": "1945-01-01",
-    "cobertura_fin": "2026-10-01",
+    "cobertura_fin": "2026-11-01",
     "series": 35,
-    "observaciones": 12268,
-    "retraso_observado_dias_min": 20,
-    "retraso_observado_dias_mediana": 234.0,
+    "observaciones": 12274,
+    "retraso_observado_dias_min": 28,
+    "retraso_observado_dias_mediana": 272.0,
     "lag_aplicado_dias_mediana": 31.0,
     "por_flujo": {
       "WS_CBPOL": {
         "series": 9,
         "inicio": "1945-01-01",
-        "fin": "2026-10-01",
-        "retraso_observado_dias_min": 20,
+        "fin": "2026-11-01",
+        "retraso_observado_dias_min": 28,
         "lag_aplicado": "7D"
       },
       "WS_CREDIT_GAP": {
         "series": 9,
         "inicio": "1957-10-01",
         "fin": "2026-01-01",
-        "retraso_observado_dias_min": 234,
+        "retraso_observado_dias_min": 272,
         "lag_aplicado": "6M"
       },
       "WS_DSR": {
         "series": 8,
         "inicio": "1999-01-01",
         "fin": "2026-01-01",
-        "retraso_observado_dias_min": 234,
+        "retraso_observado_dias_min": 272,
         "lag_aplicado": "6M"
       },
       "WS_EER": {
         "series": 9,
         "inicio": "1994-01-01",
         "fin": "2026-10-01",
-        "retraso_observado_dias_min": 20,
+        "retraso_observado_dias_min": 58,
         "lag_aplicado": "1M"
       }
     },
-    "errores": {},
+    "errores": {
+      "WS_CBPOL": "HTTPError: 503 en https://stats.bis.org/api/v1/data/WS_CBPOL/M.US+XM+DE+FR+IT+GB+JP+CA+CN/all (no se esquiva)",
+      "WS_CREDIT_GAP": "HTTPError: 503 en https://stats.bis.org/api/v1/data/WS_CREDIT_GAP/Q.US+XM+DE+FR+IT+GB+JP+CA+CN.P.A.C/all (no se esquiva)",
+      "WS_DSR": "HTTPError: 503 en https://stats.bis.org/api/v1/data/WS_DSR/Q.US+XM+DE+FR+IT+GB+JP+CA+CN.P/all (no se esquiva)",
+      "WS_EER": "HTTPError: 503 en https://stats.bis.org/api/v1/data/WS_EER/M.R.B.US+XM+DE+FR+IT+GB+JP+CA+CN/all (no se esquiva)"
+    },
     "bytes": {
-      "WS_CBPOL": 103574,
-      "WS_CREDIT_GAP": 46946,
-      "WS_DSR": 17254,
-      "WS_EER": 83366
+      "WS_CBPOL": null,
+      "WS_CREDIT_GAP": null,
+      "WS_DSR": null,
+      "WS_EER": null
     },
     "segundos": {
-      "WS_CBPOL": 0.77,
-      "WS_CREDIT_GAP": 1.02,
-      "WS_DSR": 1.61,
-      "WS_EER": 0.91
+      "WS_CBPOL": null,
+      "WS_CREDIT_GAP": null,
+      "WS_DSR": null,
+      "WS_EER": null
     }
   },
   "notas": [
     "sin vintages: brecha de crédito, DSR y EER se cargan con el último valor y la nota de revisable",
+    "tipos oficiales: el fichero completo de data.bis.org cubre los meses que la API no dé (nota en cada dato)",
     "zona euro = XM; China sin DSR en el BIS si la descarga no la trae (ver por_flujo)",
     "ids bis:<flujo>.<clave SDMX>; fecha_referencia = inicio del periodo"
   ],
-  "fecha_sonda": "2026-11-20"
+  "fecha_sonda": "2026-12-28"
 }

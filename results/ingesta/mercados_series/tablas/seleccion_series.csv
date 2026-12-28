@@ -344,6 +344,7 @@ fred:IORB,fred_alfred,diaria,activa,B,2021-07-30,False,False,queda,unica,unica,q
 fred:IPMAN,fred_alfred,mensual,activa,A,1972-03-01,True,False,queda,unica,unica,queda: sin alias,,,,False,,no fiable,,2007-12-14,,
 fred:IQ,fred_alfred,mensual,activa,A,1983-11-01,True,False,queda,unica,unica,queda: sin alias,,,,False,,no fiable,,2010-03-16,,
 fred:IR,fred_alfred,mensual,activa,A,1982-11-01,True,False,queda,unica,unica,queda: sin alias,,,,False,,no fiable,,2010-03-16,,
+fred:IRLTLT01AUM156N,fred_alfred,mensual,activa,,,,,queda,unica,alta_2026_12,"alta 2026-12-28: bono australiano a 10 años, media mensual, al congelarse la diaria rba:FCMYGBAG10D",,,,False,,,,,,
 fred:IRLTLT01USM156N,fred_alfred,mensual,duplicada,A,1953-06-01,True,False,alias,alias,catalogo_duplicada,catálogo: duplicada de fred:GS10,fred:GS10,,fred:GS10,True,aceptado E1 (F4): shiller:LONGRATE tiene 82.2 años más de historia con peor nivel (C frente a A),no fiable,,2013-06-03,,
 fred:ISRATIO,fred_alfred,mensual,activa,A,1948-04-01,True,True,queda,unica,unica,queda: sin alias,,,,False,,,,,,
 fred:JHDUSRGDPBR,fred_alfred,trimestral,activa,A,1968-07-01,True,False,queda,unica,unica,queda: sin alias,,,,False,,,,,,
@@ -875,7 +876,7 @@ ofr:FSI_FUNDING,ofr_fsi,diaria,activa,C,2000-01-08,True,False,fuera,,revision_ex
 ofr:FSI_US,ofr_fsi,diaria,activa,C,2000-01-08,True,False,fuera,,revision_externa_2026_12,"revisión externa (C1, 2026-12-23): fuera, fuga de revisiones sin solución. OFR: sin ediciones antiguas y la descarga da 403",,,,False,,,,,tema2,
 ofr:FSI_VOLATILITY,ofr_fsi,diaria,activa,C,2000-01-08,True,False,fuera,,revision_externa_2026_12,"revisión externa (C1, 2026-12-23): fuera, fuga de revisiones sin solución. OFR: sin ediciones antiguas y la descarga da 403",,,,False,,,,,tema2,
 philly:ROUTPUT,philly_rtdsm,trimestral,activa,A,1965-12-01,True,True,fuera,,saneado_P10_parada_antes_de_2016,saneado P10: parada o retirada y acaba antes de 2016-01-01 (último dato 1991-07-01): no cubre la ventana 2016-2026,,,fred:A191RL1Q225SBEA,False,,,,,,
-rba:FCMYGBAG10D,rba,diaria,activa,C,1995-01-04,True,False,queda,unica,unica,queda: sin alias,,,,False,,no medible,mercado_diario,,,
+rba:FCMYGBAG10D,rba,diaria,activa,C,1995-01-04,True,False,queda,unica,unica,queda: sin alias,,,,False,,no medible,mercado_diario,,,"serie congelada el 2026-12-28 (el banco central no deja descargarla): no se actualiza; la media mensual sigue en fred:IRLTLT01AUM156N, que no es comparable día a día"
 rba:FIRMMCRTD,rba,diaria,activa,C,1990-08-03,True,False,queda,unica,unica,queda: sin alias,,,,False,,no medible,mercado_diario,,,
 shiller:CAPE,shiller,mensual,activa,C,1881-03-01,True,False,fuera,,revision_externa_2026_12,"revisión externa (C1, 2026-12-23): fuera, fuga de revisiones sin solución. Shiller: sin ediciones antiguas alcanzables (la Wayback Machine corta la conexión)",,,shiller:P,False,,,,,,
 shiller:CPI,shiller,mensual,activa,C,1871-03-01,True,False,fuera,,revision_externa_2026_12,"revisión externa (C1, 2026-12-23): fuera, fuga de revisiones sin solución. Shiller: sin ediciones antiguas alcanzables (la Wayback Machine corta la conexión)",,,fred:CPIAUCSL,False,aceptado E1 (F4): shiller:CPI tiene 99.9 años más de historia con peor nivel (C frente a A); gw:M.infl tiene 56.5 años más de historia con peor nivel (C frente a A),,,,,

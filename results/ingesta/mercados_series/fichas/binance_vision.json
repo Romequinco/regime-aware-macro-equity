@@ -12,9 +12,9 @@
   "coste": "0 €",
   "licencia_y_terminos": "CC BY-NC-SA 4.0 (Binance Vision): uso no comercial con atribución; solo local",
   "cobertura_inicio": "2017-08-17",
-  "cobertura_fin": "2026-09-30",
+  "cobertura_fin": "2026-11-30",
   "frecuencia": "diaria (vela UTC), un ZIP por mes",
-  "retraso_publicacion": "medido con Last-Modified de 220 ZIP mensuales: mediana 10.03 días tras el fin de mes (mín 0.16, máx 1390.48; desde 2023, mediana 4.62); solo control, no entra en el TimeGate",
+  "retraso_publicacion": "medido con Last-Modified de 224 ZIP mensuales: mediana 9.31 días tras el fin de mes (mín 0.16, máx 1390.48; desde 2023, mediana 4.62); solo control, no entra en el TimeGate",
   "formato": "zip con CSV sin cabecera (open_time en ms hasta 2024, en µs desde 2025)",
   "volumen_estimado": "unos 3 KB por ZIP mensual; < 1 MB por símbolo",
   "limites": "1 pet/s por host; robots.txt permite la descarga",
@@ -22,98 +22,99 @@
   "mediciones": {
     "simbolos": {
       "BTCUSDT": {
-        "velas": 3332,
+        "velas": 3393,
         "cobertura": [
           "2017-08-17",
-          "2026-09-30"
+          "2026-11-30"
         ],
         "dias_sin_vela": 0,
         "ejemplos_sin_vela": []
       },
       "ETHUSDT": {
-        "velas": 3332,
+        "velas": 3393,
         "cobertura": [
           "2017-08-17",
-          "2026-09-30"
+          "2026-11-30"
         ],
         "dias_sin_vela": 0,
         "ejemplos_sin_vela": []
       }
     },
+    "retraso_last_modified": {
+      "n": 224,
+      "mediana_dias": 9.31,
+      "min_dias": 0.16,
+      "max_dias": 1390.48,
+      "mediana_dias_desde_2023": 4.62
+    },
+    "meses_sin_fichero": [],
     "comparacion_con_coinbase": {
       "BTC-USD": {
-        "sesiones_comunes": 3332,
+        "sesiones_comunes": 3393,
         "solo_coinbase_en_periodo_comun": 0,
         "solo_binance_en_periodo_comun": 0,
         "desde": "2017-08-17",
-        "hasta": "2026-09-30",
+        "hasta": "2026-11-30",
         "close": {
-          "mediana_abs_pb": 5.53,
-          "p95_abs_pb": 93.65,
-          "mediana_pb": -1.46,
+          "mediana_abs_pb": 5.71,
+          "p95_abs_pb": 91.79,
+          "mediana_pb": -1.33,
           "max_abs_pb": 1177.97,
           "sesion_max": "2017-12-23",
           "sesiones_mas_de_100_pb": 157,
           "desde_2020": {
-            "sesiones": 2465,
-            "mediana_abs_pb": 4.12,
-            "p95_abs_pb": 17.12
+            "sesiones": 2526,
+            "mediana_abs_pb": 4.21,
+            "p95_abs_pb": 17.21
           }
         },
         "open": {
-          "mediana_abs_pb": 5.58,
-          "p95_abs_pb": 95.49,
-          "mediana_pb": -1.41,
+          "mediana_abs_pb": 5.71,
+          "p95_abs_pb": 92.31,
+          "mediana_pb": -1.28,
           "max_abs_pb": 1177.97,
           "sesion_max": "2017-12-24",
           "sesiones_mas_de_100_pb": 155,
           "desde_2020": {
-            "sesiones": 2465,
-            "mediana_abs_pb": 4.11,
-            "p95_abs_pb": 17.12
+            "sesiones": 2526,
+            "mediana_abs_pb": 4.23,
+            "p95_abs_pb": 17.26
           }
         }
       },
       "ETH-USD": {
-        "sesiones_comunes": 3332,
+        "sesiones_comunes": 3393,
         "solo_coinbase_en_periodo_comun": 0,
         "solo_binance_en_periodo_comun": 0,
         "desde": "2017-08-17",
-        "hasta": "2026-09-30",
+        "hasta": "2026-11-30",
         "close": {
-          "mediana_abs_pb": 5.67,
-          "p95_abs_pb": 98.31,
-          "mediana_pb": -1.15,
+          "mediana_abs_pb": 5.8,
+          "p95_abs_pb": 96.26,
+          "mediana_pb": -1.03,
           "max_abs_pb": 1261.74,
           "sesion_max": "2017-12-23",
           "sesiones_mas_de_100_pb": 161,
           "desde_2020": {
-            "sesiones": 2465,
-            "mediana_abs_pb": 3.92,
-            "p95_abs_pb": 17.0
+            "sesiones": 2526,
+            "mediana_abs_pb": 4.06,
+            "p95_abs_pb": 17.09
           }
         },
         "open": {
-          "mediana_abs_pb": 5.57,
-          "p95_abs_pb": 99.01,
-          "mediana_pb": -1.11,
+          "mediana_abs_pb": 5.71,
+          "p95_abs_pb": 97.42,
+          "mediana_pb": -0.97,
           "max_abs_pb": 1261.4,
           "sesion_max": "2017-12-24",
           "sesiones_mas_de_100_pb": 164,
           "desde_2020": {
-            "sesiones": 2465,
-            "mediana_abs_pb": 4.02,
-            "p95_abs_pb": 17.0
+            "sesiones": 2526,
+            "mediana_abs_pb": 4.11,
+            "p95_abs_pb": 17.1
           }
         }
       }
-    },
-    "retraso_last_modified": {
-      "n": 220,
-      "mediana_dias": 10.03,
-      "min_dias": 0.16,
-      "max_dias": 1390.48,
-      "mediana_dias_desde_2023": 4.62
     }
   },
   "notas": [
@@ -122,5 +123,5 @@
     "No se comprueban los .CHECKSUM de Binance; se guarda el sha256 propio de cada ZIP",
     "Retraso: los meses anteriores a la apertura de Binance Vision (2021) se subieron después (Last-Modified de hasta años): la mediana desde 2023 es la representativa"
   ],
-  "fecha_sonda": "2026-11-20"
+  "fecha_sonda": "2026-12-28"
 }

@@ -157,6 +157,36 @@ def test_t1_b4_tabla_bce_completa_y_cache(tmp_path):
     pd.testing.assert_frame_equal(df, df2)
 
 
+def test_t1_b4_bce_sin_valid_from_sigue_desde_el_ultimo_historial(tmp_path):
+    """El BCE deja de dar VALID_FROM: lo de antes no cambia y lo nuevo se ve desde su descarga, nunca antes."""
+    sid, clave = "ecb:HICP.M.U2.N.000000.4D0.ANR", "HICP.M.U2.N.000000.4D0.ANR"
+    antes, _ = bce.tabla_bce(bce.ClienteBce(transporte=transporte_bce, carpeta=tmp_path, hoy="2026-10-13"))
+
+    def sin_fechas(ultimo: str):
+        def t(url: str, params: dict) -> str:
+            if params.get("includeHistory") == "true" and "/HICP/M.U2.N.000000" in url:
+                return "\n".join([CAB_DATOS, f"{clave},M,2009-12,", f"{clave},M,2010-01,1.0", f"{clave},M,2026-09,2.1",
+                                  f"{clave},M,2026-11,{ultimo}"])
+            return transporte_bce(url, params)
+        return t
+    def pasada(dia: str, ultimo: str) -> pd.DataFrame:
+        with pytest.warns(UserWarning, match="sin VALID_FROM"):
+            df, med = bce.tabla_bce(bce.ClienteBce(transporte=sin_fechas(ultimo), carpeta=tmp_path, hoy=dia))
+        assert med["series"][sid]["aviso"] == bce.AVISO_SIN_VALID_FROM
+        return df[df["serie"] == sid].reset_index(drop=True)
+
+    t = pasada("2026-12-28", "3.0")
+    viejas = antes[antes["serie"] == sid].reset_index(drop=True)
+    pd.testing.assert_frame_equal(t[t["vintage"] < "2026-12"].reset_index(drop=True), viejas)
+    nuevas = t[t["vintage"] >= "2026-12"]
+    assert list(zip(nuevas["fecha_referencia"].dt.strftime("%Y-%m"), nuevas["valor"])) == [("2026-09", 2.1), ("2026-11", 3.0)]
+    assert (nuevas["fecha_publicacion"] == pd.Timestamp("2026-12-29")).all() and nuevas["nota"].str.contains("2026-12-28").all()
+    # el mes siguiente se acumula: solo la revisión, y lo del mes anterior conserva su fecha
+    t2 = pasada("2027-01-28", "3.5")
+    pd.testing.assert_frame_equal(t2[t2["vintage"] < "2027"].reset_index(drop=True), t)
+    assert t2[t2["vintage"] >= "2027"]["valor"].tolist() == [3.5]
+
+
 def test_t1_b4_include_history_sin_versiones_multiples(tmp_path):
     cli = bce.ClienteBce(transporte=transporte_bce, carpeta=tmp_path, hoy="2026-10-13")
     r = bce.medir_include_history(cli, "HICP/M.U2.N.000000.4D0.ANR")

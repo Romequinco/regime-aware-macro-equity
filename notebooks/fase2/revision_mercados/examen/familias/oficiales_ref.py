@@ -25,7 +25,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from .. import contrato, universo
+from .. import caducidad, contrato, muestra_eeuu, universo
 from .. import muestra_no_eeuu as mu
 from ..examen_serie import _sd_robusta, revision_variacion
 from ..motivos import Motivo
@@ -80,7 +80,6 @@ def equivalentes_alfred(id_: str) -> list[str]:
 def alfred_versiones(alfred_id: str, corte: pd.Timestamp = contrato.CORTE_MUESTRA) -> pd.DataFrame:
     """ALFRED (formulario público, ``muestra_eeuu.tiempo_real``, caché ``alfred/<ID>/`` compartida):
     ``fecha_referencia, fecha_vintage, valor`` y ``attrs['inicio']`` (primera vintage: carga la historia)."""
-    from .. import muestra_eeuu
     tr = muestra_eeuu.tiempo_real(alfred_id, corte)
     tr = tr[~tr["ausente"]]
     v = pd.DataFrame({"fecha_referencia": tr["date"].to_numpy(), "fecha_vintage": tr["realtime_start"].to_numpy(),
@@ -624,7 +623,7 @@ def referencia_otras(id_: str, tabla: pd.DataFrame, corte: pd.Timestamp) -> Refe
     p = _primeras(t)
     sd = _sd_var(t, corte)
     # --- referencias de valor (ALFRED, archivo del WDI) y de fecha (notas de prensa, ALFRED, WDI)
-    refs_valor: list[tuple[str, pd.DataFrame, bool, float]] = []
+    refs_valor: list[tuple[str, pd.DataFrame, bool, float, pd.Timestamp | None]] = []
     alfred_fechas = pd.Series(dtype="datetime64[ns]")
     errores = []
     for aid, transf, nota in _ALFRED.get(id_, []):
@@ -636,7 +635,8 @@ def referencia_otras(id_: str, tabla: pd.DataFrame, corte: pd.Timestamp) -> Refe
                 vv.attrs["inicio"] = v.attrs["inicio"]
                 # tasa recalculada con un índice redondeado a 2 decimales: hasta una unidad del último decimal de
                 # diferencia con la tasa oficial es redondeo, no revisión
-                refs_valor.append((f"ALFRED {aid} ({nota})", vv, transf == "nivel", 0.1 if transf == "yoy12" else 0.0))
+                refs_valor.append((f"ALFRED {aid} ({nota})", vv, transf == "nivel", 0.1 if transf == "yoy12" else 0.0,
+                                   muestra_eeuu.descargada(aid)))
         except Exception as e:  # noqa: BLE001 — sin copia en ALFRED: se informa
             errores.append(f"ALFRED {aid}: {e!r}"[:150])
     wdi = None
@@ -644,15 +644,18 @@ def referencia_otras(id_: str, tabla: pd.DataFrame, corte: pd.Timestamp) -> Refe
         w = of.wdi_versiones_largas(id_)
         if len(w):
             w.attrs["inicio"] = w["fecha_vintage"].min()
-            refs_valor.insert(0, ("archivo del WDI (ediciones, fecha = día 1 del mes siguiente)", w, False, 0.0))
+            refs_valor.insert(0, ("archivo del WDI (ediciones, fecha = día 1 del mes siguiente)", w, False, 0.0,
+                                  of.dia_versiones_wdi()))
             wdi = w.groupby("fecha_referencia")["fecha_vintage"].min()
             wdi = wdi[wdi > w["fecha_vintage"].min()]
     exacta = _muestras_lags(_LAGS_EXACTAS.get(id_))
     fecha_ref = wdi if wdi is not None and len(wdi) else alfred_fechas
     nombre_fecha = "archivo del WDI" if wdi is not None and len(wdi) else "ALFRED"
     d = _fechas(p, fr, exacta=exacta, alfred=fecha_ref, cota=None, nombre_alfred=nombre_fecha) if fr in FIN else None
-    fugas = [(nombre, _fuga(t, ref, corte, relativa=rel, holgura=h)) for nombre, ref, rel, h in refs_valor]
-    if any(rel for _, _, rel, _ in refs_valor):   # la fuga de un índice va en variación: sd de esa variación
+    # lo publicado desde que se bajó cada referencia no se juzga con ella: se cuenta
+    fugas = [(nombre, _fuga(t if bajada is None else t[t["fecha_publicacion"] < bajada], ref, corte, relativa=rel, holgura=h))
+             for nombre, ref, rel, h, bajada in refs_valor]
+    if any(rel for _, _, rel, _, _ in refs_valor):   # la fuga de un índice va en variación: sd de esa variación
         sd = _sd_robusta(fugas[0][1]["valor"])
     camino = _segundo_camino(id_, t)
     cat = _catalogo(id_, t, meta)
@@ -674,6 +677,9 @@ def referencia_otras(id_: str, tabla: pd.DataFrame, corte: pd.Timestamp) -> Refe
             m["ref_fuente"] = (m.get("ref_fuente", "") + "; valor: " if m.get("ref_fuente") else "valor: ") + nombre_ref
             fv = _metricas_fuga(f, sd, ventana)
             m |= fv
+            bajada = refs_valor[0][-1]
+            m |= caducidad.metricas(caducidad.sin_juzgar(t, bajada, corte), bajada, ventana)
+            mot += caducidad.motivo(m)
             if len(fugas) > 1:     # segunda referencia de valor: el mismo cálculo, con prefijo
                 fv2 = _metricas_fuga(fugas[1][1], sd, ventana)
                 m |= {f"x2_{k}": v for k, v in fv2.items()} | {"x2_ref": fugas[1][0]}

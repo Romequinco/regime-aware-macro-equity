@@ -1,1 +1,2 @@
 id,nombre,clase,mercado,semaforo,motivos_nuevos,importancia,desde,hasta,aviso_lista
+RKT,"Rocket Companies, Inc. (RKT)",accion,XNYS,ámbar,PICO_AISLADO: 1 saltos > 50 % que no persisten y se mantienen (posible pico sin corregir),0,2020-08-06,2026-12-24,

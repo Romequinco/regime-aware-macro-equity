@@ -8,4 +8,4 @@
 #
 # Regla: el último día con cierre completo de todas las fuentes que entran (en G2, el último viernes antes de las
 # descargas). La base curada y los precios curados no llevan nada con fecha_publicacion posterior.
-corte: "2026-11-13"
+corte: "2026-12-24"

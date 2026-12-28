@@ -57,16 +57,17 @@ python -m ingesta.mercados_series refrescar --corte 2026-12-11 --desde curar # r
 python -m ingesta.mercados_series curar --corte 2026-11-20                   # solo una pieza, con otro corte
 ```
 
-Cuando el refresco se da por bueno, se cambia la fecha en `config/corte.yaml` y se hace commit.
+Para la actualización de cada mes se usa la orden completa, que incluye esto y cambia sola `config/corte.yaml`:
+[Actualización mensual](#actualización-mensual). `refrescar` sirve para rehacer una parte.
 
 Las tablas `seleccion_series.csv`, `seleccion_precios.csv` y `seleccion_resumen.csv` se rehacen desde la lista curada
 vigente, **sin reescribirla**, con `python -m ingesta.mercados_series.seleccion --solo-tablas`
 (`test_seleccion_tablas.py` falla si se desfasan). Sin `--solo-tablas`, `seleccion` reescribe `lista_curada.yaml` desde
 cero y borra las decisiones del saneado: solo dentro de `refrescar --reseleccionar`.
 
-**Mantenimiento mensual (saneado P14): recordatorio, a mano, el primer día hábil de cada mes.** Lo que no se
-recupera si nadie lo descarga a tiempo: las ediciones mensuales de Ken French, Shiller, Goyal-Welch y OFR (cada fuente
-reescribe su fichero) y el FRED vivo.
+**Lo que se pierde si nadie lo descarga cada mes (saneado P14):** las ediciones mensuales de Ken French, Shiller,
+Goyal-Welch y OFR (cada fuente reescribe su fichero) y el FRED vivo. La [actualización mensual](#actualización-mensual) ya
+lo baja; si un mes no se hace, basta con esto:
 
 ```bash
 python -m ingesta.mercados_series refrescar --mensual   # = descargar-fred-vivo + académicas --archivar
@@ -142,7 +143,7 @@ legal hoy; las que dependen de una decisión posterior lo dicen.
 |---|---|---|---|---|
 | L1 | **Precios solo de Yahoo** (F3; sin EODHD, Tiingo ni WRDS) | Términos de uso personal y `robots.txt` restrictivo: los datos solo están en el PC y en el bucket privado del equipo. As-traded reconstruido (se deshace el ajuste por split de yfinance) | Todos los tickers menos los 2 de Coinbase | `licencia` del catálogo |
 | L2 | **Sesgo de supervivencia del S&P 500**: resuelto dentro del índice desde el 2026-12-27 con el [S&P 500 histórico](#sp-500-histórico) | Hay precio de casi todos los miembros de cada fecha. Fuera del S&P 500 sigue el sesgo, y elegir acciones sabiendo cómo acabaron también lo crea | Cobertura del 99,98 % de los días-miembro (con Yahoo, 67,4 %); usar los miembros de hoy infla la rentabilidad 7,3 p. p./año (`tablas/sp500_sesgo_supervivencia.csv`, P05; la medida anterior, 5,6, en `…_yahoo.csv`) | Aviso «FUENTE DE RESERVA» si faltan las tablas |
-| L3 | **S&P 500 sin cambios tras el 2026-08-18** (P27) | KVUE, WBD y PSKY siguen como miembros abiertos | 5 cambios listados en `estado_3b.CAMBIOS_SP500_POSTERIORES` | — |
+| L3 | **La composición del S&P 500 une dos ficheros de fja05680** | El autor retiró el antiguo en diciembre de 2026 y rehízo la historia con otros tickers. Hasta el 2026-08-18 vale el antiguo (commit fijo, sha256 comprobado): lo publicado no cambia. Después, el nuevo, que se baja en cada pasada | Si los dos no coinciden en el empalme, o la fuente retrocede, la descarga falla y no cambia nada | — |
 | L4 | **Fuera de EE. UU., solo la composición de hoy** de 10 índices (sin Nikkei 225 ni Ibovespa) | Sesgo de supervivencia total en las acciones no estadounidenses | 633 acciones; la pertenencia solo cuenta desde la foto (2026-10-13) | `buscar_series` no las da por «componente del …» antes de esa fecha |
 | L5 | **UCITS con la historia recortada** | Las réplicas europeas empiezan tarde | 45 UCITS: empiezan entre 2008 y 2019 (mediana, 2014); a 16 les falta historia desde su lanzamiento | `avisos` («historia recortada») |
 | L6 | **USD antes de 1999** | Sin fixing del BCE: los precios en otra divisa no se convierten | Esas sesiones salen `NaN` con aviso; el índice amplio del dólar empieza en 2006 | Aviso de `get_precios` |
@@ -151,7 +152,7 @@ legal hoy; las que dependen de una decisión posterior lo dicen.
 | L9 | **Lo anterior a ALFRED o a la primera edición se ve tarde** | Desde la revisión externa (C1, C2) no queda ninguna serie revisable servida con el valor de hoy: las que no tenían versiones salieron (French diario, Shiller, Goyal-Welch, OFR, Eurostat y BIS) y lo anterior al primer vintage se ve desde ese vintage. Excepción declarada: 22 cierres de mercado que casi no se corrigen (C2-B) conservan la fecha de la regla con el valor del primer vintage | 91 series con datos antes de 2006 no se ven hasta después de 2007-03 (`c2_visibles_tarde.csv` de la revisión) | Aviso de `get_serie` |
 | L10 | **Fechas por regla, no medidas** | La fecha de publicación es conservadora (casi siempre retrasa) | `lag_fijo` 0,89 % de las filas, «fecha no medible» 7,66 %, tramo conservador 3,13 %; `disponible_utc` vacío (solo se sabe el día) en el 11,13 % | Avisos de `get_serie`; `retraso_tipico_dias` del catálogo es un valor fijo, orientativo |
 | L11 | **Horas de hoy aplicadas hacia atrás** | Una publicación antigua pudo salir a otra hora | 30 mercados con `verificado: false` (ver «Deudas pendientes») | — |
-| L12 | **Fuentes bloqueadas** | www.imf.org (403: 34 ediciones del WEO) y BoE IADB (`robots.txt`; las curvas del BoE dan 403 desde la sesión de la revisión). La API del Bundesbank pide un control antirrobots desde el PC (2026-12-23): su CSV (`lang=de`) se baja a mano con el navegador a `crudo/bundesbank/`; sdmx.oecd.org da 403 a las referencias del examen y la OFR salió de la curada | — | `avisos` de las series afectadas |
+| L12 | **Fuentes bloqueadas** | www.imf.org (403: 34 ediciones del WEO) y BoE IADB (`robots.txt`; las curvas del BoE dan 403 desde la sesión de la revisión). El Bund ya no es una de ellas: sale de la API oficial del Bundesbank con su cabecera `Accept` (con `?format=csv` pide un control antirrobots, que no se salta); el Banco de Australia da 403 desde el 2026-12-28: su tipo oficial sigue con el fichero completo del BIS (`data.bis.org`, que también cubre los tipos oficiales si la API del BIS cae) y su bono diario queda congelado, con la media mensual `fred:IRLTLT01AUM156N` como serie aparte; el `robots.txt` del Banco de Canadá también da 403, pero su API pública Valet se usa como única excepción autorizada (`comun.http.API_CON_ROBOTS_403`); sdmx.oecd.org da 403 a las referencias del examen y la OFR salió de la curada; el BCE ya no da la fecha de cada versión en sus 4 series con historial (HICP, paro y PIB): sigue el último historial archivado y lo nuevo se ve desde su descarga | — | `avisos` de las series afectadas |
 | L13 | **Cobertura fuera de EE. UU.** | Volatilidad, valoración, factores, condiciones financieras y vivienda solo de EE. UU.; sin VSTOXX, sin el CISS del BCE y sin actividad «dura» de China (solo el CLI de la OCDE); emergentes, 3 series anuales. La macro de la zona euro con vintages reales se limita a PIB, HICP general y paro (RTD del BCE, desde 2001); de Alemania, Francia, Italia y Reino Unido, el PIB anual del Banco Mundial, el paro y el IPC de la OCDE (el IPC de Francia e Italia acaba en diciembre de 2025 y el de Japón, en abril de 2022) | La mayoría de las 410 series son de EE. UU. | — |
 | L14 | **Volumen provisional** de la última sesión descargada | El volumen puede cambiar al día siguiente | 408 velas descargadas el mismo día | — |
 | L15 | **Metadatos con la foto de hoy** | Nombres de hoy, no los de cada fecha, en empresas (SEC), índices y ETF («Invesco QQQ» en 2005), y avisos calculados con toda la historia («historia recortada», «serie sospechosa», «huecos largos», «correlación baja» de los UCITS) | 641 de 1.274 acciones con nombre de la SEC | `nombre` y `avisos` de `buscar_series` |
@@ -316,6 +317,14 @@ calendario de la NYSE (P21). El almacén tolera revisiones OHLC aisladas de Yaho
 conserva lo guardado y se apunta, P06). La lista curada se marca con `python -m
 ingesta.mercados_series.saneado_precios marcar-lista` (solo las entradas de precios que cambian).
 
+**Splits que Yahoo da y no aplica.** A veces Yahoo apunta un split o una escisión y no ajusta sus precios anteriores; al
+deshacer un ajuste que no existe, cambiaría toda la historia y el almacén rechaza el valor. `sin_ajuste_fantasma`
+([`proveedores/yahoo.py`](proveedores/yahoo.py)) lo corrige solo si, al quitar ese evento, todo lo guardado coincide. Si
+la sesión ya estaba guardada sin split, el evento se ignora (`IB01.L`, 2021-07-26). Si es posterior a lo guardado, tiene
+que estar confirmado con su fuente en [`config/eventos_confirmados.yaml`](config/eventos_confirmados.yaml) (`IP`,
+escisión de DS Smith, 2026-12-07); si no, el valor no avanza y sale en el informe de la pasada. También quita el redondeo
+que deja un factor con decimales (`000120.KS`, 1,057157 el 2026-12-17: diferencias de 0,3 millonésimas).
+
 ## Catálogo de series (bloque 2)
 
 [`config/catalogo_series.yaml`](config/catalogo_series.yaml) es la única fuente de verdad de las series del
@@ -408,7 +417,7 @@ la aplican. Recuentos en `solo_anadir` del resumen de la orden.
 
 | cargador | qué aporta | estado |
 |---|---|---|
-| [`fuentes.alfred`](fuentes/alfred.py) | vintages exactos de ALFRED de las 162 series `vintage_exacto`, las 161 del bloque 3 y `fred:AAA` (empleo, precios, PIB, crédito, encuestas, índices de estrés y de recesión...) | hecho (bloque 3); ficha `alfred_vintages` |
+| [`fuentes.alfred`](fuentes/alfred.py) | vintages exactos de ALFRED de las 163 series `vintage_exacto`: las 161 del bloque 3, `fred:AAA` y `fred:IRLTLT01AUM156N` (empleo, precios, PIB, crédito, encuestas, índices de estrés y de recesión...) | hecho (bloque 3); ficha `alfred_vintages` |
 | [`fuentes.fred`](fuentes/fred.py) | FRED como fuente viva: las 80 series de FRED que no van por ALFRED (H.15, H.10, Moody's, NY Fed, Cboe en FRED, OAS de ICE BofA...), con su regla y las excepciones medidas; descarga incremental | hecho (bloque 3); fichas `fred_alfred`, `ice_bofa_oas` |
 | [`fuentes.academicos`](fuentes/academicos.py) | Ken French, Shiller (CAPE, tipo largo, P, D, E, CPI) y Goyal-Welch con vintage por edición (`AAAA-MM`); OFR FSI con la última edición | hecho; fichas `ken_french`, `shiller`, `goyal_welch`, `ofr_fsi`, `jst_macrohistory` |
 | [`fuentes.fase1`](fuentes/fase1.py) | `data/raw` de la Fase 1: solo lo que no está en FRED (índices de yfinance, datahub) y respaldo de FRED si no trae filas | hecho; ficha `fase1_raw` |
@@ -483,7 +492,7 @@ uso académico con cita; JST, CC BY-NC-SA 4.0 (campo `licencia` del catálogo).
 
 ## Vintages (bloque 3)
 
-**Qué hay.** Las 161 series de `tablas/alfred_lista_propuesta.csv` (aprobada) se cargan con TODAS sus vintages de
+**Qué hay.** Las 163 series de `tablas/alfred_lista_propuesta.csv` (aprobada) se cargan con TODAS sus vintages de
 ALFRED ([`fuentes.alfred`](fuentes/alfred.py)): `series/observations` con `output_type=1` y tiempo real completo,
 paginado (cada fila de ALFRED es un periodo de validez: solo valores nuevos o revisados). En la base: 7,19 millones
 de filas de 161 series, unas 135 000 vintages; de ellas, 74 621 filas anteriores a ALFRED, 19 101 `'.'` (huecos
@@ -686,7 +695,7 @@ más una petición a Eurostat (`ei_lm_m_vtg`, unos 2 MB) para el relleno del par
 
 ### Qué hacer en el PC con el corpus
 
-Va en la [pasada definitiva](#pasada-definitiva-en-el-pc) (`descargar-bce-rtd` es su paso 3).
+Va en la [actualización mensual](#actualización-mensual) (paso `descargar-bce-rtd`).
 `python -m ingesta.mercados_series.fuentes.bce_rtd_verificacion` repite la verificación con el corpus (opcional).
 
 ## Auditoría variable a variable (2026-12-24)
@@ -781,7 +790,7 @@ El detalle de cada hallazgo y cada pasada está en el
 | Fuera por fecha o fuente rota | DED3, DTWEXBGS, DTWEXAFEGS, TWEXAFEGSMTH, DCPF3M, `deriv:DCPF3M-DFF` (y CPFF), corona islandesa del BCE, tipo de Japón del BIS, DGS20 (sustituida por `ust:PAR.20Y`), DTB1YR, USRECD (y USREC), HICP subyacente del BCE |
 | Fuera por fuga sin arreglo (C1) | 79 revisables sin vintages, 15 alias suyos y `shiller:LONGRATE` |
 | Fuera por parada y sin interés | peso argentino, dinar argelino, dírham marroquí y dólar taiwanés del BCE (2020) |
-| De vuelta | el Bund del Bundesbank (`rol: unica`); su CSV se baja a mano en cada refresco (L12) |
+| De vuelta | el Bund del Bundesbank (`rol: unica`), por su API oficial |
 | Precios fuera | NGAS.L, ITPS.L, PARA, CPWR y EP (ticker reutilizado) y MCIC (fichero inservible) |
 
 ### g) Precios
@@ -803,23 +812,72 @@ El detalle de cada hallazgo y cada pasada está en el
   fecha; la resta de «secundaria» de una historia previa solo cuando ya existe su serie; búsqueda por id exacto aunque
   sea una palabra vacía («O», «ON», «EL»).
 
-## Pasada definitiva en el PC
+## Actualización mensual
 
-Una sola orden, con comprobaciones entre pasos, parada en el primer fallo y reanudación con `--desde <paso>`
-([`pasada_definitiva`](pasada_definitiva.py)):
+Una sola orden, sin nada a mano, con comprobaciones entre pasos, parada en el primer fallo y reanudación con
+`--desde <paso>` ([`pasada_definitiva`](pasada_definitiva.py)). El corte es el último día con todos los mercados cerrados:
 
 ```bash
-python -m ingesta.mercados_series pasada-definitiva --plan     # los 30 pasos
-python -m ingesta.mercados_series pasada-definitiva            # todo, con el corte de config/corte.yaml
-python -m ingesta.mercados_series pasada-definitiva --desde curar
+python -m ingesta.mercados_series pasada-definitiva --corte 2026-12-24 --refrescar --plan    # enseña los pasos
+python -m ingesta.mercados_series pasada-definitiva --corte 2026-12-24 --refrescar           # todo (varias horas)
+python -m ingesta.mercados_series pasada-definitiva --corte 2026-12-24 --refrescar --desde curar    # reanudar
 ```
 
-Hace, en orden: comprobar el entorno (`INGESTA_CORPUS_DIR`, `FRED_API_KEY`); descargas (ALFRED hasta completar, RTD
+| Fase | Qué hace |
+|---|---|
+| Previas | Prueba la clave de FRED, la API del Bund y la sesión de AWS (`--sin-nube` la quita), el disco libre y que el corpus sea el pedido. Guarda una foto de lo que había, para comparar |
+| Descargas | Todas las fuentes, la composición del S&P 500 y los precios. Una empresa que entra en el S&P 500 se apunta sola en `lista_curada.yaml` ([`altas_sp500`](altas_sp500.py)); es la única excepción a la lista congelada |
+| Datos | Base, curado, precios, tablas del S&P 500 hasta el mismo corte, cartera, sesgo y catálogo |
+| Control | Examen, notebooks, `config/corte.yaml` con el corte nuevo y pruebas (tema y herramientas) |
+| S3 | Simulacro. Con `--publicar`, sube de verdad |
+
+**Informe.** Al acabar, o al pararse, escribe una página en `results/ingesta/mercados_series/pasadas/<corte>.md`
+([`informe_pasada`](informe_pasada.py)): datos nuevos, datos ya publicados que han cambiado, series paradas, cambios de
+semáforo, fallos y duración. El detalle queda en `<corpus>/mercados_series/logs/refrescar/<corte>_detalle.csv`.
+
+**Publicar.** `vigente.json` apunta el commit de `main` que va con los datos, así que primero se lleva a `main` lo que la
+pasada cambia en el repo (tablas, lista, catálogo y corte). Después:
+
+```bash
+python -m ingesta.mercados_series pasada-definitiva --corte 2026-12-24 --refrescar --desde comprobar-verde --publicar
+```
+
+Con `--publicar` siempre se comprueba el verde justo antes de subir, aunque se use `--desde` o `--solo`. No deja publicar si
+algún paso falta, falló, se quedó viejo porque uno anterior se repitió, o si el código, la configuración, los tests o el
+examen no son los que pasaron las `pruebas` (se compara el contenido, no el commit: fusionar con «squash» no lo cambia). Si
+han cambiado, basta con `--desde pruebas`. Los pasos que cuentan son los de la primera orden: otra más corta para el mismo
+corte se rechaza, salvo con `--plan-nuevo`. Si la versión `_r1` ya existe y los datos son otros, hace falta `--revision 2`; si
+la subida se cortó antes de cambiar `vigente.json`, la orden lo dice y se arregla con `--hacer-vigente`.
+
+**Paradas que piden una decisión.** Si más del 5 % de los precios pedidos falla, no enlaza con lo guardado o no se llegó a
+pedir, la pasada para. También si la fuente del S&P 500 cambia un alta o una baja ya guardada: se apunta, con su motivo, en
+[`sp500_correcciones_aceptadas.yaml`](config/sp500_correcciones_aceptadas.yaml) solo si se ha comprobado que es buena.
+
+**En una copia.** Lo normal es hacer la pasada en una copia y cambiarla por la de siempre al final. Con `D:/tfm_corpus` como
+corpus y `D:/tfm_corpus_pasada` como copia (PowerShell):
+
+```powershell
+foreach ($c in "mercados_series","sp500_master","revision_mercados","datos_agentes") { robocopy "D:\tfm_corpus\$c" "D:\tfm_corpus_pasada\$c" /E /DCOPY:T /NFL /NDL }
+$env:INGESTA_CORPUS_DIR = "D:/tfm_corpus_pasada"      # y aquí, la pasada
+Remove-Item Env:INGESTA_CORPUS_DIR
+python -m ingesta.mercados_series cambiar-corpus --actual D:/tfm_corpus --nuevo D:/tfm_corpus_pasada               # simulacro
+python -m ingesta.mercados_series cambiar-corpus --actual D:/tfm_corpus --nuevo D:/tfm_corpus_pasada --ejecutar
+```
+
+[`cambiar_corpus`](cambiar_corpus.py) solo cambia `mercados_series`, `sp500_master` y `revision_mercados`; `datos_agentes` y
+los demás temas se quedan como están. Va después de fusionar en `main` lo de la pasada, y con las tools y los notebooks
+cerrados. La versión anterior queda en `D:/tfm_corpus_anterior_<corte>`. Son cambios de nombre: si se corta, la misma orden
+lo termina y `--deshacer --ejecutar` vuelve a lo de antes. Para si la pasada no está en verde o si en el corpus de siempre
+hay algo que la copia no tiene.
+
+Sin `--refrescar` solo rehace lo de siempre con el corte vigente (así se hizo la pasada definitiva de diciembre de 2026).
+En orden: comprobar el entorno; descargas (ALFRED hasta completar, RTD
 del BCE, bancos centrales con el Bund, archivo oficial de French, archivo del WDI) con sus comprobaciones;
 `construir-base --sin-red --reemplazar` (A3, C1 y C3 cambian filas guardadas); `informe-alfred`; `preprocesado`
 (la simulación con la base nueva); `curar`; `curar-precios` (avisa si las anulaciones del A11 no cuadran);
-cartera, sesgo de supervivencia y `catalogo-agentes`; el examen con corpus y el notebook (el público en el repo, el
-completo en `<corpus>/revision_mercados/`); los tests con `T1_EXIGIR_CORPUS=1`; y `git status` para revisar y subir.
+tablas del S&P 500, cartera, sesgo de supervivencia y `catalogo-agentes`; el examen con corpus y el notebook (el público en el repo, el
+completo en `<corpus>/revision_mercados/`); los tests con `T1_EXIGIR_CORPUS=1`; `git status` para revisar y subir; y el
+simulacro de S3.
 `refrescar` lleva ahora los mismos pasos nuevos (archivos de French y del WDI, `preprocesado` antes de `curar` y
 `--reemplazar`).
 
@@ -844,6 +902,7 @@ python -m ingesta.mercados_series nube bajar              # en otro PC: baja, ve
 son 640 MB; repetirla solo comprueba. Con `--comprobar` verifica lo instalado sin red. Las tools leen siempre esa copia
 local, nunca S3; si falta, dan un error claro en vez de «serie desconocida».
 
+En cada actualización lo hace la [orden mensual](#actualización-mensual). La versión es la del corte de los datos del corpus.
 Se compara el contenido de cada fichero con S3, no solo el tamaño, y nunca se borra nada. No se suben respaldos, cachés
 ni registros de ejecución. El corpus del PC sigue siendo el original.
 
@@ -976,8 +1035,8 @@ por año y cartera equiponderada de los miembros con precio frente al ^GSPC y al
 ## S&P 500 histórico
 
 **La fuente principal de las acciones del S&P 500.** Composición diaria (1990-01-02 a 2026-01-30) y precios de todos los
-miembros, también de los que quebraron o fueron comprados. El fichero viene de un profesor del máster. **Pendiente:**
-tener el permiso por escrito y saber el proveedor, para citarlo. Desde el 2026-01-30 siguen fja05680 y Yahoo.
+miembros, también de los que quebraron o fueron comprados. El fichero viene de un profesor del máster.
+Desde el 2026-01-30 siguen fja05680 y Yahoo.
 Índices, ETF, macro y acciones de fuera del índice salen de donde siempre.
 
 | Dónde | Qué |

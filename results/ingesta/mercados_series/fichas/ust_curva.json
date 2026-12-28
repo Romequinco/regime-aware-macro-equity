@@ -14,7 +14,7 @@
   "coste": "0 €",
   "licencia_y_terminos": "dominio público (Gobierno de EE. UU.)",
   "cobertura_inicio": "1990-01-02",
-  "cobertura_fin": "2026-11-18",
+  "cobertura_fin": "2026-12-24",
   "frecuencia": "diaria (hábiles del publicador)",
   "retraso_publicacion": "dato de D publicado el mismo D por la tarde (publicador treasury_curva, 18:00 NY) → decisión D+1; medido en la tabla: mediana 1 días naturales, máximo 1",
   "formato": "csv (uno por año)",
@@ -27,304 +27,304 @@
         "clave": "ust_1990.csv",
         "estado": 200,
         "bytes": 14069,
-        "descargado_utc": "2026-11-19T13:06:13.354730+00:00",
+        "descargado_utc": "2026-12-28T11:50:53.912518+00:00",
         "error": null,
-        "last_modified": null
+        "last_modified": "Thu, 10 Dec 2026 21:00:38 GMT"
       },
       {
         "clave": "ust_1991.csv",
         "estado": 200,
         "bytes": 14069,
-        "descargado_utc": "2026-11-19T13:06:32.683240+00:00",
+        "descargado_utc": "2026-12-28T11:50:54.864110+00:00",
         "error": null,
-        "last_modified": null
+        "last_modified": "Thu, 10 Dec 2026 21:00:38 GMT"
       },
       {
         "clave": "ust_1992.csv",
         "estado": 200,
         "bytes": 14125,
-        "descargado_utc": "2026-11-19T13:06:53.084002+00:00",
+        "descargado_utc": "2026-12-28T11:50:55.952630+00:00",
         "error": null,
-        "last_modified": null
+        "last_modified": "Thu, 10 Dec 2026 21:00:39 GMT"
       },
       {
         "clave": "ust_1993.csv",
         "estado": 200,
         "bytes": 14575,
-        "descargado_utc": "2026-11-19T13:07:12.341558+00:00",
+        "descargado_utc": "2026-12-28T11:50:56.802265+00:00",
         "error": null,
-        "last_modified": null
+        "last_modified": "Thu, 10 Dec 2026 21:00:39 GMT"
       },
       {
         "clave": "ust_1994.csv",
         "estado": 200,
         "bytes": 15266,
-        "descargado_utc": "2026-11-19T13:07:30.631041+00:00",
+        "descargado_utc": "2026-12-28T11:50:57.779457+00:00",
         "error": null,
-        "last_modified": null
+        "last_modified": "Thu, 10 Dec 2026 21:00:39 GMT"
       },
       {
         "clave": "ust_1995.csv",
         "estado": 200,
         "bytes": 15327,
-        "descargado_utc": "2026-11-19T13:07:49.740601+00:00",
+        "descargado_utc": "2026-12-28T11:50:58.800620+00:00",
         "error": null,
-        "last_modified": null
+        "last_modified": "Thu, 10 Dec 2026 21:00:39 GMT"
       },
       {
         "clave": "ust_1996.csv",
         "estado": 200,
         "bytes": 15449,
-        "descargado_utc": "2026-11-19T13:08:08.917812+00:00",
+        "descargado_utc": "2026-12-28T11:50:59.945280+00:00",
         "error": null,
-        "last_modified": null
+        "last_modified": "Thu, 10 Dec 2026 21:00:39 GMT"
       },
       {
         "clave": "ust_1997.csv",
         "estado": 200,
         "bytes": 15327,
-        "descargado_utc": "2026-11-19T13:08:29.209480+00:00",
+        "descargado_utc": "2026-12-28T11:51:00.740607+00:00",
         "error": null,
-        "last_modified": null
+        "last_modified": "Thu, 10 Dec 2026 21:00:39 GMT"
       },
       {
         "clave": "ust_1998.csv",
         "estado": 200,
         "bytes": 15327,
-        "descargado_utc": "2026-11-19T13:08:48.238842+00:00",
+        "descargado_utc": "2026-12-28T11:51:01.992095+00:00",
         "error": null,
-        "last_modified": null
+        "last_modified": "Thu, 10 Dec 2026 21:00:39 GMT"
       },
       {
         "clave": "ust_1999.csv",
         "estado": 200,
         "bytes": 15388,
-        "descargado_utc": "2026-11-19T13:09:07.267349+00:00",
+        "descargado_utc": "2026-12-28T11:51:02.777757+00:00",
         "error": null,
-        "last_modified": null
+        "last_modified": "Thu, 10 Dec 2026 21:00:39 GMT"
       },
       {
         "clave": "ust_2000.csv",
         "estado": 200,
         "bytes": 15388,
-        "descargado_utc": "2026-11-19T13:09:24.384524+00:00",
+        "descargado_utc": "2026-12-28T11:51:03.739862+00:00",
         "error": null,
-        "last_modified": null
+        "last_modified": "Thu, 10 Dec 2026 21:00:39 GMT"
       },
       {
         "clave": "ust_2001.csv",
         "estado": 200,
         "bytes": 15872,
-        "descargado_utc": "2026-11-19T13:09:44.827876+00:00",
+        "descargado_utc": "2026-12-28T11:51:04.717178+00:00",
         "error": null,
-        "last_modified": null
+        "last_modified": "Thu, 10 Dec 2026 21:00:39 GMT"
       },
       {
         "clave": "ust_2002.csv",
         "estado": 200,
         "bytes": 15712,
-        "descargado_utc": "2026-11-19T13:10:06.053335+00:00",
+        "descargado_utc": "2026-12-28T11:51:05.753647+00:00",
         "error": null,
-        "last_modified": null
+        "last_modified": "Thu, 10 Dec 2026 21:00:39 GMT"
       },
       {
         "clave": "ust_2003.csv",
         "estado": 200,
         "bytes": 15326,
-        "descargado_utc": "2026-11-19T13:10:26.146893+00:00",
+        "descargado_utc": "2026-12-28T11:51:06.949573+00:00",
         "error": null,
-        "last_modified": null
+        "last_modified": "Thu, 10 Dec 2026 21:00:39 GMT"
       },
       {
         "clave": "ust_2004.csv",
         "estado": 200,
         "bytes": 15326,
-        "descargado_utc": "2026-11-19T13:10:45.228381+00:00",
+        "descargado_utc": "2026-12-28T11:51:07.931805+00:00",
         "error": null,
-        "last_modified": null
+        "last_modified": "Thu, 10 Dec 2026 21:00:39 GMT"
       },
       {
         "clave": "ust_2005.csv",
         "estado": 200,
         "bytes": 15326,
-        "descargado_utc": "2026-11-19T13:11:05.352484+00:00",
+        "descargado_utc": "2026-12-28T11:51:08.930170+00:00",
         "error": null,
-        "last_modified": null
+        "last_modified": "Thu, 10 Dec 2026 21:00:39 GMT"
       },
       {
         "clave": "ust_2006.csv",
         "estado": 200,
         "bytes": 16480,
-        "descargado_utc": "2026-11-19T13:11:23.418611+00:00",
+        "descargado_utc": "2026-12-28T11:51:09.724561+00:00",
         "error": null,
-        "last_modified": null
+        "last_modified": "Thu, 10 Dec 2026 21:00:39 GMT"
       },
       {
         "clave": "ust_2007.csv",
         "estado": 200,
         "bytes": 16650,
-        "descargado_utc": "2026-11-19T13:11:41.491483+00:00",
+        "descargado_utc": "2026-12-28T11:51:10.911601+00:00",
         "error": null,
-        "last_modified": null
+        "last_modified": "Thu, 10 Dec 2026 21:00:39 GMT"
       },
       {
         "clave": "ust_2008.csv",
         "estado": 200,
         "bytes": 16638,
-        "descargado_utc": "2026-11-19T13:12:01.604943+00:00",
+        "descargado_utc": "2026-12-28T11:51:11.956042+00:00",
         "error": null,
-        "last_modified": null
+        "last_modified": "Thu, 10 Dec 2026 21:00:39 GMT"
       },
       {
         "clave": "ust_2009.csv",
         "estado": 200,
         "bytes": 16584,
-        "descargado_utc": "2026-11-19T13:12:20.860340+00:00",
+        "descargado_utc": "2026-12-28T11:51:12.951688+00:00",
         "error": null,
-        "last_modified": null
+        "last_modified": "Thu, 10 Dec 2026 21:00:39 GMT"
       },
       {
         "clave": "ust_2010.csv",
         "estado": 200,
         "bytes": 16672,
-        "descargado_utc": "2026-11-19T13:12:39.974059+00:00",
+        "descargado_utc": "2026-12-28T11:51:13.951901+00:00",
         "error": null,
-        "last_modified": null
+        "last_modified": "Thu, 10 Dec 2026 21:00:39 GMT"
       },
       {
         "clave": "ust_2011.csv",
         "estado": 200,
         "bytes": 16584,
-        "descargado_utc": "2026-11-19T13:13:00.049411+00:00",
+        "descargado_utc": "2026-12-28T11:51:14.917812+00:00",
         "error": null,
-        "last_modified": null
+        "last_modified": "Thu, 10 Dec 2026 21:00:39 GMT"
       },
       {
         "clave": "ust_2012.csv",
         "estado": 200,
         "bytes": 16584,
-        "descargado_utc": "2026-11-19T13:13:19.331765+00:00",
+        "descargado_utc": "2026-12-28T11:51:15.971571+00:00",
         "error": null,
-        "last_modified": null
+        "last_modified": "Thu, 10 Dec 2026 21:00:39 GMT"
       },
       {
         "clave": "ust_2013.csv",
         "estado": 200,
         "bytes": 16584,
-        "descargado_utc": "2026-11-19T13:13:36.480893+00:00",
+        "descargado_utc": "2026-12-28T11:51:16.956337+00:00",
         "error": null,
-        "last_modified": null
+        "last_modified": "Thu, 10 Dec 2026 21:00:39 GMT"
       },
       {
         "clave": "ust_2014.csv",
         "estado": 200,
         "bytes": 16584,
-        "descargado_utc": "2026-11-19T13:13:53.570222+00:00",
+        "descargado_utc": "2026-12-28T11:51:17.991670+00:00",
         "error": null,
-        "last_modified": null
+        "last_modified": "Thu, 10 Dec 2026 21:00:39 GMT"
       },
       {
         "clave": "ust_2015.csv",
         "estado": 200,
         "bytes": 16650,
-        "descargado_utc": "2026-11-19T13:14:12.864462+00:00",
+        "descargado_utc": "2026-12-28T11:51:18.940102+00:00",
         "error": null,
-        "last_modified": null
+        "last_modified": "Thu, 10 Dec 2026 21:00:39 GMT"
       },
       {
         "clave": "ust_2016.csv",
         "estado": 200,
         "bytes": 16584,
-        "descargado_utc": "2026-11-19T13:14:31.185382+00:00",
+        "descargado_utc": "2026-12-28T11:51:19.993513+00:00",
         "error": null,
-        "last_modified": null
+        "last_modified": "Thu, 10 Dec 2026 21:00:39 GMT"
       },
       {
         "clave": "ust_2017.csv",
         "estado": 200,
         "bytes": 16584,
-        "descargado_utc": "2026-11-19T13:14:51.264848+00:00",
+        "descargado_utc": "2026-12-28T11:51:20.959662+00:00",
         "error": null,
-        "last_modified": null
+        "last_modified": "Thu, 10 Dec 2026 21:00:39 GMT"
       },
       {
         "clave": "ust_2018.csv",
         "estado": 200,
         "bytes": 16978,
-        "descargado_utc": "2026-11-19T13:15:12.566771+00:00",
+        "descargado_utc": "2026-12-28T11:51:21.928825+00:00",
         "error": null,
-        "last_modified": null
+        "last_modified": "Thu, 10 Dec 2026 21:00:39 GMT"
       },
       {
         "clave": "ust_2019.csv",
         "estado": 200,
         "bytes": 17841,
-        "descargado_utc": "2026-11-19T13:15:31.672797+00:00",
+        "descargado_utc": "2026-12-28T11:51:23.007572+00:00",
         "error": null,
-        "last_modified": null
+        "last_modified": "Thu, 10 Dec 2026 21:00:39 GMT"
       },
       {
         "clave": "ust_2020.csv",
         "estado": 200,
         "bytes": 17912,
-        "descargado_utc": "2026-11-19T13:15:50.719384+00:00",
+        "descargado_utc": "2026-12-28T11:51:23.818088+00:00",
         "error": null,
-        "last_modified": null
+        "last_modified": "Thu, 10 Dec 2026 21:00:39 GMT"
       },
       {
         "clave": "ust_2021.csv",
         "estado": 200,
         "bytes": 17912,
-        "descargado_utc": "2026-11-19T13:16:08.920203+00:00",
+        "descargado_utc": "2026-12-28T11:51:24.973806+00:00",
         "error": null,
-        "last_modified": null
+        "last_modified": "Thu, 10 Dec 2026 21:00:39 GMT"
       },
       {
         "clave": "ust_2022.csv",
         "estado": 200,
         "bytes": 18226,
-        "descargado_utc": "2026-11-19T13:16:28.158344+00:00",
+        "descargado_utc": "2026-12-28T11:51:25.795452+00:00",
         "error": null,
-        "last_modified": null
+        "last_modified": "Thu, 10 Dec 2026 21:00:39 GMT"
       },
       {
         "clave": "ust_2023.csv",
         "estado": 200,
         "bytes": 19098,
-        "descargado_utc": "2026-11-19T13:16:49.242577+00:00",
+        "descargado_utc": "2026-12-28T11:51:26.972993+00:00",
         "error": null,
-        "last_modified": null
+        "last_modified": "Thu, 10 Dec 2026 21:00:39 GMT"
       },
       {
         "clave": "ust_2024.csv",
         "estado": 200,
         "bytes": 19098,
-        "descargado_utc": "2026-11-19T13:17:08.248913+00:00",
+        "descargado_utc": "2026-12-28T11:51:27.975431+00:00",
         "error": null,
-        "last_modified": null
+        "last_modified": "Thu, 10 Dec 2026 21:00:39 GMT"
       },
       {
         "clave": "ust_2025.csv",
         "estado": 200,
         "bytes": 20155,
-        "descargado_utc": "2026-11-19T13:17:29.222030+00:00",
+        "descargado_utc": "2026-12-28T11:51:28.989103+00:00",
         "error": null,
-        "last_modified": null
+        "last_modified": "Thu, 10 Dec 2026 21:00:39 GMT"
       },
       {
         "clave": "ust_2026.csv",
         "estado": 200,
-        "bytes": 18011,
-        "descargado_utc": "2026-11-19T13:17:50.287501+00:00",
+        "bytes": 20036,
+        "descargado_utc": "2026-12-28T11:51:29.982227+00:00",
         "error": null,
-        "last_modified": null
+        "last_modified": "Thu, 24 Dec 2026 19:50:25 GMT"
       }
     ],
     "series": {
       "ust:PAR.10Y": {
         "inicio": "1990-01-02",
-        "fin": "2026-11-18",
-        "n_obs": 9226,
+        "fin": "2026-12-24",
+        "n_obs": 9251,
         "n_huecos": 0,
         "retraso_dias_mediana": 1.0,
         "retraso_dias_max": 1,
@@ -332,8 +332,8 @@
       },
       "ust:PAR.1M": {
         "inicio": "2001-07-31",
-        "fin": "2026-11-18",
-        "n_obs": 6327,
+        "fin": "2026-12-24",
+        "n_obs": 6352,
         "n_huecos": 0,
         "retraso_dias_mediana": 1.0,
         "retraso_dias_max": 1,
@@ -341,8 +341,8 @@
       },
       "ust:PAR.1Y": {
         "inicio": "1990-01-02",
-        "fin": "2026-11-18",
-        "n_obs": 9226,
+        "fin": "2026-12-24",
+        "n_obs": 9251,
         "n_huecos": 0,
         "retraso_dias_mediana": 1.0,
         "retraso_dias_max": 1,
@@ -350,8 +350,8 @@
       },
       "ust:PAR.20Y": {
         "inicio": "1993-10-01",
-        "fin": "2026-11-18",
-        "n_obs": 8287,
+        "fin": "2026-12-24",
+        "n_obs": 8312,
         "n_huecos": 0,
         "retraso_dias_mediana": 1.0,
         "retraso_dias_max": 1,
@@ -359,8 +359,8 @@
       },
       "ust:PAR.2M": {
         "inicio": "2018-10-16",
-        "fin": "2026-11-18",
-        "n_obs": 2022,
+        "fin": "2026-12-24",
+        "n_obs": 2047,
         "n_huecos": 0,
         "retraso_dias_mediana": 1.0,
         "retraso_dias_max": 1,
@@ -368,8 +368,8 @@
       },
       "ust:PAR.2Y": {
         "inicio": "1990-01-02",
-        "fin": "2026-11-18",
-        "n_obs": 9226,
+        "fin": "2026-12-24",
+        "n_obs": 9251,
         "n_huecos": 0,
         "retraso_dias_mediana": 1.0,
         "retraso_dias_max": 1,
@@ -377,8 +377,8 @@
       },
       "ust:PAR.30Y": {
         "inicio": "1990-01-02",
-        "fin": "2026-11-18",
-        "n_obs": 8232,
+        "fin": "2026-12-24",
+        "n_obs": 8257,
         "n_huecos": 994,
         "retraso_dias_mediana": 1.0,
         "retraso_dias_max": 1,
@@ -386,8 +386,8 @@
       },
       "ust:PAR.3M": {
         "inicio": "1990-01-02",
-        "fin": "2026-11-18",
-        "n_obs": 9223,
+        "fin": "2026-12-24",
+        "n_obs": 9248,
         "n_huecos": 3,
         "retraso_dias_mediana": 1.0,
         "retraso_dias_max": 1,
@@ -395,8 +395,8 @@
       },
       "ust:PAR.3Y": {
         "inicio": "1990-01-02",
-        "fin": "2026-11-18",
-        "n_obs": 9226,
+        "fin": "2026-12-24",
+        "n_obs": 9251,
         "n_huecos": 0,
         "retraso_dias_mediana": 1.0,
         "retraso_dias_max": 1,
@@ -404,8 +404,8 @@
       },
       "ust:PAR.4M": {
         "inicio": "2022-10-19",
-        "fin": "2026-11-18",
-        "n_obs": 1020,
+        "fin": "2026-12-24",
+        "n_obs": 1045,
         "n_huecos": 0,
         "retraso_dias_mediana": 1.0,
         "retraso_dias_max": 1,
@@ -413,8 +413,8 @@
       },
       "ust:PAR.5Y": {
         "inicio": "1990-01-02",
-        "fin": "2026-11-18",
-        "n_obs": 9226,
+        "fin": "2026-12-24",
+        "n_obs": 9251,
         "n_huecos": 0,
         "retraso_dias_mediana": 1.0,
         "retraso_dias_max": 1,
@@ -422,8 +422,8 @@
       },
       "ust:PAR.6M": {
         "inicio": "1990-01-02",
-        "fin": "2026-11-18",
-        "n_obs": 9226,
+        "fin": "2026-12-24",
+        "n_obs": 9251,
         "n_huecos": 0,
         "retraso_dias_mediana": 1.0,
         "retraso_dias_max": 1,
@@ -431,8 +431,8 @@
       },
       "ust:PAR.6W": {
         "inicio": "2025-02-18",
-        "fin": "2026-11-18",
-        "n_obs": 439,
+        "fin": "2026-12-24",
+        "n_obs": 464,
         "n_huecos": 0,
         "retraso_dias_mediana": 1.0,
         "retraso_dias_max": 1,
@@ -440,8 +440,8 @@
       },
       "ust:PAR.7Y": {
         "inicio": "1990-01-02",
-        "fin": "2026-11-18",
-        "n_obs": 9226,
+        "fin": "2026-12-24",
+        "n_obs": 9251,
         "n_huecos": 0,
         "retraso_dias_mediana": 1.0,
         "retraso_dias_max": 1,
@@ -459,5 +459,5 @@
     "Hora: publicador treasury_curva de publicaciones.yaml (18:00 NY, sin verificar con fuente oficial)",
     "Descarga lenta (unos 20 s por CSV anual el 2026-10-13): 37 ficheros en dos pasadas reanudables (descargar('ust_curva', desde_anio=N) reutiliza los crudos del día)"
   ],
-  "fecha_sonda": "2026-11-19"
+  "fecha_sonda": "2026-12-28"
 }

@@ -69,7 +69,7 @@ temas_reglas:
   - {si: {id: '~^fred:(T10Y2Y|T10Y3M)$|^deriv:DGS(10|5)-DFF$'}, tema: curva, subtema: pendiente}
   - {si: {id: '~^fred:DFII'}, tema: curva, subtema: real}
   - {si: {id: '~^fred:(DGS\d+|DGS\d+MO|GS\d+)$|^ust:|^(yf:)?\^(TNX|TYX|FVX)$|^shiller:LONGRATE$|^gw:M\.(lty|ltr)$'}, tema: curva, subtema: soberana}
-  - {si: {id: '~^(boe|mof|boc|bbk|rba):|^ecb:YC\.'}, tema: curva, subtema: soberana}
+  - {si: {id: '~^(boe|mof|boc|bbk|rba):|^ecb:YC\.|^fred:IRLTLT01AU'}, tema: curva, subtema: soberana}
   # Tipos de interés a corto (oficiales, interbancarios y letras)
   - {si: {id: '~^fred:(FEDFUNDS|DFF|EFFR|IORB|DPCREDIT|FEDTARMD)$|^ecb:(DFR|MRO)$|^bis:WS_CBPOL\.'}, tema: tipos_interes, subtema: oficial}
   - {si: {id: '~^fred:(SOFR|OBFR|LIOR3M)$|^ecb:(ESTR|EONIA)$|^boj:|^deriv:SOFR-EFFR$'}, tema: tipos_interes, subtema: interbancario}
@@ -216,6 +216,7 @@ zona_mercado:
 
 zonas:
   # Excepciones por id
+  - {si: {id: '~^fred:IRLTLT01AU'}, zona: AU}
   - {si: {id: '~^fred:LIOR3M$'}, zona: GB}                 # tipo británico (auditoría 2026-12-24)
   - {si: {id: '~^(yf:)?\^W5000$'}, zona: US}          # Yahoo lo da en XLON (saneado P21)
   - {si: {id: '~^6E=F$'}, zona: EA}

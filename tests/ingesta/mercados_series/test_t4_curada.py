@@ -15,6 +15,7 @@ import pytest
 
 from ingesta.comun.rutas import resultados_dir
 from ingesta.mercados_series import almacen, catalogo, curada
+from ingesta.mercados_series.corte import corte_vigente
 from ingesta.mercados_series import preprocesado as pp
 from ingesta.mercados_series.contrato import COLUMNAS_SERIES, fecha_publicacion_derivada
 from ingesta.mercados_series.fuentes import fase1
@@ -162,7 +163,7 @@ def test_corte(esc):
                             esc["catalogo_series"], pares=esc["pares"], corte=pd.Timestamp("2009-03-01"))
     assert (otra.base["fecha_publicacion"] <= pd.Timestamp("2009-03-01")).all()
     assert (~otra.registro["en_base_curada"]).any()   # filas retrasadas que el corte quita: siguen en el registro
-    assert curada.CORTE_G2 == pd.Timestamp("2026-11-13")
+    assert curada.CORTE_G2 == corte_vigente()
 
 
 def test_escala_por_vintage(esc):

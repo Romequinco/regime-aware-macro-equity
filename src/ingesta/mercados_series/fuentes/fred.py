@@ -844,19 +844,36 @@ def contrastar_fase1(vivo: pd.DataFrame, fase1: pd.DataFrame) -> pd.DataFrame:
 RELEASES_OFICIALES = {"fed_h15": (18, "2014-03-31"), "fed_h10": (17, "1999-01-01")}
 
 
+def unir_excepciones(previas: pd.DataFrame, nuevas: pd.DataFrame) -> pd.DataFrame:
+    """Las excepciones guardadas más las recién medidas. Ninguna se pierde y, si las dos dan fecha, vale la más tardía."""
+    cols = list(catalogo.COLUMNAS_EXCEPCIONES)
+    t = pd.concat([previas[cols], nuevas[cols]], ignore_index=True)
+    for c in cols[1:]:
+        t[c] = pd.to_datetime(t[c])
+    return (t.sort_values(cols, kind="mergesort").drop_duplicates(cols[:2], keep="last").reset_index(drop=True))
+
+
 def descargar_fechas_oficiales(cliente: ClienteFred, ruta: Path | None = None) -> pd.DataFrame:
-    """Reescribe ``config/fechas_oficiales_fed.csv`` con las fechas de publicación de ``RELEASES_OFICIALES``
-    (``fred/release/dates``, solo días con datos). Solo fechas. Una petición por release (caché del día)."""
+    """Añade a ``config/fechas_oficiales_fed.csv`` las fechas de publicación nuevas de ``RELEASES_OFICIALES``
+    (``fred/release/dates``, solo días con datos). Solo fechas. Una petición por release (caché del día).
+
+    Lo guardado no cambia: la API no da todas las fechas antiguas que sí tiene la web de ALFRED (321 menos el 2026-12-28) y
+    quitarlas movería fechas ya publicadas. Solo entran las posteriores a la última guardada de cada publicador."""
     destino = Path(ruta) if ruta is not None else visibilidad.RUTA_FECHAS_OFICIALES
+    guardado = (pd.read_csv(destino, dtype=str, comment="#") if destino.exists()
+                else pd.DataFrame(columns=["publicador", "fecha", "origen"]))
+    ultima = guardado.groupby("publicador")["fecha"].max().to_dict()
     filas = []
     for pub, (rid, desde) in RELEASES_OFICIALES.items():
         fechas = cliente.fechas_release(rid, realtime_start=INICIO_ALFRED, realtime_end=FIN_ALFRED,
                                         con_sin_datos=False)
         hoy = cliente.hoy.strftime("%Y-%m-%d")
-        filas += [(pub, f, f"FRED release {rid} ({hoy})") for f in sorted(set(fechas)) if desde <= f <= hoy]
-    t = pd.DataFrame(filas, columns=["publicador", "fecha", "origen"])
-    if t.empty:
-        raise ErrorFred("FRED no devolvió fechas oficiales: no se reescribe el fichero")
+        filas += [(pub, f, f"FRED release {rid} ({hoy})") for f in sorted(set(fechas))
+                  if desde <= f <= hoy and f > ultima.get(pub, "")]
+        if not fechas:
+            raise ErrorFred(f"FRED no devolvió fechas oficiales de {pub}: no se reescribe el fichero")
+    t = (pd.concat([guardado, pd.DataFrame(filas, columns=guardado.columns)], ignore_index=True)
+         .sort_values(["publicador", "fecha"], ascending=[False, True], kind="mergesort").reset_index(drop=True))
     cabecera = ("# Fechas oficiales de publicación de las releases de la Fed (solo fechas). Las usa "
                 "visibilidad.ajustar_fecha_oficial.\n# Regenerar: python -m ingesta.mercados_series fechas-oficiales-fed "
                 "(también lo hace excepciones-alfred)\n")

@@ -1090,10 +1090,15 @@ def _destinos(carpeta_series: Path | None) -> dict[str, Path]:
 
 
 def _limpiar_restos(cs: Path, nombres: Iterable[str]) -> None:
-    """Restos de una publicación cortada: si falta alguna salida y hay copia previa, la devuelve; borra temporales."""
+    """Restos de una publicación cortada: si falta alguna salida y hay copia previa, la devuelve; borra temporales.
+
+    El manifiesto es el último en salir y en entrar: si falta, lo que haya puede ser nuevo a medias y vuelve todo el
+    conjunto previo; si está, solo pueden faltar salidas que ya se habían apartado."""
+    nombres = list(nombres)
     for previa in sorted(cs.glob(f"{PREFIJO_PREVIA}*")):
-        for n in nombres:
-            if (previa / n).exists() and not (cs / n).exists():
+        a_medias = not (cs / FICHERO_MANIFIESTO).exists() and (previa / FICHERO_MANIFIESTO).exists()
+        for n in sorted(nombres, key=lambda x: x == FICHERO_MANIFIESTO):           # el manifiesto, también el último
+            if (previa / n).exists() and (a_medias or not (cs / n).exists()):
                 _renombrar(previa / n, cs / n)
         shutil.rmtree(previa, ignore_errors=True)
     for nuevo in cs.glob(f"{PREFIJO_NUEVO}*"):

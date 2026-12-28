@@ -30,7 +30,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from . import conocidos, contrato, datos, examen_serie, motivos, resultados, universo
+from . import caducidad, conocidos, contrato, datos, examen_serie, motivos, resultados, universo
 
 MODULO = {1: "fred", 2: "fred", 7: "fred", 3: "oficiales", 4: "oficiales", 5: "oficiales", 6: "academicas",
           8: "precios"}
@@ -242,8 +242,10 @@ def _resumen_ejecucion(series: pd.DataFrame, corpus: bool, corte, segundos: floa
     return pd.DataFrame([fila])
 
 
-def descargar(familias: list[int], ids: list[str]) -> pd.DataFrame:
-    """Llama a ``descargar`` de cada módulo de familia (reanudable); junta los estados en ``examen_descargas.csv``."""
+def descargar(familias: list[int], ids: list[str], corte: pd.Timestamp) -> pd.DataFrame:
+    """Llama a ``descargar`` de cada módulo de familia (reanudable); junta los estados en ``examen_descargas.csv``.
+    Baja lo que falta y renueva las referencias bajadas el día ``corte`` o antes (``caducidad``)."""
+    caducidad.fijar(corte)
     partes = []
     for nombre in sorted({MODULO[f] for f in familias}):
         mod = importlib.import_module(f"examen.familias.{nombre}")
@@ -253,6 +255,11 @@ def descargar(familias: list[int], ids: list[str]) -> pd.DataFrame:
         print(f"descargando {len(mis)} series con familias.{nombre}…", flush=True)
         partes.append(mod.descargar(mis).assign(modulo=nombre))
     d = pd.concat(partes, ignore_index=True) if partes else pd.DataFrame(columns=["serie"])
+    if caducidad.FALLOS:
+        print(f"AVISO: {len(caducidad.FALLOS)} referencias sin renovar (se usa la que había):")
+        for que, por in caducidad.FALLOS.items():
+            print(f"  {que}: {por}")
+    caducidad.fijar(None)
     resultados.escribir("examen_descargas.csv", _fusionar("examen_descargas.csv", d, set(d.get("serie", []))))
     return d
 
@@ -272,7 +279,7 @@ def main(argv: list[str] | None = None) -> None:
     g.add_argument("--corpus", action="store_true", help="base curada del corpus (INGESTA_CORPUS_DIR)")
     ap.add_argument("--familias", help="p. ej. 1,2,7")
     ap.add_argument("--series", help="ids separados por comas")
-    ap.add_argument("--descargar", action="store_true", help="bajar antes lo que falte")
+    ap.add_argument("--descargar", action="store_true", help="bajar antes lo que falte y renovar las referencias viejas")
     ap.add_argument("--solo-precios", action="store_true")
     ap.add_argument("--sin-precios", action="store_true")
     ap.add_argument("--procesos", type=int, default=4)
@@ -285,7 +292,7 @@ def main(argv: list[str] | None = None) -> None:
     familias = [int(x) for x in a.familias.split(",")] if a.familias else sorted(universo.FAMILIAS)
     ids = a.series.split(",") if a.series else s.loc[s["familia"].isin(familias), "id"].tolist()
     if a.descargar:
-        print(descargar(familias, ids).groupby(["modulo", "estado"]).size())
+        print(descargar(familias, ids, datos.corte() if corpus else contrato.CORTE_MUESTRA).groupby(["modulo", "estado"]).size())
     if not a.solo_precios:
         r = ejecutar(corpus, ids, procesos=a.procesos, n_fechas=a.n_fechas)
         print(r.T)

@@ -15,7 +15,7 @@ import time
 
 import pandas as pd
 
-from .. import contrato, universo
+from .. import contrato, muestra_eeuu, universo
 from .. import muestra_no_eeuu as mu
 from . import Pendiente, Referencia
 from . import oficiales_fuentes as of
@@ -152,6 +152,8 @@ def descargar(ids: list[str] | None = None, *, referencias: bool = True, rtd: bo
         for i in ids:
             for aid in orf.equivalentes_alfred(i):
                 try:
+                    if aviso := muestra_eeuu.renovar(aid):
+                        registro(f"  ALFRED {aid} ({i}): {aviso}")
                     orf.alfred_versiones(aid)
                 except Exception as e:  # noqa: BLE001 — referencia opcional: se informa
                     registro(f"  ALFRED {aid} ({i}): {e!r}"[:200])

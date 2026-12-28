@@ -480,7 +480,7 @@ PRIMER_VINTAGE_MEDIDO = {"fred:USREC": "2011-05-02"}
 
 def test_t1_catalogo_lista_alfred_completa(lista_alfred):
     cat = c.cargar_catalogo()
-    assert len(lista_alfred) == 162 and (lista_alfred["en_catalogo"] == "False").sum() == 128   # + AAA (revisión externa)
+    assert len(lista_alfred) == 163 and (lista_alfred["en_catalogo"] == "False").sum() == 129   # + AAA y el bono australiano
     # Las vintage_exacto de ALFRED (las de los bloques 4-6 tienen su propio prefijo: ecb:, oecd:, imf:...).
     assert {s for s in c.filtrar(cat, metodo="vintage_exacto") if s.startswith("fred:")}         == {f"fred:{i}" for i in lista_alfred["id"]}
     pubs = v.cargar_publicaciones(catalogo=False)["publicadores"]

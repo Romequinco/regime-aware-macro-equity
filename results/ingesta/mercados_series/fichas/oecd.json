@@ -29,7 +29,7 @@
         "periodo_fin": "2026-10",
         "meses_edicion_a_ultimo_periodo_mediana": 2.0,
         "filas_crudo": 196611,
-        "filas_contrato": 96112
+        "filas_contrato": 96172
       },
       "USA.CP": {
         "primera_edicion": "1999-02",
@@ -39,7 +39,7 @@
         "periodo_fin": "2026-09",
         "meses_edicion_a_ultimo_periodo_mediana": 2.0,
         "filas_crudo": 208742,
-        "filas_contrato": 6195
+        "filas_contrato": 6255
       },
       "USA.UNEMP": {
         "primera_edicion": "1999-02",
@@ -49,7 +49,7 @@
         "periodo_fin": "2026-10",
         "meses_edicion_a_ultimo_periodo_mediana": 1.0,
         "filas_crudo": 208923,
-        "filas_contrato": 2097
+        "filas_contrato": 2157
       },
       "EA20.LI_AA": {
         "estado": "limitacion",
@@ -83,7 +83,7 @@
         "periodo_fin": "2026-10",
         "meses_edicion_a_ultimo_periodo_mediana": 2.0,
         "filas_crudo": 193565,
-        "filas_contrato": 95325
+        "filas_contrato": 95337
       },
       "DEU.CP": {
         "primera_edicion": "1999-02",
@@ -93,7 +93,7 @@
         "periodo_fin": "2026-09",
         "meses_edicion_a_ultimo_periodo_mediana": 2.0,
         "filas_crudo": 208764,
-        "filas_contrato": 6093
+        "filas_contrato": 6153
       },
       "DEU.UNEMP": {
         "primera_edicion": "1999-02",
@@ -103,7 +103,7 @@
         "periodo_fin": "2026-09",
         "meses_edicion_a_ultimo_periodo_mediana": 2.0,
         "filas_crudo": 102416,
-        "filas_contrato": 5013
+        "filas_contrato": 5169
       },
       "FRA.LI_AA": {
         "primera_edicion": "2001-01",
@@ -113,7 +113,7 @@
         "periodo_fin": "2026-10",
         "meses_edicion_a_ultimo_periodo_mediana": 2.0,
         "filas_crudo": 177930,
-        "filas_contrato": 104094
+        "filas_contrato": 104122
       },
       "FRA.CP": {
         "primera_edicion": "1999-02",
@@ -123,7 +123,7 @@
         "periodo_fin": "2025-12",
         "meses_edicion_a_ultimo_periodo_mediana": 2.0,
         "filas_crudo": 208747,
-        "filas_contrato": 4868
+        "filas_contrato": 4928
       },
       "FRA.UNEMP": {
         "primera_edicion": "1999-02",
@@ -133,7 +133,7 @@
         "periodo_fin": "2026-09",
         "meses_edicion_a_ultimo_periodo_mediana": 2.0,
         "filas_crudo": 123653,
-        "filas_contrato": 7833
+        "filas_contrato": 7893
       },
       "ITA.LI_AA": {
         "primera_edicion": "2001-01",
@@ -153,7 +153,7 @@
         "periodo_fin": "2025-12",
         "meses_edicion_a_ultimo_periodo_mediana": 1.0,
         "filas_crudo": 208903,
-        "filas_contrato": 3493
+        "filas_contrato": 3553
       },
       "ITA.UNEMP": {
         "primera_edicion": "1999-02",
@@ -163,7 +163,7 @@
         "periodo_fin": "2026-09",
         "meses_edicion_a_ultimo_periodo_mediana": 2.0,
         "filas_crudo": 121912,
-        "filas_contrato": 8517
+        "filas_contrato": 8577
       },
       "GBR.LI_AA": {
         "primera_edicion": "2001-01",
@@ -173,7 +173,7 @@
         "periodo_fin": "2026-10",
         "meses_edicion_a_ultimo_periodo_mediana": 2.0,
         "filas_crudo": 196080,
-        "filas_contrato": 111998
+        "filas_contrato": 112023
       },
       "GBR.CP": {
         "primera_edicion": "1999-02",
@@ -183,7 +183,7 @@
         "periodo_fin": "2026-09",
         "meses_edicion_a_ultimo_periodo_mediana": 2.0,
         "filas_crudo": 214445,
-        "filas_contrato": 6099
+        "filas_contrato": 6159
       },
       "GBR.UNEMP": {
         "primera_edicion": "1999-02",
@@ -193,7 +193,7 @@
         "periodo_fin": "2026-07",
         "meses_edicion_a_ultimo_periodo_mediana": 4.0,
         "filas_crudo": 128028,
-        "filas_contrato": 5091
+        "filas_contrato": 5235
       },
       "JPN.LI_AA": {
         "primera_edicion": "2001-01",
@@ -203,7 +203,7 @@
         "periodo_fin": "2026-10",
         "meses_edicion_a_ultimo_periodo_mediana": 2.0,
         "filas_crudo": 196556,
-        "filas_contrato": 102514
+        "filas_contrato": 102526
       },
       "JPN.CP": {
         "primera_edicion": "1999-02",
@@ -213,7 +213,7 @@
         "periodo_fin": "2022-04",
         "meses_edicion_a_ultimo_periodo_mediana": 2.0,
         "filas_crudo": 205102,
-        "filas_contrato": 5973
+        "filas_contrato": 6033
       },
       "JPN.UNEMP": {
         "primera_edicion": "1999-02",
@@ -223,7 +223,7 @@
         "periodo_fin": "2026-09",
         "meses_edicion_a_ultimo_periodo_mediana": 2.0,
         "filas_crudo": 208740,
-        "filas_contrato": 3683
+        "filas_contrato": 3743
       },
       "CAN.LI_AA": {
         "primera_edicion": "2001-01",
@@ -233,7 +233,7 @@
         "periodo_fin": "2026-10",
         "meses_edicion_a_ultimo_periodo_mediana": 2.0,
         "filas_crudo": 196600,
-        "filas_contrato": 98070
+        "filas_contrato": 98118
       },
       "CAN.CP": {
         "primera_edicion": "1999-02",
@@ -243,7 +243,7 @@
         "periodo_fin": "2026-09",
         "meses_edicion_a_ultimo_periodo_mediana": 2.0,
         "filas_crudo": 208813,
-        "filas_contrato": 4024
+        "filas_contrato": 4156
       },
       "CAN.UNEMP": {
         "primera_edicion": "1999-02",
@@ -253,7 +253,7 @@
         "periodo_fin": "2026-10",
         "meses_edicion_a_ultimo_periodo_mediana": 2.0,
         "filas_crudo": 208838,
-        "filas_contrato": 4408
+        "filas_contrato": 4456
       },
       "CHN.LI_AA": {
         "primera_edicion": "2006-04",
@@ -263,7 +263,7 @@
         "periodo_fin": "2026-10",
         "meses_edicion_a_ultimo_periodo_mediana": 2.0,
         "filas_crudo": 77687,
-        "filas_contrato": 62159
+        "filas_contrato": 62271
       },
       "CHN.CP": {
         "primera_edicion": "2000-01",
@@ -287,211 +287,135 @@
         "periodo_fin": "2026-10",
         "meses_edicion_a_ultimo_periodo_mediana": 2.0,
         "filas_crudo": 188965,
-        "filas_contrato": 104646
+        "filas_contrato": 104657
       },
       "G4E.CP": {
-        "estado": "sin_crudo"
+        "estado": "sin_datos"
       },
       "G4E.UNEMP": {
-        "estado": "sin_crudo"
+        "estado": "sin_datos"
       }
     },
     "descarga": {
       "USA.LI_AA": {
-        "ultima_previa": "202610",
-        "nuevas": [
-          "202611"
-        ],
-        "estado": "refrescado"
+        "estado": "en_cache",
+        "bytes": 20252265
       },
       "USA.CP": {
-        "ultima_previa": "202610",
-        "nuevas": [
-          "202611"
-        ],
-        "estado": "refrescado"
+        "estado": "en_cache",
+        "bytes": 21516245
       },
       "USA.UNEMP": {
-        "ultima_previa": "202610",
-        "nuevas": [
-          "202611"
-        ],
-        "estado": "refrescado"
+        "estado": "en_cache",
+        "bytes": 21687411
       },
       "EA20.LI_AA": {
         "estado": "limitacion",
         "motivo": "la OCDE no publica el CLI de la zona euro: la edición 202610 de DF_STES_REVISIONS da LI_AA de 22 áreas (G7, G20, G4E, A5M, NAFTA y 17 países) y ninguna del euro; sustituto oecd:LI_AA.G4E"
       },
       "EA20.CP": {
-        "ultima_previa": "202610",
-        "nuevas": [
-          "202611"
-        ],
-        "estado": "refrescado"
+        "estado": "en_cache",
+        "bytes": 1881277
       },
       "EA20.UNEMP": {
-        "ultima_previa": "202610",
-        "nuevas": [
-          "202611"
-        ],
-        "estado": "refrescado"
+        "estado": "en_cache",
+        "bytes": 1872415
       },
       "DEU.LI_AA": {
-        "ultima_previa": "202610",
-        "nuevas": [
-          "202611"
-        ],
-        "estado": "refrescado"
+        "estado": "en_cache",
+        "bytes": 19933178
       },
       "DEU.CP": {
-        "ultima_previa": "202610",
-        "nuevas": [
-          "202611"
-        ],
-        "estado": "refrescado"
+        "estado": "en_cache",
+        "bytes": 21606129
       },
       "DEU.UNEMP": {
-        "ultima_previa": "202610",
-        "nuevas": [
-          "202611"
-        ],
-        "estado": "refrescado"
+        "estado": "en_cache",
+        "bytes": 10622536
       },
       "FRA.LI_AA": {
-        "ultima_previa": "202610",
-        "nuevas": [
-          "202611"
-        ],
-        "estado": "refrescado"
+        "estado": "en_cache",
+        "bytes": 18313906
       },
       "FRA.CP": {
-        "ultima_previa": "202610",
-        "nuevas": [
-          "202611"
-        ],
-        "estado": "refrescado"
+        "estado": "en_cache",
+        "bytes": 21629018
       },
       "FRA.UNEMP": {
-        "ultima_previa": "202610",
-        "nuevas": [
-          "202611"
-        ],
-        "estado": "refrescado"
+        "estado": "en_cache",
+        "bytes": 12860059
       },
       "ITA.LI_AA": {
-        "ultima_previa": "202610",
-        "nuevas": [
-          "202611"
-        ],
-        "estado": "refrescado"
+        "estado": "en_cache",
+        "bytes": 18872499
       },
       "ITA.CP": {
-        "ultima_previa": "202610",
-        "nuevas": [
-          "202611"
-        ],
-        "estado": "refrescado"
+        "estado": "en_cache",
+        "bytes": 21575874
       },
       "ITA.UNEMP": {
-        "ultima_previa": "202610",
-        "nuevas": [
-          "202611"
-        ],
-        "estado": "refrescado"
+        "estado": "en_cache",
+        "bytes": 12672285
       },
       "GBR.LI_AA": {
-        "ultima_previa": "202610",
-        "nuevas": [
-          "202611"
-        ],
-        "estado": "refrescado"
+        "estado": "en_cache",
+        "bytes": 20197740
       },
       "GBR.CP": {
-        "ultima_previa": "202610",
-        "nuevas": [
-          "202611"
-        ],
-        "estado": "refrescado"
+        "estado": "en_cache",
+        "bytes": 22137312
       },
       "GBR.UNEMP": {
-        "ultima_previa": "202610",
-        "nuevas": [
-          "202611"
-        ],
-        "estado": "refrescado"
+        "estado": "en_cache",
+        "bytes": 13294322
       },
       "JPN.LI_AA": {
-        "ultima_previa": "202610",
-        "nuevas": [
-          "202611"
-        ],
-        "estado": "refrescado"
+        "estado": "en_cache",
+        "bytes": 20239846
       },
       "JPN.CP": {
-        "ultima_previa": "202610",
-        "nuevas": [
-          "202611"
-        ],
-        "estado": "refrescado"
+        "estado": "en_cache",
+        "bytes": 21228143
       },
       "JPN.UNEMP": {
-        "ultima_previa": "202610",
-        "nuevas": [
-          "202611"
-        ],
-        "estado": "refrescado"
+        "estado": "en_cache",
+        "bytes": 21668588
       },
       "CAN.LI_AA": {
-        "ultima_previa": "202610",
-        "nuevas": [
-          "202611"
-        ],
-        "estado": "refrescado"
+        "estado": "en_cache",
+        "bytes": 20248703
       },
       "CAN.CP": {
-        "ultima_previa": "202610",
-        "nuevas": [
-          "202611"
-        ],
-        "estado": "refrescado"
+        "estado": "en_cache",
+        "bytes": 21635043
       },
       "CAN.UNEMP": {
-        "ultima_previa": "202610",
-        "nuevas": [
-          "202611"
-        ],
-        "estado": "refrescado"
+        "estado": "en_cache",
+        "bytes": 21708003
       },
       "CHN.LI_AA": {
-        "ultima_previa": "202610",
-        "nuevas": [
-          "202611"
-        ],
-        "estado": "refrescado"
+        "estado": "en_cache",
+        "bytes": 7995329
       },
       "CHN.CP": {
-        "ultima_previa": "202610",
-        "nuevas": [
-          "202611"
-        ],
-        "estado": "refrescado"
+        "estado": "en_cache",
+        "bytes": 7778258
       },
       "CHN.UNEMP": {
         "estado": "limitacion",
         "motivo": "la OCDE no publica el paro de China: la edición 202610 trae para CHN solo CP, EX, IM, LI_AA, LI_TR, MABM, PRVM, RS y TOVM; sustituto anual wb:CHN.SL.UEM.TOTL.ZS"
       },
       "G4E.LI_AA": {
-        "ultima_previa": "202610",
-        "nuevas": [
-          "202611"
-        ],
-        "estado": "refrescado"
+        "estado": "en_cache",
+        "bytes": 19453409
       },
       "G4E.CP": {
-        "estado": "sin_crudo"
+        "estado": "sin_datos",
+        "error": "404 Client Error: Not Found for url: https://sdmx.oecd.org/public/rest/data/OECD.SDD.STES,DSD_STES_REVISIONS@DF_STES_REVISIONS,4.0/G4E.M.CP...?format=csvfile"
       },
       "G4E.UNEMP": {
-        "estado": "sin_crudo"
+        "estado": "sin_datos",
+        "error": "404 Client Error: Not Found for url: https://sdmx.oecd.org/public/rest/data/OECD.SDD.STES,DSD_STES_REVISIONS@DF_STES_REVISIONS,4.0/G4E.M.UNEMP...?format=csvfile"
       }
     },
     "bytes_crudo": 444745619
@@ -508,5 +432,5 @@
     "IPC de Japón: se toma de aquí (el Banco de Japón no publica el IPC; lo hace el MIC)",
     "Crudo en <corpus>/mercados_series/crudo/oecd/"
   ],
-  "fecha_sonda": "2026-11-20"
+  "fecha_sonda": "2026-12-28"
 }
