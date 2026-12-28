@@ -553,3 +553,54 @@ def test_bajar_verifica_e_instala(igual, monkeypatch, tmp_path) -> None:
     assert (tmp_path / "precios.parquet").read_bytes() == b"otro"
     with pytest.raises(sp500_nube.ErrorBajada, match="no coinciden"):
         sp500_nube.comprobar(tmp_path)
+
+
+def test_bajar_no_instala_restos_de_una_bajada_cortada(igual, monkeypatch, tmp_path) -> None:
+    nube_ = {f"v1/{f}": (sp.carpeta() / f).read_bytes() for f in sp500_nube.FICHEROS}
+    m_ = json.dumps({"version": "v1", "ficheros": [{"ruta": k[3:], "bytes": len(b), "sha256": hashlib.sha256(b).hexdigest()}
+                                                  for k, b in nube_.items()]}).encode()
+    nube_ |= {"v1/version.json": m_, "vigente.json": json.dumps(
+        {"version": "v1", "manifiesto_sha256": hashlib.sha256(m_).hexdigest()}).encode()}
+
+    def aws(args, perfil):
+        datos = nube_[args[0].removeprefix(sp500_nube.URL + "/")]
+        return datos if args[1] == "-" else Path(args[1]).write_bytes(datos) and b""
+    monkeypatch.setattr(sp500_nube.nube_bajar, "_aws", aws)
+    (tmp_path / ".nueva").mkdir()
+    (tmp_path / ".nueva" / "miembros.parquet").write_bytes(b"viejo")
+    (tmp_path / "miembros.parquet").write_bytes(nube_["v1/miembros.parquet"])     # la instalada ya es la buena
+    sp500_nube.bajar(tmp_path, None, "x")
+    sp500_nube.comprobar(tmp_path)
+
+
+def test_subir_cortada_antes_del_puntero_no_dice_que_todo_va_bien(igual, monkeypatch, capsys) -> None:
+    s3: dict[str, bytes] = {}
+    n = sp500_nube.nube
+
+    def subir_json(d, clave, perfil):
+        s3[clave] = json.dumps(d).encode()
+        return hashlib.sha256(s3[clave]).hexdigest()
+    monkeypatch.setattr(n, "listar", lambda pre, perfil: {k: 1 for k in s3 if k.startswith(pre)})
+    monkeypatch.setattr(n, "_pendientes", lambda fs, pre, perfil: [k for k in fs if f"{pre}/{k}" not in s3])
+    monkeypatch.setattr(n, "subir", lambda fs, pre, faltan, raiz, perfil: s3.update(
+        {f"{pre}/{k}": fs[k].read_bytes() for k in faltan}))
+    monkeypatch.setattr(n, "_subir_json", subir_json)
+    monkeypatch.setattr(sp500_nube.nube_bajar, "_aws",
+                        lambda a, perfil: s3[a[0].removeprefix(f"s3://{n.BUCKET}/")])
+    clave = f"{sp500_nube.PREFIJO}/vigente.json"
+
+    def vigente():
+        return json.loads(s3[clave])["version"]
+    raiz = sp.carpeta()
+    assert sp500_nube.subir(raiz, "v1", None, None, True) == 0 and vigente() == "v1"
+    puntero = s3[clave]
+    assert sp500_nube.subir(raiz, "v2", None, None, True) == 0 and vigente() == "v2"
+    s3[clave] = puntero                                                          # v2 se cortó antes del puntero
+    capsys.readouterr()
+    assert sp500_nube.subir(raiz, "v2", None, None, True) == 1 and vigente() == "v1"
+    assert "la vigente es v1" in capsys.readouterr().out
+    assert sp500_nube.subir(raiz, "v2", None, None, True, hacer_vigente=True) == 0 and vigente() == "v2"
+    assert json.loads(s3[clave])["manifiesto_sha256"] == hashlib.sha256(
+        s3[f"{sp500_nube.PREFIJO}/v2/version.json"]).hexdigest()
+    del s3[clave]                                                                # se cortó la primera subida
+    assert sp500_nube.subir(raiz, "v1", None, None, True) == 1 and clave not in s3
