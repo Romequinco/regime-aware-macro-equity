@@ -36,13 +36,19 @@ DIAS_ATRASO = 200           # cierre más viejo que esto: las cuentas están atr
 DIAS_SPLITS = 420           # splits entre el recuento de acciones y la fecha
 CORRECCION_MINIMA = 0.005   # cambio relativo que se cuenta como corrección
 ANIOS_CORRECCIONES = 3
+NOMBRES = {"inversion": "inversión", "amortizacion": "amortización", "ventas_anio_antes": "ventas de hace un año",
+           "beneficio_neto_anio_antes": "beneficio neto de hace un año"}
 AVISO_RECUENTO = ("capitalización con el último recuento de acciones publicado: se queda corta si después hubo una fusión pagada "
                   "con acciones o una emisión grande")
 SALTO = 3.0                               # cambio de la inversión o los intereses entre dos informes que se avisa
+SUBIDA_INVERSION, INFORMES_ANIO = 1.5, 4  # la subida se avisa antes, y dura lo que tarda en salir de los doce meses
 INVERSION_AMPLIA = 2.0
 INVERSION_BAJA, INTERES_BAJO = 0.12, 0.005              # inversión sobre amortización e intereses sobre deuda que no son creíbles
 INMOBILIARIAS, MARGEN_INMOBILIARIA = (6500, 6799), 0.6
 LIBROS_BAJO = 0.15
+DEUDA_CASI_NADA = 0.01                    # deuda sobre pasivo que no es creíble sin mirar el informe
+BASE_REHECHA, CRECIMIENTO_CON_BASE = 0.10, 0.20        # cambio de las ventas de hace un año, y crecimiento desde el que importa
+CRECIMIENTO_SIN_BASE = 1.5                # veces que suben o bajan las ventas sin poder comparar con lo que se publicó hace un año
 DEUDA_CAIDA, DEUDA_MINIMA = 0.6, 0.03     # caída de la deuda que se mira, y si pesaba algo en el pasivo
 ESCISION_GRANDE = 1.25      # el precio ya no lleva un negocio que las cuentas de doce meses aún incluyen
 PRIMER_ANIO = 2009
@@ -106,9 +112,39 @@ def falta_deuda(informes: Sequence[Mapping[str, Any]]) -> tuple[float, date] | N
     return None
 
 
+def sube_la_inversion(informes: Sequence[Mapping[str, Any]]) -> bool:
+    """¿Ha subido la inversión más de un 50 % entre dos de los últimos informes y sigue arriba? (Con Edison, 2018: 5.249 M entre 3.337 y
+    3.676.) Puede ser una compra contada como inversión, y los doce meses la arrastran un año entero."""
+    ultimos = informes[-INFORMES_ANIO - 1:]
+    hoy, ventas = _n(informes[-1]["inversion"]), _n(informes[-1]["ventas"])
+    if hoy is None or ventas is None:
+        return False
+    pares = ((_n(a["inversion"]), _n(b["inversion"])) for a, b in zip(ultimos, ultimos[1:], strict=False))
+    return any(a and b and b > SUBIDA_INVERSION * a and b - a > 0.02 * ventas and hoy > (1 + 0.7 * (SUBIDA_INVERSION - 1)) * a for a, b in pares)
+
+
+def base_dudosa(informes: Sequence[Mapping[str, Any]]) -> str | None:
+    """Por qué desconfiar del crecimiento de las ventas: la cifra de hace un año no es la que se publicó entonces o no se puede saber."""
+    f = informes[-1]
+    hoy, antes = _n(f["ventas"]), _n(f["ventas_anio_antes"])
+    if hoy is None or not antes or antes < 0:
+        return None
+    publicada = next((x for i in reversed(informes[:-1]) if 350 < (f["fin_periodo"] - i["fin_periodo"]).days < 380
+                      and (x := _n(i["ventas"])) is not None), None)
+    if publicada is None:
+        if 1 / CRECIMIENTO_SIN_BASE <= hoy / antes <= CRECIMIENTO_SIN_BASE:
+            return None
+        return "ventas muy distintas de las de hace un año, que no se pueden contrastar: puede haber una fusión o una escisión por medio"
+    if abs(hoy / antes - 1) > CRECIMIENTO_CON_BASE and abs(antes / publicada - 1) > BASE_REHECHA:
+        return f"las ventas de hace un año se han rehecho: entonces se publicaron {_m(publicada):,.0f} millones y ahora son {_m(antes):,.0f}"
+    return None
+
+
 def cifras_dudosas(informes: Sequence[Mapping[str, Any]]) -> dict[str, str]:
     """Cifras de las cuentas que se dan, pero que no casan del todo con las demás del informe o con las del anterior."""
     f, out = informes[-1], {}
+    if base := base_dudosa(informes):
+        out["crecimiento"] = base
     previo = informes[-2] if len(informes) > 1 else {}
     if es_financiera(f["sic"]):
         return out
@@ -125,6 +161,10 @@ def cifras_dudosas(informes: Sequence[Mapping[str, Any]]) -> dict[str, str]:
                             f"compras de negocios o equipos para alquilar")
     elif salta("inversion", 0.02):
         out["inversion"] = "la inversión cambia más del triple desde el informe anterior"
+    elif sube_la_inversion(informes):
+        out["inversion"] = "la inversión ha subido más de un 50 % entre dos informes del último año: puede incluir la compra de un negocio"
+    if x["deuda"] is not None and x["pasivo"] and x["deuda"] < DEUDA_CASI_NADA * x["pasivo"]:
+        out["deuda"] = "la deuda no llega al 1 % del pasivo: puede faltar casi toda"
     if (None not in (x["intereses"], x["deuda"], x["pasivo"]) and x["deuda"] > DEUDA_MINIMA * x["pasivo"]
             and x["intereses"] < INTERES_BAJO * x["deuda"]):
         out["intereses"] = "intereses muy bajos para la deuda: pueden ser solo una parte"
@@ -149,9 +189,9 @@ def dudas(informes: Sequence[Mapping[str, Any]], m: Mercado) -> dict[str, str]:
     if m.escision is not None and m.cap is not None:
         out["escision"] = "escisión o canje posterior a las cuentas"
     if not es_financiera(f["sic"]) and _n(f["deuda"]) is not None:
-        if falta_deuda(informes):
+        if "deuda" not in out and falta_deuda(informes):
             out["deuda"] = "a la deuda le puede faltar una parte"
-        elif f["deuda_tipo"] == "parcial":
+        elif "deuda" not in out and f["deuda_tipo"] == "parcial":
             out["deuda"] = "la deuda puede no incluir el corto plazo"
     return out
 
@@ -321,7 +361,8 @@ def _empresa(pedido: str, id_: str, informes: Sequence[Mapping[str, Any]], hecho
         avisos.append(f"{pedido}: la deuda puede no incluir la parte a corto plazo")
     avisos += [f"{pedido}: {texto}" for texto in cifras_dudosas(informes).values()]
     if isinstance(vaciadas := f.get("no_cuadra"), str):
-        avisos.append(f"{pedido}: no se da {vaciadas.replace('_', ' ').replace(',', ', ')}: la cifra del informe no casa con otras")
+        cuales = ", ".join(NOMBRES.get(c, c.replace("_", " ")) for c in vaciadas.split(","))
+        avisos.append(f"{pedido}: no se da {cuales}: las cifras de los informes no casan entre sí")
     if es_financiera(f["sic"]):
         avisos.append(f"{pedido}: es un banco, una aseguradora o similar; no se dan margen operativo, deuda ni flujo de caja libre")
     doce = {c: _m(f[c]) for c in ("ventas", "beneficio_bruto", "beneficio_operativo", "ebitda", "beneficio_neto", "intereses",
@@ -395,7 +436,8 @@ MEDIDAS: tuple[str, ...] = Medida.__args__
 Actividad = Literal[tuple(n for _, _, n in _SECTORES)]
 #: Qué dudas tocan a cada medida, además de las del precio.
 AFECTA = {"deuda_ebitda": ("deuda",), "cobertura_intereses": ("intereses", "operativo"), "margen_operativo": ("operativo",),
-          "flujo_caja_libre_sobre_precio": ("inversion",), "precio_valor_libros": ("patrimonio",)}
+          "flujo_caja_libre_sobre_precio": ("inversion",), "precio_valor_libros": ("patrimonio",), "crecimiento_ventas": ("crecimiento",),
+          "crecimiento_beneficio": ("crecimiento",)}
 CON_PRECIO = ("per", "precio_valor_libros", "precio_ventas", "flujo_caja_libre_sobre_precio", "capitalizacion_musd")
 SIN_VALOR = ("per", "precio_valor_libros", "rentabilidad_patrimonio", "deuda_ebitda")
 

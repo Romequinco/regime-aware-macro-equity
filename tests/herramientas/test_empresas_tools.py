@@ -67,8 +67,8 @@ def _hechos(id_: str, otro: bool) -> pd.DataFrame:
     informe("q3", "10-Q", date(2021, 8, 5), date(2021, 6, 30), 999e6 if otro else 300e6, 45e6)
     filas.append(("ventas", date(2020, 1, 1), date(2020, 12, 31), 1e6 if otro else 500e6, "10-Q", "q3", date(2021, 8, 5)))
     d = pd.DataFrame(filas, columns=["concepto", "inicio", "fin", "valor", "form", "accession", "presentado"])
-    d = estados.compactar(d.assign(fecha_publicacion=d["presentado"]))
-    return d.assign(id=id_, cik=1, etiqueta="x", unidad="USD", hora_verificada=True)[estados.COLUMNAS_HECHOS]
+    d = estados.compactar(d.assign(fecha_publicacion=d["presentado"], etiqueta="x"))
+    return d.assign(id=id_, cik=1, unidad="USD", hora_verificada=True)[estados.COLUMNAS_HECHOS]
 
 
 def _mundo(raiz: Path, otro: bool) -> Path:
@@ -362,12 +362,19 @@ def test_faltan_trimestres_y_recuento_con_aviso(mundo) -> None:
 
 # --- Cifras que se dan con reservas -------------------------------------------------------------
 _BASE = {"sic": 3711.0, "ventas": 1000.0, "inversion": 50.0, "amortizacion": 60.0, "intereses": 10.0, "deuda": 200.0, "pasivo": 600.0,
-         "beneficio_operativo": 100.0}
+         "beneficio_operativo": 100.0, "ventas_anio_antes": 950.0, "fin_periodo": T("2020-12-31")}
+
+
+def _fotos(**series) -> list[dict]:
+    """Fotos trimestrales que acaban en _BASE, con las cifras dadas de la más antigua a la más reciente."""
+    n = len(next(iter(series.values())))
+    fines = pd.date_range(end="2020-12-31", periods=n, freq="QE")
+    return [_BASE | {"fin_periodo": f} | {c: x[k] for c, x in series.items()} for k, f in enumerate(fines)]
 
 
 @pytest.mark.parametrize(("cambios", "previo", "esperado"), [
     ({}, {}, {}), ({"inversion": 7.0}, {}, {"inversion"}), ({"inversion": 7.3}, {"inversion": 7.3}, set()),
-    ({"inversion": 160.0}, {}, {"inversion"}), ({"inversion": 140.0}, {}, set()),
+    ({"inversion": 160.0}, {}, {"inversion"}), ({"inversion": 70.0}, {}, set()),
     ({"inversion_amplia": 101.0}, {}, {"inversion"}), ({"inversion_amplia": 99.0}, {}, set()),
     ({"inversion": 9.0}, {"inversion": 28.0}, set()),                   # triplica, pero no llega al 2 % de las ventas
     ({"intereses": 0.9}, {}, {"intereses"}), ({"intereses": 1.1}, {"intereses": 1.1}, set()),
@@ -380,10 +387,45 @@ def test_cifras_dudosas(cambios, previo, esperado) -> None:
     assert set(e.cifras_dudosas([_BASE | previo, _BASE | cambios])) == set(esperado)
 
 
+@pytest.mark.parametrize(("inversion", "esperado"), [
+    ([334.0, 525.0], True), ([334.0, 490.0], False),                    # Con Edison, 2018: 1,57 veces
+    ([334.0, 525.0, 520.0, 530.0, 500.0], True),                        # los doce meses la arrastran un año
+    ([334.0, 525.0, 520.0, 530.0, 500.0, 510.0], False),                # y después ya no
+    ([334.0, 525.0, 350.0], False),                                     # ha vuelto a su sitio
+    ([10.0, 18.0], False), ([None, 525.0], False), ([334.0, None], False)])
+def test_subida_de_la_inversion(inversion, esperado) -> None:
+    assert e.sube_la_inversion(_fotos(inversion=inversion)) is esperado
+    assert ("inversion" in e.cifras_dudosas(_fotos(inversion=inversion, amortizacion=[None] * len(inversion)))) is esperado
+
+
+@pytest.mark.parametrize(("cambios", "esperado"), [
+    ({"deuda": 5.0}, True), ({"deuda": 0.0}, True), ({"deuda": 7.0}, False), ({"deuda": None}, False),
+    ({"deuda": 5.0, "sic": 6021.0}, False)])
+def test_deuda_minima_frente_al_pasivo(cambios, esperado) -> None:      # CarMax, 2011: 29 M de unos 5.000
+    assert ("deuda" in e.cifras_dudosas([_BASE, _BASE | cambios])) is esperado
+
+
+@pytest.mark.parametrize(("publicadas", "hoy", "antes", "texto"), [
+    ([None] * 5, 2250.0, 1000.0, "no se pueden contrastar"),            # DXC, 2018: +125 %
+    ([None] * 5, 1450.0, 1000.0, None), ([None] * 5, 600.0, 1000.0, "no se pueden contrastar"),
+    ([1000.0] * 5, 2250.0, 1000.0, None),                               # crece de verdad: es lo que se publicó entonces
+    ([700.0] * 5, 750.0, 1000.0, "se han rehecho"), ([950.0] * 5, 750.0, 1000.0, None),
+    ([700.0] * 5, 1100.0, 1000.0, None)])                               # rehechas, pero el crecimiento es normal
+def test_crecimiento_con_una_base_dudosa(publicadas, hoy, antes, texto) -> None:
+    informes = _fotos(ventas=[*publicadas[:-1], hoy], ventas_anio_antes=[*publicadas[:-1], antes], sic=[6021.0] * 5)
+    aviso = e.cifras_dudosas(informes).get("crecimiento")
+    assert aviso is None if texto is None else texto in aviso
+
+
+def test_el_crecimiento_dudoso_se_avisa_al_ordenar(mundo, monkeypatch) -> None:
+    _cambiar_ultima(monkeypatch, AAA, ventas=5000e6, ventas_anio_antes=100e6)
+    assert "crecimiento_ventas dudoso" in _comparar("crecimiento_ventas")[0].avisos[0]
+
+
 def test_las_cifras_dudosas_se_avisan_en_las_dos_tools(mundo, monkeypatch) -> None:
     _cambiar_ultima(monkeypatch, AAA, inversion=1e6, amortizacion=20e6, no_cuadra="ventas_anio_antes,patrimonio")
     avisos = _una("AAA")[0].avisos
-    assert any("inversión muy baja" in a for a in avisos) and any("no se da ventas anio antes, patrimonio" in a for a in avisos)
+    assert any("inversión muy baja" in a for a in avisos) and any("no se da ventas de hace un año, patrimonio" in a for a in avisos)
     assert "flujo_caja_libre_sobre_precio dudoso" in _comparar("flujo_caja_libre_sobre_precio")[0].avisos[0]
     assert not any("dudoso" in a for a in _comparar("margen_neto")[0].avisos)
 

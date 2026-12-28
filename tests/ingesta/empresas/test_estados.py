@@ -229,6 +229,12 @@ def _cf(**etiquetas) -> dict:
                                   for t, x in etiquetas.items()}}}
 
 
+def _elegidos(cf, *a) -> pd.DataFrame:
+    """Lo elegido, sin las cifras de las demás etiquetas («ventas:SalesRevenueNet»), que solo se guardan para los doce meses."""
+    d = estados.elegir_hechos(cf, *a)
+    return d[~d["concepto"].str.contains(":")]
+
+
 @pytest.mark.parametrize(("comun", "total", "bpa", "esperado"), [
     (2716e6, 7558e6, 16.96, 7558e6),                                    # PNC, 2020: sin la participación vendida en BlackRock
     (80e6, 586e6, 0.19, 80e6),                                          # Interactive Brokers: casi todo es de minoritarios
@@ -335,10 +341,123 @@ _OTRO, _POZOS, _DDA = ("PaymentsToAcquireOtherPropertyPlantAndEquipment", "Payme
     ({_PPE: 0.0, _PROD: 2570.0}, 2570), ({_PPE: 284.0, _OTRO: 425.0, _DDA: 525.0}, 284),        # Xcel; Salesforce
     ({_PPE: -1447.0}, 1447)])                                                                   # CSX, 2010
 def test_inversion_entre_varias_etiquetas(cifras, esperado) -> None:
-    d = estados.elegir_hechos(_cf(**cifras))
+    d = _elegidos(_cf(**cifras))
     assert d.loc[d["concepto"] == "inversion", "valor"].tolist() == [esperado]
     amplia = d.loc[d["concepto"] == "inversion_amplia", "valor"].tolist()
     assert amplia == ([cifras[_PROD]] if _PROD in cifras and esperado == cifras.get(_PPE) else [])
+
+
+_CAMPOS, _PERFORA, _EQUIPO = ("PaymentsToAcquireOilAndGasProperty", "PaymentsToExploreAndDevelopOilAndGasProperties",
+                               "PaymentsToAcquireOilAndGasEquipment")
+
+
+@pytest.mark.parametrize(("cifras", "inversion", "amplia"), [
+    ({_CAMPOS: 8920.0, _PERFORA: 2867.0, _DDA: 2850.0}, [2867], []),                            # Diamondback, 2024: compra de Endeavor
+    ({_CAMPOS: 1401.0, _EQUIPO: 1399.0, _PROD: 2800.0, _DDA: 900.0}, [1399], []),               # QEP, 2012: la suma de las dos
+    ({_CAMPOS: 100.0, _PERFORA: 4028.0, _PROD: 9000.0}, [9000], []),                            # Chevron: es toda la inversión
+    ({_CAMPOS: 102.0, _PERFORA: 10.0, _DDA: 26.0}, [], [112]),                                  # Diamondback, 2012: no se sabe cuál es cuál
+    ({_CAMPOS: 1860.0, _PERFORA: 108.0, _DDA: 59.0}, [108], []),                                # Diamondback, 2017: una compra grande
+    ({_CAMPOS: 102.0, _PERFORA: 25.0, _DDA: 26.0}, [25], []), ({_CAMPOS: 3326.0}, [3326], []),  # Apache, 2009: solo da esa
+    ({_PPE: 7447.0, _PROD: 2043.0, _CAMPOS: 5298.0}, [2043], []),                               # Southwestern, 2014: con la compra dentro
+    ({_PPE: 2100.0, _PROD: 2043.0, _CAMPOS: 100.0}, [2100], [2043])])
+def test_la_compra_de_yacimientos_no_es_inversion(cifras, inversion, amplia) -> None:
+    d = _elegidos(_cf(**cifras))
+    assert d.loc[d["concepto"] == "inversion", "valor"].tolist() == inversion
+    assert d.loc[d["concepto"] == "inversion_amplia", "valor"].tolist() == amplia
+
+
+def test_una_inversion_neta_algo_negativa_vale() -> None:               # American, primer semestre de 2021: -118 M
+    h = {"form": "10-Q", "accn": "a", "filed": "2021-07-22"}
+
+    def caso(x):
+        y = [{**h, "start": f"{a}-01-01", "end": f"{a}-06-30", "val": v} for a, v in ((2020, 1233.0), (2021, x))]
+        return _elegidos({"facts": {"us-gaap": {_PROD: {"units": {"USD": y}}}}})["valor"].tolist()
+    assert sorted(caso(-118.0)) == [-118, 1233] and caso(-300.0) == [1233]
+
+
+def test_las_demas_etiquetas_se_guardan_aparte() -> None:
+    d = estados.elegir_hechos(_cf(Revenues=100.0, SalesRevenueNet=90.0)).set_index("concepto")["valor"]
+    assert d.to_dict() == {"ventas": 100, "ventas:SalesRevenueNet": 90}
+
+
+# --- Doce meses con una sola etiqueta -----------------------------------------------------------
+def _anio_y_medio(concepto, anual, previo, actual, otras=()) -> estados.Vista:
+    """Cada cifra es ``(etiqueta, valor)``: el año 2020, su primer semestre y el de 2021. ``otras``: ``(etiqueta, inicio, fin, valor)``."""
+    v = estados.Vista()
+    for e, a, b, x in otras:
+        v.poner(concepto, a, b, x, e)
+    for (e, x), a, b in ((previo, D(2020, 1, 1), D(2020, 6, 30)), (anual, D(2020, 1, 1), D(2020, 12, 31)),
+                         (actual, D(2021, 1, 1), D(2021, 6, 30))):
+        v.poner(concepto, a, b, x, e)
+    return v
+
+
+S19 = D(2019, 1, 1), D(2019, 6, 30)
+
+
+@pytest.mark.parametrize(("concepto", "anual", "previo", "actual", "otras", "esperado"), [
+    ("inversion", ("A", 200.0), ("A", 90.0), ("A", 110.0), (), 220),
+    ("inversion", ("A", 1684.0), ("B", 41.0), ("B", 52.0), (), None),                           # United Rentals, 2014
+    ("inversion", ("A", 200.0), ("B", 100.0), ("B", 110.0), (), 210),                           # el resto del año va al mismo ritmo
+    ("inversion", ("A", 200.0), ("B", 100.0), ("B", 110.0), (("A", *S19, 50.0), ("B", *S19, 80.0)), None),      # no miden lo mismo
+    ("inversion", ("A", 200.0), ("B", 20.0), ("B", 25.0), (("A", *S19, 80.0), ("B", *S19, 80.0)), 205),         # sí: dieron lo mismo
+    ("inversion", ("A", 200.0), ("A", 90.0), ("B", 110.0), (), None),
+    ("ventas", ("ElectricUtilityRevenue", 8942.0), ("Revenues", 5300.0), ("Revenues", 5700.0),
+     (("ElectricUtilityRevenue", *S19, 3900.0), ("Revenues", *S19, 5100.0)), None),                            # Entergy, 2014
+    ("ventas", ("SalesRevenueNet", 31657.0), ("Revenues", 15495.0), ("Revenues", 16668.0), (), 32830),          # 3M, 2018
+    ("ventas", ("Revenues", 200.0), ("Revenues", 100.0), ("ElectricUtilityRevenue", 90.0), (), None),
+    ("ventas", ("Revenues", 194579.0), ("Revenues", 194579.0), ("Revenues", 125077.0), (), None),               # CVS, 2019: año repetido
+    ("ventas", ("Revenues", 2209.0), ("Revenues", 2208.0), ("Revenues", 93.0), (), 94),                         # Royal Caribbean, 2021
+    ("beneficio_neto", ("A", 619.0), ("B", 130.0), ("B", 127.0), (("A", *S19, 300.0), ("B", *S19, 100.0)), None)])
+def test_doce_meses_sin_mezclar_etiquetas(concepto, anual, previo, actual, otras, esperado) -> None:
+    v, fin = _anio_y_medio(concepto, anual, previo, actual, otras), D(2021, 6, 30)
+    assert v.doce_meses(concepto, fin) == esperado
+    assert ((concepto, fin) in v.mezclas) is (esperado is None)
+
+
+@pytest.mark.parametrize(("previo_a", "esperado"), [(95.0, 205), (10.0, None)])        # con 10, el resto del año no casa (GE, 2016)
+def test_doce_meses_con_la_etiqueta_que_esta_en_los_tres(previo_a, esperado) -> None:
+    v = _anio_y_medio("ventas", ("Revenues", 200.0), ("ElectricUtilityRevenue", 60.0), ("Revenues", 100.0))
+    v.poner("ventas:Revenues", D(2020, 1, 1), D(2020, 6, 30), previo_a)
+    assert v.doce_meses("ventas", D(2021, 6, 30)) == esperado
+
+
+def test_un_ano_de_ventas_con_una_partida_no_vale() -> None:            # Entergy, 10-K de 2013
+    v, fin = estados.Vista(), D(2013, 12, 31)
+    v.poner("ventas", D(2012, 1, 1), D(2012, 12, 31), 10302.0, "Revenues")
+    v.poner("ventas", D(2013, 1, 1), fin, 8942.0, "ElectricUtilityRevenue")
+    assert v.doce_meses("ventas", fin) == 8942                          # sin nada que lo desmienta
+    v.poner("ventas", D(2012, 1, 1), D(2012, 12, 31), 7871.0, "ElectricUtilityRevenue")
+    assert v.doce_meses("ventas", fin) is None and ("ventas", fin) in v.mezclas
+
+
+def test_dos_inicios_casi_iguales_son_el_mismo_periodo() -> None:       # Regions, 10-K de 2011
+    v, fin = estados.Vista(), D(2010, 12, 31)
+    v.poner("ventas", D(2010, 1, 1), fin, 6963.0, "x")
+    v.poner("ventas", D(2009, 12, 31), fin, 5878.0, "x")
+    assert v.datos["ventas"][fin] == {D(2009, 12, 31): 5878.0} and v.doce_meses("ventas", fin) == 5878
+    v.poner("ventas", D(2010, 1, 20), fin, 1.0, "x")
+    assert len(v.datos["ventas"][fin]) == 2                             # otro periodo
+
+
+def test_un_trimestre_no_se_saca_restando_etiquetas_distintas() -> None:
+    def trimestre(e):
+        v = estados.Vista()
+        v.poner("ventas", *S19, 39.0, "ElectricUtilityRevenue")
+        v.poner("ventas", *S19, 51.0, "Revenues")
+        v.poner("ventas", D(2020, 1, 1), D(2020, 9, 30), 70.0, e)
+        v.poner("ventas", D(2020, 1, 1), D(2020, 12, 31), 80.0, "ElectricUtilityRevenue")
+        return v.trimestre("ventas", D(2020, 12, 31))
+    assert trimestre("ElectricUtilityRevenue") == (D(2020, 10, 1), 10) and trimestre("Revenues") is None
+
+
+@pytest.mark.parametrize(("partes", "esperado"), [((60.0, 101.0), None), ((200.0, 130.0), 330)])
+def test_amortizacion_por_partes_que_se_queda_corta(partes, esperado) -> None:                  # McGraw-Hill, 2012: 161 M de 378
+    v = _anio_y_medio("amortizacion", ("A", 378.0), ("B", 60.0), ("B", 60.0))
+    for c, x in zip(("depreciacion", "amortizacion_intangibles"), partes, strict=True):
+        v.poner(c, D(2020, 7, 1), D(2021, 6, 30), x, "x")
+    f = estados.calcular_foto(v, D(2021, 6, 30))
+    assert f["amortizacion"] == esperado and ("amortizacion" in f["mezclas"]) is (esperado is None)
 
 
 @pytest.mark.parametrize(("cifras", "esperado"), [
@@ -346,7 +465,7 @@ def test_inversion_entre_varias_etiquetas(cifras, esperado) -> None:
     ({"InterestExpense": 138.0, "InterestExpenseDebt": 165.0}, [138]), ({"InterestExpense": 0.0}, [0]),
     ({"InterestExpenseDebt": 0.0, "InterestAndDebtExpense": 85.0}, [85])])                      # VF, 2015
 def test_intereses_que_son_solo_una_partida(cifras, esperado) -> None:
-    assert estados.elegir_hechos(_cf(**cifras))["valor"].tolist() == esperado
+    assert _elegidos(_cf(**cifras))["valor"].tolist() == esperado
 
 
 def test_un_informe_que_mezcla_signos_pierde_los_negativos() -> None:   # KKR, 2024: es un neto de otra cosa
@@ -408,7 +527,7 @@ def test_un_ano_menor_que_sus_trimestres_no_da_doce_meses() -> None:    # United
 def _revisar(anteriores=(), **cambios):
     f = {"fin_periodo": D(2019, 12, 31), "ventas": 100.0, "ventas_anio_antes": 95.0, "inversion": 10.0, "activo": 200.0,
          "amortizacion": 20.0, "inversion_minima": 15.0, "ebitda": 40.0, "ebitda_tipo": "operativo", "beneficio_bruto": 50.0,
-         "beneficio_operativo": 20.0, "patrimonio": 80.0} | cambios
+         "beneficio_operativo": 20.0, "patrimonio": 80.0, "mezclas": [], "inversion_amplia": None} | cambios
     antes = [{"fin_periodo": D(2018, 12, 31), "ventas": x} for x in anteriores]
     x = estados.revisar(f, antes)
     assert "inversion_minima" not in x and all(x[c] is None for c in (x["no_cuadra"] or "").split(",") if c)
@@ -419,20 +538,22 @@ def _revisar(anteriores=(), **cambios):
     ((95.0,), {}, None), ((), {"inversion": -1.0, "inversion_minima": None}, "inversion"),
     ((), {"inversion": 1.7}, "inversion"), ((), {"inversion": 1.9}, None),                      # el límite, 12 %
     ((), {"inversion": 0.1, "inversion_minima": None}, None),
-    ((), {"amortizacion": -1.0}, "amortizacion"),
+    ((), {"amortizacion": -1.0}, "amortizacion,ebitda"),
     ((90.0,), {"ventas_anio_antes": 10.0}, "ventas_anio_antes"),        # entonces se publicaron 90
     ((12.0,), {"ventas_anio_antes": 10.0}, None),                       # el salto es de verdad
     ((100.0,), {"ventas_anio_antes": 70.0}, None),                      # una corrección normal
     ((), {"ventas_anio_antes": 10.0}, "ventas_anio_antes"), ((), {"ventas_anio_antes": 40.0}, None),
     ((), {"beneficio_operativo": 101.0}, None), ((), {"beneficio_operativo": 103.0}, "beneficio_operativo"),
     ((), {"beneficio_bruto": 103.0}, "beneficio_bruto"), ((), {"patrimonio": 210.0}, "patrimonio"),
-    ((), {"beneficio_bruto": 103.0, "patrimonio": 210.0}, "beneficio_bruto,patrimonio")])
+    ((), {"beneficio_bruto": 103.0, "patrimonio": 210.0}, "beneficio_bruto,patrimonio"),
+    ((), {"mezclas": ["flujo_operativo", "impuestos"], "flujo_operativo": None}, "flujo_operativo"),            # lo vaciado antes también
+    ((), {"inversion": None, "inversion_amplia": 9.0}, "inversion")])
 def test_control_general_de_coherencia(anteriores, cambios, esperado) -> None:
     assert _revisar(anteriores, **cambios) == esperado
 
 
 def test_sin_amortizacion_creible_no_hay_ebitda() -> None:
-    f = estados.revisar({"fin_periodo": D(2019, 12, 31), "inversion_minima": None, "amortizacion": -5.0, "ebitda": 3.0, "ebitda_tipo": "x",
+    f = estados.revisar({"fin_periodo": D(2019, 12, 31), "inversion_minima": None, "mezclas": [], "inversion_amplia": None, "amortizacion": -5.0, "ebitda": 3.0, "ebitda_tipo": "x",
                          **dict.fromkeys(("ventas", "ventas_anio_antes", "inversion", "activo", "beneficio_bruto", "beneficio_operativo",
                                           "patrimonio"))}, [])
     assert f["ebitda"] is None and f["ebitda_tipo"] is None
@@ -484,7 +605,7 @@ def test_ventas_netas_de_descuentos_y_de_ventas_internas(id_, cifras, esperado) 
     ids = {s: i for s, i in pd.read_csv(estados.RUTA_VENTAS)[["simbolo", "id"]].itertuples(index=False)}
     pares = estados.ventas_infladas().get(ids.get(id_.removeprefix("EMP_"), id_), ())
     assert bool(pares) == id_.startswith("EMP_")
-    assert estados.elegir_hechos(_cf(**cifras), pares)["valor"].tolist() == [esperado]
+    assert _elegidos(_cf(**cifras), pares)["valor"].tolist() == [esperado]
 
 
 def test_ventas_brutas_sin_su_neta_en_el_mismo_informe_se_vacian() -> None:
@@ -495,9 +616,9 @@ def test_ventas_brutas_sin_su_neta_en_el_mismo_informe_se_vacian() -> None:
     otro = periodo(2018, 90e6, accn="b", filed="2019-02-01")
     cf = {"facts": {"us-gaap": {_SIN: {"units": {"USD": [periodo(2020, 130e6), periodo(2019, 120e6), otro]}},
                                 "Revenues": {"units": {"USD": [periodo(2020, 100e6)]}}}}}
-    d = estados.elegir_hechos(cf, [(_SIN, "Revenues")])
+    d = _elegidos(cf, [(_SIN, "Revenues")])
     assert dict(zip(d["fin"], d["valor"], strict=True)) == {D(2018, 12, 31): 90e6, D(2020, 12, 31): 100e6}
-    assert len(estados.elegir_hechos(cf)) == 3
+    assert len(_elegidos(cf)) == 3
 
 
 def test_la_lista_de_ventas_lleva_su_prueba() -> None:
@@ -512,7 +633,8 @@ def test_los_hechos_de_una_empresa_usan_su_lista(monkeypatch) -> None:
     monkeypatch.setattr(estados.xbrl, "descargar_companyfacts", lambda cik: _cf(**{_SIN: 21831e6, "Revenues": 14950e6}))
     monkeypatch.setattr(estados, "ventas_infladas", lambda: {"X": ((_SIN, "Revenues"),)})
     ciks = pd.DataFrame([{"cik": 1, "desde": pd.NaT, "hasta": pd.NaT}])
-    assert [estados.hechos_empresa(i, ciks, {})["valor"].tolist() for i in ("X", "Y")] == [[14950e6], [21831e6]]
+    todos = [estados.hechos_empresa(i, ciks, {}) for i in ("X", "Y")]
+    assert [d.loc[d["concepto"] == "ventas", "valor"].tolist() for d in todos] == [[14950e6], [21831e6]]
 
 
 @pytest.mark.parametrize(("cifras", "previa", "esperado"), [
@@ -570,7 +692,12 @@ def test_cuando_el_balance_es_solo_una_parte(balance, esperado) -> None:
 def test_con_dos_informes_el_mismo_dia_vale_el_ultimo() -> None:
     d = _ventas([("ventas", 100e6, "10-K", "a", D(2021, 2, 1)), ("ventas", 90e6, "10-K/A", "b", D(2021, 2, 1))])
     for orden in (d, d.iloc[::-1]):
-        assert estados.compactar(orden)["valor"].tolist() == [90e6]
+        assert estados.compactar(orden.assign(etiqueta="x"))["valor"].tolist() == [90e6]
+
+
+def test_la_misma_cifra_con_otra_etiqueta_se_conserva() -> None:        # sin ella no se sabría que las dos miden lo mismo
+    d = _ventas([("ventas", 100e6, "10-K", "a", D(2021, 2, 1)), ("ventas", 100e6, "10-K", "b", D(2022, 2, 1))])
+    assert len(estados.compactar(d.assign(etiqueta=["x", "x"]))) == 1 and len(estados.compactar(d.assign(etiqueta=["x", "y"]))) == 2
 
 
 def test_trimestres_de_16_semanas() -> None:

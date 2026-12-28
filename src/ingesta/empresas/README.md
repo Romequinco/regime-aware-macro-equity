@@ -82,8 +82,9 @@ python -m ingesta.empresas.contraste_estados
 | `hechos.parquet` | Una fila cada vez que se publica una cifra nueva. Una corrección es otra fila con su fecha; una repetición no se guarda |
 | `foto.parquet` | Una fila por informe: doce meses, balance, deuda y acciones que se podían calcular ese día |
 
-- **Fecha.** Manda la presentación, con la regla del TimeGate de arriba y la hora oficial de `fsds`. La nota de resultados
-  (8-K) suele salir antes que el informe: las cifras se ven algo tarde, nunca antes.
+- **Fecha.** Manda la presentación, con la regla del TimeGate de arriba y la hora oficial de `fsds`. Un informe aceptado antes de las
+  16:00 de Nueva York se ve ese mismo día, y desde las 16:00, el siguiente día hábil. La nota de resultados (8-K) suele salir antes que
+  el informe: las cifras se ven algo tarde, nunca antes.
 - **Cobertura** (`results/ingesta/empresas/cobertura_estados.csv`, miembros reales de cada fecha, también los que ya no
   están): 47 % en 2009, 86 % en 2010 y más del 99 % desde 2011. Doce meses desde 2012: beneficio neto, 96-99 %; ventas, 90-98 %. Las que salieron del
   índice están igual de cubiertas que las que siguen.
@@ -104,10 +105,16 @@ Límites que hay que conocer:
 - **Ventas** es la mayor de las etiquetas de ingresos del informe, sin impuestos especiales si las da así (Philip Morris). En un
   banco, intereses netos más otros ingresos. En 28 empresas la mayor no es la línea de ventas: va antes de
   descuentos (Mastercard), de ventas internas (Republic Services), de incobrables (UHS) o de pérdidas de derivados (EQT). Para ellas,
-  `config/ventas_etiqueta.csv` dice qué etiqueta no vale y cuál sí, con un informe de la SEC que lo prueba. La cifra sale siempre del
-  mismo informe; si ahí no está la buena, queda vacía. No hay regla general: en General Mills o Aon la etiqueta menor es una partida.
+  `config/ventas_etiqueta.csv` dice qué etiqueta no vale y cuál sí, con un informe de la SEC que lo prueba. La lista usa a veces
+  informes posteriores, pero solo para saber qué etiqueta es la buena. La cifra sale siempre del mismo informe; si ahí no está la buena,
+  queda vacía. No hay regla general: en General Mills o Aon la etiqueta menor es una partida.
   Tres casos sí tienen regla: un 10-K que fecha el año como si fuera un trimestre (L3Harris, 2026), un 10-Q con las ventas de una
   empresa comprada (Emerson, 2023) y el año anterior rehecho tras una escisión (Murphy, 2013).
+- **Doce meses.** Son el año anterior, más lo que va de este, menos lo mismo del año anterior. Las tres cifras tienen que ir con la
+  misma etiqueta. Si no, se busca otra etiqueta que esté en las tres; `hechos` guarda las que no se eligen como `ventas:<etiqueta>`.
+  Se aceptan dos etiquetas si dieron la misma cifra para un mismo periodo o, en ventas, si las dos son el total (3M, 2018). En otro
+  caso, vacío: Entergy, 2014, daba el año solo con la electricidad. Con dos inicios separados cinco días o menos y el mismo final,
+  vale lo último publicado (Regions, 2012).
 - **Trimestres.** Los cuatro tienen que sumar los doce meses, con un 5 % de margen. Si uno trae la cifra del año entero (Oracle, Aon,
   NiSource), se saca por resta; en los demás casos esa cifra sale vacía y se avisa: el 1,1 % de las fotos, casi todas con el año ya
   corregido por una venta o un cambio contable.
@@ -115,13 +122,18 @@ Límites que hay que conocer:
 - **Inversión.** Es la mayor etiqueta de pagos por inmovilizado del informe, con las de petróleo y gas y las de obra en curso
   (`PaymentsForConstructionInProcess`). «Activos productivos» y «otro inmovilizado» solo ganan si la de inmovilizado es mínima: a
   veces incluyen compras de negocios (Ventas, SBA). La cifra más amplia queda en `inversion_amplia`, y la tool avisa si es el doble o más.
-- **Control de coherencia** (`estados.revisar` y `empresas.cifras_dudosas`), el mismo para todas las empresas. La foto deja vacías, y
-  lo anota en `no_cuadra`, las cifras que no pueden ser: amortización negativa, inversión negativa o por debajo del 12 % de la
+  En las petroleras, comprar yacimientos (`PaymentsToAcquireOilAndGasProperty`) no cuenta si el informe da lo que se gasta en perforar
+  (Diamondback, 2025) o si la compra va sumada al inmovilizado (Southwestern, 2014).
+- **Control de coherencia** (`estados.revisar` y `empresas.cifras_dudosas`), el mismo para todas las empresas. La foto deja vacías las cifras
+  de doce meses que mezclarían etiquetas y las que no pueden ser: amortización negativa, inversión negativa o por debajo del 12 % de la
   depreciación, ventas del año anterior que no casan con lo publicado entonces, margen mayor que las ventas o patrimonio mayor que
-  el activo: el 0,9 % de las fotos, casi siempre la inversión. La tool avisa, sin vaciar, si la inversión es baja para toda la amortización, si los intereses son mínimos para
-  la deuda, si una de las dos cambia más del triple desde el informe anterior, si el valor en bolsa es menor que el 15 % del
-  patrimonio y si una inmobiliaria gana más del 60 % de sus ventas.
-- **Límites que quedan.** Philip Morris, abril de 2018 a febrero de 2019: el año va con impuestos especiales y los trimestres sin
+  el activo. Todo lo vaciado se anota en `no_cuadra`: el 12 % de las fotos lleva algo, casi siempre una sola cifra. La tool avisa, sin
+  vaciar, si la inversión es baja para toda la amortización, si los intereses son mínimos para la deuda, si una de las dos cambia más
+  del triple desde el informe anterior, si la inversión ha subido más de un 50 % entre dos informes del último año (Con Edison, 2019),
+  si la deuda no llega al 1 % del pasivo (CarMax, 2011), si las ventas de hace un año se han rehecho o no se pueden contrastar (DXC,
+  2018), si el valor en bolsa es menor que el 15 % del patrimonio y si una inmobiliaria gana más del 60 % de sus ventas.
+- **Límites que quedan.** Puede haber extremos falsos sin aviso: los barridos miran unas fechas, no todas. Dow no da su inversión con una
+  etiqueta estándar en los trimestres de 2022 a 2024: vacía. Con Edison dio para 2018 una inversión que incluye una compra: con aviso. Philip Morris, abril de 2018 a febrero de 2019: el año va con impuestos especiales y los trimestres sin
   ellos; no hay ventas. PulteGroup solo da su deuda total en algunos informes; en los demás queda vacía. AvalonBay y Regency suman en su
   resultado operativo ventas de inmuebles: margen del 68-69 %, con aviso. AIG, noviembre de 2010: precio sobre valor en libros de
   0,07 con aviso, porque el recuento es anterior al canje con el Tesoro. Harley-Davidson y CarMax dan aparte los

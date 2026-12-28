@@ -35,14 +35,14 @@ EMP6380855,1043277,10-K,0001193125-10-044679,2009-12-31,False,True,True,activo,1
 EMP6380855,1043277,10-K,0001193125-10-044679,2009-12-31,False,True,True,patrimonio,1079900000.0,ok,stockholders’ investment
 EMP6380855,1043277,10-K,0001193125-10-044679,2009-12-31,False,True,True,caja,337308000.0,ok,cash and cash equivalents
 EMP6380855,1043277,10-K,0001193125-10-044679,2009-12-31,False,True,True,acciones,166567389.0,ok,portada
-EMP3548155,715957,10-K,0001193125-13-082933,2012-12-31,False,True,True,ventas,13093000000.0,ok,operating revenue
-EMP3548155,715957,10-K,0001193125-13-082933,2012-12-31,False,True,True,beneficio_neto,302000000.0,ok,net income attributable to dominion
-EMP3548155,715957,10-K,0001193125-13-082933,2012-12-31,False,True,True,beneficio_operativo,1156000000.0,ok,income from operations
-EMP3548155,715957,10-K,0001193125-13-082933,2012-12-31,False,True,True,flujo_operativo,4137000000.0,ok,operating activities
-EMP3548155,715957,10-K,0001193125-13-082933,2012-12-31,False,True,True,activo,46838000000.0,ok,total assets
-EMP3548155,715957,10-K,0001193125-13-082933,2012-12-31,False,True,True,patrimonio,10568000000.0,ok,total common shareholders’ equity
-EMP3548155,715957,10-K,0001193125-13-082933,2012-12-31,False,True,True,caja,248000000.0,ok,cash and cash equivalents at end of year
-EMP3548155,715957,10-K,0001193125-13-082933,2012-12-31,False,True,True,acciones,576309631.0,ok,portada
+EMP2329560,1013237,10-K,0001437749-13-013610,2013-08-31,False,True,True,ventas,858112000.0,ok,revenues
+EMP2329560,1013237,10-K,0001437749-13-013610,2013-08-31,False,True,True,beneficio_neto,198637000.0,ok,net income
+EMP2329560,1013237,10-K,0001437749-13-013610,2013-08-31,False,True,True,beneficio_operativo,269419000.0,ok,operating income
+EMP2329560,1013237,10-K,0001437749-13-013610,2013-08-31,False,True,True,flujo_operativo,269809000.0,ok,net cash provided by operating activities
+EMP2329560,1013237,10-K,0001437749-13-013610,2013-08-31,False,True,True,activo,690197000.0,ok,total assets
+EMP2329560,1013237,10-K,0001437749-13-013610,2013-08-31,False,True,True,patrimonio,541779000.0,ok,total stockholders’ equity
+EMP2329560,1013237,10-K,0001437749-13-013610,2013-08-31,False,True,True,caja,196627000.0,ok,cash and cash equivalents
+EMP2329560,1013237,10-K,0001437749-13-013610,2013-08-31,False,True,True,acciones,43105237.0,ok,portada
 EMP1620691,877212,10-K,0000877212-21-000008,2020-12-31,False,True,True,ventas,4448000000.0,ok,net sales
 EMP1620691,877212,10-K,0000877212-21-000008,2020-12-31,False,True,True,beneficio_neto,504000000.0,ok,net income
 EMP1620691,877212,10-K,0000877212-21-000008,2020-12-31,False,True,True,beneficio_operativo,651000000.0,ok,operating income
@@ -51,10 +51,10 @@ EMP1620691,877212,10-K,0000877212-21-000008,2020-12-31,False,True,True,activo,53
 EMP1620691,877212,10-K,0000877212-21-000008,2020-12-31,False,True,True,patrimonio,2144000000.0,ok,total stockholders’ equity
 EMP1620691,877212,10-K,0000877212-21-000008,2020-12-31,False,True,True,caja,168000000.0,ok,cash and cash equivalents
 EMP1620691,877212,10-K,0000877212-21-000008,2020-12-31,False,True,True,acciones,53467406.0,ok,portada
-EMP4277304,320187,10-Q,0000320187-23-000052,2023-08-31,False,True,True,activo,36786000000.0,ok,total assets
-EMP4277304,320187,10-Q,0000320187-23-000052,2023-08-31,False,True,True,patrimonio,13971000000.0,ok,total shareholders' equity
-EMP4277304,320187,10-Q,0000320187-23-000052,2023-08-31,False,True,True,caja,6178000000.0,ok,cash and equivalents
-EMP4277304,320187,10-Q,0000320187-23-000052,2023-08-31,False,True,True,acciones,1543300000.0,ok,diluted weighted average common shares outstanding
+EMP1948732,798354,10-Q,0000798354-22-000015,2022-06-30,False,True,True,activo,77212000000.0,ok,total assets
+EMP1948732,798354,10-Q,0000798354-22-000015,2022-06-30,False,True,True,patrimonio,31109000000.0,ok,"total fiserv, inc. shareholders’ equity"
+EMP1948732,798354,10-Q,0000798354-22-000015,2022-06-30,False,True,True,caja,3063000000.0,ok,"cash and cash equivalents, ending balance"
+EMP1948732,798354,10-Q,0000798354-22-000015,2022-06-30,False,True,True,acciones,639584348.0,ok,portada
 EMP2884369,945436,10-K,0000945436-12-000008,2011-12-31,True,False,True,ventas,2715500000.0,ok,net sales
 EMP2884369,945436,10-K,0000945436-12-000008,2011-12-31,True,False,True,beneficio_neto,-1536000000.0,ok,net loss — — —
 EMP2884369,945436,10-K,0000945436-12-000008,2011-12-31,True,False,True,beneficio_operativo,-1300500000.0,ok,operating
@@ -82,28 +82,30 @@ EMP2700118,106640,10-Q,0000106640-23-000131,2023-09-30,False,False,True,activo,1
 EMP2700118,106640,10-Q,0000106640-23-000131,2023-09-30,False,False,True,patrimonio,2064000000.0,ok,total whirlpool stockholders' equity
 EMP2700118,106640,10-Q,0000106640-23-000131,2023-09-30,False,False,True,caja,1123000000.0,ok,cash and cash equivalents
 EMP2700118,106640,10-Q,0000106640-23-000131,2023-09-30,False,False,True,acciones,54853011.0,ok,portada
-EMP7648493,104169,10-K,0001193125-10-071652,2010-01-31,True,True,True,ventas,408214000000.0,otro_rotulo,
-EMP7648493,104169,10-K,0001193125-10-071652,2010-01-31,True,True,True,beneficio_neto,14335000000.0,ok,consolidated net income attributable to walmart
-EMP7648493,104169,10-K,0001193125-10-071652,2010-01-31,True,True,True,beneficio_operativo,23950000000.0,ok,operating income
-EMP7648493,104169,10-K,0001193125-10-071652,2010-01-31,True,True,True,flujo_operativo,26249000000.0,ok,net cash provided by operating activities
-EMP7648493,104169,10-K,0001193125-10-071652,2010-01-31,True,True,True,activo,170706000000.0,ok,total assets
-EMP7648493,104169,10-K,0001193125-10-071652,2010-01-31,True,True,True,patrimonio,70749000000.0,ok,total walmart shareholders’ equity
-EMP7648493,104169,10-K,0001193125-10-071652,2010-01-31,True,True,True,caja,7907000000.0,ok,cash and cash equivalents
-EMP7648493,104169,10-K,0001193125-10-071652,2010-01-31,True,True,True,acciones,3759007514.0,ok,portada
-EMP2750345,73124,10-K,0000073124-17-000117,2016-12-31,False,True,True,ventas,4961800000.0,ok,total revenue
-EMP2750345,73124,10-K,0000073124-17-000117,2016-12-31,False,True,True,beneficio_neto,1032500000.0,ok,net income
-EMP2750345,73124,10-K,0000073124-17-000117,2016-12-31,False,True,True,flujo_operativo,1510000000.0,ok,net cash provided by operating activities
-EMP2750345,73124,10-K,0000073124-17-000117,2016-12-31,False,True,True,activo,123926900000.0,ok,total assets
-EMP2750345,73124,10-K,0000073124-17-000117,2016-12-31,False,True,True,patrimonio,9770400000.0,ok,stockholders’ equity
-EMP2750345,73124,10-K,0000073124-17-000117,2016-12-31,False,True,True,acciones,228791961.0,ok,portada
-EMP2913720,320335,10-K,0000320335-20-000008,2019-12-31,False,True,True,ventas,4527532000.0,ok,total revenue
-EMP2913720,320335,10-K,0000320335-20-000008,2019-12-31,False,True,True,beneficio_neto,760790000.0,ok,net income
-EMP2913720,320335,10-K,0000320335-20-000008,2019-12-31,False,True,True,beneficio_operativo,920059000.0,otro_rotulo,pre-tax total
-EMP2913720,320335,10-K,0000320335-20-000008,2019-12-31,False,True,True,flujo_operativo,1363874000.0,otro_rotulo,cash provided from
-EMP2913720,320335,10-K,0000320335-20-000008,2019-12-31,False,True,True,activo,25977460000.0,ok,total assets
-EMP2913720,320335,10-K,0000320335-20-000008,2019-12-31,False,True,True,patrimonio,7294307000.0,ok,shareholders' equity
-EMP2913720,320335,10-K,0000320335-20-000008,2019-12-31,False,True,True,caja,75933000.0,ok,cash
-EMP2913720,320335,10-K,0000320335-20-000008,2019-12-31,False,True,True,acciones,107533326.0,ok,portada
+EMP6557282,1466258,10-K,0001193125-10-043035,2009-12-31,False,True,True,ventas,13195300000.0,ok,net revenues
+EMP6557282,1466258,10-K,0001193125-10-043035,2009-12-31,False,True,True,beneficio_neto,451300000.0,ok,net earnings
+EMP6557282,1466258,10-K,0001193125-10-043035,2009-12-31,False,True,True,beneficio_operativo,841600000.0,ok,operating income
+EMP6557282,1466258,10-K,0001193125-10-043035,2009-12-31,False,True,True,flujo_operativo,1751500000.0,otro_rotulo,operating cash flow provided by
+EMP6557282,1466258,10-K,0001193125-10-043035,2009-12-31,False,True,True,activo,19991000000.0,ok,total assets
+EMP6557282,1466258,10-K,0001193125-10-043035,2009-12-31,False,True,True,patrimonio,7101800000.0,ok,total ingersoll-rand plc shareholders’ equity
+EMP6557282,1466258,10-K,0001193125-10-043035,2009-12-31,False,True,True,caja,876700000.0,ok,cash and cash equivalents
+EMP6557282,1466258,10-K,0001193125-10-043035,2009-12-31,False,True,True,acciones,321072029.0,ok,portada
+EMP8669434,34903,10-K,0000034903-15-000014,2014-12-31,False,True,True,ventas,686090000.0,ok,total property revenue
+EMP8669434,34903,10-K,0000034903-15-000014,2014-12-31,False,True,True,beneficio_neto,164535000.0,ok,net income attributable to the trust
+EMP8669434,34903,10-K,0000034903-15-000014,2014-12-31,False,True,True,beneficio_operativo,271037000.0,ok,operating income
+EMP8669434,34903,10-K,0000034903-15-000014,2014-12-31,False,True,True,flujo_operativo,346130000.0,ok,net cash provided by operating activities
+EMP8669434,34903,10-K,0000034903-15-000014,2014-12-31,False,True,True,activo,4546870000.0,ok,total assets
+EMP8669434,34903,10-K,0000034903-15-000014,2014-12-31,False,True,True,patrimonio,1604401000.0,ok,total shareholders’ equity of the trust
+EMP8669434,34903,10-K,0000034903-15-000014,2014-12-31,False,True,True,caja,47951000.0,ok,"cash and cash equivalents, end of year"
+EMP8669434,34903,10-K,0000034903-15-000014,2014-12-31,False,True,True,acciones,68664043.0,ok,portada
+EMP2971520,882095,10-K,0000882095-20-000006,2019-12-31,False,True,True,ventas,22449000000.0,ok,total revenues
+EMP2971520,882095,10-K,0000882095-20-000006,2019-12-31,False,True,True,beneficio_neto,5386000000.0,ok,net income attributable to gilead
+EMP2971520,882095,10-K,0000882095-20-000006,2019-12-31,False,True,True,beneficio_operativo,4287000000.0,ok,income from operations
+EMP2971520,882095,10-K,0000882095-20-000006,2019-12-31,False,True,True,flujo_operativo,9144000000.0,ok,operating activities
+EMP2971520,882095,10-K,0000882095-20-000006,2019-12-31,False,True,True,activo,61627000000.0,ok,total assets
+EMP2971520,882095,10-K,0000882095-20-000006,2019-12-31,False,True,True,patrimonio,22525000000.0,ok,total gilead stockholders’ equity
+EMP2971520,882095,10-K,0000882095-20-000006,2019-12-31,False,True,True,caja,11631000000.0,ok,cash and cash equivalents
+EMP2971520,882095,10-K,0000882095-20-000006,2019-12-31,False,True,True,acciones,1263636656.0,ok,portada
 EMP9425509,732717,10-Q,0000732717-24-000022,2024-03-31,False,True,True,activo,399428000000.0,ok,total assets
 EMP9425509,732717,10-Q,0000732717-24-000022,2024-03-31,False,True,True,patrimonio,118620000000.0,ok,total stockholders’ equity
 EMP9425509,732717,10-Q,0000732717-24-000022,2024-03-31,False,True,True,caja,3520000000.0,ok,cash and cash equivalents
@@ -136,32 +138,33 @@ EMP7847260,5513,10-Q,0000005513-26-000044,2026-03-31,False,False,True,activo,627
 EMP7847260,5513,10-Q,0000005513-26-000044,2026-03-31,False,False,True,patrimonio,10892400000.0,ok,total stockholders' equity
 EMP7847260,5513,10-Q,0000005513-26-000044,2026-03-31,False,False,True,caja,192600000.0,ok,cash and bank deposits
 EMP7847260,5513,10-Q,0000005513-26-000044,2026-03-31,False,False,True,acciones,159776235.0,ok,portada
-EMP5287568,927628,10-K,0001193125-12-086138,2011-12-31,False,True,True,ventas,16279000000.0,ok,total revenue
-EMP5287568,927628,10-K,0001193125-12-086138,2011-12-31,False,True,True,beneficio_neto,3147000000.0,ok,net income
-EMP5287568,927628,10-K,0001193125-12-086138,2011-12-31,False,True,True,flujo_operativo,7455000000.0,ok,net cash provided by operating activities
-EMP5287568,927628,10-K,0001193125-12-086138,2011-12-31,False,True,True,activo,206019000000.0,ok,total assets
-EMP5287568,927628,10-K,0001193125-12-086138,2011-12-31,False,True,True,patrimonio,29666000000.0,ok,stockholders’ equity
-EMP5287568,927628,10-K,0001193125-12-086138,2011-12-31,False,True,True,acciones,459408409.0,ok,portada
-EMP4457255,1633917,10-K,0001633917-17-000027,2016-12-31,False,True,True,ventas,10842000000.0,ok,net revenue
-EMP4457255,1633917,10-K,0001633917-17-000027,2016-12-31,False,True,True,beneficio_neto,1401000000.0,ok,net income
-EMP4457255,1633917,10-K,0001633917-17-000027,2016-12-31,False,True,True,beneficio_operativo,1586000000.0,ok,operating income
-EMP4457255,1633917,10-K,0001633917-17-000027,2016-12-31,False,True,True,flujo_operativo,3158000000.0,ok,net cash provided by operating activities
-EMP4457255,1633917,10-K,0001633917-17-000027,2016-12-31,False,True,True,activo,33103000000.0,ok,total assets
-EMP4457255,1633917,10-K,0001633917-17-000027,2016-12-31,False,True,True,patrimonio,14712000000.0,ok,total equity
-EMP4457255,1633917,10-K,0001633917-17-000027,2016-12-31,False,True,True,caja,1590000000.0,ok,cash and cash equivalents
-EMP4457255,1633917,10-K,0001633917-17-000027,2016-12-31,False,True,True,acciones,1207583234.0,ok,portada
-EMP2971520,882095,10-K,0000882095-19-000006,2018-12-31,False,True,True,ventas,22127000000.0,ok,total revenues
-EMP2971520,882095,10-K,0000882095-19-000006,2018-12-31,False,True,True,beneficio_neto,5455000000.0,ok,net income attributable to gilead
-EMP2971520,882095,10-K,0000882095-19-000006,2018-12-31,False,True,True,beneficio_operativo,8200000000.0,ok,income from operations
-EMP2971520,882095,10-K,0000882095-19-000006,2018-12-31,False,True,True,flujo_operativo,8400000000.0,ok,operating activities
-EMP2971520,882095,10-K,0000882095-19-000006,2018-12-31,False,True,True,activo,63675000000.0,ok,total assets
-EMP2971520,882095,10-K,0000882095-19-000006,2018-12-31,False,True,True,patrimonio,21387000000.0,ok,total gilead stockholders’ equity
-EMP2971520,882095,10-K,0000882095-19-000006,2018-12-31,False,True,True,caja,17940000000.0,ok,cash and cash equivalents
-EMP2971520,882095,10-K,0000882095-19-000006,2018-12-31,False,True,True,acciones,1275510558.0,ok,portada
-EMP2003761,1048911,10-Q,0000950170-22-004086,2022-02-28,False,True,True,activo,84108000000.0,otro_rotulo,
-EMP2003761,1048911,10-Q,0000950170-22-004086,2022-02-28,False,True,True,patrimonio,24526000000.0,ok,total common stockholders’ investment
-EMP2003761,1048911,10-Q,0000950170-22-004086,2022-02-28,False,True,True,caja,6065000000.0,ok,cash and cash equivalents
-EMP2003761,1048911,10-Q,0000950170-22-004086,2022-02-28,False,True,True,acciones,259178229.0,ok,portada
+EMP5271538,866374,10-K,0000950123-10-052098,2010-03-31,False,True,True,ventas,24110733000.0,ok,net sales
+EMP5271538,866374,10-K,0000950123-10-052098,2010-03-31,False,True,True,beneficio_neto,18594000.0,ok,income
+EMP5271538,866374,10-K,0000950123-10-052098,2010-03-31,False,True,True,flujo_operativo,798916000.0,ok,net cash provided by operating activities
+EMP5271538,866374,10-K,0000950123-10-052098,2010-03-31,False,True,True,activo,10642552000.0,ok,total assets
+EMP5271538,866374,10-K,0000950123-10-052098,2010-03-31,False,True,True,patrimonio,1984567000.0,ok,shareholders’ equity
+EMP5271538,866374,10-K,0000950123-10-052098,2010-03-31,False,True,True,caja,1927556000.0,ok,cash and cash equivalents
+EMP5271538,866374,10-K,0000950123-10-052098,2010-03-31,False,True,True,acciones,814611688.0,ok,portada
+EMP4432013,728535,10-K,0001437749-14-002605,2013-12-31,False,True,True,ventas,5584571000.0,ok,total operating revenues
+EMP4432013,728535,10-K,0001437749-14-002605,2013-12-31,False,True,True,beneficio_neto,342382000.0,ok,net earnings
+EMP4432013,728535,10-K,0001437749-14-002605,2013-12-31,False,True,True,beneficio_operativo,576708000.0,ok,operating income
+EMP4432013,728535,10-K,0001437749-14-002605,2013-12-31,False,True,True,flujo_operativo,574351000.0,ok,net cash provided by operating activities
+EMP4432013,728535,10-K,0001437749-14-002605,2013-12-31,False,True,True,activo,2819404000.0,ok,total assets
+EMP4432013,728535,10-K,0001437749-14-002605,2013-12-31,False,True,True,patrimonio,1012452000.0,ok,total stockholders’ equity
+EMP4432013,728535,10-K,0001437749-14-002605,2013-12-31,False,True,True,caja,5831000.0,ok,cash and cash equivalents
+EMP4432013,728535,10-K,0001437749-14-002605,2013-12-31,False,True,True,acciones,117247544.0,ok,portada
+EMP2977789,18230,10-K,0000018230-19-000034,2018-12-31,False,True,True,ventas,54722000000.0,ok,sales and revenues
+EMP2977789,18230,10-K,0000018230-19-000034,2018-12-31,False,True,True,beneficio_neto,6147000000.0,ok,profit
+EMP2977789,18230,10-K,0000018230-19-000034,2018-12-31,False,True,True,beneficio_operativo,8293000000.0,ok,consolidated operating profit
+EMP2977789,18230,10-K,0000018230-19-000034,2018-12-31,False,True,True,flujo_operativo,6558000000.0,otro_rotulo,net cash provided by
+EMP2977789,18230,10-K,0000018230-19-000034,2018-12-31,False,True,True,activo,78509000000.0,ok,total assets
+EMP2977789,18230,10-K,0000018230-19-000034,2018-12-31,False,True,True,patrimonio,14080000000.0,ok,total shareholders’ equity
+EMP2977789,18230,10-K,0000018230-19-000034,2018-12-31,False,True,True,caja,7890000000.0,ok,cash and short-term investments and restricted cash at end of period
+EMP2977789,18230,10-K,0000018230-19-000034,2018-12-31,False,True,True,acciones,575542738.0,ok,portada
+EMP2262239,875045,10-Q,0000875045-26-000045,2026-03-31,False,True,True,activo,29483100000.0,ok,total assets
+EMP2262239,875045,10-Q,0000875045-26-000045,2026-03-31,False,True,True,patrimonio,18651700000.0,ok,total equity
+EMP2262239,875045,10-Q,0000875045-26-000045,2026-03-31,False,True,True,caja,3382700000.0,ok,cash and cash equivalents
+EMP2262239,875045,10-Q,0000875045-26-000045,2026-03-31,False,True,True,acciones,147637117.0,ok,portada
 EMP2431503,36966,10-K,0000930413-11-001273,2010-12-31,True,False,True,ventas,1686530000.0,no_encontrada,
 EMP2431503,36966,10-K,0000930413-11-001273,2010-12-31,True,False,True,beneficio_neto,50201000.0,ok,net income/
 EMP2431503,36966,10-K,0000930413-11-001273,2010-12-31,True,False,True,flujo_operativo,768074000.0,ok,net cash provided by operating activities

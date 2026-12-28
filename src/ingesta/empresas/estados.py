@@ -68,7 +68,8 @@ CONCEPTOS: dict[str, tuple[str, str, tuple[str, ...]]] = {
     "inversion": ("flujo", "USD", ("PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets",
                                     "PaymentsForCapitalImprovements", "PaymentsForConstructionInProcess",
                                     "PaymentsToAcquireOilAndGasPropertyAndEquipment", "PaymentsToExploreAndDevelopOilAndGasProperties",
-                                    "PaymentsToAcquireOilAndGasProperty", "PaymentsToAcquireOtherPropertyPlantAndEquipment")),
+                                    "PaymentsToAcquireOilAndGasEquipment", "PaymentsToAcquireOilAndGasProperty",
+                                    "PaymentsToAcquireOtherPropertyPlantAndEquipment")),
     "inversion_amplia": ("flujo", "USD", ()),               # la otra cifra, mayor, que da la empresa: ver ``_inversion_mayor``
     "activo": ("saldo", "USD", ("Assets",)),
     "pasivo": ("saldo", "USD", ("Liabilities",)),
@@ -101,8 +102,15 @@ COLUMNAS_HECHOS = ["id", "cik", "concepto", "etiqueta", "inicio", "fin", "valor"
 #: Cifras de doce meses de la foto.
 DOCE_MESES = ("ventas", "interes_neto", "otros_ingresos", "coste_ventas", "beneficio_bruto", "beneficio_operativo", "beneficio_neto", "amortizacion",
               "depreciacion", "amortizacion_intangibles", "intereses", "impuestos", "flujo_operativo", "inversion", "inversion_amplia")
+RECIENTE = 800                      # días que vale la comparación de dos etiquetas
+RESTO, RESTO_INVERSION = (0.6, 1.7), (0.4, 2.5)      # ritmo del final del año sobre el del acumulado, si las dos cifras miden lo mismo
+PARTIDAS_VENTAS = frozenset({"ElectricUtilityRevenue", "RealEstateRevenueNet", "SalesRevenueServicesNet",
+                             "HealthCareOrganizationRevenue", "OperatingLeaseLeaseIncome", "OperatingLeasesIncomeStatementLeaseRevenue"})
+MAXIMO_OTRA = {"amortizacion": 1.5, "depreciacion": 1.5, "intereses": 1.5, "inversion": 1.5}      # lo que puede pasar del año elegido el de otra etiqueta
+RESTO_FIRME = (0.75, 1.35)           # si además las dos etiquetas no dieron lo mismo hace poco
 MEZCLA = 0.03                       # corrección de un trimestre, sobre el año, que hace incoherentes los doce meses
 MARGEN = timedelta(days=12)          # ejercicios de 52-53 semanas
+MISMO_INICIO = timedelta(days=5)
 TRIMESTRE = (75, 125)                # días de un trimestre suelto: de 12 a 17 semanas
 PARTE = 0.6                          # por debajo de esto, la deuda del balance es solo una parte de ``LongTermDebt``
 DESCUADRE_TRIMESTRES = 0.05          # diferencia entre cuatro trimestres y sus doce meses, sobre la suma de sus tamaños
@@ -188,8 +196,10 @@ def elegir_hechos(cf: Mapping[str, Any], infladas: Sequence[tuple[str, str]] = (
     d = d[~((d["etiqueta"] == ALQUILERES) & otra)]
     x = d[d["concepto"] == "intereses"]
     d = d.drop(x.index[x["valor"] < PARTIDA_INTERESES * x.groupby(clave)["valor"].transform("max")])
-    d = d.sort_values([*clave, "orden"], na_position="first", kind="mergesort")
-    d = d.drop_duplicates(clave, keep="first").drop(columns="orden")
+    d = d.sort_values([*clave, "orden"], na_position="first", kind="mergesort").drop(columns="orden").drop_duplicates([*clave, "etiqueta"])
+    otras = d.duplicated(clave, keep="first")               # las demás etiquetas solo sirven para no mezclar: ver ``Vista.doce_meses``
+    d = d[~otras | d["concepto"].isin(DOCE_MESES)]
+    d["concepto"] = d["concepto"].where(~otras, d["concepto"] + ":" + d["etiqueta"])
     for c in ("inicio", "fin", "presentado"):
         d[c] = pd.to_datetime(d[c], errors="coerce").dt.date
     # Un saldo o un periodo posterior a la presentación es una errata del informe.
@@ -222,8 +232,11 @@ CRECIENTES = ("ventas", "inversion", "inversion_amplia", "amortizacion", "deprec
 #: Partidas que restan en el flujo de caja: algunos informes las dan en negativo.
 CON_SIGNO = ("inversion", "amortizacion", "depreciacion", "amortizacion_intangibles", "intereses")
 #: Pagos por los pozos: el resto del inmovilizado va aparte, en ``PaymentsToAcquireOtherPropertyPlantAndEquipment``.
-POZOS = ("PaymentsToAcquireOilAndGasPropertyAndEquipment", "PaymentsToExploreAndDevelopOilAndGasProperties",
-         "PaymentsToAcquireOilAndGasProperty")
+PERFORACION = ("PaymentsToAcquireOilAndGasPropertyAndEquipment", "PaymentsToExploreAndDevelopOilAndGasProperties",
+               "PaymentsToAcquireOilAndGasEquipment")
+YACIMIENTOS = "PaymentsToAcquireOilAndGasProperty"       # comprar campos ya descubiertos: no es inversión corriente (Diamondback, 2025)
+POZOS = (*PERFORACION, YACIMIENTOS)
+INMOVILIZADO, PRODUCTIVOS = "PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets"
 
 
 def _signo_de_pagos(d: pd.DataFrame) -> pd.DataFrame:
@@ -234,7 +247,8 @@ def _signo_de_pagos(d: pd.DataFrame) -> pd.DataFrame:
         return d
     mayor = d["valor"].where(es).groupby([d["accession"], d["etiqueta"]]).transform("max")
     d = d.assign(valor=d["valor"].where(~(es & (mayor <= 0)), d["valor"].abs()))
-    return d[~(es & (d["valor"] < 0))]
+    neto = (d["concepto"] == "inversion") & (d["valor"] > -0.15 * mayor)          # un trimestre con más anticipos cobrados (American, 2021)
+    return d[~(es & ~neto & (d["valor"] < 0))]
 
 
 def _inversion_mayor(d: pd.DataFrame) -> pd.DataFrame:
@@ -246,6 +260,7 @@ def _inversion_mayor(d: pd.DataFrame) -> pd.DataFrame:
     x = d[d["concepto"] == "inversion"]
     if x.empty:
         return d
+    x, ambigua = _sin_compra_de_yacimientos(x, d[d["concepto"].isin(("amortizacion", "depreciacion"))])
     pozos = x["etiqueta"].isin(POZOS)
     resto = x[x["etiqueta"] == "PaymentsToAcquireOtherPropertyPlantAndEquipment"].drop_duplicates(clave).set_index(clave)["valor"]
     suma = resto.reindex(pd.MultiIndex.from_frame(x[clave])).fillna(0.0).to_numpy()
@@ -254,19 +269,55 @@ def _inversion_mayor(d: pd.DataFrame) -> pd.DataFrame:
     y = d[d["concepto"].isin(("inversion", "amortizacion", "depreciacion"))]
     y = y.assign(al_dia=y["valor"] / ((pd.to_datetime(y["fin"]) - pd.to_datetime(y["inicio"])).dt.days + 1))
     y = y[y["fin"] == y.groupby("accession")["fin"].transform("max")]
-    pagos, propio = y["concepto"] == "inversion", y["etiqueta"] == "PaymentsToAcquirePropertyPlantAndEquipment"
+    y = y[(y["concepto"] != "inversion") | y.index.isin(x.index)]
+    pagos, propio = y["concepto"] == "inversion", y["etiqueta"] == INMOVILIZADO
     pago, otro, desgaste = (y[k].groupby("accession")["al_dia"].max() for k in (propio, pagos & ~propio, ~pagos))
     otro, desgaste = otro.reindex(pago.index), desgaste.reindex(pago.index)
     escasa = set(pago.index[(pago == 0) | (pago < 0.02 * desgaste)
                             | ((pago < INVERSION_MINIMA * desgaste) & (otro < COMPRAS * desgaste))])
     con_propia = pd.MultiIndex.from_frame(x[clave]).isin(
-        pd.MultiIndex.from_frame(x.loc[x["etiqueta"] == "PaymentsToAcquirePropertyPlantAndEquipment", clave]))
-    dudosas = x["etiqueta"].isin(("PaymentsToAcquireProductiveAssets", "PaymentsToAcquireOtherPropertyPlantAndEquipment"))
+        pd.MultiIndex.from_frame(x.loc[x["etiqueta"] == INMOVILIZADO, clave]))
+    dudosas = x["etiqueta"].isin((PRODUCTIVOS, "PaymentsToAcquireOtherPropertyPlantAndEquipment"))
     fuera = dudosas & con_propia & ~x["accession"].isin(escasa)
-    amplia = x[fuera & (x["etiqueta"] == "PaymentsToAcquireProductiveAssets")].assign(concepto="inversion_amplia")
+    amplia = x[fuera & (x["etiqueta"] == PRODUCTIVOS)].assign(concepto="inversion_amplia")
     x = x[~fuera]
-    x["orden"] = -x["valor"]
-    return pd.concat([d[d["concepto"] != "inversion"], x, amplia])
+    # La misma etiqueta en todo el informe: la mayor de su último periodo, y las demás solo donde esa falte.
+    ultimo = x[x["fin"] == x.groupby("accession")["fin"].transform("max")]
+    peso = ultimo.groupby(["accession", "etiqueta"])["valor"].max()
+    x["orden"] = -peso.reindex(pd.MultiIndex.from_frame(x[["accession", "etiqueta"]])).fillna(0.0).to_numpy()
+    return pd.concat([d[d["concepto"] != "inversion"], x, amplia, ambigua])
+
+
+def _sin_compra_de_yacimientos(x: pd.DataFrame, desgaste: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Si el informe trae lo que se gasta en perforar, la compra de campos no cuenta (Diamondback, 2025: 8.920 M frente a 2.867). Y si la
+    cifra del inmovilizado es la de activos productivos más esa compra, vale la de activos productivos (Southwestern, 2014).
+    Con una perforación mínima frente a la compra y al desgaste no se sabe cuál es cuál: la suma va a ``inversion_amplia`` (Diamondback, 2012)."""
+    if not x["etiqueta"].isin(POZOS).any():
+        return x, x.iloc[:0]
+    clave = ["accession", "inicio", "fin"]
+    perfora = set(x.loc[x["etiqueta"].isin(PERFORACION), "accession"])
+
+    def de(etiquetas: Sequence[str]) -> pd.Series:
+        return x[x["etiqueta"].isin(etiquetas)].groupby(clave)["valor"].max()
+    total, propia = de((INMOVILIZADO,)), de((PRODUCTIVOS,))
+    # Activos productivos que son lo perforado más la compra (QEP, 2012). Si no, son toda la inversión (Chevron).
+    perforado, con_compra = de(PERFORACION), de((YACIMIENTOS,))
+    juntos = propia.reindex(perforado.index)
+    junta = set(perforado.index[((perforado + con_compra.reindex(perforado.index)) / juntos - 1.0).abs() < 0.08].get_level_values("accession"))
+    propia = propia.reindex(total.index)
+    compra = de((YACIMIENTOS, "PaymentsToAcquireOilAndGasPropertyAndEquipment")).reindex(total.index)
+    suman = ((propia + compra) / total - 1.0).abs() < 0.08
+    malos = set(total.index[suman & (compra > 0.25 * propia)].get_level_values("accession"))
+    fuera = (x["etiqueta"] == YACIMIENTOS) & x["accession"].isin(perfora)
+    fuera |= (x["etiqueta"] == PRODUCTIVOS) & x["accession"].isin(junta)
+    fuera |= x["accession"].isin(malos) & x["etiqueta"].isin((INMOVILIZADO, *POZOS))
+    gasta = desgaste.groupby(clave)["valor"].max().reindex(perforado.index)
+    minima = (perforado < 0.2 * con_compra.reindex(perforado.index)) & (perforado < 0.5 * gasta)
+    ultimo = perforado.index.get_level_values("fin") == perforado.reset_index().groupby("accession")["fin"].transform("max").to_numpy()
+    dudosas = x["accession"].isin(set(perforado.index[minima & ultimo].get_level_values("accession")))
+    ambigua = x[dudosas & x["etiqueta"].isin(POZOS)]
+    ambigua = ambigua.assign(concepto="inversion_amplia", valor=ambigua.groupby(clave)["valor"].transform("sum"), etiqueta=YACIMIENTOS)
+    return x[~fuera & ~dudosas], ambigua.drop_duplicates(clave)
 
 
 def _es_errata_de_escala(razon: float) -> bool:
@@ -285,7 +336,7 @@ def _trimestres_en_miles(d: pd.DataFrame) -> set[tuple[str, str]]:
     vistas: dict[tuple, float] = {}
     malos = set()
     for acc, c, a, b, x in zip(d["accession"], d["concepto"], d["inicio"], d["fin"], d["valor"], strict=True):
-        if CONCEPTOS[c][:2] != ("flujo", "USD") or (b - a).days >= 100:
+        if CONCEPTOS[c.split(":")[0]][:2] != ("flujo", "USD") or (b - a).days >= 100:
             continue
         clave = c, _mes(a), _mes(b)
         if (antes := vistas.get(clave)) and 0 < x / antes < 0.01 and _es_errata_de_escala(x / antes):
@@ -332,7 +383,8 @@ def sin_erratas(d: pd.DataFrame) -> pd.DataFrame:
             fuera.append(i)
         else:
             vistas[a, b] = x
-    return d.drop(index=fuera)
+    quitadas = pd.MultiIndex.from_frame(d.loc[fuera, ["accession", "inicio", "fin"]])       # con sus otras etiquetas
+    return d[~(d["concepto"].str.startswith("ventas") & pd.MultiIndex.from_frame(d[["accession", "inicio", "fin"]]).isin(quitadas))]
 
 
 def _anio_con_fechas_de_trimestre(d: pd.DataFrame) -> pd.DataFrame:
@@ -353,13 +405,14 @@ def _anio_con_fechas_de_trimestre(d: pd.DataFrame) -> pd.DataFrame:
 
 
 def compactar(d: pd.DataFrame) -> pd.DataFrame:
-    """Solo la primera publicación de cada cifra y sus cambios, en orden de publicación."""
+    """Solo la primera publicación de cada cifra y sus cambios, de valor o de etiqueta, en orden de publicación."""
     clave = ["concepto", "inicio", "fin"]
     d = d.sort_values([*clave, "fecha_publicacion", "presentado", "accession"], na_position="first", kind="mergesort")
     # Dos informes el mismo día: vale el último (es el que se vería al cierre).
     d = d.drop_duplicates([*clave, "fecha_publicacion"], keep="last")
-    previo = d.groupby(clave, dropna=False)["valor"].shift()
-    return d[previo.isna() | (previo != d["valor"])].reset_index(drop=True)
+    g = d.groupby(clave, dropna=False)
+    previo, etiqueta = g["valor"].shift(), g["etiqueta"].shift()
+    return d[previo.isna() | (previo != d["valor"]) | (etiqueta != d["etiqueta"])].reset_index(drop=True)
 
 
 def hechos_empresa(id_: str, ciks: pd.DataFrame, aceptados: Mapping[str, Any]) -> pd.DataFrame:
@@ -391,13 +444,30 @@ class Vista:
     def __init__(self) -> None:
         self.datos: dict[str, dict[date, dict[date | None, float]]] = defaultdict(dict)
         self.cambio: dict[tuple[str, date], float] = {}      # (concepto, cierre) -> cuánto se ha corregido un acumulado parcial
+        self.etiqueta: dict[tuple[str, date, date], str] = {}
+        self.pares: dict[tuple[str, str, str], tuple[date, float]] = {}   # dos etiquetas para el mismo periodo: cierre y razón
+        self.mezclas: set[tuple[str, date]] = set()          # (concepto, cierre) sin doce meses por no mezclar cifras distintas
 
-    def poner(self, concepto: str, inicio: date | None, fin: date, valor: float) -> None:
+    def poner(self, concepto: str, inicio: date | None, fin: date, valor: float, etiqueta: str | None = None) -> None:
         periodo = self.datos[concepto].setdefault(fin, {})
-        if inicio is not None and inicio in periodo and (fin - inicio).days < 300:
-            self.cambio[concepto, fin] = max(self.cambio.get((concepto, fin), 0.0), abs(valor - periodo[inicio]))
-        elif inicio is not None and inicio in periodo:       # se corrige el año: sus trimestres vuelven a cuadrar
-            self.cambio = {k: x for k, x in self.cambio.items() if not (k[0] == concepto and inicio <= k[1] <= fin)}
+        if inicio is not None and ":" not in concepto:       # con «:» es la cifra de otra etiqueta del informe: solo se guarda
+            # El mismo periodo con el inicio unos días movido: vale lo último publicado (Regions, 2012: 31-12-2009 y 01-01-2010).
+            for a in [a for a in periodo if a is not None and a != inicio and abs(a - inicio) <= MISMO_INICIO]:
+                periodo[inicio] = periodo.pop(a)
+                if (e := self.etiqueta.pop((concepto, fin, a), None)) is not None:
+                    self.etiqueta[concepto, fin, inicio] = e
+            clave = concepto, fin, inicio
+            antes, previa = periodo.get(inicio), self.etiqueta.get(clave)
+            if etiqueta is not None:
+                if antes and valor and previa not in (None, etiqueta):
+                    self.pares[concepto, etiqueta, previa] = fin, valor / antes
+                    self.pares[concepto, previa, etiqueta] = fin, antes / valor
+                self.etiqueta[clave] = etiqueta
+                self.datos[f"{concepto}:{etiqueta}"].setdefault(fin, {})[inicio] = valor
+            if antes is not None and (fin - inicio).days >= 300:       # se corrige el año: sus trimestres vuelven a cuadrar
+                self.cambio = {k: x for k, x in self.cambio.items() if not (k[0] == concepto and inicio <= k[1] <= fin)}
+            elif antes is not None and previa in (None, etiqueta):     # con otra etiqueta no es una corrección: ver ``_casan``
+                self.cambio[concepto, fin] = max(self.cambio.get((concepto, fin), 0.0), abs(valor - antes))
         periodo[inicio] = valor
 
     def saldo(self, concepto: str, dia: date) -> float | None:
@@ -419,18 +489,87 @@ class Vista:
                 return a, v
         return None
 
+    def _donde(self, concepto: str, fin: date, dias: tuple[int, int], inicio: date | None) -> tuple[date, date]:
+        """Las fechas exactas del periodo que elige :meth:`_periodo`."""
+        return next((a, b) for a, b, _ in self.cerca(concepto, fin)
+                    if dias[0] <= (b - a).days + 1 <= dias[1] and (inicio is None or abs(a - inicio) <= MARGEN))
+
     def anual(self, concepto: str, fin: date) -> float | None:
         p = self._periodo(concepto, fin, (350, 380))
         return None if p is None else p[1]
+
+    def _casan(self, concepto: str, periodos: Sequence[tuple[date, date]]) -> bool:
+        """¿Miden lo mismo este acumulado, el año anterior y el acumulado de entonces? Sí con la misma etiqueta. Si no, las dos tienen que
+        haber dado la misma cifra para un mismo periodo reciente o, si no hay ninguno, lo que le falta al año para completar el
+        acumulado tiene que ser de su tamaño: con una partida sale mucho menor (Entergy, 2014)."""
+        (_, fin), (a, cierre), _ = periodos
+        va, anio, previo = (self.etiqueta.get((concepto, y, x)) for x, y in periodos)
+
+        def pareja(x: str, y: str) -> bool | None:
+            cuando, razon = self.pares.get((concepto, x, y), (None, 0.0))
+            igual = abs(razon - 1.0) <= MEZCLA
+            return None if cuando is None or not (igual or (fin - cuando).days < RECIENTE) else igual
+        if None in (va, anio, previo):
+            return True
+        if va != previo and (casa := pareja(va, previo)) is not True and concepto in CRECIENTES:
+            if casa is False or concepto != "ventas" or {va, previo} & {*PARTIDAS_VENTAS, "SalesRevenueGoodsNet"}:
+                return False                                # en las ventas, las etiquetas generales son el mismo total (3M, 2018)
+        if anio == previo or (casa := pareja(anio, previo)):
+            return True
+        if concepto not in CRECIENTES:
+            return casa is None
+        partes = [((b2 - a2).days + 1, x) for b2, ps in self.datos[f"{concepto}:{previo}"].items() if a < b2 < cierre - MARGEN
+                  for a2, x in ps.items() if abs(a2 - a) <= MARGEN and x > 0]
+        if not partes:
+            return casa is None
+        dias, x = max(partes)
+        ritmo = (self.datos[concepto][cierre][a] - x) / ((cierre - a).days + 1 - dias) / (x / dias)
+        menos, mas = RESTO_FIRME if casa is False else RESTO_INVERSION if concepto == "inversion" else RESTO
+        return menos < ritmo < mas and (casa is None or dias > 250)
+
+    def _distintas(self, concepto: str, x: tuple[date, date], y: tuple[date, date]) -> bool:
+        """¿Van esos dos periodos con etiquetas que hace poco daban cifras distintas para lo mismo?"""
+        ex, ey = self.etiqueta.get((concepto, x[1], x[0])), self.etiqueta.get((concepto, y[1], y[0]))
+        cuando, razon = self.pares.get((concepto, ex, ey), (None, 1.0)) if ex and ey and ex != ey else (None, 1.0)
+        return cuando is not None and (x[1] - cuando).days < RECIENTE and abs(razon - 1.0) > MEZCLA
+
+    def _con_una_etiqueta(self, concepto: str, va: tuple[date, date, float], cierre: date, dias: int) -> float | None:
+        """Los doce meses con las tres piezas de la misma etiqueta, si alguna las tiene y no se queda corta en el acumulado."""
+        a, b, v = va
+        propia, elegido = self.etiqueta.get((concepto, b, a)), self.anual(concepto, cierre) or 0.0
+        parcial = self._es_partida(concepto, *reversed(self._donde(concepto, cierre, (350, 380), None))) if elegido else False
+        tope = MAXIMO_OTRA.get(concepto, 1 + MEZCLA) if not parcial else 9.0
+        menos, mas = RESTO_INVERSION if concepto == "inversion" else RESTO_FIRME if concepto == "ventas" else RESTO
+
+        def seguido(anio: float, previo: tuple[date, float]) -> bool:
+            """¿Va el resto de aquel año al ritmo de su acumulado? Si no, son de negocios distintos (GE y FirstEnergy, 2015-2018)."""
+            hechos = (_hace_un_anio(b) - previo[0]).days + 1
+            return concepto not in CRECIENTES or previo[1] > 0 and menos < (anio / previo[1] - 1) * hechos / (365 - hechos) < mas
+        for c in sorted((c for c in self.datos if c.startswith(concepto + ":")), key=lambda c: (c != f"{concepto}:{propia}", c)):
+            x = self.datos[c].get(b, {}).get(a)
+            anio, previo = self.anual(c, cierre), self._periodo(c, _hace_un_anio(b), (dias - 12, dias + 12), _hace_un_anio(a))
+            if (None not in (x, anio, previo) and x >= (1 - MEZCLA) * v and (1 - MEZCLA) * elegido <= anio <= tope * elegido
+                    and previo[1] <= 1.02 * anio and seguido(anio, previo)):
+                return anio + x - previo[1]
+        return None
+
+    def _es_partida(self, concepto: str, fin: date, a: date) -> bool:
+        """¿La etiqueta de ese año es una partida de las ventas? Lo es si para otro año daba bastante menos que la que se usaba antes."""
+        e = self.etiqueta.get((concepto, fin, a))
+        return e in PARTIDAS_VENTAS and any(c == concepto and x == e and y not in PARTIDAS_VENTAS and r < 0.9 and abs((fin - b).days) < RECIENTE
+                                            for (c, x, y), (b, r) in self.pares.items())
 
     def doce_meses(self, concepto: str, fin: date) -> float | None:
         """Año completo o, a mitad de ejercicio, año anterior + lo que va de este - lo mismo del año anterior.
 
         Tras una escisión, los trimestres del año anterior se publican sin el negocio vendido y el año completo, todavía
         con él. Mezclarlos daría una cifra falsa: queda vacía hasta el siguiente informe anual."""
-        if (x := self.anual(concepto, fin)) is not None:
-            return x
-        fin = self._cierre(concepto, fin)                   # con años de 52 semanas, el cierre cambia unos días
+        if (p := self._periodo(concepto, fin, (350, 380))) is not None:
+            if concepto == "ventas" and self._es_partida(concepto, self._cierre(concepto, fin), p[0]):
+                self.mezclas.add((concepto, fin))
+                return None
+            return p[1]
+        pedido, fin = fin, self._cierre(concepto, fin)      # con años de 52 semanas, el cierre cambia unos días
         va = [(a, fin, v) for a, v in self.datos[concepto].get(fin, {}).items()
               if a is not None and 80 <= (fin - a).days + 1 < 350]
         if not va:
@@ -441,10 +580,16 @@ class Vista:
         previo_anual = self.anual(concepto, cierre)
         previo = self._periodo(concepto, _hace_un_anio(b), (dias - 12, dias + 12), _hace_un_anio(a))
         if previo_anual is not None and previo is not None and (dias > 100 or self._es_primer_trimestre(a, cierre)):
-            if self.cambio.get((concepto, self._cierre(concepto, _hace_un_anio(b))), 0.0) > MEZCLA * abs(previo_anual):
+            tramos = [(a, b), *(self._donde(concepto, *x) for x in ((cierre, (350, 380), None), (_hace_un_anio(b), (dias - 12, dias + 12), _hace_un_anio(a))))]
+            if self.cambio.get((concepto, tramos[2][1]), 0.0) > MEZCLA * abs(previo_anual):
+                self.mezclas.add((concepto, pedido))
                 return None
-            if concepto in CRECIENTES and previo[1] > 1.02 * previo_anual:
-                return None                                 # el año y sus trimestres van con etiquetas distintas (United Rentals, 2017)
+            repetido = concepto == "ventas" and dias < 300 and previo[1] == previo_anual > 0
+            if (concepto in CRECIENTES and previo[1] > 1.02 * previo_anual) or repetido or not self._casan(concepto, tramos):
+                if (x := self._con_una_etiqueta(concepto, (a, b, v), cierre, dias)) is not None:
+                    return x
+                self.mezclas.add((concepto, pedido))        # con etiquetas distintas (United Rentals, 2017) o con el año entero
+                return None                                 # escrito como si fuera el semestre (CVS, 2020)
             return previo_anual + v - previo[1]
         return self._cuatro_trimestres(concepto, fin)
 
@@ -478,6 +623,9 @@ class Vista:
                            for a2, v2 in periodos.items() if a2 is not None and abs(a2 - a) <= MARGEN and (b2 - a2).days > 75]
                 if previos:
                     b2, v2 = max(previos)
+                    a2 = next(a2 for a2, x in self.datos[concepto][b2].items() if a2 is not None and x == v2 and abs(a2 - a) <= MARGEN)
+                    if self._distintas(concepto, (a, b), (a2, b2)):
+                        continue
                     return b2 + timedelta(days=1), v - v2
         return None
 
@@ -691,6 +839,11 @@ def calcular_foto(v: Vista, fin: date, acciones_previas: float | None = None, de
     f["beneficio_neto_anio_antes"] = v.doce_meses("beneficio_neto", antes)
     if f["amortizacion"] is None and f["depreciacion"] is not None:
         f["amortizacion"] = f["depreciacion"] + (f["amortizacion_intangibles"] or 0.0)
+        if ("amortizacion", fin) in v.mezclas:              # a la suma le puede faltar una partida que el año sí tenía (McGraw-Hill, 2012)
+            anio = next((x for b in sorted(v.datos["amortizacion"], reverse=True) if timedelta(0) < fin - b < timedelta(days=350)
+                         and (x := v.anual("amortizacion", b)) is not None), 0.0)
+            if f["amortizacion"] < 0.8 * anio:
+                f["amortizacion"] = None
     if f["beneficio_bruto"] is None and None not in (f["ventas"], f["coste_ventas"]):
         f["beneficio_bruto"] = f["ventas"] - f["coste_ventas"] if f["ventas"] > f["coste_ventas"] else None
     if f["intereses"] is not None:
@@ -698,6 +851,8 @@ def calcular_foto(v: Vista, fin: date, acciones_previas: float | None = None, de
     f["ebitda"], f["ebitda_tipo"] = ebitda(f)
     f["desgaste"] = (f["depreciacion"] if f["depreciacion"] is not None else None if f["amortizacion"] is None
                      else f["amortizacion"] - (f["amortizacion_intangibles"] or 0.0))
+    f["mezclas"] = [c for c, dia in [*((c, fin) for c in DOCE_MESES), ("ventas_anio_antes", antes), ("beneficio_neto_anio_antes", antes)]
+                    if f[c] is None and (c.removesuffix("_anio_antes"), dia) in v.mezclas]
     for c in ("coste_ventas", "depreciacion", "amortizacion_intangibles", "interes_neto", "otros_ingresos"):
         del f[c]
     for c in ("activo", "pasivo", "patrimonio", "activo_corriente", "pasivo_corriente", "caja", "inversiones_corto"):
@@ -707,8 +862,10 @@ def calcular_foto(v: Vista, fin: date, acciones_previas: float | None = None, de
     f["deuda"], f["deuda_tipo"] = deuda(v, fin, deuda_previa)
     if f["deuda"] is not None and not deuda_cuadra(f["deuda"], f["intereses"], f["pasivo"], f["activo"]):
         f["deuda"], f["deuda_tipo"] = None, "no_cuadra"
+        f["mezclas"].append("deuda")
     # Ganar más de lo que se vende, y vender menos del 1 % del activo: la etiqueta solo recoge una partida.
     if None not in (f["ventas"], f["activo"], f["beneficio_neto"]) and f["ventas"] < min(0.01 * f["activo"], f["beneficio_neto"]):
+        f["mezclas"] += [c for c in ("ventas", "ventas_anio_antes", "beneficio_bruto") if f[c] is not None]
         f["ventas"] = f["ventas_anio_antes"] = f["beneficio_bruto"] = None
     # Una media no se resta: vale la del trimestre o, si no hay, la del periodo más corto publicado.
     f["inversion_minima"] = f.pop("desgaste")
@@ -725,7 +882,10 @@ def calcular_foto(v: Vista, fin: date, acciones_previas: float | None = None, de
 def revisar(f: dict[str, Any], anteriores: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     """Control general: vacía las cifras imposibles o que no casan con otras del informe o con las ya publicadas, y las apunta en
     ``no_cuadra``. No busca empresas concretas: cada regla vale para todas y solo mira hacia atrás."""
-    f, malas = dict(f), []
+    f = dict(f)
+    malas = [c for c in f.pop("mezclas") if c in f and c not in ("inversion_amplia", "impuestos")]
+    if f["inversion"] is None and f["inversion_amplia"] is not None and "inversion" not in malas:
+        malas.append("inversion")
     desgaste = f.pop("inversion_minima")
 
     def quitar(c: str, si: bool | None) -> None:
@@ -736,7 +896,8 @@ def revisar(f: dict[str, Any], anteriores: Sequence[Mapping[str, Any]]) -> dict[
     # Los pagos y el desgaste no pueden ser negativos; si salen así es por mezclar informes con distinto signo.
     if f["amortizacion"] is not None and f["amortizacion"] < 0:
         quitar("amortizacion", True)
-        f["ebitda"] = f["ebitda_tipo"] = None
+        quitar("ebitda", f["ebitda"] is not None)
+        f["ebitda_tipo"] = None
     quitar("inversion", inversion is not None and (
         inversion < 0 or (desgaste is not None and inversion < INVERSION_MINIMA * desgaste)))
     # Ventas del año anterior muy distintas de las que se dieron entonces y que además disparan o hunden el crecimiento.
@@ -750,7 +911,7 @@ def revisar(f: dict[str, Any], anteriores: Sequence[Mapping[str, Any]]) -> dict[
     for c in ("beneficio_bruto", "beneficio_operativo"):
         quitar(c, None not in (f[c], ventas) and f[c] > 1.02 * ventas)
     quitar("patrimonio", None not in (f["patrimonio"], activo) and f["patrimonio"] > 1.02 * activo)
-    f["no_cuadra"] = ",".join(malas) or None
+    f["no_cuadra"] = ",".join(dict.fromkeys(malas)) or None
     return f
 
 
@@ -768,7 +929,7 @@ def fotos_empresa(hechos: pd.DataFrame) -> pd.DataFrame:
     inicio = d["inicio"].astype(object).where(d["inicio"].notna(), None)
     for publicado, g in d.assign(inicio=inicio).groupby("fecha_publicacion", sort=True):
         for r in g.itertuples():
-            v.poner(r.concepto, r.inicio, r.fin, r.valor)
+            v.poner(r.concepto, r.inicio, r.fin, r.valor, r.etiqueta)
         base = g[g["form"].isin(FORM_BASE)]
         cierres = base.loc[base["concepto"].isin(["activo", "beneficio_neto", "ventas"]), "fin"]
         if len(cierres):
@@ -872,7 +1033,7 @@ def hechos_en(id_: str, fecha: Any) -> pd.DataFrame:
 def vista_en(hechos: pd.DataFrame) -> Vista:
     v = Vista()
     for r in hechos.itertuples():
-        v.poner(r.concepto, r.inicio, r.fin, r.valor)
+        v.poner(r.concepto, r.inicio, r.fin, r.valor, getattr(r, "etiqueta", None))
     return v
 
 
