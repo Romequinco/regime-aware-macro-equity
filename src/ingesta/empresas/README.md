@@ -102,9 +102,10 @@ Límites que hay que conocer:
   15 % de la deuda, o la deuda del pasivo, queda vacía con `no_cuadra`. Si baja a menos del 60 % de la de un informe reciente y el
   pasivo no baja con ella, la tool avisa de que puede faltar una parte (Coca-Cola, 2013: sus 10-Q no llevan los pagarés).
 - **Ventas** es la mayor de las etiquetas de ingresos del informe, sin impuestos especiales si las da así (Philip Morris). En un
-  banco, intereses netos más otros ingresos. En Mastercard (de mayo de 2018 a febrero de 2023) y Republic Services
-  (desde 2014) la mayor es la de antes de descuentos o de ventas internas: salen infladas, sin aviso. No hay regla limpia: en otras
-  empresas (General Mills, Aon) la etiqueta menor es solo una partida.
+  banco, intereses netos más otros ingresos. En 28 empresas la mayor no es la línea de ventas: va antes de
+  descuentos (Mastercard), de ventas internas (Republic Services), de incobrables (UHS) o de pérdidas de derivados (EQT). Para ellas,
+  `config/ventas_etiqueta.csv` dice qué etiqueta no vale y cuál sí, con un informe de la SEC que lo prueba. La cifra sale siempre del
+  mismo informe; si ahí no está la buena, queda vacía. No hay regla general: en General Mills o Aon la etiqueta menor es una partida.
 - **Trimestres.** Los cuatro tienen que sumar los doce meses, con un 5 % de margen. Si uno trae la cifra del año entero (Oracle, Aon,
   NiSource), se saca por resta; en los demás casos esa cifra sale vacía y se avisa: el 1,1 % de las fotos, casi todas con el año ya
   corregido por una venta o un cambio contable.

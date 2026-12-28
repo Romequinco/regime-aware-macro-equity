@@ -34,6 +34,7 @@ import pandas as pd
 from ingesta.comun.rutas import ROOT, corpus_dir
 from ingesta.empresas import fsds, identidad_sp500, sec_edgar, xbrl
 
+RUTA_VENTAS = Path(__file__).resolve().parent / "config" / "ventas_etiqueta.csv"
 FORMULARIOS = ("10-K", "10-Q", "10-K/A", "10-Q/A", "10-KT", "10-KT/A", "10-QT", "20-F", "20-F/A", "40-F", "8-K", "8-K/A")
 FORM_BASE = ("10-K", "10-Q", "10-KT", "10-QT", "20-F", "40-F", "10-K/A", "10-Q/A", "10-KT/A", "20-F/A")
 #: concepto -> (tipo, unidad, etiquetas por preferencia). «flujo»: de un periodo; «saldo»: de un día.
@@ -116,8 +117,32 @@ def fechar(filed: date, aceptado: Any) -> tuple[date, bool]:
     return sec_edgar.fecha_publicacion(filed, hora), hora is not None
 
 
-def elegir_hechos(cf: Mapping[str, Any]) -> pd.DataFrame:
-    """De un ``companyfacts``, el valor de cada concepto por informe y periodo, con la etiqueta preferida."""
+@functools.cache
+def ventas_infladas() -> dict[str, tuple[tuple[str, str], ...]]:
+    """``id -> (etiqueta mala, etiqueta buena)`` de las empresas cuya cifra mayor no es su línea de ventas.
+
+    Cada par lleva en ``config/ventas_etiqueta.csv`` un informe de la SEC que lo prueba. La lista solo dice qué etiqueta leer:
+    la cifra sale siempre del informe que se conocía."""
+    d = pd.read_csv(RUTA_VENTAS)
+    return {i: tuple(zip(g["mala"], g["buena"], strict=True)) for i, g in d.groupby("id")}
+
+
+def _sin_ventas_infladas(d: pd.DataFrame, pares: Sequence[tuple[str, str]]) -> pd.DataFrame:
+    """Quita la etiqueta mala de los periodos que traen la buena. Si en ese informe las dos no coinciden, la quita entera: en los
+    demás periodos no hay cifra neta y es mejor el vacío."""
+    for mala, buena in pares:
+        clave = ["accession", "inicio", "fin"]
+        es = d["etiqueta"] == mala
+        netas = d[d["etiqueta"] == buena].drop_duplicates(clave).set_index(clave)["valor"]
+        neta = netas.reindex(pd.MultiIndex.from_frame(d[clave])).to_numpy()
+        distintas = set(d.loc[es & ((d["valor"] / neta - 1.0).abs() > 0.01), "accession"])
+        d = d[~(es & (d["accession"].isin(distintas) | pd.notna(neta)))]
+    return d
+
+
+def elegir_hechos(cf: Mapping[str, Any], infladas: Sequence[tuple[str, str]] = ()) -> pd.DataFrame:
+    """De un ``companyfacts``, el valor de cada concepto por informe y periodo, con la etiqueta preferida. ``infladas``: los pares
+    de :func:`ventas_infladas` de la empresa."""
     filas = []
     for taxonomia in ("us-gaap", "dei"):
         for etiqueta, info in cf.get("facts", {}).get(taxonomia, {}).items():
@@ -134,6 +159,7 @@ def elegir_hechos(cf: Mapping[str, Any]) -> pd.DataFrame:
                                      "accession", "presentado"])
     if d.empty:
         return d
+    d = _sin_ventas_infladas(d, infladas)
     clave = ["accession", "concepto", "inicio", "fin"]
     ventas = d["concepto"] == "ventas"
     bancos = set(d.loc[d["concepto"] == "otros_ingresos", "accession"])     # ahí el ingreso por contratos son solo comisiones
@@ -245,7 +271,7 @@ def hechos_empresa(id_: str, ciks: pd.DataFrame, aceptados: Mapping[str, Any]) -
     """Hechos de una empresa del índice, uniendo sus CIK sucesivos según la fecha de presentación."""
     partes = []
     for r in ciks.itertuples():
-        d = elegir_hechos(xbrl.descargar_companyfacts(int(r.cik)))
+        d = elegir_hechos(xbrl.descargar_companyfacts(int(r.cik)), ventas_infladas().get(id_, ()))
         if d.empty:
             continue
         if pd.notna(r.desde):

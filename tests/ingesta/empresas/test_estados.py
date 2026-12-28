@@ -299,6 +299,52 @@ def test_ventas_sin_impuestos_especiales() -> None:                     # Philip
     assert d["valor"].tolist() == [29625e6]
 
 
+_CON, _SIN = "RevenueFromContractWithCustomerIncludingAssessedTax", "RevenueFromContractWithCustomerExcludingAssessedTax"
+
+
+@pytest.mark.parametrize(("id_", "cifras", "esperado"), [
+    ("EMP_MA", {_SIN: 21831e6, "Revenues": 14950e6}, 14950e6),                          # Mastercard, 2018: antes de descuentos
+    ("EMP_RSG", {"Revenues": 11892e6, _SIN: 10041e6}, 10041e6),                         # Republic, 2018: con ventas internas
+    ("EMP_RSG", {"Revenues": 11355e6, "SalesRevenueNet": 9388e6}, 9388e6),              # Republic, 2016
+    ("EMP_TAP", {"Revenues": 11724e6, _SIN: 11724e6, _CON: 9654e6}, 9654e6),            # Molson Coors, 2020: impuestos especiales
+    ("EMP_UHS", {"HealthCareOrganizationRevenue": 10508e6, "SalesRevenueNet": 9766e6}, 9766e6),
+    ("EMP_MA", {_SIN: 25098e6}, 25098e6),                                               # desde 2023, la única que da es la neta
+    ("otra", {"Revenues": 2090e6, _SIN: 18560e6}, 18560e6)])                            # General Mills: la menor es una partida
+def test_ventas_netas_de_descuentos_y_de_ventas_internas(id_, cifras, esperado) -> None:
+    ids = {s: i for s, i in pd.read_csv(estados.RUTA_VENTAS)[["simbolo", "id"]].itertuples(index=False)}
+    pares = estados.ventas_infladas().get(ids.get(id_.removeprefix("EMP_"), id_), ())
+    assert bool(pares) == id_.startswith("EMP_")
+    assert estados.elegir_hechos(_cf(**cifras), pares)["valor"].tolist() == [esperado]
+
+
+def test_ventas_brutas_sin_su_neta_en_el_mismo_informe_se_vacian() -> None:
+    h = {"form": "10-K", "accn": "a", "filed": "2021-02-01"}
+
+    def periodo(anio, x, **o):
+        return {**h, "start": f"{anio}-01-01", "end": f"{anio}-12-31", "val": x, **o}
+    otro = periodo(2018, 90e6, accn="b", filed="2019-02-01")
+    cf = {"facts": {"us-gaap": {_SIN: {"units": {"USD": [periodo(2020, 130e6), periodo(2019, 120e6), otro]}},
+                                "Revenues": {"units": {"USD": [periodo(2020, 100e6)]}}}}}
+    d = estados.elegir_hechos(cf, [(_SIN, "Revenues")])
+    assert dict(zip(d["fin"], d["valor"], strict=True)) == {D(2018, 12, 31): 90e6, D(2020, 12, 31): 100e6}
+    assert len(estados.elegir_hechos(cf)) == 3
+
+
+def test_la_lista_de_ventas_lleva_su_prueba() -> None:
+    d = pd.read_csv(estados.RUTA_VENTAS)
+    validas = set(estados.CONCEPTOS["ventas"][2])
+    assert set(d["mala"]) | set(d["buena"]) <= validas and (d["mala"] != d["buena"]).all() and d["motivo"].notna().all()
+    assert not d.duplicated(["id", "mala", "buena"]).any() and d["informe"].str.fullmatch(r"\d{10}-\d{2}-\d{6}").all()
+    assert (d["valor_mala"] > 1.01 * d["valor_buena"]).all()
+
+
+def test_los_hechos_de_una_empresa_usan_su_lista(monkeypatch) -> None:
+    monkeypatch.setattr(estados.xbrl, "descargar_companyfacts", lambda cik: _cf(**{_SIN: 21831e6, "Revenues": 14950e6}))
+    monkeypatch.setattr(estados, "ventas_infladas", lambda: {"X": ((_SIN, "Revenues"),)})
+    ciks = pd.DataFrame([{"cik": 1, "desde": pd.NaT, "hasta": pd.NaT}])
+    assert [estados.hechos_empresa(i, ciks, {})["valor"].tolist() for i in ("X", "Y")] == [[14950e6], [21831e6]]
+
+
 @pytest.mark.parametrize(("cifras", "previa", "esperado"), [
     ({"deuda_largo": 1500, "deuda_largo_y_alquiler": 9638, "deuda_vence": 188}, None, 9826),                     # Halliburton, 2020
     ({"deuda_largo": 9941, "deuda_largo_y_alquiler": 13104, "deuda_corto": 3163}, None, 13104),                  # UPS: ya lo incluye
