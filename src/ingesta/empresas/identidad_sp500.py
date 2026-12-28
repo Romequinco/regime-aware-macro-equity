@@ -79,7 +79,8 @@ def palabras(nombre: str | None) -> list[str]:
 
 
 def parecido(a: str | None, b: str | None) -> float:
-    return difflib.SequenceMatcher(None, "".join(palabras(a)), "".join(palabras(b))).ratio()
+    x, y = "".join(palabras(a)), "".join(palabras(b))
+    return difflib.SequenceMatcher(None, x, y).ratio() if x and y else 0.0      # dos vacíos no son el mismo nombre (Cheniere, 2026)
 
 
 def _emisores(indice: pd.DataFrame) -> pd.DataFrame:

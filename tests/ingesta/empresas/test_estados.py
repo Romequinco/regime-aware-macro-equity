@@ -359,6 +359,7 @@ _CAMPOS, _PERFORA, _EQUIPO = ("PaymentsToAcquireOilAndGasProperty", "PaymentsToE
     ({_CAMPOS: 1860.0, _PERFORA: 108.0, _DDA: 59.0}, [108], []),                                # Diamondback, 2017: una compra grande
     ({_CAMPOS: 102.0, _PERFORA: 25.0, _DDA: 26.0}, [25], []), ({_CAMPOS: 3326.0}, [3326], []),  # Apache, 2009: solo da esa
     ({_PPE: 7447.0, _PROD: 2043.0, _CAMPOS: 5298.0}, [2043], []),                               # Southwestern, 2014: con la compra dentro
+    ({_PROD: 645.0, _CAMPOS: 1226.0}, [645], []), ({_PROD: 136.0, _CAMPOS: 2365.0}, [2365], []),  # Murphy, 2019, y Pioneer, 2017
     ({_PPE: 2100.0, _PROD: 2043.0, _CAMPOS: 100.0}, [2100], [2043])])
 def test_la_compra_de_yacimientos_no_es_inversion(cifras, inversion, amplia) -> None:
     d = _elegidos(_cf(**cifras))
@@ -420,6 +421,47 @@ def test_doce_meses_con_la_etiqueta_que_esta_en_los_tres(previo_a, esperado) -> 
     v = _anio_y_medio("ventas", ("Revenues", 200.0), ("ElectricUtilityRevenue", 60.0), ("Revenues", 100.0))
     v.poner("ventas:Revenues", D(2020, 1, 1), D(2020, 6, 30), previo_a)
     assert v.doce_meses("ventas", D(2021, 6, 30)) == esperado
+
+
+@pytest.mark.parametrize(("nueva", "esperado"), [("SalesRevenueNet", None), ("ElectricUtilityRevenue", 14985 + 6175 - 4654)])
+def test_unas_ventas_rehechas_con_etiqueta_nueva(nueva, esperado) -> None:                      # Jacobs, mayo de 2019: sin el negocio vendido
+    v = _anio_y_medio("ventas", (nueva, 14985.0), ("Revenues", 7000.0), (nueva, 6175.0))
+    v.poner("ventas", D(2020, 1, 1), D(2020, 6, 30), 4654.0, nueva)
+    assert v.doce_meses("ventas", D(2021, 6, 30)) == esperado
+
+
+def test_un_trimestre_rehecho_se_nota_aunque_se_eligiera_otra_etiqueta() -> None:              # MetLife, mayo de 2023
+    v = _anio_y_medio("beneficio_neto", ("A", 2539.0), ("B", 677.0), ("A", 80.0))
+    v.poner("beneficio_neto:A", D(2020, 1, 1), D(2020, 6, 30), 672.0)
+    v.poner("beneficio_neto", D(2020, 1, 1), D(2020, 6, 30), 1634.0, "A")
+    assert v.doce_meses("beneficio_neto", D(2021, 6, 30)) is None
+    v.poner("beneficio_neto", D(2020, 1, 1), D(2020, 6, 30), 677.0, "B")             # y si vuelve a la de antes, vale (Xylem, 2023)
+    v.poner("beneficio_neto", D(2020, 1, 1), D(2020, 6, 30), 677.0, "A")
+    assert v.doce_meses("beneficio_neto", D(2021, 6, 30)) == 2539 + 80 - 677
+
+
+def test_beneficio_de_los_accionistas_aunque_el_ano_se_repita_con_minoritarios() -> None:       # Erie, noviembre de 2012
+    v = _anio_y_medio("beneficio_neto", ("NetIncomeLoss", 169.0), ("NetIncomeLoss", 143.0), ("NetIncomeLoss", 130.0))
+    v.poner("beneficio_neto", D(2020, 1, 1), D(2020, 12, 31), 268.0, "ProfitLoss")
+    for a, b, x in (((2020, 1, 1), (2020, 6, 30), -13.0), ((2021, 1, 1), (2021, 6, 30), 500.0)):
+        v.poner("beneficio_neto:ProfitLoss", D(*a), D(*b), x)
+    assert v.doce_meses("beneficio_neto", D(2021, 6, 30)) == 169 + 130 - 143
+    v.poner("beneficio_neto:ProfitLoss", D(2021, 1, 1), D(2021, 6, 30), 130.5)      # hoy dan lo mismo: el año se rehizo (Brighthouse, 2023)
+    v.datos["beneficio_neto:ProfitLoss"][D(2020, 6, 30)].clear()
+    assert v.doce_meses("beneficio_neto", D(2021, 6, 30)) is None
+
+
+@pytest.mark.parametrize(("escala", "corregido", "esperado"), [
+    (1.0, 124.0, 108 + 245 + 53 - 50 + 108 - 124), (1.0, 110.0, None), (0.01, 110.0, 111)])     # Elevance, julio de 2014; con poco peso, vale
+def test_sin_los_intangibles_no_hay_amortizacion(escala, corregido, esperado) -> None:
+    v = estados.Vista()
+    for c, anio, previo, actual in (("depreciacion", 108.0, 50.0, 53.0), ("amortizacion_intangibles", *(escala * x for x in (245.0, 124.0, 108.0)))):
+        for a, b, x in (((2020, 1, 1), (2020, 12, 31), anio), ((2020, 1, 1), (2020, 6, 30), previo), ((2021, 1, 1), (2021, 6, 30), actual)):
+            v.poner(c, D(*a), D(*b), x, c)
+    v.poner("amortizacion_intangibles", D(2020, 1, 1), D(2020, 6, 30), escala * corregido, "amortizacion_intangibles")
+    f = estados.calcular_foto(v, D(2021, 6, 30))
+    assert f["amortizacion"] == esperado
+    assert ("amortizacion" in f["mezclas"]) is (esperado is None)
 
 
 def test_un_ano_de_ventas_con_una_partida_no_vale() -> None:            # Entergy, 10-K de 2013

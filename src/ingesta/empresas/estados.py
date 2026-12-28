@@ -308,6 +308,9 @@ def _sin_compra_de_yacimientos(x: pd.DataFrame, desgaste: pd.DataFrame) -> tuple
     compra = de((YACIMIENTOS, "PaymentsToAcquireOilAndGasPropertyAndEquipment")).reindex(total.index)
     suman = ((propia + compra) / total - 1.0).abs() < 0.08
     malos = set(total.index[suman & (compra > 0.25 * propia)].get_level_values("accession"))
+    # Activos productivos de un tamaño parecido, junto a la compra: son lo invertido (Murphy, 2019). Si son mínimos, no (Pioneer).
+    activos = de((PRODUCTIVOS,)).reindex(con_compra.index)
+    perfora |= set(con_compra.index[activos >= 0.5 * con_compra].get_level_values("accession"))
     fuera = (x["etiqueta"] == YACIMIENTOS) & x["accession"].isin(perfora)
     fuera |= (x["etiqueta"] == PRODUCTIVOS) & x["accession"].isin(junta)
     fuera |= x["accession"].isin(malos) & x["etiqueta"].isin((INMOVILIZADO, *POZOS))
@@ -444,6 +447,7 @@ class Vista:
     def __init__(self) -> None:
         self.datos: dict[str, dict[date, dict[date | None, float]]] = defaultdict(dict)
         self.cambio: dict[tuple[str, date], float] = {}      # (concepto, cierre) -> cuánto se ha corregido un acumulado parcial
+        self.rehecho: dict[tuple[str, date], float] = {}     # lo mismo si a la vez cambió la etiqueta: solo la última vez
         self.etiqueta: dict[tuple[str, date, date], str] = {}
         self.pares: dict[tuple[str, str, str], tuple[date, float]] = {}   # dos etiquetas para el mismo periodo: cierre y razón
         self.mezclas: set[tuple[str, date]] = set()          # (concepto, cierre) sin doce meses por no mezclar cifras distintas
@@ -458,16 +462,26 @@ class Vista:
                     self.etiqueta[concepto, fin, inicio] = e
             clave = concepto, fin, inicio
             antes, previa = periodo.get(inicio), self.etiqueta.get(clave)
+            suya = antes if previa in (None, etiqueta) else None         # lo último que dio esta etiqueta para ese periodo
             if etiqueta is not None:
+                if suya is None:                            # quizá sin ser la elegida
+                    suya = self.datos[f"{concepto}:{etiqueta}"].get(fin, {}).get(inicio)
+                if suya is None and concepto == "ventas" and not {previa, etiqueta} & {*PARTIDAS_VENTAS}:
+                    suya = antes                            # las etiquetas generales de ventas son el mismo total (Jacobs, 2019)
                 if antes and valor and previa not in (None, etiqueta):
                     self.pares[concepto, etiqueta, previa] = fin, valor / antes
                     self.pares[concepto, previa, etiqueta] = fin, antes / valor
                 self.etiqueta[clave] = etiqueta
                 self.datos[f"{concepto}:{etiqueta}"].setdefault(fin, {})[inicio] = valor
             if antes is not None and (fin - inicio).days >= 300:       # se corrige el año: sus trimestres vuelven a cuadrar
-                self.cambio = {k: x for k, x in self.cambio.items() if not (k[0] == concepto and inicio <= k[1] <= fin)}
+                for d in (self.cambio, self.rehecho):
+                    for k in [k for k in d if k[0] == concepto and inicio <= k[1] <= fin]:
+                        del d[k]
             elif antes is not None and previa in (None, etiqueta):     # con otra etiqueta no es una corrección: ver ``_casan``
                 self.cambio[concepto, fin] = max(self.cambio.get((concepto, fin), 0.0), abs(valor - antes))
+            elif antes is not None and suya is not None and concepto in ("ventas", "beneficio_neto"):
+                # Con otra etiqueta, solo si no coincide ni con lo último publicado ni con lo último de la suya (MetLife, 2023).
+                self.rehecho[concepto, fin] = min(abs(valor - suya), abs(valor - antes))
         periodo[inicio] = valor
 
     def saldo(self, concepto: str, dia: date) -> float | None:
@@ -497,6 +511,11 @@ class Vista:
     def anual(self, concepto: str, fin: date) -> float | None:
         p = self._periodo(concepto, fin, (350, 380))
         return None if p is None else p[1]
+
+    def ultimo_anual(self, concepto: str, fin: date) -> float:
+        """La cifra del último año cerrado antes de ``fin``, o cero."""
+        return next((x for b in sorted(self.datos[concepto], reverse=True) if timedelta(0) < fin - b < timedelta(days=350)
+                     and (x := self.anual(concepto, b)) is not None), 0.0)
 
     def _casan(self, concepto: str, periodos: Sequence[tuple[date, date]]) -> bool:
         """¿Miden lo mismo este acumulado, el año anterior y el acumulado de entonces? Sí con la misma etiqueta. Si no, las dos tienen que
@@ -545,9 +564,20 @@ class Vista:
             """¿Va el resto de aquel año al ritmo de su acumulado? Si no, son de negocios distintos (GE y FirstEnergy, 2015-2018)."""
             hechos = (_hace_un_anio(b) - previo[0]).days + 1
             return concepto not in CRECIENTES or previo[1] > 0 and menos < (anio / previo[1] - 1) * hechos / (365 - hechos) < mas
+
+        def rehecho(x: float) -> bool:
+            """¿Cambió el año pasado la cifra y no solo la etiqueta? Sí, si las dos etiquetas dan hoy lo mismo (Brighthouse, 2023)."""
+            for (k, e, otra), (cuando, razon) in self.pares.items():
+                if (k, e) == (concepto, propia) and cuando in (cierre, _hace_un_anio(b)) and abs(razon - 1.0) > MEZCLA:
+                    y = self.datos[f"{concepto}:{otra}"].get(b, {}).get(a)
+                    if y is None or abs(y - x) <= 0.01 * abs(x):
+                        return True
+            return False
         for c in sorted((c for c in self.datos if c.startswith(concepto + ":")), key=lambda c: (c != f"{concepto}:{propia}", c)):
             x = self.datos[c].get(b, {}).get(a)
             anio, previo = self.anual(c, cierre), self._periodo(c, _hace_un_anio(b), (dias - 12, dias + 12), _hace_un_anio(a))
+            if concepto == "beneficio_neto" and c == f"{concepto}:{propia}" and None not in (x, anio, previo) and not rehecho(x):
+                return anio + x - previo[1]                 # el de los accionistas, aunque el año se repita luego con minoritarios (Erie, 2012)
             if (None not in (x, anio, previo) and x >= (1 - MEZCLA) * v and (1 - MEZCLA) * elegido <= anio <= tope * elegido
                     and previo[1] <= 1.02 * anio and seguido(anio, previo)):
                 return anio + x - previo[1]
@@ -581,7 +611,7 @@ class Vista:
         previo = self._periodo(concepto, _hace_un_anio(b), (dias - 12, dias + 12), _hace_un_anio(a))
         if previo_anual is not None and previo is not None and (dias > 100 or self._es_primer_trimestre(a, cierre)):
             tramos = [(a, b), *(self._donde(concepto, *x) for x in ((cierre, (350, 380), None), (_hace_un_anio(b), (dias - 12, dias + 12), _hace_un_anio(a))))]
-            if self.cambio.get((concepto, tramos[2][1]), 0.0) > MEZCLA * abs(previo_anual):
+            if max(d.get((concepto, tramos[2][1]), 0.0) for d in (self.cambio, self.rehecho)) > MEZCLA * abs(previo_anual):
                 self.mezclas.add((concepto, pedido))
                 return None
             repetido = concepto == "ventas" and dias < 300 and previo[1] == previo_anual > 0
@@ -838,11 +868,13 @@ def calcular_foto(v: Vista, fin: date, acciones_previas: float | None = None, de
         f[c] = f[c] if f[c] is not None and f[c] > 0 else None
     f["beneficio_neto_anio_antes"] = v.doce_meses("beneficio_neto", antes)
     if f["amortizacion"] is None and f["depreciacion"] is not None:
-        f["amortizacion"] = f["depreciacion"] + (f["amortizacion_intangibles"] or 0.0)
-        if ("amortizacion", fin) in v.mezclas:              # a la suma le puede faltar una partida que el año sí tenía (McGraw-Hill, 2012)
-            anio = next((x for b in sorted(v.datos["amortizacion"], reverse=True) if timedelta(0) < fin - b < timedelta(days=350)
-                         and (x := v.anual("amortizacion", b)) is not None), 0.0)
-            if f["amortizacion"] < 0.8 * anio:
+        parte = v.ultimo_anual("amortizacion_intangibles", fin) if ("amortizacion_intangibles", fin) in v.mezclas else 0.0
+        if parte <= 0.05 * f["depreciacion"]:
+            f["amortizacion"] = f["depreciacion"] + (f["amortizacion_intangibles"] or 0.0)
+        else:
+            v.mezclas.add(("amortizacion", fin))            # sin los intangibles sería solo una parte (Elevance, 2014)
+        if f["amortizacion"] is not None and ("amortizacion", fin) in v.mezclas:      # a la suma le puede faltar una partida que el año sí tenía (McGraw-Hill, 2012)
+            if f["amortizacion"] < 0.8 * v.ultimo_anual("amortizacion", fin):
                 f["amortizacion"] = None
     if f["beneficio_bruto"] is None and None not in (f["ventas"], f["coste_ventas"]):
         f["beneficio_bruto"] = f["ventas"] - f["coste_ventas"] if f["ventas"] > f["coste_ventas"] else None

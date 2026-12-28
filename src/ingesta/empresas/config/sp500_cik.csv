@@ -481,6 +481,7 @@ EMP7929046,LLY,59478,,,ticker_y_nombre
 EMP9770128,LM-202007,704051,,,ticker_y_nombre
 EMP4681270,LMT,936468,,,ticker_y_nombre
 EMP9104250,LNC,59558,,,ticker_y_nombre
+EMP2875014,LNG,3570,,,ticker
 EMP0637728,LNT,352541,,,ticker_y_nombre
 EMP5169114,LO-201506,1424847,,,ticker_y_nombre
 EMP3130245,LOW,60667,,,ticker_y_nombre
@@ -671,8 +672,10 @@ EMP8057480,RHI,315213,,,ticker_y_nombre
 EMP6226072,RHT-201907,1087423,,,ticker_y_nombre
 EMP5756643,RIG,1451505,,,ticker_y_nombre
 EMP6707894,RJF,720005,,,ticker_y_nombre
+EMP8816938,RKT,1805284,,,ticker
 EMP8030766,RL,1037038,,,ticker_y_nombre
 EMP4361337,RMD,943819,,,ticker_y_nombre
+EMP1055082,ROIV,1635088,,,ticker
 EMP0634245,ROK,1024478,,,ticker_y_nombre
 EMP7303360,ROL,84839,,,ticker_y_nombre
 EMP5128375,ROP,882835,,,ticker_y_nombre
@@ -707,6 +710,7 @@ EMP9586308,SLB,87347,,,ticker_y_nombre
 EMP1450609,SLG,1040971,,,ticker_y_nombre
 EMP3833568,SLM,1032033,,,ticker_y_nombre
 EMP8547887,SMCI,1375365,,,ticker_y_nombre
+EMP4600453,SN,1957132,,,ticker
 EMP1933491,SNA,91440,,,ticker_y_nombre
 EMP1591488,SNDK,2023554,,,ticker_y_nombre
 EMP9321580,SNDK-201605,1000180,,,ticker_y_nombre

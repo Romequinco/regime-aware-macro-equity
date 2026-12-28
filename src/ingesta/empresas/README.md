@@ -93,15 +93,16 @@ python -m ingesta.empresas.contraste_estados
 - **Sin cuentas** (17 empresas): salieron antes de tener que presentar XBRL o informan a un supervisor bancario (Signature,
   First Republic).
 - **Contraste** (`contraste_estados.csv`): 28 informes al azar, la mitad de empresas que ya no están. Todas las cifras
-  aparecen en el informe original, salvo las ventas de un banco, que son una suma, y la hora de aceptación coincide con la oficial
-  en los 28.
+  aparecen en el informe original (una, escrita como «165.8 million», la busca mal el programa y se ha visto a mano), y la hora de
+  aceptación coincide con la oficial en los 28.
 
 Límites que hay que conocer:
-- **Beneficio operativo** en tres de cada cuatro empresas: bancos, aseguradoras y otras no lo dan. **Deuda** en el 82-90 %; si no consta
-  la parte a corto plazo, `deuda_tipo` dice `parcial`. Algunas empresas usan la etiqueta del total para una sola partida: manda
-  la suma del balance si es mayor, y `LongTermDebt` si el balance solo trae una parte. En las inmobiliarias se suman los bonos y las hipotecas. Si aun así los intereses pasan del
-  15 % de la deuda, o la deuda del pasivo, queda vacía con `no_cuadra`. Si baja a menos del 60 % de la de un informe reciente y el
-  pasivo no baja con ella, la tool avisa de que puede faltar una parte (Coca-Cola, 2013: sus 10-Q no llevan los pagarés).
+- **Beneficio operativo** en tres de cada cuatro empresas: bancos, aseguradoras y otras no lo dan. **Deuda** en el 82-90 %; si
+  no consta la parte a corto plazo, `deuda_tipo` dice `parcial`. Algunas empresas usan la etiqueta del total para una sola
+  partida: manda la suma del balance si es mayor, y `LongTermDebt` si el balance solo trae una parte. En las inmobiliarias se
+  suman los bonos y las hipotecas. Si aun así los intereses pasan del 15 % de la deuda, o la deuda del pasivo, queda vacía con
+  `no_cuadra`. Si baja a menos del 60 % de la de un informe reciente y el pasivo no baja con ella, la tool avisa de que puede
+  faltar una parte (Coca-Cola, 2013: sus 10-Q no llevan los pagarés).
 - **Ventas** es la mayor de las etiquetas de ingresos del informe, sin impuestos especiales si las da así (Philip Morris). En un
   banco, intereses netos más otros ingresos. En 28 empresas la mayor no es la línea de ventas: va antes de
   descuentos (Mastercard), de ventas internas (Republic Services), de incobrables (UHS) o de pérdidas de derivados (EQT). Para ellas,
@@ -110,11 +111,14 @@ Límites que hay que conocer:
   queda vacía. No hay regla general: en General Mills o Aon la etiqueta menor es una partida.
   Tres casos sí tienen regla: un 10-K que fecha el año como si fuera un trimestre (L3Harris, 2026), un 10-Q con las ventas de una
   empresa comprada (Emerson, 2023) y el año anterior rehecho tras una escisión (Murphy, 2013).
-- **Doce meses.** Son el año anterior, más lo que va de este, menos lo mismo del año anterior. Las tres cifras tienen que ir con la
-  misma etiqueta. Si no, se busca otra etiqueta que esté en las tres; `hechos` guarda las que no se eligen como `ventas:<etiqueta>`.
-  Se aceptan dos etiquetas si dieron la misma cifra para un mismo periodo o, en ventas, si las dos son el total (3M, 2018). En otro
-  caso, vacío: Entergy, 2014, daba el año solo con la electricidad. Con dos inicios separados cinco días o menos y el mismo final,
-  vale lo último publicado (Regions, 2012).
+- **Doce meses.** Son el año anterior, más lo que va de este, menos lo mismo del año anterior. Las tres cifras tienen que ir con
+  la misma etiqueta. Si no, se busca otra etiqueta que esté en las tres; `hechos` guarda las que no se eligen como
+  `ventas:<etiqueta>`. Se aceptan dos etiquetas si dieron la misma cifra para un mismo periodo; en ventas, si las dos son el
+  total (3M, 2018); y, si no, cuando el resto de aquel año va al mismo ritmo o, en beneficio y flujo de caja, cuando nada
+  reciente lo desmiente. Este último grupo son unas 1.300 cifras de toda la tabla; donde se puede medir, el error típico es
+  menor del 1 %. En lo demás, vacío: Entergy, 2014, daba el año solo con la electricidad. También queda vacío si el trimestre
+  del año anterior se rehízo y el año no (MetLife y Prudential, 2023; Jacobs, 2019). Con dos inicios separados cinco días o
+  menos y el mismo final, vale lo último publicado (Regions, 2012).
 - **Trimestres.** Los cuatro tienen que sumar los doce meses, con un 5 % de margen. Si uno trae la cifra del año entero (Oracle, Aon,
   NiSource), se saca por resta; en los demás casos esa cifra sale vacía y se avisa: el 1,1 % de las fotos, casi todas con el año ya
   corregido por una venta o un cambio contable.
@@ -123,7 +127,8 @@ Límites que hay que conocer:
   (`PaymentsForConstructionInProcess`). «Activos productivos» y «otro inmovilizado» solo ganan si la de inmovilizado es mínima: a
   veces incluyen compras de negocios (Ventas, SBA). La cifra más amplia queda en `inversion_amplia`, y la tool avisa si es el doble o más.
   En las petroleras, comprar yacimientos (`PaymentsToAcquireOilAndGasProperty`) no cuenta si el informe da lo que se gasta en perforar
-  (Diamondback, 2025) o si la compra va sumada al inmovilizado (Southwestern, 2014).
+  (Diamondback, 2025), si da activos productivos de al menos la mitad de la compra (Murphy, 2019) o si la compra va sumada al
+  inmovilizado (Southwestern, 2014).
 - **Control de coherencia** (`estados.revisar` y `empresas.cifras_dudosas`), el mismo para todas las empresas. La foto deja vacías las cifras
   de doce meses que mezclarían etiquetas y las que no pueden ser: amortización negativa, inversión negativa o por debajo del 12 % de la
   depreciación, ventas del año anterior que no casan con lo publicado entonces, margen mayor que las ventas o patrimonio mayor que
@@ -132,19 +137,22 @@ Límites que hay que conocer:
   del triple desde el informe anterior, si la inversión ha subido más de un 50 % entre dos informes del último año (Con Edison, 2019),
   si la deuda no llega al 1 % del pasivo (CarMax, 2011), si las ventas de hace un año se han rehecho o no se pueden contrastar (DXC,
   2018), si el valor en bolsa es menor que el 15 % del patrimonio y si una inmobiliaria gana más del 60 % de sus ventas.
-- **Límites que quedan.** Puede haber extremos falsos sin aviso: los barridos miran unas fechas, no todas. Dow no da su inversión con una
-  etiqueta estándar en los trimestres de 2022 a 2024: vacía. Con Edison dio para 2018 una inversión que incluye una compra: con aviso. Philip Morris, abril de 2018 a febrero de 2019: el año va con impuestos especiales y los trimestres sin
-  ellos; no hay ventas. PulteGroup solo da su deuda total en algunos informes; en los demás queda vacía. AvalonBay y Regency suman en su
-  resultado operativo ventas de inmuebles: margen del 68-69 %, con aviso. AIG, noviembre de 2010: precio sobre valor en libros de
-  0,07 con aviso, porque el recuento es anterior al canje con el Tesoro. Harley-Davidson y CarMax dan aparte los
-  intereses de su financiera: cobertura muy alta, con aviso. En United Rentals la inversión no incluye los equipos de alquiler, con aviso.
+- **Límites que quedan.** Puede haber extremos falsos sin aviso: los barridos miran unas fechas, no todas. Dow no da su
+  inversión con una etiqueta estándar en los trimestres de 2022 a 2024: vacía. Con Edison dio para 2018 una inversión que
+  incluye una compra: con aviso. Philip Morris, abril de 2018 a febrero de 2019: el año va con impuestos especiales y los
+  trimestres sin ellos; no hay ventas. PulteGroup solo da su deuda total en algunos informes; en los demás queda vacía.
+  AvalonBay y Regency suman en su resultado operativo ventas de inmuebles: margen del 68-69 %, con aviso. AIG, noviembre de
+  2010: precio sobre valor en libros de 0,07 con aviso, porque el recuento es anterior al canje con el Tesoro. Harley-Davidson y
+  CarMax dan aparte los intereses de su financiera: cobertura muy alta, con aviso. En United Rentals la inversión no incluye los
+  equipos de alquiler, con aviso.
 - **Un 8-K puede rehacer solo una parte de la empresa.** El de Ford del 02-08-2010 da el año 2009 del negocio del automóvil: hasta el
   informe anual siguiente, sus doce meses mezclan las dos cosas.
 - **Escisiones.** Hasta el siguiente informe anual, los trimestres salen sin el negocio vendido y el año anterior con él. Los
   doce meses quedan vacíos en vez de mezclarlos. Esta regla vacía en torno al 2 % de las fotos.
 - **Splits.** La tabla de precios mezcla splits y escisiones. Es split si la razón es un entero (o su inverso) con un margen del
-  0,1 %, o 3:2 y 5:4 casi exactos. Se compara con el informe anterior por si la portada ya lo trae. Si no cuadra, o hubo contrasplit
-  y escisión el mismo día (Motorola, DuPont, Willis), o se repartió una clase nueva (Under Armour, 2016), no hay capitalización hasta el siguiente recuento.
+  0,1 %, o 3:2 y 5:4 casi exactos. Se compara con el informe anterior por si la portada ya lo trae. Si no cuadra, o hubo
+  contrasplit y escisión el mismo día (Motorola, DuPont, Willis), o se repartió una clase nueva (Under Armour, 2016), no hay
+  capitalización hasta el siguiente recuento.
 - **Tras una escisión que resta un 20 % o más al precio** no hay ratios con precio hasta el siguiente informe: las cuentas aún
   incluyen el negocio separado. Kraft (2012) cae aquí: su razón, 1,49998, parece un 3:2 y no lo es.
 - **Recuentos dudosos.** Una portada con una errata (Corpay en 2018, Martin Marietta en 2015, Exelon en 2013, Kroger en 2015) y una
@@ -160,8 +168,10 @@ Límites que hay que conocer:
   en 2016, Raytheon en 2020). La tool lo avisa y da la fecha del recuento.
 - **Informes que faltan.** `companyfacts` no trae todos: Legg Mason 2012-2015, Mid-America 2016-2019, Citigroup en 2026 y varias
   eléctricas en el verano de 2026. La tool dice que son las últimas cuentas «que tenemos», no las últimas publicadas.
-- **Beneficio.** Sin `NetIncomeLoss` se usa el de los accionistas comunes. Si no casa con el BPA por las acciones y el total sí, el
-  total (PNC, 2020).
+- **Amortización.** Si se suma la depreciación y los intangibles, y estos no cuadran y pesan más de un 5 %, queda vacía (Elevance, 2014).
+- **Beneficio.** Es el de los accionistas, aunque un informe repita luego el año con los minoritarios (Erie, 2012). Sin
+  `NetIncomeLoss` se usa el de los accionistas comunes. Si no casa con el BPA por las acciones y el total sí, el total (PNC,
+  2020).
 - **Correcciones.** Solo cuentan las de la misma etiqueta contable: con otra, la empresa informa de otra magnitud.
 - **Acciones.** Con varias clases se usa la media diluida. Sin valor en bolsa ni PER: Berkshire, Visa, Constellation, Hershey y
   alguna más, que solo dan las acciones por clase.
