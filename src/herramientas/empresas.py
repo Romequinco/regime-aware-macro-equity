@@ -38,6 +38,11 @@ CORRECCION_MINIMA = 0.005   # cambio relativo que se cuenta como corrección
 ANIOS_CORRECCIONES = 3
 AVISO_RECUENTO = ("capitalización con el último recuento de acciones publicado: se queda corta si después hubo una fusión pagada "
                   "con acciones o una emisión grande")
+SALTO = 3.0                               # cambio de la inversión o los intereses entre dos informes que se avisa
+INVERSION_AMPLIA = 2.0
+INVERSION_BAJA, INTERES_BAJO = 0.12, 0.005              # inversión sobre amortización e intereses sobre deuda que no son creíbles
+INMOBILIARIAS, MARGEN_INMOBILIARIA = (6500, 6799), 0.6
+LIBROS_BAJO = 0.15
 DEUDA_CAIDA, DEUDA_MINIMA = 0.6, 0.03     # caída de la deuda que se mira, y si pesaba algo en el pasivo
 ESCISION_GRANDE = 1.25      # el precio ya no lleva un negocio que las cuentas de doce meses aún incluyen
 PRIMER_ANIO = 2009
@@ -101,9 +106,42 @@ def falta_deuda(informes: Sequence[Mapping[str, Any]]) -> tuple[float, date] | N
     return None
 
 
-def dudas(informes: Sequence[Mapping[str, Any]], m: Mercado) -> dict[str, str]:
-    """Cifras de una empresa que no hay que tomar al pie de la letra: ``acciones``, ``escision`` y ``deuda``, con el motivo."""
+def cifras_dudosas(informes: Sequence[Mapping[str, Any]]) -> dict[str, str]:
+    """Cifras de las cuentas que se dan, pero que no casan del todo con las demás del informe o con las del anterior."""
     f, out = informes[-1], {}
+    previo = informes[-2] if len(informes) > 1 else {}
+    if es_financiera(f["sic"]):
+        return out
+    x = {c: _n(f.get(c)) for c in ("inversion", "inversion_amplia", "intereses", "amortizacion", "deuda", "pasivo", "ventas", "beneficio_operativo")}
+
+    def salta(c: str, peso: float) -> bool:
+        a, b = _n(previo.get(c)), x[c]
+        return (a is not None and b is not None and x["ventas"] is not None and abs(b - a) > peso * x["ventas"]
+                and not 1 / SALTO < (b / a if a else float("inf")) < SALTO)
+    if x["inversion"] is not None and x["amortizacion"] is not None and x["inversion"] < INVERSION_BAJA * x["amortizacion"]:
+        out["inversion"] = "inversión muy baja para la amortización: el flujo de caja libre puede salir de más"
+    elif None not in (x["inversion"], x["inversion_amplia"]) and x["inversion_amplia"] > INVERSION_AMPLIA * x["inversion"]:
+        out["inversion"] = (f"la empresa da otra cifra de inversión mucho mayor, {_m(x['inversion_amplia']):,.0f} millones: puede llevar "
+                            f"compras de negocios o equipos para alquilar")
+    elif salta("inversion", 0.02):
+        out["inversion"] = "la inversión cambia más del triple desde el informe anterior"
+    if (None not in (x["intereses"], x["deuda"], x["pasivo"]) and x["deuda"] > DEUDA_MINIMA * x["pasivo"]
+            and x["intereses"] < INTERES_BAJO * x["deuda"]):
+        out["intereses"] = "intereses muy bajos para la deuda: pueden ser solo una parte"
+    elif salta("intereses", 0.002):
+        out["intereses"] = "los intereses cambian más del triple desde el informe anterior"
+    if (None not in (x["beneficio_operativo"], x["ventas"]) and f["sic"] is not None and INMOBILIARIAS[0] <= f["sic"] <= INMOBILIARIAS[1]
+            and x["beneficio_operativo"] > MARGEN_INMOBILIARIA * x["ventas"]):
+        out["operativo"] = "en esta inmobiliaria el resultado operativo puede no restar la amortización o sumar ventas de edificios"
+    return out
+
+
+def dudas(informes: Sequence[Mapping[str, Any]], m: Mercado) -> dict[str, str]:
+    """Cifras de una empresa que no hay que tomar al pie de la letra (``acciones``, ``escision``, ``deuda``, ``patrimonio`` y las de
+    :func:`cifras_dudosas`), con el motivo."""
+    f, out = informes[-1], cifras_dudosas(informes)
+    if m.cap is not None and (libros := _n(f["patrimonio"])) and 0 < m.cap < LIBROS_BAJO * libros:
+        out["patrimonio"] = "vale en bolsa menos del 15 % de su patrimonio, que puede incluir acciones preferentes"
     if m.cap is not None and m.duda:
         out["acciones"] = m.duda
     elif m.cap is not None and f["acciones_tipo"] == "media_diluida":
@@ -281,6 +319,9 @@ def _empresa(pedido: str, id_: str, informes: Sequence[Mapping[str, Any]], hecho
                       f"ha bajado con ella")
     if f["deuda_tipo"] == "parcial" and not es_financiera(f["sic"]):
         avisos.append(f"{pedido}: la deuda puede no incluir la parte a corto plazo")
+    avisos += [f"{pedido}: {texto}" for texto in cifras_dudosas(informes).values()]
+    if isinstance(vaciadas := f.get("no_cuadra"), str):
+        avisos.append(f"{pedido}: no se da {vaciadas.replace('_', ' ').replace(',', ', ')}: la cifra del informe no casa con otras")
     if es_financiera(f["sic"]):
         avisos.append(f"{pedido}: es un banco, una aseguradora o similar; no se dan margen operativo, deuda ni flujo de caja libre")
     doce = {c: _m(f[c]) for c in ("ventas", "beneficio_bruto", "beneficio_operativo", "ebitda", "beneficio_neto", "intereses",
@@ -352,6 +393,9 @@ Medida = Literal["per", "precio_valor_libros", "precio_ventas", "flujo_caja_libr
                  "cobertura_intereses", "capitalizacion_musd"]
 MEDIDAS: tuple[str, ...] = Medida.__args__
 Actividad = Literal[tuple(n for _, _, n in _SECTORES)]
+#: Qué dudas tocan a cada medida, además de las del precio.
+AFECTA = {"deuda_ebitda": ("deuda",), "cobertura_intereses": ("intereses", "operativo"), "margen_operativo": ("operativo",),
+          "flujo_caja_libre_sobre_precio": ("inversion",), "precio_valor_libros": ("patrimonio",)}
 CON_PRECIO = ("per", "precio_valor_libros", "precio_ventas", "flujo_caja_libre_sobre_precio", "capitalizacion_musd")
 SIN_VALOR = ("per", "precio_valor_libros", "rentabilidad_patrimonio", "deuda_ebitda")
 
@@ -467,8 +511,8 @@ def comparar_fundamentales(entrada: EntradaCompararFundamentales, fecha: date) -
         avisos.append(f"{sin} empresas sin {m}{motivo}: fuera del orden")
     if m in CON_PRECIO:
         avisos.append(AVISO_RECUENTO)
-    afecta = "acciones" if m in CON_PRECIO else "deuda" if m == "deuda_ebitda" else ""
-    dudosas = [clave[i] for i in orden[:entrada.n] if afecta in valores[i]["dudas"]]
+    afecta = {*(("acciones",) if m in CON_PRECIO else ()), *AFECTA.get(m, ())}
+    dudosas = [clave[i] for i in orden[:entrada.n] if afecta & set(valores[i]["dudas"])]
     if dudosas:
         avisos.insert(0, f"{m} dudoso en {len(dudosas)} de las primeras ({', '.join(dudosas[:8])}{'...' if len(dudosas) > 8 else ''}): "
                          f"mira 'dudas' antes de usarlas")

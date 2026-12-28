@@ -106,9 +106,26 @@ Límites que hay que conocer:
   descuentos (Mastercard), de ventas internas (Republic Services), de incobrables (UHS) o de pérdidas de derivados (EQT). Para ellas,
   `config/ventas_etiqueta.csv` dice qué etiqueta no vale y cuál sí, con un informe de la SEC que lo prueba. La cifra sale siempre del
   mismo informe; si ahí no está la buena, queda vacía. No hay regla general: en General Mills o Aon la etiqueta menor es una partida.
+  Tres casos sí tienen regla: un 10-K que fecha el año como si fuera un trimestre (L3Harris, 2026), un 10-Q con las ventas de una
+  empresa comprada (Emerson, 2023) y el año anterior rehecho tras una escisión (Murphy, 2013).
 - **Trimestres.** Los cuatro tienen que sumar los doce meses, con un 5 % de margen. Si uno trae la cifra del año entero (Oracle, Aon,
   NiSource), se saca por resta; en los demás casos esa cifra sale vacía y se avisa: el 1,1 % de las fotos, casi todas con el año ya
   corregido por una venta o un cambio contable.
+  Sin doce meses con que comparar, no se dan los trimestres sacados por resta ni ventas negativas (ConocoPhillips, 2012).
+- **Inversión.** Es la mayor etiqueta de pagos por inmovilizado del informe, con las de petróleo y gas y las de obra en curso
+  (`PaymentsForConstructionInProcess`). «Activos productivos» y «otro inmovilizado» solo ganan si la de inmovilizado es mínima: a
+  veces incluyen compras de negocios (Ventas, SBA). La cifra más amplia queda en `inversion_amplia`, y la tool avisa si es el doble o más.
+- **Control de coherencia** (`estados.revisar` y `empresas.cifras_dudosas`), el mismo para todas las empresas. La foto deja vacías, y
+  lo anota en `no_cuadra`, las cifras que no pueden ser: amortización negativa, inversión negativa o por debajo del 12 % de la
+  depreciación, ventas del año anterior que no casan con lo publicado entonces, margen mayor que las ventas o patrimonio mayor que
+  el activo: el 0,9 % de las fotos, casi siempre la inversión. La tool avisa, sin vaciar, si la inversión es baja para toda la amortización, si los intereses son mínimos para
+  la deuda, si una de las dos cambia más del triple desde el informe anterior, si el valor en bolsa es menor que el 15 % del
+  patrimonio y si una inmobiliaria gana más del 60 % de sus ventas.
+- **Límites que quedan.** Philip Morris, abril de 2018 a febrero de 2019: el año va con impuestos especiales y los trimestres sin
+  ellos; no hay ventas. PulteGroup solo da su deuda total en algunos informes; en los demás queda vacía. AvalonBay y Regency suman en su
+  resultado operativo ventas de inmuebles: margen del 68-69 %, con aviso. AIG, noviembre de 2010: precio sobre valor en libros de
+  0,07 con aviso, porque el recuento es anterior al canje con el Tesoro. Harley-Davidson y CarMax dan aparte los
+  intereses de su financiera: cobertura muy alta, con aviso. En United Rentals la inversión no incluye los equipos de alquiler, con aviso.
 - **Un 8-K puede rehacer solo una parte de la empresa.** El de Ford del 02-08-2010 da el año 2009 del negocio del automóvil: hasta el
   informe anual siguiente, sus doce meses mezclan las dos cosas.
 - **Escisiones.** Hasta el siguiente informe anual, los trimestres salen sin el negocio vendido y el año anterior con él. Los

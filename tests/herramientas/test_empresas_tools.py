@@ -358,3 +358,38 @@ def test_faltan_trimestres_y_recuento_con_aviso(mundo) -> None:
     assert x.acciones_a == date(2021, 5, 5) and any(f"{len(x.trimestres)} de los 12" in a for a in s.avisos)
     assert e.AVISO_RECUENTO in s.avisos
     assert e.AVISO_RECUENTO in invocar("comparar_fundamentales", {"ordenar_por": "per"}, fecha=F).avisos
+
+
+# --- Cifras que se dan con reservas -------------------------------------------------------------
+_BASE = {"sic": 3711.0, "ventas": 1000.0, "inversion": 50.0, "amortizacion": 60.0, "intereses": 10.0, "deuda": 200.0, "pasivo": 600.0,
+         "beneficio_operativo": 100.0}
+
+
+@pytest.mark.parametrize(("cambios", "previo", "esperado"), [
+    ({}, {}, {}), ({"inversion": 7.0}, {}, {"inversion"}), ({"inversion": 7.3}, {"inversion": 7.3}, set()),
+    ({"inversion": 160.0}, {}, {"inversion"}), ({"inversion": 140.0}, {}, set()),
+    ({"inversion_amplia": 101.0}, {}, {"inversion"}), ({"inversion_amplia": 99.0}, {}, set()),
+    ({"inversion": 9.0}, {"inversion": 28.0}, set()),                   # triplica, pero no llega al 2 % de las ventas
+    ({"intereses": 0.9}, {}, {"intereses"}), ({"intereses": 1.1}, {"intereses": 1.1}, set()),
+    ({"intereses": 0.9, "deuda": 10.0, "pasivo": 600.0}, {"intereses": 0.9}, set()),
+    ({"intereses": 31.0}, {}, {"intereses"}), ({"intereses": 3.0}, {}, {"intereses"}),
+    ({"beneficio_operativo": 700.0}, {}, set()), ({"beneficio_operativo": 700.0, "sic": 6798.0}, {}, {"operativo"}),
+    ({"beneficio_operativo": 590.0, "sic": 6798.0}, {}, set()),
+    ({"inversion": 1.0, "sic": 6021.0}, {}, set())])                    # en un banco no se da el flujo de caja libre
+def test_cifras_dudosas(cambios, previo, esperado) -> None:
+    assert set(e.cifras_dudosas([_BASE | previo, _BASE | cambios])) == set(esperado)
+
+
+def test_las_cifras_dudosas_se_avisan_en_las_dos_tools(mundo, monkeypatch) -> None:
+    _cambiar_ultima(monkeypatch, AAA, inversion=1e6, amortizacion=20e6, no_cuadra="ventas_anio_antes,patrimonio")
+    avisos = _una("AAA")[0].avisos
+    assert any("inversión muy baja" in a for a in avisos) and any("no se da ventas anio antes, patrimonio" in a for a in avisos)
+    assert "flujo_caja_libre_sobre_precio dudoso" in _comparar("flujo_caja_libre_sobre_precio")[0].avisos[0]
+    assert not any("dudoso" in a for a in _comparar("margen_neto")[0].avisos)
+
+
+def test_vale_menos_que_su_patrimonio(mundo, monkeypatch) -> None:      # AIG, 2010
+    assert not any("patrimonio" in x for x in _comparar()[1]["BAN"].dudas)
+    _cambiar_ultima(monkeypatch, BAN, patrimonio=1e12)
+    s, x = _comparar("precio_valor_libros")
+    assert any("patrimonio" in y for y in x["BAN"].dudas) and "precio_valor_libros dudoso" in s.avisos[0]

@@ -129,3 +129,9 @@ def test_sin_acciones() -> None:
 def test_ajustes_lee_solo_lo_que_importa() -> None:
     d = pd.DataFrame({"sesion": pd.to_datetime(["2021-01-04", "2021-01-05", "2021-01-06"]), "split": [1.0, 2.0, 1.01]})
     assert r.ajustes(d) == [(T("2021-01-05"), 2.0, "split")]
+
+
+def test_el_recuento_se_compara_con_el_informe_anterior_y_no_con_el_primero() -> None:
+    i = [_inf(x, d, d, fin) | {"acciones_diluidas": m, "acciones_balance": None} for x, m, d, fin in (
+        (100e6, 100e6, "2018-02-10", "2017-12-31"), (150e6, 120e6, "2018-05-10", "2018-03-31"), (150e6, 125e6, "2018-08-10", "2018-06-30"))]
+    assert "se aparta" in r.duda(i[:2], []) and r.duda(i, []) is None       # la segunda vez ya no es un salto
