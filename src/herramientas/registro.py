@@ -11,8 +11,9 @@ Uso::
     salida.traza.model_dump()                     # lo que se guarda para auditoría
 
 El docstring entero de la función es la descripción que ve el LLM. ``invocar`` no lanza por un error del LLM
-(tool inexistente, argumentos que no validan) ni porque falten los datos locales (``FileNotFoundError``): devuelve
-``SalidaError``. Cualquier otro error es un fallo del código y se propaga.
+(tool inexistente, argumentos que no validan), ni porque falten los datos locales (``FileNotFoundError``), ni por un
+fallo que la tool ya prevé (``ConsultaFallida``): devuelve ``SalidaError``. Cualquier otro error es un fallo del código y
+se propaga.
 """
 from __future__ import annotations
 
@@ -23,7 +24,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from herramientas.contrato import EntradaTool, SalidaError, SalidaTool, Traza
+from herramientas.contrato import ConsultaFallida, EntradaTool, SalidaError, SalidaTool, Traza
 
 
 @dataclass(frozen=True)
@@ -118,6 +119,8 @@ def invocar(nombre: str, argumentos: dict[str, Any], *, fecha: date) -> SalidaTo
     version = t.version() if t.version else None
     try:
         salida = t.funcion(entrada, fecha)
+    except ConsultaFallida as e:
+        return SalidaError(**comun, error=e.error, mensaje=e.mensaje, traza=_traza(argumentos, version, detalle=e.detalle))
     except FileNotFoundError as e:   # el detalle (rutas, órdenes) es para quien opera el sistema, no para el LLM
         return SalidaError(**comun, error="datos_no_disponibles", traza=_traza(argumentos, version, detalle=str(e)),
                            mensaje="Faltan los datos locales que lee esta tool. No significa que el dato no exista. "

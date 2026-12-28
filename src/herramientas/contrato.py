@@ -58,3 +58,15 @@ class SalidaError(SalidaTool):
 
     error: Literal["entrada_no_valida", "tool_desconocida", "datos_no_disponibles"]
     mensaje: str
+
+
+class ConsultaFallida(Exception):
+    """La lanza una tool ante un fallo previsto; ``invocar`` la convierte en ``SalidaError``.
+
+    ``mensaje`` lo lee el LLM: sin rutas ni datos posteriores a la consulta. ``detalle`` solo va a la traza.
+    """
+
+    def __init__(self, mensaje: str, *, error: Literal["entrada_no_valida", "datos_no_disponibles"] = "datos_no_disponibles",
+                 detalle: str | None = None) -> None:
+        super().__init__(mensaje)
+        self.mensaje, self.error, self.detalle = mensaje, error, detalle

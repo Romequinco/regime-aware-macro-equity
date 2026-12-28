@@ -2,7 +2,12 @@ import csv
 from datetime import date
 from io import StringIO
 
+import subprocess
+
+import pytest
+
 from herramientas import invocar
+from herramientas.contrato import SalidaError
 import skills_agentes
 
 
@@ -60,6 +65,40 @@ def test_busqueda_catalogo_respaldo_y_confirmacion(monkeypatch):
     assert lecturas == ["s3://bucket/discurso.txt"]
     assert confirmado.fichas[0].coincidencias_texto == ["inflacion"]
 
+    assert confirmado.avisos == []
+    vacia = invocar("buscar_publicaciones", entrada, fecha=date(2024, 9, 11))
+    assert vacia.fichas == [] and "acreditada" in vacia.avisos[0]
+
     lecturas.clear()
     invocar("buscar_publicaciones", dict(entrada, consulta="inflación", lectura="si_falta"), fecha=fecha)
     assert lecturas == []
+
+    def leer_s3_sin_textos(uri):
+        if uri == skills_agentes.CATALOGO_S3:
+            return catalogo.getvalue().encode()
+        raise RuntimeError(f"No se pudo leer {uri}. AccessDenied")
+
+    monkeypatch.setattr(skills_agentes, "_leer_s3", leer_s3_sin_textos)
+    sin_texto = invocar("buscar_publicaciones", dict(entrada, lectura="confirmar"), fecha=fecha)
+    assert "no cites su contenido" in sin_texto.fichas[0].aviso_lectura
+    assert "AccessDenied" not in sin_texto.model_dump_json()
+
+
+@pytest.mark.parametrize("fallo", [
+    subprocess.CalledProcessError(255, "aws", stderr=b"Token has expired: bucket secreto"),   # sesión caducada
+    FileNotFoundError("aws: secreto"),   # sin la CLI de AWS
+])
+def test_sin_s3_no_lanza_ni_muestra_la_ruta(monkeypatch, fallo):
+    def ejecutar(*_, **__):
+        raise fallo
+
+    monkeypatch.setattr(skills_agentes.subprocess, "run", ejecutar)
+    s = invocar("buscar_publicaciones", {"consulta": "tipos de interés"}, fecha=date(2024, 9, 12))
+    assert isinstance(s, SalidaError) and s.error == "datos_no_disponibles"
+    assert not any(x in s.model_dump_json() for x in ("s3://", "secreto", "tfm-rag", "expired"))
+    assert "secreto" in s.traza.detalle
+
+
+def test_consulta_sin_palabras_utiles():
+    s = invocar("buscar_publicaciones", {"consulta": "de la 2024"}, fecha=date(2024, 9, 12))
+    assert isinstance(s, SalidaError) and s.error == "entrada_no_valida" and "Indica palabras" in s.mensaje
