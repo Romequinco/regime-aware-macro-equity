@@ -1,8 +1,15 @@
 """Constituyentes de índices (bloque 5): S&P 500 point-in-time y fotos actuales de otros índices.
 
-S&P 500 (``sp500``): repositorio ``fja05680/sp500`` de GitHub (licencia MIT), fichero
-``S&P 500 Historical Components & Changes (Updated).csv``: una fila por fecha de cambio con la
-lista COMPLETA de miembros vigente desde esa fecha (``date,tickers``; desde 1996-01-02). Se
+S&P 500 (``sp500``): repositorio ``fja05680/sp500`` de GitHub (licencia MIT): una fila por fecha de cambio con
+la lista COMPLETA de miembros vigente desde esa fecha (``date,tickers``; desde 1996-01-02). Son dos ficheros:
+
+- hasta ``FIN_CONGELADO``, ``S&P 500 Historical Components & Changes (Updated).csv`` en un commit fijo
+  (``COMMIT_CONGELADO``, sha256 comprobado): es el que se ha publicado siempre. En diciembre de 2026 el autor lo quitó
+  y rehízo la historia con otros tickers, y cambiarla movería lo ya publicado y los cruces de ``sp500_master``;
+- después, ``S&P 500 Historical Components.csv`` de la rama principal, que se baja en cada pasada. Antes de unirlos se
+  comprueba que los dos dan los mismos miembros en ``FIN_CONGELADO``, y que no falta nada de lo ya guardado.
+
+Se
 convierte en tramos de pertenencia: una fila por (ticker, alta, baja) con ``baja`` = primera fecha
 del fichero en la que ya no está (excluida; null si sigue). ``fecha_publicacion`` = fecha del
 cambio (fecha efectiva: S&P lo anuncia unos días antes, luego es conservadora: un alta o una baja
@@ -34,6 +41,7 @@ import argparse
 import hashlib
 import io
 import json
+import os
 import re
 from pathlib import Path
 from typing import Any
@@ -46,8 +54,14 @@ from ingesta.comun.fichas import guardar_ficha
 from ingesta.comun.rutas import corpus_dir
 
 TEMA = "mercados_series"
-URL_SP500 = ("https://raw.githubusercontent.com/fja05680/sp500/master/"
-             + quote("S&P 500 Historical Components & Changes (Updated).csv"))
+_RAIZ_SP500 = "https://raw.githubusercontent.com/fja05680/sp500/"
+URL_SP500 = _RAIZ_SP500 + "master/" + quote("S&P 500 Historical Components.csv")
+COMMIT_CONGELADO = "a2430f2af0c79ddf0748e91de11bdeb1616ab5a7"
+URL_SP500_CONGELADO = _RAIZ_SP500 + f"{COMMIT_CONGELADO}/" + quote("S&P 500 Historical Components & Changes (Updated).csv")
+SHA_CONGELADO = "36326709d46d6cd25834de5df457b16f5f96fad3a06b9beac28f7b88aa0b0d54"
+FIN_CONGELADO = pd.Timestamp("2026-08-18")
+CRUDO_CONGELADO = "sp500_historico_hasta_20260818.csv"
+MIEMBROS_RAZONABLES = (495, 510)
 REPO_SP500 = "https://github.com/fja05680/sp500"
 COLUMNAS_SP500 = ("indice", "ticker", "alta", "baja", "fecha_publicacion", "fecha_publicacion_baja", "nota")
 COLUMNAS_FOTO = ("indice", "ticker", "nombre", "foto_actual", "fecha_foto", "fecha_publicacion", "url", "nota")
@@ -161,19 +175,72 @@ def miembros_en(tramos: pd.DataFrame, fecha: Any) -> list[str]:
     return sorted(tramos.loc[vivo, "ticker"])
 
 
+def unir_historicos(congelado: pd.DataFrame, vivo: pd.DataFrame, fin: pd.Timestamp = FIN_CONGELADO) -> pd.DataFrame:
+    """``congelado`` hasta ``fin`` y ``vivo`` después. Lanza si en ``fin`` no dan los mismos miembros."""
+    a, b = congelado[congelado["fecha"] <= fin], vivo[vivo["fecha"] <= fin]
+    if a.empty or b.empty:
+        raise ValueError(f"composición del S&P 500: una de las dos fuentes no llega al {fin.date()}")
+    x, y = a["miembros"].iloc[-1], b["miembros"].iloc[-1]
+    if x != y:
+        raise ValueError(f"composición del S&P 500: las dos fuentes no coinciden el {fin.date()} (solo en la guardada: "
+                         f"{sorted(x - y)}; solo en la nueva: {sorted(y - x)}). No se cambia nada: hay que revisar el empalme")
+    return pd.concat([a, vivo[vivo["fecha"] > fin]], ignore_index=True)
+
+
+def cambios_en_lo_guardado(previo: pd.DataFrame, nuevo: pd.DataFrame) -> list[str]:
+    """Altas y bajas ya guardadas que la descarga nueva no trae igual (hasta el último cambio guardado)."""
+    tope = max(previo["alta"].max(), previo["baja"].max()) if previo["baja"].notna().any() else previo["alta"].max()
+
+    def eventos(d: pd.DataFrame) -> set[tuple[str, str, str]]:
+        return {(t, c, f"{f:%Y-%m-%d}") for c in ("alta", "baja") for t, f in zip(d["ticker"], d[c], strict=True)
+                if pd.notna(f) and f <= tope}
+    a, b = eventos(previo), eventos(nuevo)
+    return [f"ya no está: {t}, {c} {f}" for t, c, f in sorted(a - b)] + [
+        f"aparece: {t}, {c} {f}" for t, c, f in sorted(b - a)]
+
+
+def _congelado(raiz: Path | None) -> bytes:
+    """El fichero antiguo, una sola vez: del crudo si ya está; si no, de su commit. Siempre con el sha256 comprobado."""
+    from ingesta.comun.http import get
+
+    ruta = (raiz or corpus_dir(TEMA)) / "crudo" / "constituyentes" / CRUDO_CONGELADO
+    datos = ruta.read_bytes() if ruta.is_file() else get(URL_SP500_CONGELADO, timeout=120).content
+    if hashlib.sha256(datos).hexdigest() != SHA_CONGELADO:
+        raise ValueError(f"{CRUDO_CONGELADO}: no es el fichero esperado (sha256 distinto). Bórralo para volver a bajarlo")
+    if not ruta.is_file():
+        ruta.parent.mkdir(parents=True, exist_ok=True)
+        ruta.write_bytes(datos)
+    return datos
+
+
 def descargar_sp500(raiz: Path | None = None) -> tuple[pd.DataFrame, dict[str, Any]]:
-    """Descarga, archiva y convierte; escribe ``constituyentes/sp500.parquet``."""
+    """Descarga, archiva, comprueba y convierte; escribe ``constituyentes/sp500.parquet`` (a través de un temporal)."""
     from ingesta.comun.http import get, robots_permite
 
     if not robots_permite(URL_SP500):
         raise RuntimeError("robots.txt no permite descargar el CSV del S&P 500")
     r = get(URL_SP500, timeout=120)
-    crudo = _archivar(r.content, "sp500_historico.csv", URL_SP500, r.status_code, raiz)
-    hist = leer_sp500_historico(r.content)
+    crudo = _archivar(r.content, "sp500_componentes.csv", URL_SP500, r.status_code, raiz)
+    hist = unir_historicos(leer_sp500_historico(_congelado(raiz)), leer_sp500_historico(r.content))
+    ultimos = len(hist["miembros"].iloc[-1])
+    if not MIEMBROS_RAZONABLES[0] <= ultimos <= MIEMBROS_RAZONABLES[1]:
+        raise ValueError(f"composición del S&P 500: {ultimos} miembros el {hist['fecha'].iloc[-1].date()}, fuera de lo normal")
     df = tramos_sp500(hist)
-    df.to_parquet(destino_dir(raiz) / "sp500.parquet", index=False)
+    destino = destino_dir(raiz) / "sp500.parquet"
+    diferencias: list[str] = []
+    if destino.is_file():
+        previo = pd.read_parquet(destino)
+        if df["alta"].max() < previo["alta"].max():
+            raise ValueError(f"composición del S&P 500: la última alta es del {df['alta'].max().date()} y la guardada, del "
+                             f"{previo['alta'].max().date()}: la fuente ha retrocedido y no se cambia nada")
+        diferencias = cambios_en_lo_guardado(previo, df)
+        for linea in diferencias:
+            print("AVISO, la fuente corrige la composición guardada:", linea)
+    tmp = destino.with_name(destino.name + ".tmp")
+    df.to_parquet(tmp, index=False)
+    os.replace(tmp, destino)
     tamanos = hist["miembros"].map(len)
-    med = {"bytes": len(r.content), "crudo": crudo.name, "n_instantaneas": int(len(hist)),
+    med = {"bytes": len(r.content), "crudo": crudo.name, "correcciones": diferencias, "n_instantaneas": int(len(hist)),
            "n_tramos": int(len(df)), "n_tickers": int(df["ticker"].nunique()),
            "tickers_varios_tramos": int((df.groupby("ticker").size() > 1).sum()),
            "tramos_ticker_posterior": int(df["nota"].fillna("").str.contains("identificador posterior").sum()),

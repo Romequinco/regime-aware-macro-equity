@@ -22,7 +22,7 @@ from ingesta.comun.rutas import resultados_dir
 from ingesta.mercados_series import almacen, curada_precios, visibilidad
 from ingesta.mercados_series.contrato import COLUMNAS_PRECIOS, primera_decision_vec
 
-CORTE = curada_precios.CORTE_G2
+CORTE = pd.Timestamp("2026-11-13")           # fijo: los datos sintéticos son de junio a noviembre de 2026
 RELLENO = pd.Timestamp("2026-09-07")         # Labor Day: NYSE cerrada
 CERRADO_CON_MOVIMIENTO = pd.Timestamp("2026-07-03")
 PLANA_SIN_VOLUMEN = pd.Timestamp("2026-08-10")
@@ -77,7 +77,7 @@ def entorno(tmp_path):
 
 
 def _curar(e, **kw):
-    return curada_precios.curar_precios(e["origen"], e["destino"], e["tablas"], kw.pop("lista", LISTA),
+    return curada_precios.curar_precios(e["origen"], e["destino"], e["tablas"], kw.pop("lista", LISTA), corte=CORTE,
                                         meta=META_VACIA, registro=None, **kw)
 
 
@@ -127,7 +127,7 @@ def test_avisos_de_apertura_con_volumen_y_sin_apertura(tmp_path):
     almacen.escribir_precios(_precios("AAA"), "yahoo", ruta=origen / "yahoo")
     almacen.escribir_precios(_precios("FND", semilla=7, sin_apertura=True), "yahoo", ruta=origen / "yahoo")
     lista = {"AAA": {"decision": "queda"}, "FND": {"decision": "queda"}}
-    r = curada_precios.curar_precios(origen, tmp_path / "precios_curados", tmp_path / "tablas", lista,
+    r = curada_precios.curar_precios(origen, tmp_path / "precios_curados", tmp_path / "tablas", lista, corte=CORTE,
                                      meta=META_VACIA, registro=None)
     assert r["ok"], r["verificaciones"]
     av = r["avisos"].set_index(["ticker", "tipo"])
@@ -152,7 +152,7 @@ def test_aviso_no_llega_corte_con_su_motivo(tmp_path):
     almacen.escribir_precios(corto[corto["sesion"] <= "2026-10-13"], "yahoo", ruta=origen / "yahoo")
     almacen.escribir_precios(_precios("AAA"), "yahoo", ruta=origen / "yahoo")
     lista = {"AAA": {"decision": "queda"}, "NESN.SW": {"decision": "queda"}}
-    r = curada_precios.curar_precios(origen, tmp_path / "precios_curados", tmp_path / "tablas", lista,
+    r = curada_precios.curar_precios(origen, tmp_path / "precios_curados", tmp_path / "tablas", lista, corte=CORTE,
                                      meta=META_VACIA, registro=None)
     assert r["ok"], r["verificaciones"]
     av = r["avisos"].set_index(["ticker", "tipo"])
@@ -161,8 +161,8 @@ def test_aviso_no_llega_corte_con_su_motivo(tmp_path):
     assert estado_3b.MOTIVOS_REFRESCO["NESN.SW"] in fila["nota"]
     assert ("AAA", "no_llega_corte") not in av.index
     # sin calendario del mercado: días L-V; Coinbase publica al día siguiente (retraso 1: el 12 es la última)
-    assert curada_precios.ultima_sesion_esperada(None) == pd.Timestamp("2026-11-13")
-    assert curada_precios.ultima_sesion_esperada("CRYPTO", retraso_dias=1) == pd.Timestamp("2026-11-12")
+    assert curada_precios.ultima_sesion_esperada(None, CORTE) == pd.Timestamp("2026-11-13")
+    assert curada_precios.ultima_sesion_esperada("CRYPTO", CORTE, retraso_dias=1) == pd.Timestamp("2026-11-12")
 
 
 def test_corte_g2(entorno):
@@ -304,7 +304,7 @@ def entorno_a11(tmp_path, monkeypatch):
 
 
 def _a11(e, **kw):
-    return curada_precios.curar_precios(e["origen"], e["destino"], e["tablas"], e["lista"], meta=META_VACIA,
+    return curada_precios.curar_precios(e["origen"], e["destino"], e["tablas"], e["lista"], corte=CORTE, meta=META_VACIA,
                                         registro=None, **kw)
 
 
@@ -435,7 +435,7 @@ def test_precios_curados_reales(tmp_path):
         pv = "coinbase" if tk.startswith("cb:") else "yahoo"
         c = curada_precios.leer_precios_curados(tk, pv, raiz=tmp_path / "precios_curados")
         o = almacen.leer_precios(tk, pv).set_index("sesion")
-        assert c["fecha_publicacion"].max() <= CORTE
+        assert c["fecha_publicacion"].max() <= curada_precios.CORTE_G2
         # Saneado (P28 y P11): las sesiones añadidas son rellenos de huecos y las de cierre cambiado, picos
         # corregidos; el resto del cierre, intacto.
         avisos_tk = r["avisos"][r["avisos"]["ticker"] == tk].set_index("tipo")
@@ -454,7 +454,7 @@ def test_precios_curados_reales(tmp_path):
         resumen = pd.read_csv(tablas / "precios_curados_resumen.csv")
         queda = [tk for tk, e in curada_precios.cargar_lista_precios().items() if e.get("decision") == "queda"]
         assert sorted(resumen["ticker"]) == sorted(queda)
-        assert pd.to_datetime(resumen["hasta"]).max() <= CORTE
+        assert pd.to_datetime(resumen["hasta"]).max() <= curada_precios.CORTE_G2
         avisos = pd.read_csv(tablas / "precios_curados_avisos.csv")
         assert list(avisos.columns) == list(curada_precios.COLUMNAS_AVISOS)
         assert set(avisos["accion"]) <= {"quitada", "nulo", "solo aviso", "relleno", "corregido", "split registrado"}

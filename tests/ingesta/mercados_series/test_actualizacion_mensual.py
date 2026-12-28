@@ -1,0 +1,276 @@
+"""La actualización mensual con una orden: comprobaciones previas, altas del S&P 500, publicación e informe. Sin red."""
+from __future__ import annotations
+
+import json
+import os
+import shutil
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from ingesta.mercados_series import altas_sp500, almacen, curada_precios, informe_pasada, inventario, refrescar
+from ingesta.mercados_series import pasada_definitiva as pasada
+
+T = pd.Timestamp
+CORTE = T("2026-12-24")
+
+
+# --- Plan ---------------------------------------------------------------------------------------
+def _indices(**kw):
+    ps = pasada.pasos(CORTE, refrescar_todo=True, **kw)
+    return ps, {p.nombre: k for k, p in enumerate(ps)}
+
+
+def test_el_plan_lleva_todo_y_en_orden():
+    ps, i = _indices()
+    orden = ["comprobar-entorno", "foto-previa", "descargar-bancos", "composicion-sp500", "altas-sp500", "precios-yahoo",
+             "completar-altas-sp500", "comprobar-descarga-precios", "construir-base", "curar-precios", "comprobar-precios",
+             "sp500-master", "comprobar-sp500", "sesgo-supervivencia", "catalogo-agentes", "examen", "fijar-corte", "pruebas",
+             "comprobar-verde", "publicar-limpios", "publicar-originales", "publicar-sp500"]
+    assert [i[x] for x in orden] == sorted(i[x] for x in orden) and len(i) == len(ps)
+    assert "tests/herramientas" in pasada.PRUEBAS and "tests/ingesta/mercados_series" in pasada.PRUEBAS
+
+
+def test_sin_publicar_solo_se_simula():
+    for publicar in (False, True):
+        ps, i = _indices(publicar=publicar, revision=3)
+        subidas = [ps[i[f"publicar-{x}"]] for x in ("limpios", "originales", "sp500")]
+        assert [("--ejecutar" in p.argv) for p in subidas] == [publicar] * 3
+        assert "2026-12-24_r3" in subidas[2].argv and subidas[0].argv[1:3] == ("--revision", "3")
+    ps, i = _indices(nube=False)
+    assert not any(n.startswith("publicar") for n in i) and "--sin-nube" in ps[0].argv
+
+
+def test_publicar_no_admite_una_pasada_recortada(capsys):
+    for x in ("--sin-examen", "--sin-pruebas", "--sin-nube"):
+        with pytest.raises(SystemExit):
+            pasada.main(["--publicar", x, "--plan"])
+    capsys.readouterr()
+
+
+# --- Comprobaciones previas ---------------------------------------------------------------------
+@pytest.fixture
+def entorno(tmp_path, monkeypatch):
+    raiz = tmp_path / "repo"
+    (raiz / "data" / "raw" / "x").mkdir(parents=True)
+    base = tmp_path / "corpus"
+    base.mkdir()
+    (base / "b.parquet").touch()
+    claves = {"FRED_API_KEY": "secreta-123"}
+    monkeypatch.setattr(pasada, "RAIZ", raiz)
+    monkeypatch.setattr(pasada, "env", claves.get)
+    monkeypatch.setattr(almacen, "ruta_series", lambda *_a, **_k: base / "b.parquet")
+    monkeypatch.setenv("INGESTA_CORPUS_DIR", str(base))
+    for n in ("_probar_fred", "_probar_bund", "_probar_aws"):
+        monkeypatch.setattr(pasada, n, lambda: "bien")
+    monkeypatch.setattr(pasada.shutil, "disk_usage", lambda _p: shutil._ntuple_diskusage(10**12, 0, 10**12))
+    monkeypatch.setattr(pasada.subprocess, "run", lambda *_a, **_k: type("R", (), {"stdout": ""})())
+    return claves
+
+
+def test_entorno_bien(entorno):
+    assert pasada.comprobar_entorno() == 0
+
+
+def test_entorno_junta_todos_los_problemas(entorno, monkeypatch, capsys):
+    def mal():
+        raise RuntimeError("caducada")
+    monkeypatch.setattr(pasada, "_probar_aws", mal)
+    monkeypatch.setattr(pasada, "_probar_bund", mal)
+    monkeypatch.setattr(pasada.shutil, "disk_usage", lambda _p: shutil._ntuple_diskusage(10**12, 0, 10**9))
+    entorno["INGESTA_CORPUS_DIR"] = "D:/otro_corpus"
+    assert pasada.comprobar_entorno() == 1
+    s = capsys.readouterr().out
+    assert all(x in s for x in ("AWS", "aws login", "Bund", "GB", "otro_corpus")) and "secreta" not in s
+    monkeypatch.setattr(pasada, "_probar_bund", lambda: "bien")
+    monkeypatch.setattr(pasada.shutil, "disk_usage", lambda _p: shutil._ntuple_diskusage(10**12, 0, 10**12))
+    del entorno["INGESTA_CORPUS_DIR"]
+    assert pasada.comprobar_entorno(sin_nube=True) == 0      # sin nube no hace falta la sesión de AWS
+
+
+# --- Publicar solo en verde ---------------------------------------------------------------------
+PLAN = ["curar", "examen", "pruebas"]
+
+
+def _estado(*filas):
+    return pd.DataFrame([{"paso": p, "codigo": c, "inicio": f"2026-12-28T{h:02d}:00:00+00:00"} for p, c, h in filas])
+
+
+@pytest.mark.parametrize(("filas", "texto"), [
+    ([("curar", 0, 1), ("examen", 0, 2), ("pruebas", 0, 3)], None),
+    ([("curar", 1, 1), ("curar", 0, 2), ("examen", 0, 3), ("pruebas", 0, 4)], None),              # arreglado y repetido
+    ([("curar", 0, 1), ("examen", 0, 2)], "pruebas: no se ha hecho"),
+    ([("curar", 0, 1), ("examen", 0, 2), ("pruebas", 1, 3)], "pruebas: acabó con código 1"),
+    ([("curar", 0, 1), ("examen", 0, 2), ("pruebas", 0, 3), ("curar", 0, 4)], "es anterior a la última vez que se hizo curar"),
+])
+def test_verde(filas, texto):
+    malos = pasada.problemas_verde(PLAN, _estado(*filas))
+    assert (malos == []) if texto is None else any(texto in m for m in malos)
+
+
+def test_verde_pide_examen_y_pruebas():
+    assert len(pasada.problemas_verde(["curar"], _estado(("curar", 0, 1)))) == 2
+
+
+def test_una_reanudacion_no_recorta_el_plan(tmp_path, monkeypatch):
+    monkeypatch.setattr(almacen, "corpus_dir", lambda *_a: tmp_path)
+    ps = pasada.pasos(CORTE, refrescar_todo=True)
+    pasada.apuntar_plan(CORTE, ps, completa=True)
+    entero = json.loads(pasada._ruta_plan(CORTE).read_text(encoding="utf-8"))
+    assert "precios-yahoo" in entero and not any(x.startswith("publicar") for x in entero)
+    pasada.apuntar_plan(CORTE, pasada.pasos(CORTE, pruebas=False), completa=False)       # --desde sin --refrescar
+    assert json.loads(pasada._ruta_plan(CORTE).read_text(encoding="utf-8")) == entero
+
+
+def test_fijar_corte_no_retrocede_y_conserva_los_comentarios(tmp_path):
+    r = tmp_path / "corte.yaml"
+    r.write_text('# nota\ncorte: "2026-11-13"\n', encoding="utf-8")
+    assert pasada.fijar_corte(CORTE, r) == 0
+    assert r.read_text(encoding="utf-8") == '# nota\ncorte: "2026-12-24"\n'
+    assert pasada.fijar_corte(T("2026-11-13"), r) == 0 and "2026-12-24" in r.read_text(encoding="utf-8")
+
+
+# --- Altas del S&P 500 --------------------------------------------------------------------------
+def _lista(ruta):
+    ruta.write_text("# cabecera\n# Series: 1 (queda 1).\n# Precios: 3 (fuera 1, queda 2). Nota que se conserva.\nseries:\n"
+                    "  s: {decision: queda}\nprecios:\n  AAPL: {decision: queda, regla: r, motivo: 'a: b'}\n"
+                    "  PARA: {decision: fuera, regla: r}\n  'cb:BTC-USD': {decision: queda, regla: r}\n", encoding="utf-8")
+    return ruta
+
+
+TRAMOS = pd.DataFrame({"ticker": ["AAPL", "VIEJA", "SN", "BF.C", "PARA", "ECHO"],
+                       "alta": pd.to_datetime(["1996-01-02", "2025-01-02", "2026-12-02", "2026-12-21", "2026-12-21", "2026-12-21"]),
+                       "baja": pd.NaT})
+
+
+def test_altas_se_apuntan_una_vez_y_sin_tocar_lo_demas(tmp_path, capsys):
+    ruta = _lista(tmp_path / "lista.yaml")
+    antes = ruta.read_text(encoding="utf-8").splitlines()
+    nuevas = altas_sp500.anotar(TRAMOS, ruta)
+    assert nuevas == {"SN": T("2026-12-02"), "BF-C": T("2026-12-21"), "ECHO": T("2026-12-21")}      # VIEJA: del fichero
+    assert "PARA" in capsys.readouterr().out                                              # fuera: se avisa y no se toca
+    despues = ruta.read_text(encoding="utf-8").splitlines()
+    assert "# Precios: 6 (fuera 1, queda 5). Nota que se conserva." in despues
+    assert set(antes) - set(despues) == {antes[2]} and curada_precios.queda_cabecera(ruta) == 5
+    lista = curada_precios.cargar_lista_precios(ruta)
+    assert list(lista) == sorted(lista) and lista["SN"]["regla"] == refrescar.REGLA_ALTA
+    assert altas_sp500.anotar(TRAMOS, ruta) == {} and ruta.read_text(encoding="utf-8").splitlines() == despues
+
+
+def test_las_altas_se_descargan_aunque_no_tengan_fichero(tmp_path):
+    ruta = _lista(tmp_path / "lista.yaml")
+    altas_sp500.anotar(TRAMOS, ruta)
+    (tmp_path / "precios" / "yahoo").mkdir(parents=True)
+    (tmp_path / "precios" / "yahoo" / "AAPL.parquet").touch()
+    assert refrescar.tickers_yahoo(ruta, tmp_path / "precios") == ["AAPL", "BF-C", "ECHO", "SN"]
+
+
+def test_completar_pide_el_precio_y_llena_el_inventario(tmp_path, monkeypatch):
+    ruta, tablas, precios = _lista(tmp_path / "lista.yaml"), tmp_path / "t", tmp_path / "precios"
+    tablas.mkdir()
+    (precios / "yahoo").mkdir(parents=True)
+    pd.DataFrame([{**dict.fromkeys(inventario.COLUMNAS_PRECIOS_INV, ""), "ticker": "AAPL", "proveedor": "yahoo"}]).to_csv(
+        tablas / "inventario_precios.csv", index=False)
+    monkeypatch.setattr(altas_sp500.seleccion, "tablas_desde_lista", lambda *_a: {})
+    altas_sp500.anotar(TRAMOS[TRAMOS["ticker"] == "SN"], ruta)
+    with pytest.raises(RuntimeError, match="SN"):
+        altas_sp500.completar("x", ruta_lista=ruta, tablas=tablas, precios=precios)
+    ses = pd.bdate_range("2015-01-01", "2026-12-24")
+    pd.DataFrame({"sesion": ses, "open": 1.0, "close": 1.0, "volume": 5.0, "mercado": "XNYS", "divisa": "USD",
+                  "descargado": T("2026-12-28", tz="UTC")}).to_parquet(precios / "yahoo" / "SN.parquet")
+    assert altas_sp500.completar("x", ruta_lista=ruta, tablas=tablas, precios=precios) == ["SN"]
+    fila = pd.read_csv(tablas / "inventario_precios.csv", dtype=str).set_index("ticker").loc["SN"]
+    assert (fila["mercado"], fila["divisa"], fila["tipo_yahoo"], fila["desde"]) == ("XNYS", "USD", "EQUITY", "2015-01-01")
+    e = curada_precios.cargar_lista_precios(ruta)["SN"]
+    assert e["desde_2016"] is True and "desde_2007" not in e and e["con_volumen"] is True
+    assert altas_sp500.completar("x", ruta_lista=ruta, tablas=tablas, precios=precios) == []
+
+
+# --- Informe ------------------------------------------------------------------------------------
+CP = T("2026-11-13")
+
+
+def _series(filas):
+    d = pd.DataFrame(filas, columns=["serie", "fecha_referencia", "vintage", "fecha_publicacion", "valor"])
+    return d.assign(fecha_referencia=pd.to_datetime(d["fecha_referencia"]), fecha_publicacion=pd.to_datetime(d["fecha_publicacion"]))
+
+
+def test_comparar_series_separa_lo_nuevo_de_lo_corregido():
+    pytest.importorskip("duckdb")
+    a = _series([("A", "2026-10-01", "u", "2026-10-05", 1.0), ("A", "2026-11-02", "u", "2026-11-05", 2.0),
+                 ("B", "2026-10-01", "u", "2026-10-05", 1.0), ("B", "2026-10-02", "u", "2026-10-06", np.nan)])
+    b = _series([("A", "2026-10-01", "u", "2026-10-05", 1.0 + 1e-12), ("A", "2026-11-02", "u", "2026-11-05", 2.0),
+                 ("A", "2026-12-01", "u", "2026-12-04", 3.0),                                  # dato nuevo
+                 ("A", "2026-10-01", "v2", "2026-12-04", 1.1),                                 # revisión normal
+                 ("B", "2026-10-01", "u", "2026-10-07", 1.5), ("B", "2026-09-01", "u", "2026-09-04", 1.0)])
+    r = informe_pasada.comparar_series(a, b, CP)
+    assert r.loc["A"].to_dict() == {"nuevas": 2, "de_periodos_viejos": 1, "cambia_valor": 0, "cambia_fecha": 0,
+                                    "quitadas": 0, "anadidas_atras": 0}
+    assert r.loc["B"].to_dict() == {"nuevas": 0, "de_periodos_viejos": 0, "cambia_valor": 1, "cambia_fecha": 1,
+                                    "quitadas": 1, "anadidas_atras": 1}
+
+
+def _precios(n=5, inicio="2026-11-10"):
+    s = pd.bdate_range(inicio, periods=n)
+    return pd.DataFrame({"sesion": s, "fecha_publicacion": s, **dict.fromkeys(informe_pasada.CAMPOS_PRECIO, 1.0)})
+
+
+def test_comparar_precios_y_sp500():
+    a, b = _precios(4), _precios(6)
+    assert informe_pasada.comparar_precios(a, b, CP) == {"nuevas": 2, "cambia_valor": 0, "campos": "", "cambia_fecha": 0,
+                                                         "quitadas": 0, "anadidas_atras": 0}
+    b.loc[0, "close"], b.loc[1, "volume"] = 1.1, np.nan
+    r = informe_pasada.comparar_precios(a, b, CP)
+    assert (r["cambia_valor"], r["campos"]) == (2, "close+volume")
+    assert informe_pasada.comparar_precios(None, _precios(2), CP)["anadidas_atras"] == 2          # ticker nuevo
+    pytest.importorskip("duckdb")
+    x = informe_pasada.comparar_sp500(a.assign(ticker="E1"), pd.concat([b.assign(ticker="E1"), _precios(2).assign(ticker="E2")]), CP)
+    assert (x["nuevas"], x["cambia_valor"], x["empresas_cambian"], x["anadidas_atras"], x["empresas_atras"]) == (2, 2, 1, 2, 1)
+
+
+def test_comparar_miembros():
+    a = pd.DataFrame({"id": ["E1", "E2"], "ticker": ["AES", "KO"], "alta": T("2000-01-03"), "baja": pd.NaT})
+    b = pd.DataFrame({"id": ["E1", "E2", "E3"], "ticker": ["AES", "KO", "SN"],
+                      "alta": pd.to_datetime(["2000-01-03", "2000-01-03", "2026-12-02"]),
+                      "baja": pd.to_datetime(["2026-12-02", None, None])})
+    assert informe_pasada.comparar_miembros(a, b, CP) == (["2026-12-02 entra SN", "2026-12-02 sale AES"], 0)
+    assert informe_pasada.comparar_miembros(a, b.assign(alta=T("2001-01-02")), CP)[1] > 0
+
+
+def test_paradas():
+    pytest.importorskip("duckdb")
+    dias = pd.bdate_range("2026-06-01", CORTE)
+    viva = pd.DataFrame({"serie": "viva", "fecha_referencia": dias, "fecha_publicacion": dias, "vintage": "u", "valor": 1.0})
+    muerta = viva[viva["fecha_referencia"] <= CP].assign(serie="muerta")
+    assert informe_pasada.paradas(pd.concat([viva, muerta]), CORTE) == {"muerta": "2026-11-13"}
+
+
+def test_redactar_cabe_en_una_pagina_y_cuenta_los_fallos():
+    pasos = pd.DataFrame([("alfred", 1, 600.0), ("alfred", 0, 1200.0), ("curar", 1, 300.0), ("comprobar-wdi", 0, 2.0)],
+                         columns=["paso", "codigo", "segundos"]).assign(
+        inicio=T("2026-12-28 10:00", tz="UTC"), log="x.log", grupo="g")
+    muchas = {f"s{k}": "2026-01-01" for k in range(200)}
+    series = pd.DataFrame({"nuevas": 3, "de_periodos_viejos": 1, "cambia_valor": 1, "cambia_fecha": 0, "quitadas": 0,
+                           "anadidas_atras": 0}, index=list(muchas))
+    sem = pd.DataFrame({"id": ["AAA"], "antes": ["verde"], "ahora": ["rojo"]})
+    t = informe_pasada.redactar(CORTE, {"pasos": pasos, "corte_previo": "2026-11-13", "series": series, "paradas": muchas,
+                                        "paradas_antes": {"s0": "2026-01-01"}, "semaforos": sem, "tickers_mal": ["PARA"]})
+    assert "PARADA en `curar`" in t and "resuelto al repetirlo" in t and "**sin resolver**" in t
+    assert "verde → rojo: 1 (`AAA`)" in t and "paradas desde esta pasada (199)" in t and "| alfred | 30 min | 2 |" in t
+    assert len(t.splitlines()) < 70 and max(map(len, t.splitlines())) < 700
+
+
+def test_foto_no_se_rehace_ni_la_toca_una_publicacion(tmp_path, monkeypatch):
+    monkeypatch.setattr(almacen, "corpus_dir", lambda *_a: tmp_path / "corpus")
+    base, man = tmp_path / "base.parquet", tmp_path / "man.json"
+    base.write_bytes(b"viejo")
+    man.write_text('{"corte_g2": "2026-11-13"}', encoding="utf-8")
+    origenes = {"base_curada.parquet": base, "curada_manifiesto.json": man, "falta.csv": tmp_path / "no.csv"}
+    f = informe_pasada.foto(CORTE, origenes)
+    (tmp_path / "tmp").write_bytes(b"nuevo")
+    os.replace(tmp_path / "tmp", base)                         # así publica el almacén
+    man.write_text('{"corte_g2": "2026-12-24"}', encoding="utf-8")
+    assert informe_pasada.foto(CORTE, origenes) == f
+    assert (f / "base_curada.parquet").read_bytes() == b"viejo"
+    assert json.loads((f / informe_pasada.FICHERO_FOTO).read_text(encoding="utf-8"))["corte_previo"] == "2026-11-13"

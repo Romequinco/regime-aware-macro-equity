@@ -14,6 +14,8 @@ que antes se lanzaban a mano (unas 20), cada una en un proceso aparte con ``T1_C
    - las órdenes ``descargar-<fuente>`` de ``__main__.FUENTES_CLI`` con sus argumentos por defecto (entre ellas
      ``descargar-bce-rtd``: la Real-Time Database del BCE, PIB, HICP y paro de la zona euro por vintage, antes de
      ``construir-base``, que solo lee su última descarga completa);
+   - composición del S&P 500 (``fuentes.constituyentes --sp500``) y ``altas_sp500``: las empresas que entran en el índice
+     se apuntan solas en la lista curada, con su precio;
    - precios de Yahoo: los tickers «queda» de ``config/lista_curada.yaml`` que viven en ``precios/yahoo``
      (CSV generado en ``logs/refrescar/``, no a mano).
 2. **Base**: ``construir-base`` (``--sin-red`` si se saltan las descargas) e ``informe-alfred``.
@@ -58,6 +60,7 @@ MAX_TANDAS_FRED = 60            # descargar-fred-vivo: tandas de 8 minutos como 
 SALIDA_PARADA_SELECCION = 3     # la re-selección cambió la lista curada y no se aceptó
 CARPETA_LOGS = "refrescar"
 FICHERO_ESTADO = "refrescar_estado.csv"
+REGLA_ALTA = "alta_sp500"        # regla de la lista curada de las empresas que apunta ``altas_sp500``
 COLUMNAS_ESTADO = ("corte", "paso", "grupo", "inicio", "fin", "codigo", "intentos", "log")
 
 
@@ -97,8 +100,16 @@ def pasos(corte: pd.Timestamp, *, sin_descargas: bool = False, reseleccionar: bo
         ]
         out += [Paso(f"descargar-{f}", "descargas", (f"descargar-{f}",)) for f in _fuentes_cli()]
         tickers = str(fichero_tickers) if fichero_tickers else "<logs/refrescar/tickers_yahoo.csv>"
-        out.append(Paso("precios-yahoo", "descargas",
-                        ("descargar-precios", "--nivel", "ampliado", "--fichero", tickers, "--etiqueta", etiqueta)))
+        altas = "ingesta.mercados_series.altas_sp500"
+        out += [
+            # composición del S&P 500 y altas del índice: antes de los precios, que ya bajan también los nuevos
+            Paso("composicion-sp500", "descargas", ("--sp500", "--fichas"),
+                 modulo="ingesta.mercados_series.fuentes.constituyentes"),
+            Paso("altas-sp500", "descargas", ("anotar", "--fichero", tickers), modulo=altas),
+            Paso("precios-yahoo", "descargas",
+                 ("descargar-precios", "--nivel", "ampliado", "--fichero", tickers, "--etiqueta", etiqueta)),
+            Paso("completar-altas-sp500", "descargas", ("completar", "--etiqueta", etiqueta), modulo=altas),
+        ]
     out += [
         Paso("construir-base", "base", ("construir-base",) + (("--sin-red",) if sin_descargas else ())
              + (("--reemplazar",) if reemplazar else ())),
@@ -146,8 +157,9 @@ def tickers_yahoo(lista: Path | None = None, origen: Path | None = None) -> list
     lista_p = curada_precios.cargar_lista_precios(lista)
     origen = Path(origen) if origen else almacen.corpus_dir(almacen.TEMA) / "precios"
     ficheros, _ = curada_precios.ficheros_origen(origen)
+    nuevos = {tk for tk, e in lista_p.items() if e.get("regla") == REGLA_ALTA and tk not in ficheros}   # aún sin fichero
     return sorted(tk for tk, e in lista_p.items()
-                  if e.get("decision") == "queda" and ficheros.get(tk, ("",))[0] == "yahoo")
+                  if e.get("decision") == "queda" and (tk in nuevos or ficheros.get(tk, ("",))[0] == "yahoo"))
 
 
 def validar_corte(texto: str, hoy: pd.Timestamp | None = None) -> pd.Timestamp:

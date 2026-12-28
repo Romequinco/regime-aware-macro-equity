@@ -78,6 +78,20 @@ def test_t1_b5_cons_indices_configurados():
     assert len(C.INDICES) == 12 and C.INDICES["ftse100"][1] == 100
 
 
+def test_t1_b5_cons_empalme_de_la_composicion():
+    """Lo publicado sale del fichero congelado; lo posterior, del nuevo, y solo si los dos coinciden en el empalme."""
+    fin = pd.Timestamp("2026-08-18")
+    viejo = C.leer_sp500_historico('date,tickers\n2000-01-03,"A,B"\n2026-08-18,"A,C"\n')
+    nuevo = 'date,tickers\n2000-01-03,"A,BOLD"\n2026-08-18,"A,C"\n2026-12-02,"A,SN"\n'
+    h = C.unir_historicos(viejo, C.leer_sp500_historico(nuevo), fin)
+    assert [sorted(m) for m in h["miembros"]] == [["A", "B"], ["A", "C"], ["A", "SN"]]
+    with pytest.raises(ValueError, match="no coinciden"):
+        C.unir_historicos(viejo, C.leer_sp500_historico(nuevo.replace('18,"A,C"', '18,"A,X"')), fin)
+    a, b = C.tramos_sp500(viejo), C.tramos_sp500(h)
+    assert C.cambios_en_lo_guardado(a, b) == []                      # un cambio nuevo no es una corrección
+    assert C.cambios_en_lo_guardado(b, a) == ["ya no está: C, baja 2026-12-02", "ya no está: SN, alta 2026-12-02"]
+
+
 @pytest.mark.live
 def test_t1_b5_cons_live_sp500(tmp_path):
     df, med = C.descargar_sp500(raiz=tmp_path)

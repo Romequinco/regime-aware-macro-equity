@@ -120,10 +120,10 @@ jupyter nbconvert --to notebook --execute --inplace 02_examen_completo.ipynb   #
 ## Pasada definitiva en el PC, con el corpus
 
 Una sola orden, desde la raíz del repo, con `INGESTA_CORPUS_DIR=D:/tfm_corpus` y `FRED_API_KEY` en `.env`
-(detalle en el [README del tema](../../../src/ingesta/mercados_series/README.md#pasada-definitiva-en-el-pc)):
+(detalle en el [README del tema](../../../src/ingesta/mercados_series/README.md#actualización-mensual)):
 
 ```bash
-python -m ingesta.mercados_series pasada-definitiva --plan     # los 30 pasos
+python -m ingesta.mercados_series pasada-definitiva --plan     # enseña los pasos
 python -m ingesta.mercados_series pasada-definitiva            # descargas, base, curado, precios, examen y pruebas
 ```
 

@@ -12,8 +12,11 @@ Alemania y Australia; el Banco de Inglaterra queda documentado como vetado por r
 - Banco de Japón (API de stat-search, 2026): ``getDataCode`` con ``db=FM01`` y
   ``code=STRDCLUCON`` (tipo call sin garantía a un día). El IPC de Japón NO está en el BoJ (lo
   publica el MIC): se toma de la OCDE (``oecd:CP.JPN``, con ediciones).
-- Bundesbank (API REST SDMX, CSV en alemán: separador ``;`` y coma decimal): curva Svensson a 10
-  años (``BBSIS/D.I.ZST.ZI.EUR.S1311.B.A604.R10XX.R.A.A._Z._Z.A``). ``'.'`` = sin valor.
+- Bundesbank (API REST SDMX oficial, CSV pedido con la cabecera ``Accept`` de ``CABECERA_BUNDESBANK``: columnas
+  ``TIME_PERIOD`` y ``OBS_VALUE``, punto decimal): curva Svensson a 10 años
+  (``BBSIS/D.I.ZST.ZI.EUR.S1311.B.A604.R10XX.R.A.A._Z._Z.A``). ``'.'`` = sin valor. El lector admite también el CSV
+  en alemán de la web (coma decimal), que es el de los crudos antiguos. Con ``?format=csv`` la API pide un control
+  antirrobots, que no se salta: con la cabecera no lo hay.
 - RBA (tablas CSV F1 y F2 diarias): ``FIRMMCRTD`` (cash rate target) y ``FCMYGBAG10D`` (bono a 10).
   Las tablas vigentes empiezan en 2011-01-04 (F1) y 2013-05-20 (F2); la historia anterior sale de los
   ficheros históricos oficiales del RBA (``HISTORICOS``: ``xls-hist/f01dhist.xls``, 1976-2010, y
@@ -49,6 +52,7 @@ import pandas as pd
 from ingesta.comun.http import get, robots_permite
 from ingesta.mercados_series.fuentes.b4_comun import TEMA, guardar_crudo, ruta_crudo, tabla_contrato
 
+CABECERA_BUNDESBANK = {"Accept": "application/vnd.sdmx.data+csv;version=1.0.0"}
 SERIES: dict[str, dict[str, Any]] = {
     "boc:V39079": {"fuente": "boc", "publicador": "boc_valet", "codigo": "V39079",
                    "url": "https://www.bankofcanada.ca/valet/observations/V39079/json"},
@@ -66,7 +70,7 @@ SERIES: dict[str, dict[str, Any]] = {
         "fuente": "bundesbank", "publicador": "bundesbank_diario",
         "codigo": "BBSIS.D.I.ZST.ZI.EUR.S1311.B.A604.R10XX.R.A.A._Z._Z.A",
         "url": "https://api.statistiken.bundesbank.de/rest/data/BBSIS/D.I.ZST.ZI.EUR.S1311.B.A604.R10XX.R.A.A._Z._Z.A",
-        "params": {"format": "csv", "lang": "de"}},
+        "params": {"detail": "dataonly"}, "headers": CABECERA_BUNDESBANK, "reintentos": 5},
     "rba:FIRMMCRTD": {"fuente": "rba", "publicador": "rba_diario", "codigo": "FIRMMCRTD",
                       "url": "https://www.rba.gov.au/statistics/tables/csv/f1-data.csv"},
     "rba:FCMYGBAG10D": {"fuente": "rba", "publicador": "rba_diario", "codigo": "FCMYGBAG10D",
@@ -97,7 +101,7 @@ LIMITACIONES = {
 }
 
 __all__ = ["SERIES", "URL_BOE", "HISTORICOS", "NOTA_HISTORICO", "LIMITACIONES", "leer_boc", "leer_boj",
-           "leer_bundesbank", "leer_rba", "leer_rba_xls", "leer", "unir_historico", "tabla_banco", "tabla_serie",
+           "leer_bundesbank", "comprobar_bundesbank", "leer_rba", "leer_rba_xls", "leer", "unir_historico", "tabla_banco", "tabla_serie",
            "descargar", "descargar_historicos", "estado_boe", "fichas_bancos"]
 
 
@@ -126,7 +130,13 @@ def leer_boj(contenido: bytes, codigo: str) -> pd.Series:
 
 
 def leer_bundesbank(contenido: bytes, codigo: str | None = None) -> pd.Series:
-    texto = contenido.decode("utf-8-sig")
+    """CSV de la API (``TIME_PERIOD``/``OBS_VALUE``, punto decimal) o el alemán de la web (coma decimal)."""
+    texto = contenido.decode("utf-8-sig", errors="replace")
+    if texto.lstrip()[:1] == "<":
+        raise ValueError("Bundesbank: ha llegado una página web y no el CSV (control antirrobots o mantenimiento); no se salta")
+    if "TIME_PERIOD" in texto.split("\n", 1)[0]:
+        filas = list(csv.DictReader(io.StringIO(texto), delimiter=";"))
+        return _serie([f["TIME_PERIOD"] for f in filas], [f["OBS_VALUE"] for f in filas])
     filas = [ln.split(";") for ln in texto.splitlines() if ln[:4].isdigit() and ln[4:5] == "-"]
     fechas = [f[0] for f in filas]
     valores = [f[1].replace(".", "").replace(",", ".") if f[1].strip() not in (".", "") else None for f in filas]
@@ -229,8 +239,35 @@ def _nombre_crudo(sid: str) -> str:
     return sid.replace(":", "_").replace("/", "_") + (".json" if SERIES[sid]["fuente"] in ("boc", "boj") else ".csv")
 
 
+def _pedir(info: dict[str, Any], **params: Any):
+    return get(info["url"], params={**info.get("params", {}), **params} or None, timeout=90,
+               reintentos=info.get("reintentos", 2), headers=info.get("headers"))
+
+
+def _comprobar_respuesta(sid: str, contenido: bytes) -> None:
+    s = leer(sid, contenido)
+    if s.empty:
+        raise ValueError("respuesta sin ningún dato")
+    ruta = ruta_crudo(SERIES[sid]["fuente"]) / _nombre_crudo(sid)
+    if ruta.exists():
+        previa = leer(sid, ruta.read_bytes())
+        if s.index.max() < previa.index.max() or s.index.min() > previa.index.min():
+            raise ValueError(f"trae {s.index.min().date()} a {s.index.max().date()}, menos que lo guardado "
+                             f"({previa.index.min().date()} a {previa.index.max().date()}): no se sustituye")
+
+
+def comprobar_bundesbank() -> pd.Timestamp:
+    """Pide los últimos datos del Bund y devuelve la fecha del más reciente. Lanza si la API no responde bien."""
+    sid = next(s for s in SERIES if s.startswith("bbk:"))
+    s = leer(sid, _pedir(SERIES[sid], lastNObservations=15).content)
+    if s.empty:
+        raise ValueError("Bundesbank: la API responde, pero sin ningún dato del Bund")
+    return s.index.max()
+
+
 def descargar(sids: Iterable[str] = tuple(SERIES)) -> dict[str, dict[str, Any]]:
-    """Descarga cada serie (una petición, reintento único si falla) y guarda el crudo en el corpus."""
+    """Descarga cada serie (con reintentos) y guarda el crudo en el corpus. Una respuesta que no se puede leer o que
+    trae menos historia que la guardada es un fallo y no la sustituye."""
     informe: dict[str, dict[str, Any]] = {}
     for sid in sids:
         info = SERIES[sid]
@@ -239,7 +276,8 @@ def descargar(sids: Iterable[str] = tuple(SERIES)) -> dict[str, dict[str, Any]]:
             continue
         t = time.monotonic()
         try:
-            r = get(info["url"], params=info.get("params"), timeout=90, reintentos=2)
+            r = _pedir(info)
+            _comprobar_respuesta(sid, r.content)
         except Exception as e:  # noqa: BLE001 — bloqueo o error: se documenta y se sigue
             informe[sid] = {"estado": "fallo", "error": str(e)[:200], "url": info["url"]}
             continue
@@ -375,7 +413,7 @@ def fichas_bancos(informe: dict[str, dict] | None = None, *, guardar: bool = Tru
     return rutas
 
 
-def main(argv: Sequence[str] | None = None) -> None:
+def main(argv: Sequence[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--series", nargs="*", default=list(SERIES))
     p.add_argument("--descargar", action="store_true")
@@ -389,7 +427,11 @@ def main(argv: Sequence[str] | None = None) -> None:
         fuentes = sorted({SERIES[s]["fuente"] for s in a.series}) if a.series != list(SERIES) else None
         for k, r in fichas_bancos(informe, fuentes=fuentes).items():
             print(k, r)
+    malas = [k for k, v in (informe or {}).items() if v.get("estado") != "ok"]
+    if malas:
+        print("NO SE HAN DESCARGADO (se conserva lo guardado):", ", ".join(malas))
+    return int(bool(malas))
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

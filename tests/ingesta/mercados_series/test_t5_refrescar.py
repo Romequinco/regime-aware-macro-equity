@@ -17,9 +17,9 @@ def test_corte_vigente_lee_config_y_entorno(tmp_path, monkeypatch):
     assert corte.corte_config(cfg) == pd.Timestamp("2026-11-13")
 
 
-def test_corte_config_del_repo_es_g2(monkeypatch):
+def test_corte_config_del_repo_no_retrocede(monkeypatch):
     monkeypatch.delenv(corte.VARIABLE, raising=False)
-    assert corte.corte_vigente() == pd.Timestamp("2026-11-13")
+    assert corte.corte_vigente() == corte.corte_config() >= pd.Timestamp("2026-11-13")      # G2; lo sube cada pasada
 
 
 @pytest.mark.parametrize("malo", ["2026-13-01", "2026-11-13 10:00", "mañana"])
@@ -41,6 +41,9 @@ def test_pasos_orden_y_lista_congelada():
     assert completos.index("curar") < completos.index("curar-precios") < completos.index("cartera-brutos")
     assert [p.grupo for p in refrescar.pasos(t)][-5:] == ["derivados"] * 5
     assert completos.index("precios-yahoo") < completos.index("construir-base") < completos.index("curar")
+    # una empresa que entra en el S&P 500 tiene que estar en la lista antes de bajar los precios
+    sp = [completos.index(x) for x in ("composicion-sp500", "altas-sp500", "precios-yahoo", "completar-altas-sp500")]
+    assert sp == sorted(sp)
     assert "seleccion" not in completos                      # G6: lista congelada por defecto
     sin = refrescar.pasos(t, sin_descargas=True)
     assert [p.grupo for p in sin][0] == "base" and "--sin-red" in sin[0].argv

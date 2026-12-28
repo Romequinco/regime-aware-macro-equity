@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from ingesta.mercados_series import nube
+from ingesta.mercados_series.corte import corte_vigente
 
 
 @pytest.fixture
@@ -16,6 +17,7 @@ def s3(tmp_path, monkeypatch):
     base, raiz, tablas, cubo = (tmp_path / n for n in ("corpus", "repo", "res", "cubo"))
     for n in (*nube.SERIES_LIMPIAS, *nube.SERIES_TRABAJO, "respaldo_x.parquet"):
         _f(base / "series" / n, n)
+    _f(base / "series/curada_manifiesto.json", json.dumps({"corte_g2": corte_vigente().date().isoformat()}))
     _f(base / "precios_curados/yahoo/AAA.parquet", "a")
     _f(base / "crudo/fred/x.json.gz", "x")
     _f(base / "logs/revisiones_precios_yahoo.csv", "y")
@@ -97,6 +99,29 @@ def test_fallo_de_subida_no_publica(s3, monkeypatch):
     monkeypatch.setattr(nube, "subir", lambda *a, **k: None)
     assert nube.main(["limpios", "--ejecutar"]) == 1
     assert not (cubo / "mercados_series/limpios/vigente.json").exists()
+
+
+def test_la_version_es_la_de_los_datos(s3, monkeypatch, capsys):
+    """Con ``T1_CORTE`` (la pasada) la versión es la de ese corte, y no se sube una curada de otro corte."""
+    base, _, _ = s3
+    monkeypatch.setenv("T1_CORTE", "2030-01-04")
+    with pytest.raises(RuntimeError, match="2030-01-04"):
+        nube.main(["limpios"])
+    _f(base / "series/curada_manifiesto.json", json.dumps({"corte_g2": "2030-01-04"}))
+    assert nube.main(["limpios", "--revision", "2"]) == 0
+    assert "limpios/2030-01-04_r2/" in capsys.readouterr().out
+
+
+def test_sin_llevar_a_main_se_simula_pero_no_se_publica(s3, monkeypatch, capsys):
+    _, cubo, _ = s3
+
+    def sin_llevar():
+        raise RuntimeError("configuración o catálogo sin llevar a main: ['x']")
+    monkeypatch.setattr(nube, "commit_de_los_datos", sin_llevar)
+    assert nube.main(["limpios"]) == 0 and "AVISO" in capsys.readouterr().out
+    with pytest.raises(RuntimeError, match="a main"):
+        nube.main(["limpios", "--ejecutar"])
+    assert not cubo.exists()
 
 
 def test_etag_por_partes(tmp_path):

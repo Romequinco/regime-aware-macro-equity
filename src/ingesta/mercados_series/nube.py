@@ -160,6 +160,19 @@ def commit_de_los_datos() -> str:
     return c
 
 
+def _version(revision: int) -> tuple[str, str]:
+    """``(corte, versión)`` de los datos del corpus. El corte es el de la curada, no el que diga la configuración: así una
+    pasada con un corte nuevo no se sube con el nombre del anterior."""
+    corte = corte_mod.corte_vigente().date().isoformat()
+    manifiesto = corpus_dir(TEMA) / "series" / "curada_manifiesto.json"
+    if manifiesto.is_file():
+        real = json.loads(manifiesto.read_text(encoding="utf-8")).get("corte_g2")
+        if real and real != corte:
+            raise RuntimeError(f"la curada del corpus es del corte {real} y se pide publicar el {corte}: revisa el corte "
+                               f"o INGESTA_CORPUS_DIR")
+    return corte, f"{corte}_r{revision}"
+
+
 def _publicar(locales: dict[str, Path], version: str, corte: str, perfil: str | None) -> None:
     ahora = datetime.now(timezone.utc).isoformat(timespec="seconds")
     comun = {"version": version, "corte": corte, "commit": commit_de_los_datos()}
@@ -176,12 +189,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     p.add_argument("--ejecutar", action="store_true", help="sube de verdad (por defecto solo simula)")
     p.add_argument("--perfil", default=None)
     a = p.parse_args(argv)
-    corte = corte_mod.corte_config().date().isoformat()
-    version, base = f"{corte}_r{a.revision}", corpus_dir(TEMA)
+    (corte, version), base = _version(a.revision), corpus_dir(TEMA)
     if a.que == "limpios":
         locales = ficheros_limpios(base, resultados_dir(TEMA) / "tablas" / "catalogo_agentes.csv")
         prefijo = f"{PREFIJO}/limpios/{version}"
-        commit_de_los_datos()
+        try:
+            commit_de_los_datos()
+        except RuntimeError as e:
+            if a.ejecutar:
+                raise RuntimeError(f"{e}. Lleva antes estos cambios a main (PR) y repite la publicación") from None
+            print(f"AVISO, para publicar de verdad falta un paso: {e}")
         publicada = bool(listar(f"{prefijo}/manifiesto.json", a.perfil))
     else:
         locales, prefijo, publicada = ficheros_originales(base, version), f"{PREFIJO}/originales", False
