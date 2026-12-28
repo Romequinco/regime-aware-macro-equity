@@ -322,6 +322,14 @@ def test_split_que_yahoo_no_aplica_a_sus_precios():
     falsa.loc[1, "close"] = 103.0
     assert y.sin_ajuste_fantasma(falsa, g2)[1] is None
 
+    # split bien aplicado con el factor redondeado (000120.KS): lo guardado manda; sin evento nuevo no se admite nada
+    casi = buena.assign(**{c: buena[c] * np.where(buena["sesion"] < f, 1 + 3e-7, 1.0) for c in ("open", "high", "low", "close")})
+    ok, aviso = y.sin_ajuste_fantasma(casi, guardado)
+    assert ok["close"].tolist()[:2] == [32.0, 32.5] and ok["split"].iloc[-1] == 1.118 and "redondeo" in aviso
+    assert y.sin_ajuste_fantasma(casi.assign(split=1.0), guardado)[1] is None
+    lejos = buena.assign(close=buena["close"] * np.where(buena["sesion"] < f, 1 + 3e-6, 1.0))
+    assert y.sin_ajuste_fantasma(lejos, guardado)[1] is None
+
 
 def test_eventos_confirmados_llevan_fuente():
     import yaml

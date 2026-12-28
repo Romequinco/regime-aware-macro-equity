@@ -322,7 +322,8 @@ deshacer un ajuste que no existe, cambiaría toda la historia y el almacén rech
 ([`proveedores/yahoo.py`](proveedores/yahoo.py)) lo corrige solo si, al quitar ese evento, todo lo guardado coincide. Si
 la sesión ya estaba guardada sin split, el evento se ignora (`IB01.L`, 2021-07-26). Si es posterior a lo guardado, tiene
 que estar confirmado con su fuente en [`config/eventos_confirmados.yaml`](config/eventos_confirmados.yaml) (`IP`,
-escisión de DS Smith, 2026-12-07); si no, el valor no avanza y sale en el informe de la pasada.
+escisión de DS Smith, 2026-12-07); si no, el valor no avanza y sale en el informe de la pasada. También quita el redondeo
+que deja un factor con decimales (`000120.KS`, 1,057157 el 2026-12-17: diferencias de 0,3 millonésimas).
 
 ## Catálogo de series (bloque 2)
 

@@ -404,6 +404,9 @@ def eventos_confirmados() -> dict[str, dict[pd.Timestamp, float]]:
 
 
 AVISO_EVENTO = "evento de capital corregido"
+#: Yahoo da el factor con seis decimales y ajusta con más: al deshacerlo queda una diferencia relativa de hasta 3e-7
+#: (000120.KS, 1,057157 del 2026-12-17), por encima de ``almacen.TOLERANCIA_PRECIOS``. Solo se admite con un evento nuevo.
+REDONDEO_FACTOR = 1e-6
 
 
 def sin_ajuste_fantasma(tabla: pd.DataFrame, guardado: pd.DataFrame,
@@ -419,6 +422,10 @@ def sin_ajuste_fantasma(tabla: pd.DataFrame, guardado: pd.DataFrame,
       quedan al precio que tuvieron ese día. Desde los precios no se distingue de un evento falso: exige que esté en
       ``confirmados`` (sesión y factor); si no, se devuelve la descarga tal cual y el almacén la rechaza.
 
+    Con un evento posterior a lo guardado se admite además el redondeo del factor (``REDONDEO_FACTOR``): las sesiones
+    comunes toman el OHLC guardado, que es el que vale. Si Yahoo aplicó el evento y solo queda ese redondeo
+    (000120.KS), no hace falta confirmarlo: su propia historia lo respalda.
+
     El dividendo no se toca (Yahoo sí le aplicó el factor de IP). Devuelve ``(tabla, aviso o None)``.
     """
     if tabla.empty or guardado.empty:
@@ -431,27 +438,34 @@ def sin_ajuste_fantasma(tabla: pd.DataFrame, guardado: pd.DataFrame,
     if not len(comunes) or not 0 < len(ev) <= 4:
         return tabla, None
 
-    def cuadra(factor: pd.Series) -> bool:
+    def cuadra(factor: pd.Series, rtol: float) -> bool:
         return bool(np.allclose(t.loc[comunes, ohlc].div(factor[comunes], axis=0), g.loc[comunes, ohlc],
-                                rtol=almacen.TOLERANCIA_PRECIOS, atol=0.0, equal_nan=True))
+                                rtol=rtol, atol=0.0, equal_nan=True))
+
+    if cuadra(pd.Series(1.0, index=t.index), almacen.TOLERANCIA_PRECIOS):
+        return tabla, None
+    rtol = REDONDEO_FACTOR if ev.index.max() > ultima else almacen.TOLERANCIA_PRECIOS
 
     for n in range(len(ev) + 1):
         for quitados in itertools.combinations(ev.index, n):
             factor = pd.Series(1.0, index=t.index)
             for f in quitados:
                 factor[t.index < f] *= ev[f]
-            if not cuadra(factor):
+            if not cuadra(factor, rtol):
                 continue
             pasados, nuevos = [f for f in quitados if f <= ultima], [f for f in quitados if f > ultima]
-            if not quitados or any(not np.isclose((confirmados or {}).get(f, np.nan), ev[f], rtol=1e-6) for f in nuevos):
+            if any(not np.isclose((confirmados or {}).get(f, np.nan), ev[f], rtol=1e-6) for f in nuevos):
                 return tabla, None
             out = t.copy()
             out[ohlc] = out[ohlc].div(factor, axis=0)
+            out.loc[comunes, ohlc] = g.loc[comunes, ohlc]
             out["volume"] = out["volume"] * factor
             out.loc[pasados, "split"] = 1.0
             texto = [f"split de {ev[f]:g} del {f.date()} ignorado (no está en los precios ni en lo guardado)" for f in pasados]
             texto += [f"split de {ev[f]:g} del {f.date()} confirmado, sin aplicar por Yahoo a los precios anteriores"
                       for f in nuevos]
+            if not quitados:
+                texto = [f"redondeo del split de {ev[f]:g} del {f.date()}" for f in ev.index if f > ultima]
             return out.reset_index()[list(tabla.columns)], f"{AVISO_EVENTO}: " + "; ".join(texto)
     return tabla, None
 
