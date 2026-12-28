@@ -21,7 +21,8 @@ fusionadas y en el remoto solo queda `main`.
 **Estado** (2026-12-26): los cuatro temas tienen su sonda en `main`: Tema 1 (mercados y series), Tema 2 (sonda de bancos
 centrales y riesgo), Tema 3 (sonda EDGAR) y Tema 4 (sonda de noticias y alternativos con validez). El Tema 1 tiene
 además la descarga completa, la base curada y la revisión externa. El contrato de tools
-(`src/herramientas`) envuelve `get_regimen` y, del Tema 1, `buscar_series`, `get_serie`, `get_precios` y `get_proyeccion`.
+(`src/herramientas`) envuelve `get_regimen` y, del Tema 1, `buscar_series`, `get_serie`, `get_precios` y
+`get_proyeccion`, más 15 tools que hacen las cuentas (8 de macro y 7 de mercado y cartera).
 
 **Notebooks por tema:**
 - Tema 1: [`notebooks/fase2/mercados_series/01_resumen_sonda.ipynb`](../../notebooks/fase2/mercados_series/01_resumen_sonda.ipynb);

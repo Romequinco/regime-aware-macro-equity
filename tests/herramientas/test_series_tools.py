@@ -20,6 +20,8 @@ import ingesta.mercados_series as paquete_t1
 from herramientas import catalogo, invocar, json_schema
 from herramientas import series as hs
 from herramientas.contrato import SalidaError
+from herramientas.macro import SalidaPanel
+from herramientas.mercado import FilaResumen, SalidaAmplitud
 from ingesta.comun import rutas
 from ingesta.mercados_series import almacen
 from ingesta.mercados_series import tools as t1
@@ -341,11 +343,12 @@ def test_la_skill_solo_nombra_lo_que_existe() -> None:
 
     texto = (Path(hs.__file__).parent / "skills" / "consultar_datos.md").read_text(encoding="utf-8")
     citados = {re.split(r"[=:]", c)[0] for c in re.findall(r"`([a-z_]+(?:[=:][^`]*)?)`", texto)}
-    conocidos = set(TOOLS) | {"serie", "precio", "proyeccion", "porcentaje", "diferencia", "tipo", "encontrado"}
+    tools = {t.nombre for t in catalogo()}
+    conocidos = tools | {"total", "nivel"} | {"serie", "precio", "proyeccion", "porcentaje", "diferencia", "tipo", "encontrado"}
     for m in (hs.EntradaSerie, hs.EntradaPrecios, hs.EntradaBuscar, hs.SalidaSerie, hs.ResumenSerie, hs.FilaSerie,
-              SalidaError):
+              SalidaError, SalidaPanel, SalidaAmplitud, FilaResumen):
         conocidos |= set(m.model_fields)
-    assert set(TOOLS) <= citados and citados - conocidos == set()
+    assert tools <= citados and citados - conocidos == set()
 
 
 # --- get_precios (sintético) ---------------------------------------------------------------------

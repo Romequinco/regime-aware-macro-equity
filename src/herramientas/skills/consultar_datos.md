@@ -1,13 +1,41 @@
 ---
 name: consultar_datos
-description: Cómo pedir y citar datos numéricos (series macro, precios, proyecciones de la Fed) con buscar_series, get_serie, get_precios y get_proyeccion. Cárgala antes de responder con una cifra.
+description: Cómo elegir la tool, pedir y citar datos numéricos (macro, mercado, riesgo, carteras, proyecciones de la Fed). Cárgala antes de responder con una cifra.
 ---
 
 # Consultar datos
 
 Toda cifra de tu respuesta sale de una tool. Si no la has consultado, no la escribas.
 
-## Pasos
+## Elige la tool por la pregunta
+
+Usa solo las que te aparezcan: no todos los agentes las tienen todas.
+
+| Pregunta | Tool |
+|---|---|
+| ¿Cómo está la economía de una zona? | `get_panel_macro` |
+| ¿Está invertida la curva? | `get_curva_tipos` |
+| ¿Hay tensión en el crédito o la financiación? | `get_condiciones_financieras` |
+| ¿Cuánto miedo descuenta el mercado? | `get_volatilidad` |
+| ¿Cuánto vale una divisa en otra? | `get_divisas` |
+| ¿Cómo está el mercado? | `get_resumen_mercado` |
+| ¿Sube todo el índice o solo unas pocas? | `get_amplitud` |
+| ¿Qué empresas había en el índice? | `get_constituyentes` |
+| ¿Estamos en calma o en crisis? | `get_regimen` |
+| ¿A qué momento del pasado se parece? | `comparar_episodios` |
+| ¿Se corrigió este dato? | `get_revisiones` |
+| ¿Cuánto es A menos B, o su z-score? | `calcular_serie` |
+| ¿Cuánto ha llegado a perder este activo? | `get_riesgo` |
+| ¿Diversifican entre sí? | `get_correlaciones` |
+| ¿Qué sectores o regiones lideran? | `get_momentum` |
+| ¿Cómo habría ido esta cartera? | `simular_cartera` |
+| ¿Qué dice un informe o un banco central? | `buscar_publicaciones` |
+| Un dato concreto o su historia | Sigue los pasos de abajo |
+
+- **No hagas cuentas tú.** Ni la volatilidad, ni la beta, ni la rentabilidad de una cartera. Para lo demás, `calcular_serie`.
+- **Una foto basta para empezar.** Pide series sueltas solo si te falta algo.
+
+## Pasos para un dato concreto
 
 1. **Busca primero.** Llama a `buscar_series` con pocas palabras: concepto y país («inflación zona euro», «paro EE. UU.»),
    empresa o ticker. No inventes ids ni los completes de memoria.
@@ -36,8 +64,20 @@ Toda cifra de tu respuesta sale de una tool. Si no la has consultado, no la escr
   diaria. Si el dato es viejo, dilo.
 - **`avisos`:** léelos todos. Si dicen que la serie está retirada, atrasada o recortada, actúa en consecuencia.
 - **`valor` nulo:** es un hueco. No lo rellenes.
+- **`faltan`:** lo que no había o era viejo en la fecha. Dilo; no lo sustituyas de memoria.
+- **Días distintos en una misma respuesta:** el VIX y los demás índices de Cboe, el MOVE, los futuros y el dólar (DXY) se
+  ven un día después que las bolsas y los ETF. Mira la fecha de cada dato: el VIX de ayer no recoge la caída de hoy.
+- **`rentabilidad`:** `total` incluye dividendos, `precio` no y `nivel` no es un activo. No compares unas con otras sin
+  decirlo.
+- **`cobertura`** (en la amplitud): dila siempre junto al resultado.
 - **Precios:** por defecto van en USD y ajustados por splits y dividendos. Para el precio que se vio aquel día, usa
   `ajuste="ninguno"` y `divisa="original"`.
+
+## No saques de más
+
+- Los episodios parecidos, el momentum, el riesgo y las simulaciones son historia, no una predicción. No escribas «ganará».
+- No elijas los pesos de una cartera porque salgan mejor en la simulación.
+- Una correlación no dice cuál causa cuál, y sube en las crisis.
 
 ## Cita siempre
 
