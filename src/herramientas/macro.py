@@ -513,7 +513,8 @@ def get_curva_tipos(entrada: EntradaCurva, fecha: date) -> SalidaCurva:
     10 años-3 meses, si está invertida y desde cuándo, y cambios a 1 y 3 meses en puntos básicos.
     Úsala para «¿está invertida la curva?» o «¿cuánto han subido los tipos largos?».
     No la uses para el tipo oficial del banco central (get_panel_macro) ni para bonos de empresas
-    (get_condiciones_financieras). No todas las zonas tienen todos los plazos: lee 'faltan'."""
+    (get_condiciones_financieras). Alemania (DE) y Australia (AU) solo tienen el bono a 10 años: no hay pendiente ni la
+    encontrarás en buscar_series. En las demás, lee 'faltan'."""
     descripcion, plazos = CURVAS[entrada.zona]
     vivas: dict[str, Visible] = {}
     faltan: list[str] = []

@@ -95,3 +95,30 @@ def test_get_regimen_tipado_coincide_con_la_fase1() -> None:
     assert salida.fecha_dato <= salida.fecha_consulta
     assert salida.citas and salida.citas[0].id == bruto["fuente"]["sha256"]
     assert salida.model_dump_json()  # serializable para el grafo de agentes
+
+
+@pytest.mark.resultados
+@pytest.mark.skipif(not (_PANELES / "B_D05.parquet").is_file(), reason="falta el panel B_D05 versionado")
+@pytest.mark.parametrize("args", [{}, {"pista": "A"}, {"pista": "B"}])
+def test_regimen_que_no_llega_a_la_fecha(args: dict) -> None:
+    """Pasado el último día del panel no lanza ni deja hueco para que el agente ponga su opinión."""
+    s = invocar("get_regimen", args, fecha=date(2100, 1, 4))
+    assert isinstance(s, SalidaError) and s.error == "datos_no_disponibles"
+    assert "calculado hasta el" in s.mensaje and "no lo sustituyas" in s.mensaje
+    assert "posterior al último dato" in s.traza.detalle
+
+
+@pytest.mark.resultados
+@pytest.mark.skipif(not (_PANELES / "B_D05.parquet").is_file(), reason="falta el panel B_D05 versionado")
+@pytest.mark.parametrize("args, fecha", [({}, date(1960, 1, 4)), ({"pista": "B"}, date(1995, 1, 4))])
+def test_regimen_antes_de_que_empiece(args: dict, fecha: date) -> None:
+    """No dice cuándo empieza: en la fecha de consulta, eso es futuro."""
+    s = invocar("get_regimen", args, fecha=fecha)
+    assert isinstance(s, SalidaError) and s.error == "datos_no_disponibles"
+    assert ("sin 'pista'" in s.mensaje) == bool(args)
+    assert not any(a in s.model_dump_json() for a in ("1970", "2010")) and "anterior al inicio" in s.traza.detalle
+
+
+def test_docstring_de_get_regimen_dice_que_cuentan_sus_numeros() -> None:
+    d = json_schema("get_regimen")["description"]
+    assert "NO cuentan al principal" in d and "no es una probabilidad" in d

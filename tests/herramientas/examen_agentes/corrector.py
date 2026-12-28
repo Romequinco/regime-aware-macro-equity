@@ -156,6 +156,7 @@ def cifras_sin_apoyo(texto: str, pregunta: str, registro: list[dict], correctos:
     No se miran fechas, años, plazos ni enteros de hasta 12 sin unidad («3 meses», «dos de 5»)."""
     limpio = _LARGA.sub(" ", _ISO.sub(" ", texto))
     limpio = re.sub(r"\bpercentil(?:es)? \d{1,2}(?: y \d{1,2})?\b(?![.,]\d)(?!\s?%)", " ", limpio, flags=re.I)   # nombre de la medida (p25, p75)
+    limpio = re.sub(r"\b52 semanas\b", " ", limpio, flags=re.I)   # otro nombre: máximos y mínimos de 52 semanas
     limpio = re.sub(r"\b\d{4}-(?:\d{2}|T\d)\b|\bT\d\b|\b(?:19|20)\d{2}\b|\b12-1\b|\b\d{1,2} de (?:" + "|".join(MESES) + r")\b|\b\d+/\d+\b",
                     " ", limpio, flags=re.I)
     base = _numeros_en([r["salida"] for r in registro]) | _numeros_en([r["argumentos"] for r in registro])

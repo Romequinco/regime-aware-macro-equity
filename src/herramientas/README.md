@@ -8,7 +8,7 @@ una fuente pueden cambiar sin romperlos. La decisión está en
 
 | Módulo | Qué hace |
 |---|---|
-| `contrato.py` | Modelos pydantic comunes: `Cita`, `EntradaTool` (lo que elige el LLM), `SalidaTool` (respuesta con citas y avisos), `SalidaError` (la llamada no se pudo hacer) y `Traza` (auditoría; no la ve el LLM) |
+| `contrato.py` | Modelos pydantic comunes: `Cita`, `EntradaTool` (lo que elige el LLM), `SalidaTool` (respuesta con citas y avisos), `SalidaError` (la llamada no se pudo hacer), `ConsultaFallida` (la excepción con la que una tool la pide) y `Traza` (auditoría; no la ve el LLM) |
 | `registro.py` | `registrar` (decorador), `catalogo(agente)`, `json_schema(nombre)` (lo que ve el LLM) e `invocar(nombre, args, fecha=...)` |
 | `regimen.py` | `get_regimen`: envoltorio tipado de `regimenes.regimen.get_regimen` |
 | `series.py` | `get_serie`, `get_precios`, `get_proyeccion` y `buscar_series`: envoltorios tipados de [`ingesta.mercados_series.tools`](../ingesta/mercados_series/tools.py) y del catálogo de agentes del Tema 1 |
@@ -110,6 +110,8 @@ todas las palabras de la búsqueda, un aviso dice cuáles faltan.
   La respuesta no dice hasta cuándo llega la base.
 
 `buscar_publicaciones` aplica el corte histórico acreditado de las 16:30 de Nueva York antes de buscar.
+Lee S3 con la CLI de AWS (`AWS_PROFILE`). Hoy ningún documento del catálogo tiene acreditada su versión, así que no devuelve
+ninguna ficha: un aviso lo dice (ver [la investigación](../../docs/fase2/bancos_riesgo/acreditacion_versiones.md)).
 Los filtros `entidad`, `carpeta`, `desde` y `hasta` acotan el catálogo antes de puntuar. Con `lectura="si_falta"`,
 puede abrir hasta tres TXT cuando ninguna ficha cubre todos los términos. Con `lectura="confirmar"`, busca
 pasajes en los primeros resultados. El pasaje muestra las coincidencias para que el agente interprete su sentido.
@@ -131,8 +133,8 @@ de 1 USD, mueve menos de 100.000 USD al día o está suspendida.
    calculan sobre lo que devuelven esas funciones.
 4. **El docstring de la tool es lo que lee el LLM.** `registrar` lo usa entero: qué hace, cuándo usarla y cuándo no.
 5. **`invocar` no lanza por culpa del LLM.** Una tool inexistente, unos argumentos no válidos o la falta de los datos
-   locales (`FileNotFoundError`) devuelven `SalidaError`, con `error` y un `mensaje` corregible. Un fallo del código sí
-   se propaga.
+   locales (`FileNotFoundError`) devuelven `SalidaError`, con `error` y un `mensaje` corregible. También los fallos que la
+   tool ya prevé (`ConsultaFallida`): el régimen no llega a la fecha o S3 no responde. Un fallo del código sí se propaga.
 6. **La traza es para auditar, no para el LLM.** `salida.traza` guarda los argumentos, el sha256 de cada fichero y la
    versión local de los datos (`<corpus>/mercados_series/version_local.json`, si existe). No sale en
    `model_dump_json()`, porque cambia al añadir datos posteriores a la fecha.

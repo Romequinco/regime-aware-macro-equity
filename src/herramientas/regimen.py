@@ -10,9 +10,9 @@ from typing import Any, Literal
 
 from pydantic import Field
 
-from herramientas.contrato import Cita, EntradaTool, Modelo, SalidaTool
+from herramientas.contrato import Cita, ConsultaFallida, EntradaTool, Modelo, SalidaTool
 from herramientas.registro import registrar
-from regimenes.regimen import get_regimen as _get_regimen
+from regimenes.regimen import FechaFueraDeRango, get_regimen as _get_regimen
 
 
 class EntradaRegimen(EntradaTool):
@@ -51,10 +51,27 @@ def _contexto(bruto: dict[str, Any] | None) -> Contexto | None:
     return Contexto(**{k: bruto.get(k) for k in Contexto.model_fields})
 
 
+def _fuera_de_rango(e: FechaFueraDeRango, pista: str | None) -> str:
+    """Qué hacer si el régimen no cubre la fecha. Si empieza después, no dice cuándo: sería un dato futuro."""
+    no_sustituir = "Di que no has podido saber el régimen en esta fecha y no lo sustituyas por tu opinión."
+    if e.ultimo is not None:
+        return (f"El régimen solo está calculado hasta el {e.ultimo} y no llega a la fecha de consulta. No reintentes, "
+                f"tampoco con otra pista. {no_sustituir}")
+    if pista is not None:
+        return f"No hay régimen de la pista {pista} en esta fecha. Prueba una vez sin 'pista'; si tampoco hay: {no_sustituir}"
+    return f"No hay régimen calculado para esta fecha. No reintentes. {no_sustituir}"
+
+
 @registrar("get_regimen", EntradaRegimen, agentes=("macro", "risk", "portfolio", "cio"))
 def get_regimen(entrada: EntradaRegimen, fecha: date) -> SalidaRegimen:
-    """Régimen de mercado publicado hasta la fecha de la decisión, con el consenso de detectores."""
-    r = _get_regimen(fecha, pista=entrada.pista)
+    """Régimen de mercado (calma o crisis) en la fecha de consulta, según el detector principal.
+    Úsala para «¿estamos en calma o en crisis?». En 'contexto' va la opinión de los DEMÁS detectores: 'detectores_en_crisis'
+    de 'detectores_total' NO cuentan al principal, así que no lo restes. 'confianza' es la parte de esos otros que coincide
+    con el principal; no es una probabilidad. Describe el presente: no la uses para predecir."""
+    try:
+        r = _get_regimen(fecha, pista=entrada.pista)
+    except FechaFueraDeRango as e:
+        raise ConsultaFallida(_fuera_de_rango(e, entrada.pista), detalle=str(e)) from e
     f = r["fuente"]
     citas = [Cita(fuente=f["panel"], id=f["sha256"], fecha_publicacion=date.fromisoformat(r["fecha_dato"]))]
     if r.get("contexto"):

@@ -17,6 +17,11 @@ CATALOGO_S3 = f"s3://{BUCKET_BANCOS}/{PREFIJO_BANCOS}/catalogo/documentos.csv"
 PREFIJO_S3_ANTERIOR = f"s3://tfm-rag-multiagent/{PREFIJO_BANCOS}/"
 ModoLectura = Literal["ninguna", "si_falta", "confirmar"]
 
+
+class ConsultaVacia(ValueError):
+    """La búsqueda no lleva ninguna palabra útil."""
+
+
 _PALABRAS_COMUNES = set("a al de del el en la las los por que se un una y and for in of on the to".split())
 _EQUIVALENCIAS = {
     "bce": ("ecb", "banco central europeo", "european central bank"),
@@ -204,7 +209,7 @@ def buscar_publicaciones(
     terminos = _terminos(consulta)
     tematicos = {termino for termino in terminos if not termino.isdecimal()}
     if not tematicos:
-        raise ValueError("Indica palabras sobre el tema, la entidad o el tipo de publicación.")
+        raise ConsultaVacia("Indica palabras sobre el tema, la entidad o el tipo de publicación.")
     if lectura not in ("ninguna", "si_falta", "confirmar"):
         raise ValueError("Lectura: ninguna, si_falta o confirmar.")
     if not 1 <= limite <= 20 or not 1 <= max_lecturas <= 10:
