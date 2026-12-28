@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import shutil
 from datetime import date
@@ -155,6 +156,53 @@ def test_alterar_el_futuro_no_cambia_la_respuesta(mundos, monkeypatch, fecha) ->
     origen = [pd.read_parquet(mundos[f] / "origen.parquet") for f in ("igual", "otro")]
     antes = [o.loc[o["date"] <= T(F), "close"].to_numpy()[:50] for o in origen]
     assert not np.allclose(antes[0], antes[1])                          # el ajustado sí llevaba el futuro dentro
+
+
+def test_consultar_tarde_y_luego_pronto_no_ensena_el_futuro(mundos, monkeypatch) -> None:
+    """Las cachés no mezclan fechas: tras preguntar por 2026, 2025 responde igual que en un proceso nuevo."""
+    for futuro in ("igual", "otro"):
+        _apuntar(monkeypatch, mundos[futuro])
+        for cache in (sp._miembros, sp._tramos_en, sp._empresa, almacen._precios_curados):
+            cache.cache_clear()
+        limpia = _respuestas(date(2025, 6, 2))
+        tarde = _respuestas(date(2026, 11, 13))
+        assert _respuestas(date(2025, 6, 2)) == limpia != tarde
+
+
+def test_al_rehacer_las_tablas_se_sirven_las_nuevas(mundos, monkeypatch, tmp_path) -> None:
+    raiz = tmp_path / "corpus"
+    shutil.copytree(mundos["igual"], raiz)
+    _apuntar(monkeypatch, raiz)
+    antes = _respuestas(date(2026, 11, 13))
+    for t in sp.TABLAS_TOOLS:                                   # la actualización cambia los ficheros enteros
+        shutil.copy(mundos["otro"] / sp.CARPETA / f"{t}.parquet", raiz / sp.CARPETA / "nuevo.tmp")
+        (raiz / sp.CARPETA / "nuevo.tmp").replace(raiz / sp.CARPETA / f"{t}.parquet")
+        os.utime(raiz / sp.CARPETA / f"{t}.parquet")
+    despues = _respuestas(date(2026, 11, 13))
+    _apuntar(monkeypatch, mundos["otro"])
+    assert despues[1:] == _respuestas(date(2026, 11, 13))[1:] and despues[1:] != antes[1:]
+
+
+def test_leer_ventana_con_menos_columnas_da_las_mismas_filas(igual) -> None:
+    p, f = pd.read_parquet(sp.ruta("precios")), T(F)
+    ids = [sp.codigo("M1"), sp.codigo("M5"), sp.codigo("M999")]
+    columnas = ["ticker", "sesion", "close", "fecha_publicacion"]
+    poca, toda = sp.leer_ventana(ids, F, 90, columnas), sp.leer_ventana(ids, F, 90)
+    assert set(poca) == set(toda) == set(ids[:2])
+    for i, d in poca.items():
+        e = p[(p["ticker"] == i) & (p["fecha_publicacion"] <= f) & (p["fecha_publicacion"] > f - pd.Timedelta(days=90))]
+        e = e.sort_values("sesion").reset_index(drop=True).astype({"close": "float64"})
+        pd.testing.assert_frame_equal(d.reset_index(drop=True), e[columnas], check_exact=True)
+        pd.testing.assert_frame_equal(toda[i][columnas], d, check_exact=True)
+
+
+def test_leer_ventana_no_lee_ni_un_dia_de_mas(igual) -> None:
+    """Entre semana: al día siguiente ya hay otra sesión publicada."""
+    f, id_ = T("2025-11-12"), sp.codigo("M1")
+    publicadas = pd.read_parquet(sp.ruta("precios")).query("ticker == @id_")["fecha_publicacion"]
+    assert {f, f + pd.Timedelta(days=1), f - pd.Timedelta(days=9), f - pd.Timedelta(days=8)} <= set(publicadas)
+    d = sp.leer_ventana([id_], f, 9)[id_]["fecha_publicacion"]
+    assert d.max() == f and d.min() == f - pd.Timedelta(days=8)
 
 
 def test_ninguna_salida_lleva_nombres_ni_sufijos_posteriores(igual) -> None:

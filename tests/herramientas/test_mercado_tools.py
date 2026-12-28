@@ -634,6 +634,6 @@ def test_datos_ajuste_por_splits_solo_con_lo_visible() -> None:
     """La lectura filtrada de ``get_amplitud`` da los mismos cierres que la lectura normal."""
     f = date(2020, 3, 16)
     d = m._leer_ventana("AAPL", f)
-    a = timegate.ajustar_a_fecha(d, f, avisar=False)["close_aj_splits"].to_numpy()
+    a = timegate.cierres_a_fecha(d, f).close_aj_splits
     b = timegate.ajustar_a_fecha(almacen.leer_precios("AAPL", curada=True), f, avisar=False)["close_aj_splits"].to_numpy()
     assert np.allclose(a, b[-len(a):], rtol=1e-12) and d["fecha_publicacion"].max() <= pd.Timestamp(f)

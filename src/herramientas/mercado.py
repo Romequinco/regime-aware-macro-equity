@@ -18,8 +18,9 @@ Reglas comunes
 - Fechas de las ventanas: meses de calendario hacia atrás desde la última sesión visible, como ``get_precios``.
 - Porcentajes en % (5 es 5 %). Las pérdidas (VaR, cola, caídas) salen en negativo.
 
-``get_amplitud`` no usa caché: pide a disco solo las filas ya publicadas de cada miembro, sin la validación completa
-de ``almacen.leer_precios`` (unos 80 ms por ticker; los ficheros ya se validaron al escribirse).
+``get_amplitud`` y ``comparar_acciones`` piden a disco solo las filas ya publicadas y las columnas que usan, sin la
+validación completa de ``almacen.leer_precios`` (los ficheros ya se validaron al escribirse), y ajustan con
+``timegate.cierres_a_fecha``. No guardan precios entre consultas.
 
 ``simular_cartera`` usa el motor de ``cartera.baselines`` sin tocarlo. Los controles son el primer fin de mes y las
 fechas de rebalanceo: el valor diario entre controles es un cociente de precios ajustados, así que la curva es la
@@ -34,6 +35,7 @@ import re
 from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date
+from functools import lru_cache
 from typing import Annotated, Any, Literal
 
 import numpy as np
@@ -67,7 +69,7 @@ from herramientas.series import (
 )
 from ingesta.mercados_series import almacen, sp500_master, timegate, visibilidad
 from ingesta.mercados_series import tools as _tools
-from ingesta.mercados_series.contrato import COLUMNAS_PRECIOS
+from ingesta.mercados_series.timegate import CierresAjustados
 
 log = logging.getLogger(__name__)
 CIFRAS_PCT = 4              # cifras significativas de los porcentajes que ve el LLM
@@ -1028,7 +1030,7 @@ def _leer_ventana(ticker: str, fecha: date) -> pd.DataFrame | None:
     f = pd.Timestamp(fecha)
     filtros = [("fecha_publicacion", "<=", f.to_datetime64()),
                ("fecha_publicacion", ">", (f - pd.Timedelta(days=DIAS_LECTURA)).to_datetime64())]
-    d = pq.read_table(almacen.ruta_precios("yahoo", ticker, curada=True), columns=list(COLUMNAS_PRECIOS),
+    d = pq.read_table(almacen.ruta_precios("yahoo", ticker, curada=True), columns=list(timegate.COLUMNAS_CIERRES),
                       filters=filtros).to_pandas()
     return d if len(d) else None
 
@@ -1036,14 +1038,13 @@ def _leer_ventana(ticker: str, fecha: date) -> pd.DataFrame | None:
 def leer_precios_miembros(miembros: Iterable[str], fecha: date) -> Iterator[tuple[str, pd.DataFrame, str]]:
     """ÚNICO punto de lectura de los precios de los miembros: ``(ticker, precios, huella)`` de los que los tienen.
 
-    Para cambiar de fuente basta con dar las columnas del contrato (``COLUMNAS_PRECIOS``, as-traded), de un ticker y
-    solo con ``fecha_publicacion <= fecha``, y poner su nombre en ``FUENTE_PRECIOS_MIEMBROS``."""
+    Para cambiar de fuente basta con dar ``timegate.COLUMNAS_CIERRES`` del contrato (as-traded), de un ticker y solo con ``fecha_publicacion <= fecha``, y poner su nombre en ``FUENTE_PRECIOS_MIEMBROS``."""
     miembros = list(miembros)
     if _fuente_local("sp500"):
         t = sp500_master.tramos_en(fecha)
         ids = dict(zip(t.loc[t["hasta"].isna(), "clave"], t.loc[t["hasta"].isna(), "id"], strict=True))
         propios = {tk: ids[tk] for tk in miembros if tk in ids}
-        ventana = sp500_master.leer_ventana(list(propios.values()), fecha, DIAS_LECTURA)
+        ventana = sp500_master.leer_ventana(list(propios.values()), fecha, DIAS_LECTURA, timegate.COLUMNAS_CIERRES)
         huella = huella_fichero(sp500_master.ruta("precios")) or sp500_master.FUENTE
         yield from ((tk, ventana[i], huella) for tk, i in propios.items() if i in ventana)
         miembros = [tk for tk in miembros if tk not in propios]
@@ -1053,13 +1054,13 @@ def leer_precios_miembros(miembros: Iterable[str], fecha: date) -> Iterator[tupl
             yield tk, d, huella_fichero(almacen.ruta_precios("yahoo", tk, curada=True)) or tk
 
 
-def _amplitud_de(aj: pd.DataFrame) -> dict[str, Any]:
+def _amplitud_de(aj: CierresAjustados) -> dict[str, Any]:
     """Señales de un miembro con el cierre ajustado por splits (rentabilidad de precio)."""
-    c = aj["close_aj_splits"].to_numpy(float)
+    c = aj.close_aj_splits
     c = c[c > 0]
     anio = c[-SESIONES_52S:]
     return {
-        "sesion": aj["sesion"].iloc[-1],
+        "sesion": aj.sesion[-1],
         "m200": c[-1] > c[-SESIONES_MEDIA:].mean() if len(c) >= SESIONES_MEDIA else None,
         "m50": c[-1] > c[-50:].mean() if len(c) >= 50 else None,
         "maximo": c[-1] >= anio.max() if len(c) >= SESIONES_52S else None,
@@ -1067,7 +1068,13 @@ def _amplitud_de(aj: pd.DataFrame) -> dict[str, Any]:
         "sube": c[-1] > c[-2] if len(c) > 1 else None}
 
 
-def _miembros_fiables(indice: str, miembros: Sequence[str], fecha: date) -> tuple[dict[str, tuple[pd.DataFrame, str]], int]:
+def _mediana(x: np.ndarray) -> float:
+    """Mediana sin contar los nulos (la de pandas); nulo si no queda nada."""
+    x = x[~np.isnan(x)]
+    return float(np.median(x)) if len(x) else math.nan
+
+
+def _miembros_fiables(indice: str, miembros: Sequence[str], fecha: date) -> tuple[dict[str, tuple[CierresAjustados, str]], int]:
     """``({ticker: (precios ajustados a la fecha, huella)}, dudosos)`` de los miembros con precio vivo.
 
     Dudoso: con la fuente de reserva, un precio que no parece el suyo (serie sospechosa u otra empresa con el mismo
@@ -1077,17 +1084,16 @@ def _miembros_fiables(indice: str, miembros: Sequence[str], fecha: date) -> tupl
     filtrar = not _fuente_local(indice)
     sospechosos = {t for t, x in _fichas(miembros).items()
                    if "serie sospechosa" in str(x.get("avisos") or "")} if filtrar else set()
-    buenos: dict[str, tuple[pd.DataFrame, str]] = {}
+    buenos: dict[str, tuple[CierresAjustados, str]] = {}
     dudosos = 0
     for tk, d, huella in leer_precios_miembros(miembros, fecha):
-        aj = timegate.ajustar_a_fecha(d, fecha, avisar=False)
-        if aj.empty or (pd.Timestamp(fecha) - aj["fecha_publicacion"].iloc[-1]).days >= s.DIAS_VIVO:
+        aj = timegate.cierres_a_fecha(d, fecha)
+        if not len(aj.sesion) or (pd.Timestamp(fecha) - pd.Timestamp(aj.fecha_publicacion[-1])).days >= s.DIAS_VIVO:
             continue
-        if not (aj["close_aj_splits"] > 0).any():
+        if not (aj.close_aj_splits > 0).any():
             continue
         if tk in sospechosos or (filtrar and indice == "sp500" and (
-                float(aj["close"].median()) < s.CIERRE_MINIMO
-                or float((aj["close"] * aj["volume"]).median()) < s.EFECTIVO_MINIMO)):
+                _mediana(aj.close) < s.CIERRE_MINIMO or _mediana(aj.close * aj.volume) < s.EFECTIVO_MINIMO)):
             dudosos += 1
             continue
         buenos[tk] = aj, huella
@@ -1106,13 +1112,13 @@ def _avisos_cobertura(n: int, con: int, dudosos: int) -> list[str]:
     return avisos
 
 
-def _cita_miembros(indice: str, fiables: dict[str, tuple[pd.DataFrame, str]]) -> Cita:
+def _cita_miembros(indice: str, fiables: dict[str, tuple[CierresAjustados, str]]) -> Cita:
     h = hashlib.sha256()
     for tk in sorted(fiables):
         h.update(fiables[tk][1].encode())
     return Cita(fuente=f"{sp500_master.FUENTE}/precios.parquet" if _fuente_local(indice) else FUENTE_PRECIOS_MIEMBROS,
                 id=f"{len(fiables)} miembros", huella=h.hexdigest(),
-                fecha_publicacion=_fecha(max(d["fecha_publicacion"].iloc[-1] for d, _ in fiables.values())))
+                fecha_publicacion=_fecha(max(aj.fecha_publicacion[-1] for aj, _ in fiables.values())))
 
 
 def _porcentaje(valores: list[bool]) -> float | None:
@@ -1211,25 +1217,31 @@ class SalidaComparar(SalidaTool):
     acciones: list[FilaAccion] = Field(default_factory=list)
 
 
-def _medidas_accion(aj: pd.DataFrame) -> dict[str, float | None]:
+@lru_cache(maxsize=256)
+def _hace_meses(fin: np.datetime64, meses: int) -> np.datetime64:
+    """``fin`` menos ``meses`` de calendario (casi todos los miembros comparten la última sesión)."""
+    return (pd.Timestamp(fin) - pd.DateOffset(months=meses)).to_datetime64()
+
+
+def _medidas_accion(aj: CierresAjustados) -> dict[str, float | None]:
     """Medidas de una acción con el cierre de ajuste total (dividendos reinvertidos); todo en %, salvo el efectivo."""
-    c = pd.Series(aj["close_aj_total"].to_numpy(float), index=pd.DatetimeIndex(aj["sesion"]))
-    c = c[c > 0]
-    v, dias, fin = c.to_numpy(), c.index, c.index[-1]
+    validos = aj.close_aj_total > 0
+    v, dias = aj.close_aj_total[validos], aj.sesion[validos]
+    fin = dias[-1]
 
     def hace(meses: int) -> int | None:
         """Posición del último cierre de hace ``meses`` (la regla de ``_cierre_hace``, sin recorrer la serie)."""
-        objetivo = fin - pd.DateOffset(months=meses)
+        objetivo = _hace_meses(fin, meses)
         i = int(dias.searchsorted(objetivo, side="right")) - 1
-        return i if i >= 0 and dias[i] >= objetivo - pd.Timedelta(days=TOLERANCIA_PRECIO_DIAS) else None
+        return i if i >= 0 and dias[i] >= objetivo - np.timedelta64(TOLERANCIA_PRECIO_DIAS, "D") else None
 
     def rent(desde: int | None, hasta: int | None) -> float | None:
         return None if desde is None or hasta is None else 100.0 * (float(v[hasta]) / float(v[desde]) - 1.0)
     pos = {m: hace(m) for m in (1, 3, 6, 12)}
-    ultimo, anio = float(v[-1]), v[max(int(dias.searchsorted(fin - pd.DateOffset(months=12), side="right")) - 1, 0):]
+    ultimo, anio = float(v[-1]), v[max(int(dias.searchsorted(_hace_meses(fin, 12), side="right")) - 1, 0):]
     r = np.diff(np.log(anio))
     # el volumen as-traded va con el cierre as-traded
-    efectivo = (aj["close"] * aj["volume"]).tail(SESIONES_EFECTIVO)
+    efectivo = _mediana((aj.close * aj.volume)[-SESIONES_EFECTIVO:])
     return {
         "momentum_12_1": rent(pos[12], pos[1]), **{f"rentabilidad_{m}m": rent(i, -1) for m, i in pos.items()},
         "volatilidad_12m": 100.0 * float(np.std(r, ddof=1)) * math.sqrt(SESIONES_ANIO)
@@ -1237,7 +1249,7 @@ def _medidas_accion(aj: pd.DataFrame) -> dict[str, float | None]:
         "caida_desde_maximo_12m": 100.0 * (ultimo / float(anio.max()) - 1.0),
         "distancia_media_200": 100.0 * (ultimo / float(v[-SESIONES_MEDIA:].mean()) - 1.0)
         if len(v) >= SESIONES_MEDIA else None,
-        "efectivo_diario_musd": float(efectivo.median()) / 1e6 if efectivo.notna().any() else None}
+        "efectivo_diario_musd": None if math.isnan(efectivo) else efectivo / 1e6}
 
 
 @registrar("comparar_acciones", EntradaComparar, version=version_datos, agentes=("equity", "portfolio"))
@@ -1296,7 +1308,7 @@ def comparar_acciones(entrada: EntradaComparar, fecha: date) -> SalidaComparar:
         vistas = [*orden[:n], *(tk for tk in extra if tk not in orden[:n])]
         return SalidaComparar(
             **comun, encontrado=True, citas=[cita, _cita_miembros("sp500", fiables)], avisos=recorte + avisos,
-            ultima_sesion=_fecha(max(aj["sesion"].iloc[-1] for aj, _ in fiables.values())), miembros=len(miembros),
+            ultima_sesion=_fecha(max(aj.sesion[-1] for aj, _ in fiables.values())), miembros=len(miembros),
             comparados=len(orden), reparto=reparto, acciones=[
                 FilaAccion(puesto=puestos.get(tk), ticker=tk, **{k: _pct(v) for k, v in valores[tk].items()})
                 for tk in vistas])

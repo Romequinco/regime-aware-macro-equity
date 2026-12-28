@@ -165,12 +165,16 @@ def _vista(tk: str, fecha: pd.Timestamp, base: pd.DataFrame | None, desde: pd.Ti
     """``get_precios(tk, fecha, ajuste='total')`` con la base recortada a ``[desde, fecha]``."""
     if base is None or base.empty:
         return None
-    rec = base[(base["sesion"] >= desde) & (base["sesion"] <= fecha)]
-    if rec.empty:
+    en_ventana = ((base["sesion"] >= desde) & (base["sesion"] <= fecha)).to_numpy()
+    if not en_ventana.any():
         return None
-    divisas = set(rec["divisa"].dropna())
-    divisa = "original" if divisas <= {"USD"} else "USD"
-    r = tools.get_precios(tk, fecha, ajuste="total", divisa=divisa, base=rec, base_fx=base_fx)
+    if set(base["divisa"][en_ventana].dropna()) <= {"USD"}:   # sin divisa que convertir basta con ajustar
+        rec = base.loc[en_ventana & (base["ticker"] == tk).to_numpy(), [*timegate.COLUMNAS_CIERRES, "open"]]
+        aj = timegate.cierres_a_fecha(rec, fecha)
+        avisos += aj.avisos
+        return pd.DataFrame({"sesion": aj.sesion, "fecha_publicacion": aj.fecha_publicacion, "open": aj.open_aj_total,
+                             "close": aj.close_aj_total}) if len(aj.sesion) else None
+    r = tools.get_precios(tk, fecha, ajuste="total", divisa="USD", base=base[en_ventana], base_fx=base_fx)
     avisos += [a for a in r.avisos if "sin sesiones publicadas" not in a]
     if r.datos.empty:
         return None

@@ -113,6 +113,7 @@ def leer(id: str, fecha: date) -> Visible | None:
 
 def precargar(ids: Iterable[str], fecha: date) -> None:
     """Lee ``ids`` a la vez y los deja en la caché (los índices re-estimados tienen un millón de filas cada uno)."""
+    _tools.precargar_catalogos()   # si no, cada hilo leería los mismos YAML a la vez
     with ThreadPoolExecutor(HILOS) as hilos:
         list(hilos.map(lambda i: leer(i, fecha), ids))
 
