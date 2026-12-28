@@ -931,8 +931,8 @@ por año y cartera equiponderada de los miembros con precio frente al ^GSPC y al
 ## S&P 500 histórico
 
 **La fuente principal de las acciones del S&P 500.** Composición diaria (1990-01-02 a 2026-01-30) y precios de todos los
-miembros, también de los que quebraron o fueron comprados. El fichero viene de un profesor del máster. **Pendiente:**
-tener el permiso por escrito y saber el proveedor, para citarlo. Desde el 2026-01-30 siguen fja05680 y Yahoo.
+miembros, también de los que quebraron o fueron comprados. El fichero viene de un profesor del máster.
+Desde el 2026-01-30 siguen fja05680 y Yahoo.
 Índices, ETF, macro y acciones de fuera del índice salen de donde siempre.
 
 | Dónde | Qué |
