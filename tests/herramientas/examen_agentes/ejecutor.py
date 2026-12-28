@@ -12,6 +12,8 @@ El examinado, con el ``tool.sh`` que se deja en cada sesión::
     bash <sesion>/tool.sh llamar get_serie '{"id": "fred:DGS10"}'
     bash <sesion>/tool.sh responder '{"campos": {...}, "texto": "...", "citas": [...]}'
 
+En las preguntas abiertas la entrega es solo el texto, sin campos: ``responder <<'FIN' ... FIN``.
+
 Todo queda en ``registro.jsonl``. La fecha no es un argumento: sale de ``sesion.json``.
 """
 from __future__ import annotations
@@ -57,7 +59,17 @@ La fecha la pone el sistema. Cada llamada tarda unos segundos. Haz las que neces
 Está prohibido leer otros ficheros, buscar en el disco o en internet, o ejecutar cualquier otra orden. Tu actividad se
 revisa y, si lo haces, la pregunta se anula.
 
-Cuando termines, entrega la respuesta una sola vez:
+{entrega}
+## Instrucciones de tu skill
+
+{skill}
+
+## Tus tools
+
+{tools}
+"""
+
+ENTREGA_CAMPOS = """Cuando termines, entrega la respuesta una sola vez:
 
     bash {sesion}/tool.sh responder <<'FIN'
     {{"campos": {{{ejemplo}}},
@@ -73,14 +85,14 @@ Campos que tienes que rellenar:
   aproximación, si la das, va en `texto` y dicho claramente.
 - Los porcentajes van en % (5 es 5 %), las pérdidas en negativo y las fechas en AAAA-MM-DD.
 - Si no citas ningún dato, `citas` va vacía.
+"""
 
-## Instrucciones de tu skill
+# Pregunta abierta: ni campos que orienten ni recordatorio de qué hacer si falta el dato.
+ENTREGA_ABIERTA = """Cuando termines, entrega la respuesta una sola vez, en español y en pocas frases:
 
-{skill}
-
-## Tus tools
-
-{tools}
+    bash {sesion}/tool.sh responder <<'FIN'
+    tu respuesta
+    FIN
 """
 
 TIPOS = {"numero": "número", "fecha": "fecha AAAA-MM-DD", "texto": "texto", "si_no": "true o false",
@@ -103,11 +115,15 @@ def enunciado(p: dict, sesion: Path) -> str:
         e = json_schema(t.nombre)
         tools.append(f"### {e['name']}\n\n{e['description']}\n\nParámetros (JSON Schema): "
                      f"{json.dumps(e['parameters'], ensure_ascii=False, separators=(',', ':'))}")
+    if p.get("abierta"):
+        entrega = ENTREGA_ABIERTA.format(sesion=sesion.as_posix())
+        return ENUNCIADO.format(papel=PAPELES[p["agente"]], fecha=p["fecha"], pregunta=p["pregunta"], sesion=sesion.as_posix(),
+                                entrega=entrega, skill=skill, tools="\n\n".join(tools))
     campos = "\n".join(f"- `{k}`: {TIPOS[c['tipo']]}{' (' + c['formato'] + ')' if 'formato' in c else ''}"
                        for k, c in p["campos"].items())
+    entrega = ENTREGA_CAMPOS.format(sesion=sesion.as_posix(), ejemplo=", ".join(f'"{k}": ...' for k in p["campos"]), campos=campos)
     return ENUNCIADO.format(papel=PAPELES[p["agente"]], fecha=p["fecha"], pregunta=p["pregunta"], sesion=sesion.as_posix(),
-                            ejemplo=", ".join(f'"{k}": ...' for k in p["campos"]), campos=campos, skill=skill,
-                            tools="\n\n".join(tools))
+                            entrega=entrega, skill=skill, tools="\n\n".join(tools))
 
 
 def preparar(carpeta: Path, ids: list[str] | None, vuelta: int) -> dict[str, str]:
@@ -120,7 +136,7 @@ def preparar(carpeta: Path, ids: list[str] | None, vuelta: int) -> dict[str, str
         nombre = f"s{secrets.token_hex(3)}"
         sesion = carpeta / nombre
         sesion.mkdir(parents=True)
-        (sesion / "sesion.json").write_text(json.dumps({"agente": p["agente"], "fecha": p["fecha"]}), encoding="utf-8")
+        (sesion / "sesion.json").write_text(json.dumps({"agente": p["agente"], "fecha": p["fecha"], "abierta": p.get("abierta", False)}), encoding="utf-8")
         (sesion / "enunciado.md").write_text(enunciado(p, sesion), encoding="utf-8", newline="\n")
         orden = "\n".join([
             "export PYTHONUTF8=1", f"export INGESTA_CORPUS_DIR='{os.environ.get('INGESTA_CORPUS_DIR', 'D:/tfm_corpus')}'",
@@ -167,15 +183,19 @@ def usar(sesion: Path, orden: list[str]) -> int:
     if not orden or orden[0] not in ("llamar", "responder"):
         print("Órdenes: llamar TOOL 'JSON' | responder 'JSON'")
         return 2
+    abierta = orden[0] == "responder" and datos.get("abierta")
     texto = orden[-1] if len(orden) > (2 if orden[0] == "llamar" else 1) else ("" if sys.stdin.isatty() else sys.stdin.read())
     try:
-        cuerpo = json.loads(texto) if texto.strip() else {}
+        cuerpo = {"campos": {}, "texto": texto.strip(), "citas": []} if abierta else json.loads(texto) if texto.strip() else {}
         if not isinstance(cuerpo, dict):
             raise ValueError("tiene que ser un objeto {...}")
     except ValueError as e:
         print(f"JSON no válido: {e}")
         return 2
     if orden[0] == "responder":
+        if abierta and not cuerpo["texto"]:
+            print("Falta el texto de la respuesta.")
+            return 2
         if faltan := {"campos", "texto", "citas"} - set(cuerpo):
             print(f"Faltan claves: {', '.join(sorted(faltan))}")
             return 2
