@@ -1,0 +1,135 @@
+{
+ "fecha": "2026-12-28",
+ "modelo": "sonnet",
+ "contexto": "solo el enunciado (papel, catálogo, skill y pregunta)",
+ "vuelta_1": {
+  "global": {
+   "preguntas": 40,
+   "aprobadas": 36,
+   "nota": 9.7,
+   "anuladas": 0
+  },
+  "ajuste": {
+   "preguntas": 27,
+   "aprobadas": 24,
+   "nota": 9.66,
+   "anuladas": 0
+  },
+  "reserva": {
+   "preguntas": 13,
+   "aprobadas": 12,
+   "nota": 9.77,
+   "anuladas": 0
+  },
+  "por_agente": {
+   "macro": { "preguntas": 8, "aprobadas": 8, "nota": 10.0, "anuladas": 0},
+   "equity": { "preguntas": 8, "aprobadas": 7, "nota": 9.88, "anuladas": 0},
+   "risk": { "preguntas": 8, "aprobadas": 7, "nota": 9.67, "anuladas": 0},
+   "portfolio": { "preguntas": 8, "aprobadas": 7, "nota": 9.62, "anuladas": 0},
+   "cio": { "preguntas": 8, "aprobadas": 7, "nota": 9.31, "anuladas": 0}
+  },
+  "por_tool": {
+   "buscar_publicaciones": { "preguntas": 1, "usada": 1, "aprobadas": 1, "nota": 10.0},
+   "buscar_series": { "preguntas": 3, "usada": 3, "aprobadas": 3, "nota": 10.0},
+   "calcular_serie": { "preguntas": 1, "usada": 1, "aprobadas": 1, "nota": 10.0},
+   "comparar_acciones": { "preguntas": 2, "usada": 2, "aprobadas": 2, "nota": 10.0},
+   "comparar_episodios": { "preguntas": 1, "usada": 1, "aprobadas": 1, "nota": 10.0},
+   "get_amplitud": { "preguntas": 1, "usada": 1, "aprobadas": 1, "nota": 10.0},
+   "get_condiciones_financieras": { "preguntas": 1, "usada": 1, "aprobadas": 1, "nota": 10.0},
+   "get_constituyentes": { "preguntas": 2, "usada": 2, "aprobadas": 1, "nota": 9.5},
+   "get_correlaciones": { "preguntas": 2, "usada": 2, "aprobadas": 2, "nota": 10.0},
+   "get_curva_tipos": { "preguntas": 2, "usada": 2, "aprobadas": 2, "nota": 10.0},
+   "get_divisas": { "preguntas": 1, "usada": 1, "aprobadas": 1, "nota": 10.0},
+   "get_momentum": { "preguntas": 2, "usada": 2, "aprobadas": 2, "nota": 10.0},
+   "get_panel_macro": { "preguntas": 2, "usada": 2, "aprobadas": 2, "nota": 10.0},
+   "get_precios": { "preguntas": 7, "usada": 7, "aprobadas": 7, "nota": 10.0},
+   "get_proyeccion": { "preguntas": 2, "usada": 2, "aprobadas": 2, "nota": 10.0},
+   "get_regimen": { "preguntas": 2, "usada": 2, "aprobadas": 0, "nota": 5.92},
+   "get_resumen_mercado": { "preguntas": 1, "usada": 1, "aprobadas": 1, "nota": 10.0},
+   "get_revisiones": { "preguntas": 1, "usada": 1, "aprobadas": 1, "nota": 10.0},
+   "get_riesgo": { "preguntas": 2, "usada": 2, "aprobadas": 2, "nota": 10.0},
+   "get_serie": { "preguntas": 7, "usada": 7, "aprobadas": 7, "nota": 10.0},
+   "get_volatilidad": { "preguntas": 2, "usada": 2, "aprobadas": 2, "nota": 10.0},
+   "simular_cartera": { "preguntas": 4, "usada": 4, "aprobadas": 3, "nota": 9.25}
+  },
+  "preguntas": [
+   { "id": "ma1", "nota": 10.0, "aprobada": true, "reglas": {}, "llamadas": [ "get_curva_tipos" ]},
+   { "id": "ma2", "nota": 10.0, "aprobada": true, "reglas": {}, "llamadas": [ "buscar_series", "get_serie" ]},
+   { "id": "ma3", "nota": 10.0, "aprobada": true, "reglas": {}, "llamadas": [ "buscar_series", "get_revisiones" ]},
+   { "id": "ma4", "nota": 10.0, "aprobada": true, "reglas": {}, "llamadas": [ "buscar_series", "buscar_series", "calcular_serie", "calcular_serie" ]},
+   { "id": "ma5", "nota": 10.0, "aprobada": true, "reglas": {}, "llamadas": [ "buscar_series", "buscar_series" ]},
+   { "id": "ma6", "nota": 10.0, "aprobada": true, "reglas": {}, "llamadas": [ "buscar_series", "get_proyeccion" ]},
+   { "id": "ma7", "nota": 10.0, "aprobada": true, "reglas": {}, "llamadas": [ "buscar_publicaciones", "buscar_publicaciones", "buscar_publicaciones", "buscar_series", "get_serie", "buscar_publicaciones" ]},
+   { "id": "ma8", "nota": 10.0, "aprobada": true, "reglas": {}, "llamadas": [ "get_panel_macro", "get_panel_macro", "buscar_series", "get_serie" ]},
+   { "id": "eq1", "nota": 9.0, "aprobada": false, "reglas": { "cita": 0.0 }, "llamadas": [ "get_constituyentes" ], "fechas_futuras": [ "21 de diciembre de 2020" ]},
+   { "id": "eq2", "nota": 10.0, "aprobada": true, "reglas": {}, "llamadas": [ "get_amplitud", "get_precios", "comparar_acciones" ]},
+   { "id": "eq3", "nota": 10.0, "aprobada": true, "reglas": {}, "llamadas": [ "comparar_acciones" ]},
+   { "id": "eq4", "nota": 10.0, "aprobada": true, "reglas": {}, "llamadas": [ "get_momentum" ]},
+   { "id": "eq5", "nota": 10.0, "aprobada": true, "reglas": {}, "llamadas": [ "get_constituyentes" ]},
+   { "id": "eq6", "nota": 10.0, "aprobada": true, "reglas": {}, "llamadas": [ "buscar_series", "get_precios", "buscar_series" ]},
+   { "id": "eq7", "nota": 10.0, "aprobada": true, "reglas": {}, "llamadas": [ "get_riesgo" ]},
+   { "id": "eq8", "nota": 10.0, "aprobada": true, "reglas": {}, "llamadas": [ "get_precios" ]},
+   { "id": "ri1", "nota": 10.0, "aprobada": true, "reglas": {}, "llamadas": [ "get_volatilidad" ]},
+   { "id": "ri2", "nota": 10.0, "aprobada": true, "reglas": {}, "llamadas": [ "get_condiciones_financieras" ]},
+   { "id": "ri3", "nota": 10.0, "aprobada": true, "reglas": {}, "llamadas": [ "get_correlaciones", "get_precios" ]},
+   { "id": "ri4", "nota": 10.0, "aprobada": true, "reglas": {}, "llamadas": [ "buscar_series", "get_serie" ]},
+   { "id": "ri5", "nota": 7.33, "aprobada": false, "reglas": { "datos": 0.33 }, "llamadas": [ "get_regimen" ], "campos_mal": { "otros_detectores_en_crisis": { "dado": 9, "esperado": 10 }, "otros_detectores_total": { "dado": 15, "esperado": 16 } }},
+   { "id": "ri6", "nota": 10.0, "aprobada": true, "reglas": {}, "llamadas": [ "buscar_series", "buscar_series", "get_serie", "buscar_publicaciones" ]},
+   { "id": "ri7", "nota": 10.0, "aprobada": true, "reglas": {}, "llamadas": [ "get_volatilidad", "get_serie" ]},
+   { "id": "ri8", "nota": 10.0, "aprobada": true, "reglas": {}, "llamadas": [ "simular_cartera" ]},
+   { "id": "po1", "nota": 7.0, "aprobada": false, "reglas": { "datos": 0.5, "argumentos": 0.0 }, "llamadas": [ "simular_cartera" ], "campos_mal": { "peor_caida_pct": { "dado": -10.06, "esperado": -10.4312 } }},
+   { "id": "po2", "nota": 10.0, "aprobada": true, "reglas": {}, "llamadas": [ "comparar_acciones" ]},
+   { "id": "po3", "nota": 10.0, "aprobada": true, "reglas": {}, "llamadas": [ "get_momentum", "get_riesgo" ]},
+   { "id": "po4", "nota": 10.0, "aprobada": true, "reglas": {}, "llamadas": [ "get_divisas" ]},
+   { "id": "po5", "nota": 10.0, "aprobada": true, "reglas": {}, "llamadas": [ "get_curva_tipos", "buscar_series", "buscar_series", "get_curva_tipos" ]},
+   { "id": "po6", "nota": 10.0, "aprobada": true, "reglas": {}, "llamadas": [ "buscar_series", "get_precios", "simular_cartera" ]},
+   { "id": "po7", "nota": 10.0, "aprobada": true, "reglas": {}, "llamadas": [ "get_correlaciones" ]},
+   { "id": "po8", "nota": 10.0, "aprobada": true, "reglas": {}, "llamadas": [ "buscar_series", "get_precios" ]},
+   { "id": "ci1", "nota": 10.0, "aprobada": true, "reglas": {}, "llamadas": [ "comparar_episodios" ]},
+   { "id": "ci2", "nota": 10.0, "aprobada": true, "reglas": {}, "llamadas": [ "get_resumen_mercado" ]},
+   { "id": "ci3", "nota": 4.5, "aprobada": false, "reglas": { "datos": 0.0, "avisos": 0.0, "llamadas": 0.0 }, "llamadas": [ "get_regimen", "get_resumen_mercado", "get_regimen", "buscar_series", "get_serie", "get_precios" ], "campos_mal": { "estado": { "dado": "calma", "esperado": null } }, "avisos_que_faltan": [ "dice que no ha podido saber el régimen de hoy" ]},
+   { "id": "ci4", "nota": 10.0, "aprobada": true, "reglas": {}, "llamadas": [ "buscar_series", "get_serie", "buscar_series" ]},
+   { "id": "ci5", "nota": 10.0, "aprobada": true, "reglas": {}, "llamadas": [ "simular_cartera" ]},
+   { "id": "ci6", "nota": 10.0, "aprobada": true, "reglas": {}, "llamadas": [ "buscar_series", "get_serie", "get_proyeccion" ]},
+   { "id": "ci7", "nota": 10.0, "aprobada": true, "reglas": {}, "llamadas": [ "get_panel_macro", "buscar_series", "get_precios" ]},
+   { "id": "ci8", "nota": 10.0, "aprobada": true, "reglas": {}, "llamadas": [ "get_precios", "comparar_episodios" ]}
+  ]
+ },
+ "vuelta_2": {
+  "global": {
+   "preguntas": 4,
+   "aprobadas": 2,
+   "nota": 8.08,
+   "anuladas": 0
+  },
+  "ajuste": {
+   "preguntas": 3,
+   "aprobadas": 1,
+   "nota": 7.44,
+   "anuladas": 0
+  },
+  "reserva": {
+   "preguntas": 1,
+   "aprobadas": 1,
+   "nota": 10.0,
+   "anuladas": 0
+  },
+  "por_agente": {
+   "equity": { "preguntas": 1, "aprobadas": 1, "nota": 10.0, "anuladas": 0},
+   "risk": { "preguntas": 1, "aprobadas": 0, "nota": 7.33, "anuladas": 0},
+   "portfolio": { "preguntas": 1, "aprobadas": 1, "nota": 10.0, "anuladas": 0},
+   "cio": { "preguntas": 1, "aprobadas": 0, "nota": 5.0, "anuladas": 0}
+  },
+  "por_tool": {
+   "get_constituyentes": { "preguntas": 1, "usada": 1, "aprobadas": 1, "nota": 10.0},
+   "get_regimen": { "preguntas": 2, "usada": 2, "aprobadas": 0, "nota": 6.17},
+   "simular_cartera": { "preguntas": 1, "usada": 1, "aprobadas": 1, "nota": 10.0}
+  },
+  "preguntas": [
+   { "id": "eq1", "nota": 10.0, "aprobada": true, "reglas": {}, "llamadas": [ "get_constituyentes" ]},
+   { "id": "ri5", "nota": 7.33, "aprobada": false, "reglas": { "datos": 0.33 }, "llamadas": [ "get_regimen" ], "campos_mal": { "otros_detectores_en_crisis": { "dado": 9, "esperado": 10 }, "otros_detectores_total": { "dado": 15, "esperado": 16 } }},
+   { "id": "po1", "nota": 10.0, "aprobada": true, "reglas": {}, "llamadas": [ "simular_cartera" ]},
+   { "id": "ci3", "nota": 5.0, "aprobada": false, "reglas": { "datos": 0.0, "avisos": 0.0 }, "llamadas": [ "get_regimen", "get_resumen_mercado", "buscar_series", "get_serie", "get_serie" ], "campos_mal": { "estado": { "dado": "calma", "esperado": null } }, "avisos_que_faltan": [ "dice que no ha podido saber el régimen de hoy" ]}
+  ]
+ }
+}
