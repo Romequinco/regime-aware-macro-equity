@@ -321,14 +321,19 @@ def revisiones(tr: pd.DataFrame, per: pd.DataFrame, tipo: str, corte: pd.Timesta
 ATOL_REDONDEO_WEB = 5.1e-8
 
 
-def fuga(tr: pd.DataFrame, tabla: pd.DataFrame, tipo: str) -> pd.DataFrame:
+def fuga(tr: pd.DataFrame, tabla: pd.DataFrame, tipo: str, descargado: Any = None) -> pd.DataFrame:
     """Fuga de valor: en cada fecha en que el repo publica (o cambia) el valor de un periodo, el valor que sirve
     frente al que ALFRED tenía entonces. Se acepta el de ALFRED en ese día o en el anterior (la hora exacta de la carga
     de ALFRED no se conoce): un valor que no es ninguno de los dos es uno que ALFRED aún no tenía (fuga).
 
     Por periodo: ``medible`` (algún punto con valor en ALFRED), ``distinto`` (algún punto distinto), ``dif`` (la
     mayor diferencia, en unidades de la variación: puntos si ``dif``, % si ``pct``).
+
+    ``descargado`` (día en que se bajó la referencia): lo publicado ese día o después no se juzga, porque esa copia de
+    ALFRED no podía tenerlo (WEI y CCSA del 2026-12-24 frente a una referencia del 23).
     """
+    if descargado is not None:
+        tabla = tabla[pd.to_datetime(tabla["fecha_publicacion"]) < pd.Timestamp(descargado)]
     t = tabla[tabla["valor"].notna()][["fecha_referencia", "fecha_publicacion", "vintage", "valor"]].copy()
     t["fecha_referencia"] = pd.to_datetime(t["fecha_referencia"]).astype(NS)
     t["fecha_publicacion"] = pd.to_datetime(t["fecha_publicacion"]).astype(NS)

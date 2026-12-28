@@ -224,7 +224,7 @@ def referencia_fred(id_: str, tabla: pd.DataFrame, corte: pd.Timestamp) -> Refer
         d.loc[ok, "fecha_regla"] = ffred._fecha_regla(e, d.loc[ok, "fecha_referencia"]).to_numpy()
     medida = _medida_repo().get(id_)
     rv = M.revisiones(tr, d, tipo, corte)
-    fg = M.fuga(tr, tabla, tipo)
+    fg = M.fuga(tr, tabla, tipo, F._descargado(id_))
     # cambio de base: solo en niveles positivos (la razón nuevo/anterior no tiene sentido en %, puntos, índices en
     # desviaciones o de difusión, que oscilan alrededor de 0)
     u = str(e.get("unidad") or "").lower()

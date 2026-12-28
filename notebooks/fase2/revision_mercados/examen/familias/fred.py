@@ -15,6 +15,7 @@ Ejecutar desde ``notebooks/fase2/revision_mercados`` (con ``REVISION_CACHE`` fue
 from __future__ import annotations
 
 import argparse
+import json
 import time
 from functools import lru_cache
 from pathlib import Path
@@ -325,6 +326,13 @@ def cargar_muestra(id_: str, corte: pd.Timestamp = contrato.CORTE_MUESTRA) -> pd
 def _tr(sid: str, corte: pd.Timestamp) -> pd.DataFrame:
     _pendiente_si_falta(sid)
     return muestra_eeuu.tiempo_real(alfred_id(sid), corte)
+
+
+def _descargado(sid: str) -> pd.Timestamp | None:
+    """Día (UTC) en que se bajó la referencia de ALFRED de la serie (``meta.json``); ``None`` si no consta."""
+    f = muestra_eeuu.carpeta(alfred_id(sid)) / "meta.json"
+    cuando = json.loads(f.read_text(encoding="utf-8")).get("descargado") if f.exists() else None
+    return pd.Timestamp(cuando).tz_localize(None).normalize() if cuando else None
 
 
 @lru_cache(maxsize=1)
