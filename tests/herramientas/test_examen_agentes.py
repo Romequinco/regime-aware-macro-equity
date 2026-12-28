@@ -53,12 +53,47 @@ def test_cada_tool_es_necesaria_en_cuatro():
     assert set(n) == {t.nombre for t in catalogo()} - SIN_EXAMINAR and min(n.values()) >= 4
 
 
-def test_las_pendientes_no_se_examinan():
-    """Las de las tools de empresas y calendario esperan a que sus datos estén corregidos."""
-    pendientes = e.cargar_preguntas(EXAMEN / "preguntas_pendientes.yaml")
-    assert {t for p in pendientes for g in p["tools"] for t in g} >= SIN_EXAMINAR
-    assert len(pendientes) == 12 and not {p["id"] for p in pendientes} & {p["id"] for p in PREGUNTAS}
-    assert not any("esperado" in str(p) for p in pendientes)
+PENDIENTES = e.cargar_preguntas(EXAMEN / "preguntas_pendientes.yaml")
+CUENTAS = __import__("lectura_directa").CORPUS / "datos_agentes" / "empresas" / "hechos.parquet"
+
+
+def test_las_pendientes_estan_listas():
+    """Las de las tools de empresas y calendario: bien formadas y aparte hasta que se examinen."""
+    from collections import Counter
+
+    assert len(PENDIENTES) == 21 and sum(p["reserva"] for p in PENDIENTES) == 9
+    assert not {p["id"] for p in PENDIENTES} & {p["id"] for p in PREGUNTAS}
+    n = Counter(g[0] for p in PENDIENTES for g in p["tools"] if len(g) == 1)
+    assert min(n[t] for t in SIN_EXAMINAR) >= 4
+    for p in PENDIENTES:
+        assert set(PREGUNTAS[0]) <= {*p, "cambiaria_si"}, p["id"]
+        propias = {t.nombre for t in catalogo(p["agente"])}
+        assert all(set(g) <= propias for g in p["tools"]), p["id"]
+        for r in p["argumentos"]:
+            assert set(r["valores"]) <= set(json_schema(r["tool"])["parameters"]["properties"]), p["id"]
+
+
+@pytest.mark.skipif(not CUENTAS.exists(), reason="necesita las cuentas de empresas")
+@pytest.mark.parametrize("p", PENDIENTES, ids=lambda p: p["id"])
+def test_soluciones_pendientes(p):
+    import soluciones as s
+
+    assert s.calcular(p["id"]) == {k: x["esperado"] for k, x in p["campos"].items()}
+
+
+@pytest.mark.skipif(not CUENTAS.exists(), reason="necesita el calendario")
+def test_fechas_de_las_preguntas_abiertas_del_calendario():
+    """Lo que dan por cierto los patrones de pk1 y pk3."""
+    import cuentas_directas as cd
+
+    x = cd.calendario("us_empleo", "2013-10-04").set_index("ocurrencia").loc["2013-09"]
+    assert str(x["fecha_evento"].date()) == "2013-10-04" and x["estado"] == "anulado"
+    assert [cd.proxima(v, "2022-06-08") for v in ("us_ipc", "fed_reunion", "bce_reunion")] == ["2022-06-10", "2022-06-15", "2022-06-09"]
+
+
+def test_nombrar_tickers():
+    r = {"tipo": "nombra", "minimo": 3, "esperado": ["AAPL", "COST", "CVX", "TEL"]}
+    assert c.hecho_bien(r, "Mira AAPL, COST y CVX.") and not c.hecho_bien(r, "AAPL, AAPL y el cost de CVX.")
 
 
 def test_las_22_tools_aparecen():
@@ -104,7 +139,7 @@ def test_soluciones_reproducibles():
 
 
 def test_el_calculo_no_importa_las_tools():
-    for f in ("lectura_directa.py", "soluciones.py"):
+    for f in ("lectura_directa.py", "cuentas_directas.py", "soluciones.py"):
         t = (EXAMEN / f).read_text(encoding="utf-8")
         assert "import herramientas" not in t and "from herramientas" not in t and "ingesta." not in t.split('"""', 2)[2]
 

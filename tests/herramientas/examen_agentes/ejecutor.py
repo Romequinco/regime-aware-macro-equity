@@ -2,7 +2,7 @@
 
 Quien organiza el examen::
 
-    python ejecutor.py preparar <carpeta> [--vuelta 1] [--ids ma1,eq2]
+    python ejecutor.py preparar <carpeta> [--vuelta 1] [--ids ma1,eq2] [--preguntas otro.yaml]
 
 Crea por pregunta una sesión con nombre opaco: ``enunciado.md`` (papel, skill, tools y pregunta; sin soluciones) y
 ``sesion.json``. Escribe ``indice.json``, que dice qué sesión es cada pregunta y no se enseña al examinado.
@@ -126,11 +126,11 @@ def enunciado(p: dict, sesion: Path) -> str:
                             entrega=entrega, skill=skill, tools="\n\n".join(tools))
 
 
-def preparar(carpeta: Path, ids: list[str] | None, vuelta: int) -> dict[str, str]:
+def preparar(carpeta: Path, ids: list[str] | None, vuelta: int, ruta: Path | None = None) -> dict[str, str]:
     indice_ruta = carpeta / "indice.json"
     indice = json.loads(indice_ruta.read_text(encoding="utf-8")) if indice_ruta.exists() else {}
     nuevas = {}
-    for p in cargar_preguntas():
+    for p in cargar_preguntas(ruta):
         if ids is not None and p["id"] not in ids:
             continue
         nombre = f"s{secrets.token_hex(3)}"
@@ -220,7 +220,8 @@ def main(argv: list[str]) -> int:
     if len(argv) >= 2 and argv[0] == "preparar":
         opciones = dict(zip(argv[2::2], argv[3::2], strict=True))
         ids = opciones["--ids"].split(",") if "--ids" in opciones else None
-        for nombre, x in preparar(Path(argv[1]).resolve(), ids, int(opciones.get("--vuelta", 1))).items():
+        ruta = Path(opciones["--preguntas"]) if "--preguntas" in opciones else None
+        for nombre, x in preparar(Path(argv[1]).resolve(), ids, int(opciones.get("--vuelta", 1)), ruta).items():
             print(x["id"], nombre)
         return 0
     print(__doc__)

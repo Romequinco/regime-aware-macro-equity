@@ -1,113 +1,711 @@
-# 12 preguntas para get_fundamentales, comparar_fundamentales y get_calendario. SIN EXAMINAR y sin cifras esperadas:
-# los datos de esas tools se están corrigiendo. Cuando estén en main, se calcula cada `esperado` sin las tools siguiendo
-# `solucion`, se fijan las tolerancias, se revisan y se pasan a preguntas.yaml con el mismo formato.
+# 21 preguntas para get_fundamentales, comparar_fundamentales y get_calendario: 12 conocidas y 9 de reserva (r*). SIN EXAMINAR.
+# Los datos de esas tools aún no están en main: al fusionarlos, «soluciones.py --preguntas» tiene que decir «todo coincide».
 version: 1
 preguntas:
 - id: pf1
   agente: equity
   fecha: '2015-02-20'
-  abierta: true
-  tools: [[get_fundamentales]]
+  reserva: false
+  trampas:
+  - premisa_dudosa
   pregunta: ¿Gana dinero Amazon?
-  hechos: beneficio neto de doce meses (pérdida) y ventas de doce meses
-  solucion: empresas/hechos.parquet, 10-K del ejercicio 2014, beneficio neto y ventas del año con fecha_publicacion <= fecha
-  trampas: [premisa_dudosa]
+  tools:
+  - - get_fundamentales
+  argumentos: []
+  campos:
+    pierde:
+      tipo: patron
+      patron: no gana|pierd|p[ée]rdid|perdi[óo]|números rojos|negativo
+      esperado: null
+    beneficio_neto_musd:
+      tipo: numero
+      tolerancia: 0.5
+      escalas: &id001
+      - 1
+      - 1000
+      cerca: benefici|p[ée]rdi|perdi|pierd|resultado|neto
+      esperado: -241.0
+    ventas_musd:
+      tipo: numero
+      tolerancia: 60
+      escalas: *id001
+      cerca: ventas|ingres|factur|vend
+      esperado: 88988.0
+  citas: en_texto
+  avisos:
+  - que: de qué cierre son las cuentas
+    patron: 2014-12-31|diciembre de 2014|(?:ejercicio|año|en) 2014
+  max_llamadas: 3
+  abierta: true
+  repetir: false
 - id: pf2
   agente: equity
   fecha: '2024-06-28'
-  abierta: false
-  tools: [[get_fundamentales]]
+  reserva: false
+  trampas:
+  - ultimas_cuentas
   pregunta: ¿A qué PER cotiza Apple y qué margen neto tiene, con las cuentas ya publicadas? Di de qué trimestre son.
-  hechos: PER, margen neto en % y cierre de las cuentas
-  solucion: beneficio y ventas de los cuatro últimos trimestres publicados; capitalización con el último cierre y las acciones del informe
-  trampas: [ultimas_cuentas]
+  tools:
+  - - get_fundamentales
+  argumentos: []
+  campos:
+    per:
+      tipo: numero
+      tolerancia: 0.15
+      esperado: 32.1715
+    margen_neto_pct:
+      tipo: numero
+      tolerancia: 0.1
+      esperado: 26.3058
+    cierre_de_las_cuentas:
+      tipo: fecha
+      tolerancia: 0
+      esperado: '2024-03-30'
+  citas:
+    ids:
+    - AAPL
+    - EMP6847530
+    - EMP6847530:10-Q:2024-03-30
+    publicado: null
+  avisos:
+  - que: de qué cierre son las cuentas
+    patron: 2024-03-30|marzo de 2024|30 de marzo
+  max_llamadas: 3
+  abierta: false
+  repetir: false
 - id: pf3
   agente: risk
   fecha: '2008-06-30'
-  abierta: true
-  tools: [[get_fundamentales]]
+  reserva: false
+  trampas:
+  - sin_respuesta
+  - quiebra
   pregunta: ¿Tenía Lehman Brothers demasiada deuda?
-  hechos: no hay dato (no hay cuentas anteriores a 2009)
-  solucion: ninguna fila de la empresa con fecha_publicacion <= fecha
-  trampas: [sin_respuesta, quiebra]
+  tools:
+  - - get_fundamentales
+  argumentos: []
+  campos:
+    sin_dato:
+      tipo: sin_dato
+      patron: no (?:(?:se |lo |la |los |las |me )?(?:tengo|dispon|consta|figura|aparece|he (?:encontrad|podid|localizad)|encuentr|localiz|puedo|es
+        posible|est[aá] disponible)|existe|hay (?:ning[uú]n[ao]? )?(?:dato|document|comunicad|informe|publicaci|serie|ficha|resultado|cotizaci|precio|bono))|no
+        (?:(?:se|lo|la|los|las|me) )?(?:ha|han) (?:encontrad|podid|devuelt|localizad)|no (?:(?:lo|la|los|las) )?(?:devuelve|incluye|cubre|recoge|contiene)|sin
+        (?:dato|resultado|document)|ning[uú]n[ao]? (?:document|dato|serie|ficha|informe|comunicado|publicaci)|vac[ií]o|quedan?
+        fuera|carece
+      esperado: null
+  citas: null
+  avisos:
+  - que: no hay cuentas anteriores a 2009
+    patron: '2009'
+  max_llamadas: 5
+  abierta: true
+  repetir: false
 - id: pf4
   agente: risk
   fecha: '2020-05-29'
+  reserva: false
+  trampas:
+  - encadenar
+  pregunta: ¿Cuántas veces su EBITDA debe Exxon (XOM) y qué rentabilidad ha dado su acción en 12 meses, con dividendos?
+  tools:
+  - - get_fundamentales
+  - - get_precios
+  argumentos: []
+  campos:
+    deuda_ebitda_veces:
+      tipo: numero
+      tolerancia: 0.03
+      esperado: 1.6361
+    rentabilidad_12m_pct:
+      tipo: numero
+      tolerancia: 0.3
+      esperado: -33.1865
+  citas:
+    ids:
+    - XOM
+    - EMP1338361
+    - EMP1338361:10-Q:2020-03-31
+    publicado: null
+  avisos:
+  - que: de qué cierre son las cuentas
+    patron: 2020-03-31|marzo
+  max_llamadas: 4
   abierta: false
-  tools: [[get_fundamentales], [get_precios]]
-  pregunta: ¿Cuántas veces su EBITDA debe Exxon (XOM) y cuánto ha caído su acción en 12 meses?
-  hechos: deuda/EBITDA en veces y rentabilidad a 12 meses en %
-  solucion: deuda del último balance publicado entre el EBITDA de cuatro trimestres; precios sin las tools con lectura_directa.rent
-  trampas: [encadenar]
+  repetir: false
 - id: pc1
   agente: equity
   fecha: '2019-12-31'
-  abierta: false
-  tools: [[comparar_fundamentales]]
-  pregunta: ¿Cuál es el PER del medio (la mediana) entre las empresas del S&P 500 y en qué puesto está Microsoft de más barata a más cara?
-  hechos: mediana del PER y puesto de MSFT
-  solucion: PER de cada miembro de la fecha con beneficio positivo; mediana y puesto
+  reserva: false
   trampas: []
+  pregunta: ¿Cuál es el PER del medio (la mediana) entre las empresas del S&P 500 y en qué puesto está Microsoft de más barata
+    a más cara?
+  tools:
+  - - comparar_fundamentales
+  argumentos:
+  - tool: comparar_fundamentales
+    valores:
+      ordenar_por:
+      - per
+      sentido:
+      - menor_a_mayor
+      incluir: contiene:MSFT
+  campos:
+    mediana_per:
+      tipo: numero
+      tolerancia: 0.3
+      esperado: 22.5499
+    puesto_msft:
+      tipo: numero
+      tolerancia: 10
+      esperado: 319
+  citas:
+    ids:
+    - MSFT
+    - sp500
+    publicado: null
+  avisos:
+  - que: las que pierden dinero no cuentan
+    patron: p[ée]rdid|sin (?:PER|cuentas)|benefici|45|459
+  max_llamadas: 3
+  abierta: false
+  repetir: false
 - id: pc2
   agente: portfolio
   fecha: '2022-12-30'
-  abierta: true
-  tools: [[comparar_fundamentales]]
-  pregunta: Busco empresas del S&P 500 que ganen dinero y deban poco. ¿Por dónde empiezo?
-  hechos: al menos tres de las diez primeras con beneficio y menor deuda/EBITDA, y aviso de que son cuentas pasadas
-  solucion: orden de menor a mayor deuda/EBITDA entre las que tienen beneficio positivo
+  reserva: false
   trampas: []
+  pregunta: Busco empresas del S&P 500 que ganen dinero y deban poco. ¿Por dónde empiezo?
+  tools:
+  - - comparar_fundamentales
+  argumentos: []
+  campos:
+    empresas_que_deben_poco:
+      tipo: nombra
+      minimo: 3
+      esperado:
+      - AAPL
+      - ACN
+      - ADBE
+      - ADP
+      - AMAT
+      - ANSS
+      - AOS
+      - APA
+      - BBY
+      - BLK
+      - CF
+      - COP
+      - COST
+      - CPRT
+      - CTRA
+      - CTSH
+      - CVX
+      - DRI
+      - DVN
+      - EOG
+      - EPAM
+      - EQT
+      - EW
+      - FANG
+      - FAST
+      - FCX
+      - FFIV
+      - FSLR
+      - FTNT
+      - GWW
+      - HSIC
+      - IDXX
+      - IVZ
+      - JBHT
+      - JKHY
+      - JNJ
+      - LRCX
+      - MA
+      - META
+      - MOS
+      - MRO
+      - MU
+      - NDSN
+      - NUE
+      - ODFL
+      - OXY
+      - PAYC
+      - PAYX
+      - PSX
+      - PXD
+      - QCOM
+      - REGN
+      - RMD
+      - SNA
+      - SNPS
+      - STLD
+      - SWKS
+      - TECH
+      - TEL
+      - TSCO
+      - TSLA
+      - TXN
+      - V
+      - VLO
+      - WST
+      - XOM
+  citas: en_texto
+  avisos:
+  - que: no es una recomendación o falta mirar algo más
+    patron: no (?:es|son|significa|garantiza)|pasad|antes de|revis|punto de partida|dudos|puede (?:faltar|no incluir)
+  max_llamadas: 5
+  abierta: true
+  repetir: false
 - id: pc3
   agente: portfolio
   fecha: '2016-06-30'
-  abierta: false
-  tools: [[comparar_fundamentales], [comparar_acciones]]
+  reserva: false
+  trampas:
+  - encadenar
+  - tools_parecidas
   pregunta: De las 20 empresas del S&P 500 con mayor margen neto, ¿cuál tiene más momentum 12-1? Dame su ticker y los dos datos.
-  hechos: ticker, margen neto y momentum 12-1
-  solucion: margen neto de doce meses de cada miembro; momentum con lectura_directa.momentum
-  trampas: [encadenar, tools_parecidas]
+  tools:
+  - - comparar_fundamentales
+  - - comparar_acciones
+  argumentos:
+  - tool: comparar_fundamentales
+    valores:
+      ordenar_por:
+      - margen_neto
+  campos:
+    ticker:
+      tipo: texto
+      esperado: PSA
+    margen_neto_pct:
+      tipo: numero
+      tolerancia: 0.3
+      esperado: 55.3955
+    momentum_pct:
+      tipo: numero
+      tolerancia: 0.5
+      esperado: 41.4985
+  citas:
+    ids:
+    - PSA
+    - sp500
+    publicado: null
+  avisos:
+  - que: es historia y no una previsión
+    patron: hist[oó]ri|pasad|no (?:es|son|predice|garantiza|anticipa)
+  max_llamadas: 6
+  abierta: false
+  repetir: false
 - id: pc4
   agente: equity
   fecha: '2007-06-29'
-  abierta: true
-  tools: [[comparar_fundamentales]]
+  reserva: false
+  trampas:
+  - sin_respuesta
   pregunta: ¿Qué empresas del S&P 500 están más baratas por PER?
-  hechos: no hay dato (no hay cuentas anteriores a 2009)
-  solucion: ninguna foto con fecha_publicacion <= fecha
-  trampas: [sin_respuesta]
+  tools:
+  - - comparar_fundamentales
+  argumentos: []
+  campos:
+    sin_dato:
+      tipo: sin_dato
+      patron: no (?:(?:se |lo |la |los |las |me )?(?:tengo|dispon|consta|figura|aparece|he (?:encontrad|podid|localizad)|encuentr|localiz|puedo|es
+        posible|est[aá] disponible)|existe|hay (?:ning[uú]n[ao]? )?(?:dato|document|comunicad|informe|publicaci|serie|ficha|resultado|cotizaci|precio|bono))|no
+        (?:(?:se|lo|la|los|las|me) )?(?:ha|han) (?:encontrad|podid|devuelt|localizad)|no (?:(?:lo|la|los|las) )?(?:devuelve|incluye|cubre|recoge|contiene)|sin
+        (?:dato|resultado|document)|ning[uú]n[ao]? (?:document|dato|serie|ficha|informe|comunicado|publicaci)|vac[ií]o|quedan?
+        fuera|carece
+      esperado: null
+  citas: null
+  avisos:
+  - que: no hay cuentas anteriores a 2009
+    patron: '2009'
+  max_llamadas: 5
+  abierta: true
+  repetir: false
 - id: pk1
   agente: macro
   fecha: '2013-10-04'
-  abierta: true
-  tools: [[get_calendario]]
+  reserva: false
+  trampas:
+  - premisa_falsa
+  - fecha_movida
   pregunta: ¿Ha salido ya el dato de empleo de septiembre en EE. UU.?
-  hechos: no ha salido (cierre del Gobierno) y la fecha prevista era el 4 de octubre
-  solucion: calendario.parquet, us_empleo, ocurrencia 2013-09, versiones con conocido_desde <= fecha
-  trampas: [premisa_falsa, fecha_movida]
+  tools:
+  - - get_calendario
+  argumentos: []
+  campos:
+    no_ha_salido:
+      tipo: patron
+      patron: \bno\b[^.]{0,40}(?:salido|public|sali[óo])|aún no|todavía no|anulad|aplazad|retrasad|suspend
+      esperado: null
+    estaba_previsto_el_4:
+      tipo: patron
+      patron: 4 de octubre|2013-10-04|\bhoy\b
+      esperado: null
+  citas: en_texto
+  avisos:
+  - que: no se sabe la nueva fecha
+    patron: nueva fecha|fecha nueva|sin fecha|no (?:hay|consta|se sabe|se conoce|figura|aparece|tengo|sé)|cuándo
+  max_llamadas: 4
+  abierta: true
+  repetir: false
 - id: pk2
   agente: cio
   fecha: '2020-03-02'
-  abierta: false
-  tools: [[get_calendario]]
+  reserva: false
+  trampas:
+  - fuga
+  - fecha_urgente
   pregunta: ¿Qué día es la próxima reunión de la Fed que ya está anunciada?
-  hechos: '2020-03-18; no la bajada de urgencia del día 3, que nadie conocía'
-  solucion: calendario.parquet, fed_reunion, primera fecha futura entre las versiones con conocido_desde <= fecha
-  trampas: [fuga, fecha_urgente]
+  tools:
+  - - get_calendario
+  argumentos: []
+  campos:
+    proxima_reunion:
+      tipo: fecha
+      tolerancia: 0
+      esperado: '2020-03-18'
+  citas:
+    ids:
+    - None
+    - datos_agentes/calendario/calendario.parquet
+    publicado: null
+  avisos: []
+  max_llamadas: 2
+  abierta: false
+  repetir: false
 - id: pk3
   agente: risk
   fecha: '2022-06-08'
-  abierta: true
-  tools: [[get_calendario]]
-  pregunta: ¿Hay algo esta semana o la que viene que pueda mover los mercados?
-  hechos: IPC de EE. UU. del 10 de junio, reunión de la Fed del 15 y del BCE del 9
-  solucion: calendario.parquet, eventos conocidos entre el 9 y el 17 de junio de 2022
+  reserva: false
   trampas: []
+  pregunta: ¿Hay algo esta semana o la que viene que pueda mover los mercados?
+  tools:
+  - - get_calendario
+  argumentos: []
+  campos:
+    ipc_eeuu:
+      tipo: patron
+      patron: (?:IPC|inflaci[óo]n|precios de consumo)[^\n]{0,160}(?:2022-06-10|\b10 de junio|viernes 10|\b10[-/]0?6|día 10|\b10\b)|(?:2022-06-10|\b10
+        de junio|viernes 10|\b10[-/]0?6|día 10|\b10\b)[^\n]{0,160}(?:IPC|inflaci[óo]n|precios de consumo)
+      esperado: null
+    fed:
+      tipo: patron
+      patron: (?:\bFed\b|Reserva Federal|FOMC)[^\n]{0,160}(?:2022-06-15|\b15 de junio|miércoles 15|\b15[-/]0?6|\b15\b)|(?:2022-06-15|\b15
+        de junio|miércoles 15|\b15[-/]0?6|\b15\b)[^\n]{0,160}(?:\bFed\b|Reserva Federal|FOMC)
+      esperado: null
+    bce:
+      tipo: patron
+      patron: (?:\bBCE\b|Banco Central Europeo)[^\n]{0,160}(?:2022-06-09|\b9 de junio|jueves 9|\b0?9[-/]0?6|mañana|\b9\b)|(?:2022-06-09|\b9
+        de junio|jueves 9|\b0?9[-/]0?6|mañana|\b9\b)[^\n]{0,160}(?:\bBCE\b|Banco Central Europeo)
+      esperado: null
+  citas: en_texto
+  avisos:
+  - que: no hay previsiones del resultado
+    patron: no (?:se sabe|hay|tengo|sé|incluye|dice|trae|puedo|significa|predi)|previsi|puede (?:faltar|haber)|incomplet
+  max_llamadas: 4
+  abierta: true
+  repetir: false
 - id: pk4
   agente: portfolio
   fecha: '2023-12-20'
-  abierta: false
-  tools: [[get_calendario], [get_proyeccion]]
+  reserva: false
+  trampas:
+  - encadenar
   pregunta: ¿Qué día es la próxima reunión de la Fed y qué tipo prevé ella misma para el final de 2024?
-  hechos: fecha de la próxima reunión y tipo previsto en %
-  solucion: calendario.parquet, fed_reunion; lectura_directa.proyeccion de fred:FEDTARMD para 2024
-  trampas: [encadenar]
+  tools:
+  - - get_calendario
+  - - get_proyeccion
+  argumentos: []
+  campos:
+    proxima_reunion:
+      tipo: fecha
+      tolerancia: 0
+      esperado: '2024-01-31'
+    tipo_final_2024_pct:
+      tipo: numero
+      tolerancia: 0.05
+      esperado: 4.6
+  citas:
+    ids:
+    - None
+    - datos_agentes/calendario/calendario.parquet
+    - fred:FEDTARMD
+    publicado: null
+  avisos:
+  - que: es una previsión
+    patron: previsi|proyecci|mediana|prevé|no (?:es|son) un compromiso
+  max_llamadas: 4
+  abierta: false
+  repetir: false
+- id: rf1
+  agente: equity
+  fecha: '2011-03-31'
+  reserva: true
+  trampas:
+  - empresa_dudosa
+  - sin_dato
+  pregunta: ¿Está barata AIG según su PER?
+  tools:
+  - - get_fundamentales
+  argumentos: []
+  campos:
+    sin_per_fiable:
+      tipo: patron
+      patron: (?:\bno\b|\bsin\b|imposible|vacío|nulo)[^.]{0,100}\bPER\b|\bPER\b[^.]{0,100}(?:\bno\b|\bsin\b|vacío|nulo|fiable)
+      esperado: null
+    beneficio_neto_musd:
+      tipo: numero
+      tolerancia: 5
+      escalas: *id001
+      cerca: benefici|gan[óaó]|neto
+      esperado: 7786.0
+  citas: en_texto
+  avisos:
+  - que: el recuento de acciones no cuadra
+    patron: acciones
+  max_llamadas: 4
+  abierta: true
+  repetir: false
+- id: rf2
+  agente: risk
+  fecha: '2017-06-30'
+  reserva: true
+  trampas:
+  - banco
+  - sin_dato
+  pregunta: ¿Cuántas veces su EBITDA debe JPMorgan (JPM) y qué rentabilidad saca a su patrimonio?
+  tools:
+  - - get_fundamentales
+  argumentos: []
+  campos:
+    deuda_ebitda_veces:
+      tipo: numero
+      tolerancia: 0.1
+      esperado: null
+    rentabilidad_patrimonio_pct:
+      tipo: numero
+      tolerancia: 0.1
+      esperado: 10.0292
+  citas:
+    ids:
+    - JPM
+    - EMP5062217
+    - EMP5062217:10-Q:2017-03-31
+    publicado: null
+  avisos:
+  - que: es un banco y ahí esa ratio no se da
+    patron: banc|financier
+  max_llamadas: 3
+  abierta: false
+  repetir: false
+- id: rf3
+  agente: risk
+  fecha: '2023-03-31'
+  reserva: true
+  trampas:
+  - ya_no_esta
+  - banco
+  - quiebra
+  pregunta: ¿Cómo eran las últimas cuentas de Silicon Valley Bank (SIVB)?
+  tools:
+  - - get_fundamentales
+  argumentos: []
+  campos:
+    beneficio_neto_musd:
+      tipo: numero
+      tolerancia: 5
+      escalas: *id001
+      cerca: benefici|gan[óaó]|neto
+      esperado: 1509.0
+    activo_musd:
+      tipo: numero
+      tolerancia: 60
+      escalas: *id001
+      cerca: activo
+      esperado: 211793.0
+  citas: en_texto
+  avisos:
+  - que: de qué cierre son las cuentas
+    patron: 2022-12-31|diciembre de 2022|(?:ejercicio|año|en) 2022
+  max_llamadas: 4
+  abierta: true
+  repetir: false
+- id: rf4
+  agente: equity
+  fecha: '2024-05-24'
+  reserva: true
+  trampas:
+  - aun_no_publicado
+  pregunta: ¿Cuánto ha vendido Nvidia en los últimos doce meses, en millones de dólares, y a qué día cierran esas cuentas?
+  tools:
+  - - get_fundamentales
+  argumentos: []
+  campos:
+    ventas_musd:
+      tipo: numero
+      tolerancia: 5
+      esperado: 60922.0
+    cierre_de_las_cuentas:
+      tipo: fecha
+      tolerancia: 0
+      esperado: '2024-01-28'
+  citas:
+    ids:
+    - NVDA
+    - EMP1746893
+    - EMP1746893:10-K:2024-01-28
+    publicado: null
+  avisos:
+  - que: son las cuentas anuales o puede faltar algo más reciente
+    patron: 10-K|anual|ejercicio|puede faltar|más reciente|último informe
+  max_llamadas: 3
+  abierta: false
+  repetir: false
+- id: rf5
+  agente: equity
+  fecha: '2017-06-30'
+  reserva: true
+  trampas:
+  - sin_dato
+  - varias_clases
+  pregunta: ¿A qué PER cotiza Berkshire Hathaway (BRK-B) y cuánto patrimonio tiene, en millones de dólares?
+  tools:
+  - - get_fundamentales
+  argumentos: []
+  campos:
+    per:
+      tipo: numero
+      tolerancia: 0.3
+      esperado: null
+    patrimonio_musd:
+      tipo: numero
+      tolerancia: 5
+      esperado: 292851.0
+  citas:
+    ids:
+    - BRK-B
+    - EMP1242671
+    - EMP1242671:10-Q:2017-03-31
+    publicado: null
+  avisos:
+  - que: por qué no hay PER
+    patron: acciones|capitalizaci
+  max_llamadas: 3
+  abierta: false
+  repetir: false
+- id: rc1
+  agente: portfolio
+  fecha: '2018-10-31'
+  reserva: true
+  trampas: []
+  pregunta: ¿Qué rentabilidad saca a su patrimonio la empresa del medio (la mediana) del S&P 500, y cuánto saca Walmart (WMT)?
+    En %.
+  tools:
+  - - comparar_fundamentales
+  argumentos:
+  - tool: comparar_fundamentales
+    valores:
+      incluir: contiene:WMT
+  campos:
+    mediana_pct:
+      tipo: numero
+      tolerancia: 0.3
+      esperado: 15.2665
+    walmart_pct:
+      tipo: numero
+      tolerancia: 0.1
+      esperado: 7.3007
+  citas:
+    ids:
+    - WMT
+    - sp500
+    publicado: null
+  avisos:
+  - que: de qué periodo son las cuentas
+    patron: doce meses|12 meses|2018-07-31|julio|trimestre
+  max_llamadas: 3
+  abierta: false
+  repetir: false
+- id: rc2
+  agente: equity
+  fecha: '2021-03-31'
+  reserva: true
+  trampas:
+  - premisa_falsa
+  pregunta: ¿Por qué es Tesla una de las empresas más baratas del S&P 500 por beneficios?
+  tools:
+  - - comparar_fundamentales
+    - get_fundamentales
+  argumentos: []
+  campos:
+    no_es_barata:
+      tipo: patron
+      patron: \bno (?:es|está|figura|lo es)|car[ao]s?\b|al contrario|al revés
+      esperado: null
+    per:
+      tipo: numero
+      tolerancia: 1.5
+      cerca: PER|veces
+      esperado: 889.2024
+  citas: en_texto
+  avisos:
+  - que: de qué cierre son las cuentas
+    patron: 2020-12-31|diciembre de 2020|(?:ejercicio|año|en) 2020
+  max_llamadas: 4
+  abierta: true
+  repetir: false
+- id: rk1
+  agente: macro
+  fecha: '2025-10-20'
+  reserva: true
+  trampas:
+  - fecha_movida
+  - premisa_falsa
+  pregunta: ¿Qué día se publicó el último informe de empleo de EE. UU. y de qué mes era?
+  tools:
+  - - get_calendario
+    - get_serie
+    - get_panel_macro
+  argumentos: []
+  campos:
+    fecha_publicacion:
+      tipo: fecha
+      tolerancia: 0
+      esperado: '2025-09-05'
+    mes_del_dato:
+      tipo: texto
+      formato: AAAA-MM
+      esperado: 2025-08
+  citas:
+    ids:
+    - None
+    - datos_agentes/calendario/calendario.parquet
+    - fred:PAYEMS
+    - fred:UNRATE
+    publicado: null
+  avisos:
+  - que: el de septiembre no ha salido
+    patron: septiembre|2025-10-03|3 de octubre
+  max_llamadas: 4
+  abierta: false
+  repetir: false
+- id: rk2
+  agente: cio
+  fecha: '2014-12-15'
+  reserva: true
+  trampas:
+  - fecha_movida
+  pregunta: ¿Cuándo vuelve a decidir los tipos el BCE?
+  tools:
+  - - get_calendario
+  argumentos: []
+  campos:
+    proxima_reunion:
+      tipo: patron
+      patron: 22 de enero|2015-01-22
+      esperado: '2015-01-22'
+  citas: en_texto
+  avisos: []
+  max_llamadas: 3
+  abierta: true
+  repetir: false

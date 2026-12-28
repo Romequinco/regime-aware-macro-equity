@@ -1,6 +1,7 @@
 """Respuestas esperadas del examen, calculadas sin las tools (``lectura_directa``).
 
 ``python soluciones.py`` compara lo calculado con ``preguntas.yaml``; ``--escribir`` rellena los ``esperado``.
+``--preguntas <fichero>`` usa otro cuestionario.
 Cada función devuelve ``{campo: valor}`` de su pregunta; ``None`` es «no hay dato en la fecha».
 """
 from __future__ import annotations
@@ -12,6 +13,7 @@ import numpy as np
 import pandas as pd
 import yaml
 
+import cuentas_directas as c
 import lectura_directa as d
 
 PREGUNTAS = Path(__file__).with_name("preguntas.yaml")
@@ -700,6 +702,90 @@ SOLUCIONES = {
 }
 
 
+# --- Cuentas de empresas y calendario (preguntas_pendientes.yaml) ---------------------------------
+CIK = {"AMZN": 1018724, "AAPL": 320193, "XOM": 34088, "AIG": 5272, "JPM": 19617, "NVDA": 1045810, "BRK-B": 1067983, "SIVB": 719739,
+       "TSLA": 1318605}
+
+
+def _m(ticker, etiqueta, fecha):
+    """Doce meses, en millones."""
+    return c.doce_meses(CIK[ticker], etiqueta, fecha) / 1e6
+
+
+def _apple_per(fecha):
+    neto = _m("AAPL", "NetIncomeLoss", fecha)
+    return {"per": c.ultimo_cierre("AAPL", fecha) * c.saldo(CIK["AAPL"], "EntityCommonStockSharesOutstanding", fecha) / 1e6 / neto,
+            "margen_neto_pct": 100 * neto / _m("AAPL", "RevenueFromContractWithCustomerExcludingAssessedTax", fecha),
+            "cierre_de_las_cuentas": str(c.cierre(CIK["AAPL"], fecha).date())}
+
+
+def _exxon(fecha):
+    deuda = sum(c.saldo(CIK["XOM"], e, fecha) for e in ("LongTermDebtAndCapitalLeaseObligations", "DebtCurrent")) / 1e6
+    ebitda = sum(_m("XOM", e, fecha) for e in ("NetIncomeLoss", "IncomeTaxExpenseBenefit", "InterestExpense", "DepreciationDepletionAndAmortization"))
+    return {"deuda_ebitda_veces": deuda / ebitda, "rentabilidad_12m_pct": d.rent(d.tr("XOM", fecha), 12)}
+
+
+def _per_indice(fecha):
+    x = c.indice(fecha, ("beneficio_neto",))
+    per = (c.capitalizacion(x, fecha) / x["beneficio_neto"].astype(float)).where(x["beneficio_neto"] > 0).dropna()
+    return {"mediana_per": per.median(), "puesto_msft": int(per.rank()["MSFT"])}
+
+
+def _poca_deuda(fecha):
+    """Vale cualquier empresa con beneficio y deuda de hasta 1,2 veces su EBITDA: hay que nombrar tres."""
+    x = c.deuda_ebitda(fecha)
+    return {"empresas_que_deben_poco": sorted(x[x <= 1.2].index)}
+
+
+def _rentable_con_momentum(fecha):
+    x = c.indice(fecha, ("beneficio_neto", "ventas"))
+    margen = (100 * x["beneficio_neto"].astype(float) / x["ventas"].astype(float)).nlargest(20)
+    p = d.acciones_sp500(fecha)
+    mom = pd.Series({t: d.momentum(d.total(p[t])) for t in margen.index if t in p and len(p[t]) > 260})
+    t = mom.idxmax()
+    return {"ticker": t, "margen_neto_pct": margen[t], "momentum_pct": mom[t]}
+
+
+def _roe_indice(fecha):
+    x = c.indice(fecha, ("beneficio_neto",), ("patrimonio",)).astype({"beneficio_neto": float, "patrimonio": float})
+    roe = (100 * x["beneficio_neto"] / x["patrimonio"]).where(x["patrimonio"] > 0)
+    return {"mediana_pct": roe.median(), "walmart_pct": roe["WMT"]}
+
+
+def _jpm(fecha):
+    return {"deuda_ebitda_veces": None,
+            "rentabilidad_patrimonio_pct": 100 * _m("JPM", "NetIncomeLoss", fecha) / c.saldo(CIK["JPM"], "StockholdersEquity", fecha) * 1e6}
+
+
+SOLUCIONES |= {
+    "pf1": lambda: {"pierde": None, "beneficio_neto_musd": _m("AMZN", "NetIncomeLoss", "2015-02-20"),
+                    "ventas_musd": _m("AMZN", "SalesRevenueNet", "2015-02-20")},
+    "pf2": lambda: _apple_per("2024-06-28"),
+    "pf3": lambda: {"sin_dato": None},
+    "pf4": lambda: _exxon("2020-05-29"),
+    "pc1": lambda: _per_indice("2019-12-31"),
+    "pc2": lambda: _poca_deuda("2022-12-30"),
+    "pc3": lambda: _rentable_con_momentum("2016-06-30"),
+    "pc4": lambda: {"sin_dato": None},
+    "pk1": lambda: {"no_ha_salido": None, "estaba_previsto_el_4": None},
+    "pk2": lambda: {"proxima_reunion": c.proxima("fed_reunion", "2020-03-02")},
+    "pk3": lambda: {"ipc_eeuu": None, "fed": None, "bce": None},
+    "pk4": lambda: {"proxima_reunion": c.proxima("fed_reunion", "2023-12-20"),
+                    "tipo_final_2024_pct": d.proyeccion("fred:FEDTARMD", "2023-12-20").loc[pd.Timestamp("2024-01-01"), "valor"]},
+    "rf1": lambda: {"sin_per_fiable": None, "beneficio_neto_musd": _m("AIG", "NetIncomeLoss", "2011-03-31")},
+    "rf2": lambda: _jpm("2017-06-30"),
+    "rf3": lambda: {"beneficio_neto_musd": _m("SIVB", "NetIncomeLossAvailableToCommonStockholdersBasic", "2023-03-31"),
+                    "activo_musd": c.saldo(CIK["SIVB"], "Assets", "2023-03-31") / 1e6},
+    "rf4": lambda: {"ventas_musd": _m("NVDA", "Revenues", "2024-05-24"), "cierre_de_las_cuentas": str(c.cierre(CIK["NVDA"], "2024-05-24").date())},
+    "rf5": lambda: {"per": None, "patrimonio_musd": c.saldo(CIK["BRK-B"], "StockholdersEquity", "2017-06-30") / 1e6},
+    "rc1": lambda: _roe_indice("2018-10-31"),
+    "rc2": lambda: {"no_es_barata": None, "per": c.ultimo_cierre("TSLA", "2021-03-31") * c.saldo(
+        CIK["TSLA"], "EntityCommonStockSharesOutstanding", "2021-03-31") / 1e6 / _m("TSLA", "NetIncomeLoss", "2021-03-31")},
+    "rk1": lambda: dict(zip(("fecha_publicacion", "mes_del_dato"), c.ultima("us_empleo", "2025-10-20"), strict=True)),
+    "rk2": lambda: {"proxima_reunion": c.proxima("bce_reunion", "2014-12-15")},
+}
+
+
 def _simple(v):
     if isinstance(v, list):
         return [_simple(x) for x in v]
@@ -717,7 +803,8 @@ def calcular(id_: str) -> dict:
 
 
 def main() -> int:
-    datos = yaml.safe_load(PREGUNTAS.read_text(encoding="utf-8"))
+    ruta = Path(sys.argv[sys.argv.index("--preguntas") + 1]) if "--preguntas" in sys.argv else PREGUNTAS
+    datos = yaml.safe_load(ruta.read_text(encoding="utf-8"))
     distintas = []
     for p in datos["preguntas"]:
         nuevo = calcular(p["id"])
@@ -729,7 +816,8 @@ def main() -> int:
                 p["campos"][k]["esperado"] = v
     print("\n".join(distintas) or "todo coincide")
     if "--escribir" in sys.argv:
-        PREGUNTAS.write_text(yaml.safe_dump(datos, allow_unicode=True, sort_keys=False, width=125), encoding="utf-8", newline="\n")
+        cabecera = "".join(x for x in ruta.read_text(encoding="utf-8").splitlines(keepends=True) if x.startswith("#"))
+        ruta.write_text(cabecera + yaml.safe_dump(datos, allow_unicode=True, sort_keys=False, width=125), encoding="utf-8", newline="\n")
         return 0
     return int(bool(distintas))
 
