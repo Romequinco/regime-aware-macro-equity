@@ -189,8 +189,6 @@ def comprobar_entorno(sin_nube: bool = False) -> int:
         malos.append("falta FRED_API_KEY (.env)")
     else:
         malos.append(_intentar("FRED", _probar_fred))
-    if not env("SEC_EDGAR_USER_AGENT"):
-        print("  aviso: sin SEC_EDGAR_USER_AGENT; se usa el identificador genérico")
     malos.append(_intentar("Bund (Bundesbank)", _probar_bund))
     if not sin_nube:
         problema = _intentar("AWS", _probar_aws)
