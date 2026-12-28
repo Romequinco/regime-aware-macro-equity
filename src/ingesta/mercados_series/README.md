@@ -409,7 +409,7 @@ la aplican. Recuentos en `solo_anadir` del resumen de la orden.
 
 | cargador | qué aporta | estado |
 |---|---|---|
-| [`fuentes.alfred`](fuentes/alfred.py) | vintages exactos de ALFRED de las 162 series `vintage_exacto`, las 161 del bloque 3 y `fred:AAA` (empleo, precios, PIB, crédito, encuestas, índices de estrés y de recesión...) | hecho (bloque 3); ficha `alfred_vintages` |
+| [`fuentes.alfred`](fuentes/alfred.py) | vintages exactos de ALFRED de las 163 series `vintage_exacto`: las 161 del bloque 3, `fred:AAA` y `fred:IRLTLT01AUM156N` (empleo, precios, PIB, crédito, encuestas, índices de estrés y de recesión...) | hecho (bloque 3); ficha `alfred_vintages` |
 | [`fuentes.fred`](fuentes/fred.py) | FRED como fuente viva: las 80 series de FRED que no van por ALFRED (H.15, H.10, Moody's, NY Fed, Cboe en FRED, OAS de ICE BofA...), con su regla y las excepciones medidas; descarga incremental | hecho (bloque 3); fichas `fred_alfred`, `ice_bofa_oas` |
 | [`fuentes.academicos`](fuentes/academicos.py) | Ken French, Shiller (CAPE, tipo largo, P, D, E, CPI) y Goyal-Welch con vintage por edición (`AAAA-MM`); OFR FSI con la última edición | hecho; fichas `ken_french`, `shiller`, `goyal_welch`, `ofr_fsi`, `jst_macrohistory` |
 | [`fuentes.fase1`](fuentes/fase1.py) | `data/raw` de la Fase 1: solo lo que no está en FRED (índices de yfinance, datahub) y respaldo de FRED si no trae filas | hecho; ficha `fase1_raw` |
