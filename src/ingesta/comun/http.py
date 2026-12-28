@@ -23,6 +23,9 @@ from urllib3.util import parse_url
 from ingesta.comun.rutas import env
 
 UA_DEFECTO = "TFM-MIAX-regimenes (investigacion academica)"
+# Única excepción a «403 en robots.txt = todo prohibido»: la API Valet del Banco de Canadá, pública y pensada para que la
+# usen programas. Autorizada el 2026-12-28. Si algún día su robots.txt se puede leer y la prohíbe, se respeta.
+API_CON_ROBOTS_403 = ("https://www.bankofcanada.ca/valet/",)
 _ultimo: dict[str, float] = {}
 _CLAVE = re.compile(r"((?:api_key|apikey|api-key|key|token)=)[^&\s'\"]+", re.IGNORECASE)
 
@@ -112,4 +115,7 @@ def _robots(base: str) -> urllib.robotparser.RobotFileParser:
 def robots_permite(url: str) -> bool:
     """True si robots.txt del host permite rastrear ``url`` con nuestro User-Agent."""
     p = urlparse(url)
-    return _robots(f"{p.scheme}://{p.netloc}").can_fetch(user_agent(url), url)
+    rp = _robots(f"{p.scheme}://{p.netloc}")
+    if rp.disallow_all and url.startswith(API_CON_ROBOTS_403):
+        return True
+    return rp.can_fetch(user_agent(url), url)

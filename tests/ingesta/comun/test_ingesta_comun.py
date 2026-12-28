@@ -97,6 +97,21 @@ def test_el_contacto_no_sigue_una_redireccion(enviado):
     assert [ua for _, ua in salidas] == [CONTACTO, http.UA_DEFECTO]
 
 
+def test_robots_403_solo_se_exceptua_la_api_del_banco_de_canada(monkeypatch):
+    estado, texto = [403], [""]
+    monkeypatch.setattr(http, "_pedir", lambda *_a, **_k: type("R", (), {"status_code": estado[0], "text": texto[0]})())
+    http._robots.cache_clear()
+    valet = "https://www.bankofcanada.ca/valet/observations/V39079/json"
+    assert http.robots_permite(valet)
+    for otra in ("https://www.bankofcanada.ca/rates/", "https://www.bankofcanada.ca/valetudo", "https://www.rba.gov.au/valet/",
+                 "https://www.bankofcanada.ca.ejemplo.com/valet/x", "http://www.bankofcanada.ca/valet/x"):
+        assert not http.robots_permite(otra), otra
+    http._robots.cache_clear()
+    estado[0], texto[0] = 200, "User-agent: *\nDisallow: /valet/"          # si se lee y lo prohíbe, se respeta
+    assert not http.robots_permite(valet)
+    http._robots.cache_clear()
+
+
 def test_una_cabecera_propia_se_respeta(enviado):
     salidas, saltos = enviado
     saltos["https://a.com/1"] = "https://b.com/2"
