@@ -68,6 +68,7 @@ dato suelto o su historia. `buscar_series` va antes si no sabes el id o el ticke
 | Una divisa: `get_divisas` o `get_precios` | `get_divisas`: fixing oficial y sentido claro. `get_precios` solo si hace falta el precio de mercado |
 | Percentil o cambio anual: `calcular_serie` o `get_serie` | `get_serie` ya los da. `calcular_serie` para otra ventana, otra cuenta o dos series |
 | Riesgo: `get_riesgo` o `simular_cartera` | La primera para activos sueltos; la segunda para una cartera con pesos |
+| Acciones: `comparar_acciones` o `get_momentum` | La primera ordena todo el S&P 500 de ese día; la segunda, sectores, países o tu lista |
 | Pasado: `comparar_episodios` o `get_regimen` | La primera busca meses parecidos; la segunda dice el estado actual |
 
 ### Lo que comparten las tools de foto y cálculo
@@ -81,8 +82,8 @@ dato suelto o su historia. `buscar_series` va antes si no sabes el id o el ticke
   días comunes.
 - **Rentabilidad.** Las de `mercado.py` dicen siempre cuál usan: `total` (con dividendos), `precio` o `nivel` (el VIX o un
   tipo de interés no son activos).
-- **Tiempo.** Casi todas tardan menos de 2 s con los datos ya cargados. `get_amplitud` lee cientos de tickers y puede
-  tardar unos 10 s.
+- **Tiempo.** Casi todas tardan menos de 2 s con los datos ya cargados. `get_amplitud` y `comparar_acciones` leen
+  cientos de tickers y pueden tardar unos 10 s.
 
 ### Detalle de las tools de lectura
 

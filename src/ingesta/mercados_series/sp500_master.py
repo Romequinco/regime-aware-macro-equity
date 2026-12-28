@@ -1,6 +1,6 @@
 """S&P 500 histórico con precios de todos sus miembros (1990-2026): la fuente principal de las acciones del índice.
 
-El fichero de origen (cedido por un profesor del máster) está en ``data/sp500/``, partido por años, y las tablas ya
+El fichero de origen (de un profesor del máster) está en ``data/sp500/``, partido por años, y las tablas ya
 hechas, en S3 (``sp500_nube``). Quedan en ``<corpus>/sp500_master/``. Sin ellas, las tools usan la composición de
 fja05680 y los precios de Yahoo, y lo avisan.
 

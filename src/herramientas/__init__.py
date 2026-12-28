@@ -11,17 +11,17 @@ fecha de la decisión del sistema, no del LLM.
 - ``series``    ``get_serie``, ``get_precios``, ``get_proyeccion`` y ``buscar_series`` (Fase 2, Tema 1): resumen
   más las últimas N filas, nunca la ventana entera.
 - ``macro`` y ``macro_calculo``  8 tools numéricas de macro (Fase 2, Tema 1).
-- ``mercado``   7 tools de mercado y cartera (Fase 2, Tema 1).
+- ``mercado``   8 tools de mercado y cartera (Fase 2, Tema 1).
 - ``publicaciones``  ``buscar_publicaciones`` (Fase 2, Tema 2): fichas y pasajes opcionales.
 
-Las 21 tools, por uso (qué devuelve cada una, qué agentes la tienen y cuál elegir, en ``README.md``):
+Las 22 tools, por uso (qué devuelve cada una, qué agentes la tienen y cuál elegir, en ``README.md``):
 
 - **Buscar y leer un dato:** ``buscar_series``, ``get_serie``, ``get_precios``, ``get_proyeccion``,
   ``buscar_publicaciones``.
 - **Foto de la situación:** ``get_regimen``, ``get_panel_macro``, ``get_curva_tipos``, ``get_condiciones_financieras``,
   ``get_volatilidad``, ``get_divisas``, ``get_resumen_mercado``, ``get_constituyentes``, ``get_amplitud``.
 - **Cálculo y comparación:** ``calcular_serie``, ``get_revisiones``, ``comparar_episodios``, ``get_riesgo``,
-  ``get_correlaciones``, ``get_momentum``, ``simular_cartera``.
+  ``get_correlaciones``, ``get_momentum``, ``comparar_acciones``, ``simular_cartera``.
 
 Uso::
 
@@ -34,7 +34,7 @@ Uso::
 """
 
 from herramientas import macro, macro_calculo  # noqa: F401  (registran las 8 tools numéricas de macro)
-from herramientas import mercado  # noqa: F401  (registra las 7 tools de mercado y cartera)
+from herramientas import mercado  # noqa: F401  (registra las 8 tools de mercado y cartera)
 from herramientas import publicaciones  # noqa: F401  (registra buscar_publicaciones)
 from herramientas import regimen  # noqa: F401  (registra get_regimen en el catálogo)
 from herramientas import series  # noqa: F401  (registra get_serie, get_precios, get_proyeccion y buscar_series)
