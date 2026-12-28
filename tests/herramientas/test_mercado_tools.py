@@ -637,3 +637,41 @@ def test_datos_ajuste_por_splits_solo_con_lo_visible() -> None:
     a = timegate.cierres_a_fecha(d, f).close_aj_splits
     b = timegate.ajustar_a_fecha(almacen.leer_precios("AAPL", curada=True), f, avisar=False)["close_aj_splits"].to_numpy()
     assert np.allclose(a, b[-len(a):], rtol=1e-12) and d["fecha_publicacion"].max() <= pd.Timestamp(f)
+
+
+@pytest.mark.datos
+@sin_corpus
+@pytest.mark.parametrize("indice", list(m.INDICES))
+def test_datos_todos_los_indices_responden(indice: str) -> None:
+    """Las dos tools con ``indice``, en 11 fechas: antes de la foto no hay composición; desde ella, hay cifras."""
+    for dia in ("1995-06-15", "2003-03-12", "2008-10-10", "2012-06-29", "2020-03-16", "2024-07-03", "2026-10-12",
+                "2026-10-13", "2026-10-20", "2026-11-06", "2026-11-13"):
+        fecha = date.fromisoformat(dia)
+        c, a = (invocar(t, {"indice": indice}, fecha=fecha) for t in ("get_constituyentes", "get_amplitud"))
+        assert a.encontrado == c.encontrado == (indice == "sp500" or fecha >= date(2026, 10, 13)), dia
+        if a.encontrado:
+            assert a.cobertura.miembros == c.n_miembros and a.cobertura.pct_con_precio >= 90, dia
+            assert None not in (a.pct_sobre_media_200, a.pct_sobre_media_50, a.pct_suben_dia) and a.ultima_sesion <= fecha
+        else:
+            assert a.avisos and a.pct_sobre_media_200 is None
+
+
+@pytest.mark.datos
+@sin_corpus
+@pytest.mark.parametrize("indice", ["dax", "cac40", "ibex35"])
+def test_datos_amplitud_de_otro_indice_frente_a_calculo_aparte(indice: str) -> None:
+    fecha = date(2026, 11, 13)
+    encima, suben = [], []
+    for t in invocar("get_constituyentes", {"indice": indice}, fecha=fecha).miembros:
+        c = _crudo_precio(t, fecha)
+        encima += [c.iloc[-1] > c[-200:].mean()] if len(c) >= 200 else []
+        suben.append(c.iloc[-1] > c.iloc[-2])
+    s = invocar("get_amplitud", {"indice": indice}, fecha=fecha)
+    assert (s.pct_sobre_media_200, s.pct_suben_dia) == (round(100 * np.mean(encima), 1), round(100 * np.mean(suben), 1))
+
+
+def _crudo_precio(ticker: str, fecha: date) -> pd.Series:
+    """Cierres ajustados solo por splits, con pandas y directo del fichero."""
+    d = pd.read_parquet(almacen.ruta_precios("yahoo", ticker, curada=True)).sort_values("sesion")
+    d = d[(d["fecha_publicacion"] <= pd.Timestamp(fecha)) & (d["close"] > 0)]
+    return d["close"] * d["split"].cumprod()

@@ -1164,7 +1164,7 @@ def get_amplitud(entrada: EntradaAmplitud, fecha: date) -> SalidaAmplitud:
 Medida = Literal["momentum_12_1", "rentabilidad_12m", "rentabilidad_6m", "rentabilidad_3m", "rentabilidad_1m",
                  "volatilidad_12m", "caida_desde_maximo_12m", "distancia_media_200", "efectivo_diario_musd"]
 MEDIDAS: tuple[str, ...] = Medida.__args__
-SESIONES_EFECTIVO = 63      # tres meses
+SESIONES_EFECTIVO_3M = 63      # ``efectivo_diario_musd``
 MIN_OBS_VOL_ANUAL = 200
 
 
@@ -1241,7 +1241,7 @@ def _medidas_accion(aj: CierresAjustados) -> dict[str, float | None]:
     ultimo, anio = float(v[-1]), v[max(int(dias.searchsorted(_hace_meses(fin, 12), side="right")) - 1, 0):]
     r = np.diff(np.log(anio))
     # el volumen as-traded va con el cierre as-traded
-    efectivo = _mediana((aj.close * aj.volume)[-SESIONES_EFECTIVO:])
+    efectivo = _mediana((aj.close * aj.volume)[-SESIONES_EFECTIVO_3M:])
     return {
         "momentum_12_1": rent(pos[12], pos[1]), **{f"rentabilidad_{m}m": rent(i, -1) for m, i in pos.items()},
         "volatilidad_12m": 100.0 * float(np.std(r, ddof=1)) * math.sqrt(SESIONES_ANIO)
@@ -1324,9 +1324,9 @@ _CLASES_NO_INVERTIBLES = ("indice", "volatilidad", "divisa", "futuro")
 _CLASE_COSTE = {"accion": "EQUITY", "etf": "ETF", "etp": "ETF_UCITS", "fondo": "MUTUALFUND", "cripto": "CRYPTO"}
 _MERCADOS_EEUU = ("ARCX", "XNAS", "XNYS", "BATS", "NAV_US")
 _MESES_ANCLA = ("JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC")
-EFECTIVO_MINIMO_OPERAR = 100_000.0   # USD al día: mediana de las últimas ``SESIONES_EFECTIVO`` sesiones
+EFECTIVO_MINIMO_OPERAR = 100_000.0   # USD al día: mediana de las últimas ``SESIONES_OPERABLE`` sesiones
 CIERRE_MINIMO_OPERAR = 1.0            # USD, el que se vio en pantalla
-SESIONES_EFECTIVO = 21
+SESIONES_OPERABLE = 21                # un mes
 AVISO_HISTORIA = ("es historia hasta la fecha de consulta, no una predicción: que una cartera fuera bien no dice que "
                   "vaya a ir bien, y elegir los pesos mirando estos resultados los hace parecer mejores")
 
@@ -1456,7 +1456,7 @@ def _por_anio(curva: pd.Series) -> dict[int, float]:
 def _no_operable(d: pd.DataFrame, fecha: pd.Timestamp) -> bool:
     """¿Una acción de EE. UU. no se podía comprar a su precio con lo sabido en ``fecha``? De céntimos, casi sin
     negociarse o suspendida (más de dos días hábiles sin sesión)."""
-    v = d[d["fecha_publicacion"] <= fecha].tail(SESIONES_EFECTIVO)
+    v = d[d["fecha_publicacion"] <= fecha].tail(SESIONES_OPERABLE)
     if v.empty:
         return True
     return bool(v["close"].iloc[-1] < CIERRE_MINIMO_OPERAR or (v["close"] * v["volume"]).median() < EFECTIVO_MINIMO_OPERAR

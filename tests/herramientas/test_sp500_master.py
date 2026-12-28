@@ -19,7 +19,7 @@ import pytest
 
 from herramientas import invocar
 from herramientas import mercado as m
-from ingesta.mercados_series import almacen, contrato, estado_3b, nube, supervivencia, visibilidad
+from ingesta.mercados_series import almacen, contrato, estado_3b, nube, supervivencia, timegate, visibilidad
 from ingesta.mercados_series import sp500_master as sp
 from ingesta.mercados_series import sp500_nube
 
@@ -467,6 +467,37 @@ def test_comparar_filtros_e_incluidos(igual) -> None:
     nada = invocar("comparar_acciones", {"efectivo_min_musd": 1e9}, fecha=F)
     assert nada.acciones == [] and "ninguna acción cumple" in nada.avisos[0]
     assert not invocar("comparar_acciones", {}, fecha=date(1980, 1, 2)).encontrado
+
+
+def test_efectivo_diario_es_la_mediana_de_tres_meses() -> None:
+    """63 sesiones, como dice la descripción: la constante del simulador (un mes) la pisaba."""
+    n = 300
+    efectivo = np.r_[np.full(n - 63, 9e6), np.full(43, 2e6), np.full(20, 7e6)]   # un mes: 7; tres meses: 2
+    uno, dias = np.ones(n), pd.bdate_range("2024-01-01", periods=n).to_numpy()
+    aj = timegate.CierresAjustados(sesion=dias, fecha_publicacion=dias, close=uno, volume=efectivo, close_aj_splits=uno,
+                                   close_aj_total=uno, open_aj_total=None, avisos=[])
+    assert m._medidas_accion(aj)["efectivo_diario_musd"] == 2.0
+    assert "3 meses" in m.FilaAccion.model_fields["efectivo_diario_musd"].description
+
+
+def test_amplitud_de_otro_indice_con_la_fuente_local_del_sp500(igual, monkeypatch, tmp_path) -> None:
+    """Ninguno de sus miembros está en las tablas del S&P 500: antes, error interno de pyarrow por la lista vacía."""
+    assert sp.leer_ventana([], F, 90) == {}
+    shutil.copytree(igual, tmp_path / "c")
+    _apuntar(monkeypatch, tmp_path / "c")
+    base = tmp_path / "c" / almacen.TEMA
+    yahoo = base / almacen.CARPETA_PRECIOS_CURADOS / "yahoo"
+    pd.read_parquet(yahoo / "AAA.parquet").assign(ticker="ADS.DE", mercado="XETR", divisa="EUR").to_parquet(
+        yahoo / "ADS.DE.parquet", index=False)
+    monkeypatch.setattr(m, "_fichas", lambda t: {})
+    for tickers, con in ((["ADS.DE", "NOHAY.DE"], 1), (["NOHAY.DE"], 0)):
+        pd.DataFrame({"indice": "dax", "ticker": tickers, "nombre": "x", "foto_actual": True, "fecha_foto": T("2025-10-01"),
+                      "fecha_publicacion": T("2025-10-01")}).to_parquet(base / "constituyentes" / "dax.parquet", index=False)
+        s = invocar("get_amplitud", {"indice": "dax"}, fecha=F)
+        assert s.encontrado and (s.cobertura.miembros, s.cobertura.con_precio) == (len(tickers), con)
+        assert (s.pct_sobre_media_200 is not None) == bool(con) and any("única foto" in a for a in s.avisos)
+    antes = invocar("get_amplitud", {"indice": "dax"}, fecha=date(2025, 9, 30))
+    assert not antes.encontrado and "sin composición visible" in antes.avisos[0]
 
 
 # --- Nada delata quién sobrevivió ----------------------------------------------------------------
