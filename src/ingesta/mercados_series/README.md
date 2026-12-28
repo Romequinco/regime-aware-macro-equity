@@ -141,7 +141,7 @@ legal hoy; las que dependen de una decisión posterior lo dicen.
 | # | Limitación | Qué supone | Medida | Dónde lo ve el agente |
 |---|---|---|---|---|
 | L1 | **Precios solo de Yahoo** (F3; sin EODHD, Tiingo ni WRDS) | Términos de uso personal y `robots.txt` restrictivo: los datos solo están en el PC y en el bucket privado del equipo. As-traded reconstruido (se deshace el ajuste por split de yfinance) | Todos los tickers menos los 2 de Coinbase | `licencia` del catálogo |
-| L2 | **Sesgo de supervivencia del S&P 500** (sin WRDS/CRSP) | Faltan precios de muchas empresas que salieron del índice: una cartera de acciones rinde de más | Cobertura media del 67,4 % de los días-miembro (38 % en 1996); la equiponderada de supervivientes rinde 5,6 p. p./año más que la de miembros con precio (`tablas/sp500_sesgo_supervivencia.csv`, P05). Es una cota inferior | Regla: la cartera principal usa índices y ETF; las acciones, solo en una prueba aparte (`supervivencia.miembros_con_precio`) |
+| L2 | **Sesgo de supervivencia del S&P 500**: resuelto dentro del índice desde el 2026-12-27 con el [S&P 500 histórico](#sp-500-histórico) | Hay precio de casi todos los miembros de cada fecha. Fuera del S&P 500 sigue el sesgo, y elegir acciones sabiendo cómo acabaron también lo crea | Cobertura del 99,98 % de los días-miembro (con Yahoo, 67,4 %); usar los miembros de hoy infla la rentabilidad 7,3 p. p./año (`tablas/sp500_sesgo_supervivencia.csv`, P05; la medida anterior, 5,6, en `…_yahoo.csv`) | Aviso «FUENTE DE RESERVA» si faltan las tablas |
 | L3 | **S&P 500 sin cambios tras el 2026-08-18** (P27) | KVUE, WBD y PSKY siguen como miembros abiertos | 5 cambios listados en `estado_3b.CAMBIOS_SP500_POSTERIORES` | — |
 | L4 | **Fuera de EE. UU., solo la composición de hoy** de 10 índices (sin Nikkei 225 ni Ibovespa) | Sesgo de supervivencia total en las acciones no estadounidenses | 633 acciones; la pertenencia solo cuenta desde la foto (2026-10-13) | `buscar_series` no las da por «componente del …» antes de esa fecha |
 | L5 | **UCITS con la historia recortada** | Las réplicas europeas empiezan tarde | 45 UCITS: empiezan entre 2008 y 2019 (mediana, 2014); a 16 les falta historia desde su lanzamiento | `avisos` («historia recortada») |
@@ -915,19 +915,63 @@ sesiones de NYSE: de 759 tramos salidos, 300 tienen fichero pero solo 166 tienen
 completos) y 134 solo fuera (ticker reutilizado); la fracción media de sesiones cubiertas va de 0,07 (salidas de
 1996-1999) a 0,45 (2020-2026). Los tramos con sospecha de otra empresa con el mismo ticker (precio que empieza más de
 31 días tras el alta, mediana del cierre < 1 USD o del efectivo diario < 1 M USD, sufijo Q) salen de la estimación:
-entran 144 salidos y 496 actuales. **La cifra vigente del sesgo es 5,6 p. p. al año** (L2, regla de abajo), medida con los
-precios curados. La primera medición, con los precios sin curar, dio 7,3 (IC 95 % 5,7–8,8; 1996-02 a 2026-06) y queda
-en la ficha `supervivencia`. Las dos son cotas inferiores: los salidos sin precio en Yahoo siguen fuera
-(`tablas/supervivencia_cobertura.csv`). Corrección completa: CRSP vía WRDS (pendiente de la
-licencia de MIAX); alternativa: Tiingo (exige cuenta propia; sin probar). Comando: `python -m
+entran 144 salidos y 496 actuales. **La cifra vigente del sesgo es 7,3 p. p. al año** (L2), medida con el
+[S&P 500 histórico](#sp-500-histórico); con los precios curados de Yahoo daba 5,6. La primera medición, con los precios sin curar, dio 7,3 (IC 95 % 5,7–8,8; 1996-02 a 2026-06) y queda
+en la ficha `supervivencia`. Las dos medidas con Yahoo son cotas inferiores: los salidos sin precio siguen fuera
+(`tablas/supervivencia_cobertura.csv`). Comando: `python -m
 ingesta.mercados_series.supervivencia medir`. Es una medición: no añade series, publicadores ni mercados ni escribe en
 el almacén.
 
-**Regla fija (saneado P05, 2026-11-21):** en cada fecha solo entran los miembros point-in-time con precio curado
+**Regla fija (saneado P05, 2026-11-21):** en cada fecha solo entran los miembros point-in-time con precio
 visible, con un aviso con los que faltan (`supervivencia.miembros_con_precio`); la cartera principal se hace con
-índices y ETF y las acciones solo como prueba aparte, con el sesgo medido con los precios curados por año
+índices y ETF y las acciones solo como prueba aparte, con el sesgo medido por año
 (`python -m ingesta.mercados_series.supervivencia sesgo-curada` → `tablas/sp500_sesgo_supervivencia.csv`: cobertura
 por año y cartera equiponderada de los miembros con precio frente al ^GSPC y al SPY, solo % y recuentos).
+
+## S&P 500 histórico
+
+**La fuente principal de las acciones del S&P 500.** Composición diaria (1990-01-02 a 2026-01-30) y precios de todos los
+miembros, también de los que quebraron o fueron comprados. El fichero viene de un profesor del máster. **Pendiente:**
+tener el permiso por escrito y saber el proveedor, para citarlo. Desde el 2026-01-30 siguen fja05680 y Yahoo.
+Índices, ETF, macro y acciones de fuera del índice salen de donde siempre.
+
+| Dónde | Qué |
+|---|---|
+| [`data/sp500/`](../../../data/sp500/) | El fichero original, partido por años sin perder nada (118 MB) |
+| `s3://<bucket>/sp500_historico/` | Las tablas ya hechas (`<versión>/`, `vigente.json`) y el fichero `original/` |
+| `<corpus>/sp500_master/` | Las tablas que leen las tools |
+
+```bash
+python -m ingesta.mercados_series.sp500_nube bajar         # lo normal: baja, verifica e instala las tablas (300 MB)
+python -m ingesta.mercados_series.sp500_master construir   # o rehacerlas desde data/sp500: un minuto
+python -m ingesta.mercados_series.supervivencia sesgo-curada   # la medida de P05, con esta fuente y con la anterior
+```
+
+`construir` necesita además los precios curados de Yahoo (`nube bajar`); sin ellos, las tablas se quedan sin precios desde
+febrero de 2026. Por eso lo recomendado es `bajar`: así todos tienen las mismas.
+
+La usan `get_constituyentes`, `get_amplitud`, `comparar_acciones`, `get_precios` y las demás tools con precios
+([`sp500_master.py`](sp500_master.py)). **Si faltan las tablas**, las tools siguen con fja05680 y Yahoo y lo dicen
+(«FUENTE DE RESERVA»). `SP500_FUENTE=fja` obliga a usar la de reserva.
+
+**Sin fugas.** El símbolo del fichero es el último de la empresa y puede llevar la fecha de su baja (`XXXQ-201203`): no se
+enseña. Un miembro sale con su ticker si se sabe que ya lo usaba y, si no, con un **código de empresa** (`EMP` y siete
+cifras), que vale como un ticker en las tools. Hasta el 1996-01-02 van todos con código: el ticker sale de una
+lista que empieza ese día y tenerlo antes diría quién seguiría en el índice. Después van con código unos 110 en 1996, 80 en 2005 y 6 o
+menos desde mayo de 2007. Antes de esa fecha no hay listas públicas y puede quedar algún ticker posterior: lo dice un aviso.
+El `assetid` del proveedor tampoco se enseña: hay rangos enteros de empresas ya retiradas.
+
+Efecto en la cartera equiponderada diaria de miembros, 1996-01-02 a 2026-11-13, en % anual con dividendos:
+
+| | Yahoo + fja05680 | S&P 500 histórico |
+|---|---|---|
+| Días-miembro con precio (1996) | 67,4 % (38,0 %) | 99,98 % (100 %) |
+| Miembros de cada fecha | 13,24 | 11,65 |
+| Miembros de hoy, hacia atrás | 18,84 | 18,97 |
+| Sesgo de usar los de hoy | 5,60 | 7,32 |
+
+La cartera hecha con Yahoo rendía 1,6 puntos al año de más. Contraste externo: desde 2003-05, el ETF equiponderado RSP rinde
+11,31, la nueva 12,23 y la de Yahoo 13,17 (RSP cobra comisión y rebalancea cada trimestre).
 
 ## Cartera: libre de riesgo, baselines y costes (bloque 8)
 

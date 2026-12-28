@@ -356,7 +356,7 @@ Antes de tocar nada se hizo un respaldo completo en `D:/tfm_corpus/mercados_seri
 | P02 | c | Hecho | Los 112 reutilizados salen de la curada; verificación `reutilizados_fuera` |
 | P03 | c | Hecho | `fred:DEXTAUS` y `fred:DEXCHUS` (H.10, calendario `fed_h10`) en la base y la curada. `divisas.py` las usa donde no publica el BCE, con un tope de antigüedad de 5 días hábiles (BCE) y 10 (Fed). 2330.TW y ^TWII ya salen en USD |
 | P04 | b | Hecho | USX → (USD, 100). ZS=F en USD sin vacíos; ZC=F y ZW=F salen por P28 |
-| P05 | b | Hecho | Regla `supervivencia.miembros_con_precio` y tabla `sp500_sesgo_supervivencia.csv`: cobertura media 67,6 %; la cartera equiponderada de supervivientes rinde unos 5,6 p. p. al año más que la de miembros con precio |
+| P05 | b | Hecho | Regla `supervivencia.miembros_con_precio` y tabla `sp500_sesgo_supervivencia.csv`: cobertura media 67,6 %; la cartera equiponderada de supervivientes rinde unos 5,6 p. p. al año más que la de miembros con precio. **2026-12-27:** medido de nuevo con el [S&P 500 histórico](../../../src/ingesta/mercados_series/README.md#sp-500-histórico): cobertura del 99,98 % y sesgo de 7,3 puntos al año |
 | P06 | b | Hecho | El almacén tolera hasta 3 velas OHLC revisadas por ticker; 16 tickers redescargados; «no llega al corte» baja de 21 a 1 |
 | P07 | c | Hecho | `config/corte.yaml` + `corte.py`; orden `refrescar --corte` (20 pasos, lista congelada, parada si la re-selección la cambia); `curar`/`curar-precios --corte` |
 | P08 | c | Hecho | Ejecución en la apertura de t+1; si falta, cierre de t+1 con aviso (nunca el de t); cierre de t+1 como sensibilidad. Decisión cerrada en `docs/tfm/arquitectura.md` |

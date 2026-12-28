@@ -23,7 +23,7 @@ from herramientas.contrato import SalidaError
 from herramientas.macro import SalidaPanel
 from herramientas.mercado import FilaResumen, SalidaAmplitud
 from ingesta.comun import rutas
-from ingesta.mercados_series import almacen
+from ingesta.mercados_series import almacen, sp500_master
 from ingesta.mercados_series import tools as t1
 
 TOOLS = ("get_serie", "get_precios", "get_proyeccion", "buscar_series")
@@ -322,7 +322,8 @@ def test_buscar_recorta_por_tamano_y_avisa() -> None:
 ])
 def test_buscar_lleva_al_id(texto: str, fecha: date, esperado: str) -> None:
     s = invocar("buscar_series", {"texto": texto}, fecha=fecha)
-    assert esperado in [f.id for f in s.fichas] and s.avisos == []
+    assert esperado in [f.id for f in s.fichas]
+    assert all(a.startswith("acciones: el catálogo no tiene todas") for a in s.avisos)
 
 
 def test_buscar_avisa_si_nada_encaja_del_todo() -> None:
@@ -368,6 +369,7 @@ def test_resumen_de_precios() -> None:
 
 
 def test_get_precios_respeta_max_filas_y_desde(monkeypatch, base_vacia) -> None:
+    monkeypatch.setenv(sp500_master.VARIABLE_FUENTE, "fja")     # sin tablas a propósito: sin aviso de reserva
     datos = _precios()
 
     def falso(tk, fecha, *, desde=None, ajuste="total", divisa="USD", proveedor="yahoo", **_):
@@ -412,7 +414,8 @@ def _modulo_catalogo_falso(llamadas: list) -> types.ModuleType:
     mod.cargar_config = dict
     mod._conceptos = lambda texto, cfg: []
     mod._frase = str
-    mod.cargar_catalogo = lambda: pd.DataFrame({"id": ["fred:DGS10", "SPY"], **{c: None for c in (
+    mod.cargar_catalogo = lambda: pd.DataFrame({"id": ["fred:DGS10", "SPY"], "tipo": ["serie", "precio"], "clase": None,
+                                                 **{c: None for c in (
         "alias", "nombre", "descripcion", "tema", "subtema", "palabras_clave", "indices")}})
     mod.indices_en_fecha = lambda texto, fecha: []
     return mod
@@ -595,12 +598,26 @@ def test_datos_respuesta_identica_con_la_base_truncada(fecha: date, tmp_path: Pa
         if tabla.num_rows or f.startswith("series/"):
             pq.write_table(tabla, destino / f)
     shutil.copy(real / "series" / "alias.parquet", destino / "series" / "alias.parquet")
+    sp500 = real.parent / sp500_master.CARPETA
+    if hay_sp500 := sp500_master.activa():
+        (destino / sp500.name).mkdir()
+        for t in ("precios", "precios_empresa"):
+            pq.write_table(pq.read_table(sp500 / f"{t}.parquet", filters=corte), destino / sp500.name / f"{t}.parquet")
+        m = pd.read_parquet(sp500 / "miembros.parquet")
+        m = m[m["ticker_desde"] <= pd.Timestamp(fecha)].copy()
+        for c in ("baja", "ticker_hasta"):
+            m[c] = m[c].where(m[c] <= pd.Timestamp(fecha))
+        m.to_parquet(destino / sp500.name / "miembros.parquet", index=False)
+        shutil.copy(sp500 / "empresas.parquet", destino / sp500.name / "empresas.parquet")
     llamadas = [("get_serie", {"id": i}) for i in (
         "fred:DGS10", "fred:CPIAUCSL", "ecbrtd:M.S0.N.P_C_OV.A", "ecb:EONIA", "NFCI", "fred:SOFR", "yf:XLC",
         "fred:FEDTARMD", "zz:NO_EXISTE")]
     llamadas += [("get_serie", {"id": "fred:DGS10", "max_filas": 260, "hasta": "2006-12-31"}),
                  ("get_proyeccion", {"id": "fred:FEDTARMD"}),
                  ("get_precios", {"tickers": ["SPY", "AAPL", "7203.T", "XLC", "cb:BTC-USD", "NO_EXISTE"]})]
+    if hay_sp500:
+        llamadas += [("get_constituyentes", {"indice": "sp500"}), ("get_amplitud", {}), ("comparar_acciones", {"n": 50}),
+                     ("get_precios", {"tickers": ["LEH", "WFC", "GE", "AABA"], "max_filas": 5})]
 
     def respuestas() -> list[str]:
         return [invocar(t, a, fecha=fecha).model_dump_json() for t, a in llamadas]

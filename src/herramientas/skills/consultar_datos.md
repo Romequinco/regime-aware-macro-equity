@@ -28,11 +28,14 @@ Usa solo las que te aparezcan: no todos los agentes las tienen todas.
 | ¿Cuánto ha llegado a perder este activo? | `get_riesgo` |
 | ¿Diversifican entre sí? | `get_correlaciones` |
 | ¿Qué sectores o regiones lideran? | `get_momentum` |
+| ¿Qué acciones del S&P 500 destacan y en qué puesto está una? | `comparar_acciones` |
 | ¿Cómo habría ido esta cartera? | `simular_cartera` |
 | ¿Qué dice un informe o un banco central? | `buscar_publicaciones` |
 | Un dato concreto o su historia | Sigue los pasos de abajo |
 
 - **No hagas cuentas tú.** Ni la volatilidad, ni la beta, ni la rentabilidad de una cartera. Para lo demás, `calcular_serie`.
+- **`EMP` y siete cifras** es el código de una empresa sin ticker comprobado en la fecha. Úsalo como un ticker y no adivines
+  cuál es.
 - **Una foto basta para empezar.** Pide series sueltas solo si te falta algo.
 
 ## Pasos para un dato concreto
@@ -69,6 +72,7 @@ Usa solo las que te aparezcan: no todos los agentes las tienen todas.
   ven un día después que las bolsas y los ETF. Mira la fecha de cada dato: el VIX de ayer no recoge la caída de hoy.
 - **`rentabilidad`:** `total` incluye dividendos, `precio` no y `nivel` no es un activo. No compares unas con otras sin
   decirlo.
+- **«FUENTE DE RESERVA»** en los avisos: faltan los datos buenos del S&P 500. Dilo junto a la cifra.
 - **`cobertura`** (en la amplitud): dila siempre junto al resultado.
 - **Precios:** por defecto van en USD y ajustados por splits y dividendos. Para el precio que se vio aquel día, usa
   `ajuste="ninguno"` y `divisa="original"`.

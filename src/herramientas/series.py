@@ -48,7 +48,7 @@ import hashlib
 import json
 import math
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from datetime import date, timedelta
 from pathlib import Path
 from typing import Annotated, Any, Literal, TypeVar
@@ -60,7 +60,7 @@ from pydantic import Field, StringConstraints, model_validator
 from herramientas.contrato import Cita, EntradaTool, Modelo, SalidaTool
 from herramientas.registro import registrar
 from ingesta.comun import rutas
-from ingesta.mercados_series import almacen
+from ingesta.mercados_series import almacen, sp500_master
 from ingesta.mercados_series import catalogo as _catalogo
 from ingesta.mercados_series import tools as _tools
 
@@ -460,7 +460,8 @@ Ticker = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 class EntradaPrecios(EntradaVentana):
     tickers: list[Ticker] = Field(min_length=1, max_length=10, description="Tickers de Yahoo (p. ej. 'SPY', '^GSPC', "
-                               "'0001.HK') o de Coinbase con prefijo 'cb:' (p. ej. 'cb:BTC-USD'). Entre 1 y 10.")
+                               "'0001.HK'), de Coinbase con prefijo 'cb:' (p. ej. 'cb:BTC-USD') o códigos de "
+                               "empresa del S&P 500 ('EMP' y siete cifras). Entre 1 y 10.")
     desde: date | None = Field(default=None, description="Primera sesión de la ventana de filas (AAAA-MM-DD).")
     hasta: date | None = Field(default=None, description="Última sesión de la ventana de filas (AAAA-MM-DD). Sirve para "
                                "ver sesiones antiguas; el último cierre del resumen no cambia.")
@@ -558,6 +559,50 @@ def _proveedor(tk: str) -> str:
     return "coinbase" if tk.startswith(_tools.PREFIJO_COINBASE) else "yahoo"
 
 
+def cita_precio(tk: str, fecha: date, publicacion: date | None) -> Cita:
+    """Cita de los precios de ``tk``: el histórico del S&P 500 si salen de él y, si no, su fichero del almacén."""
+    if _proveedor(tk) == "yahoo" and sp500_master.identificar(tk, fecha):
+        return Cita(fuente=f"{sp500_master.FUENTE}/precios_empresa.parquet", id=tk, fecha_publicacion=publicacion,
+                    huella=huella_fichero(sp500_master.ruta("precios_empresa")))
+    ruta = almacen.ruta_precios(_proveedor(tk), tk, curada=True)
+    return Cita(fuente=f"{FUENTE_PRECIOS}/{_proveedor(tk)}/{ruta.name}", id=tk, fecha_publicacion=publicacion,
+                huella=huella_fichero(ruta))
+
+
+AVISO_RESERVA = ("FUENTE DE RESERVA: faltan las tablas del S&P 500 histórico y la composición y los precios salen de otra "
+                 "fuente a la que le faltan empresas; el resultado no es comparable con el de un sistema que las tenga")
+_ACCION_EEUU = re.compile(r"^[A-Z]{1,5}(-[A-Z])?$")
+
+
+def _hay_acciones(ids: Iterable[str]) -> bool:
+    from ingesta.mercados_series import catalogo_agentes
+
+    cat = catalogo_agentes.cargar_catalogo()
+    return bool((cat["id"].isin(list(ids)) & (cat["tipo"] == "precio") & (cat["clase"] == "accion")).any())
+
+
+def aviso_reserva(tickers: Iterable[str]) -> list[str]:
+    """Sin las tablas, un ticker de EE. UU. puede dar hoy otra empresa: aviso con los pedidos que son o pueden ser acciones."""
+    if sp500_master.activa() or sp500_master.obligada_fja():
+        return []
+    from ingesta.mercados_series import catalogo_agentes
+
+    lista = [t for t in dict.fromkeys(tickers) if _ACCION_EEUU.match(t.upper())]
+    cat = catalogo_agentes.cargar_catalogo() if lista else None
+    otros = set(cat.loc[(cat["tipo"] == "precio") & (cat["clase"] != "accion"), "id"]) if lista else set()
+    acciones = [t for t in lista if t.upper() not in otros]
+    return [f"{AVISO_RESERVA}. Un ticker reutilizado puede dar los precios de otra empresa: {', '.join(acciones[:8])}"
+            ] if acciones else []
+
+
+def aviso_codigo(tk: str) -> str | None:
+    """Un código de empresa sin las tablas que lo resuelven."""
+    if sp500_master.es_codigo(tk) and not sp500_master.activa():
+        return (f"{tk} es un código de empresa del S&P 500 y aquí no están sus tablas. Para la persona que lleva el "
+                f"sistema: {sp500_master.ORDEN_BAJAR}")
+    return None
+
+
 def _servido(tk: str, guardados: dict[str, list[str]]) -> str:
     """Ticker del almacén para ``tk``: el mismo, o el único que coincide sin distinguir mayúsculas."""
     candidatos = guardados.get(tk.lower(), [])
@@ -607,7 +652,7 @@ def get_precios(entrada: EntradaPrecios, fecha: date) -> SalidaPrecios:
             s = servidos[t]
             if s not in con_datos:
                 por_ticker[t] = {"ticker": t, "encontrado": False}, None
-                avisos.append(f"{t}: sin sesiones publicadas hasta {fecha.isoformat()} (ticker desconocido o aún sin "
+                avisos.append(aviso_codigo(t) or f"{t}: sin sesiones publicadas hasta {fecha.isoformat()} (ticker desconocido o aún sin "
                               f"datos). Usa buscar_series para encontrar el ticker.")
                 continue
             h = historia.datos[historia.datos["ticker"] == s]
@@ -620,11 +665,10 @@ def get_precios(entrada: EntradaPrecios, fecha: date) -> SalidaPrecios:
                 "ticker": t, "ticker_servido": s if s != t else None, "encontrado": True,
                 "mercado": _texto(ultima["mercado"]), "divisa": _texto(ultima["divisa"]),
                 "resumen": resumir_precios(h, len(acotada), fecha)}, acotada
-            ruta = almacen.ruta_precios(proveedor, s, curada=True)
-            cita = Cita(fuente=f"{FUENTE_PRECIOS}/{proveedor}/{ruta.name}", id=s, huella=huella_fichero(ruta),
-                        fecha_publicacion=_fecha(h["fecha_publicacion"].max()))
+            cita = cita_precio(s, fecha, _fecha(h["fecha_publicacion"].max()))
             if cita not in citas:   # dos pedidos que sirven el mismo ticker ('spy' y 'SPY'): una cita
                 citas.append(cita)
+    avisos = aviso_reserva(pedidos) + avisos
     pedidas = min(entrada.max_filas, max((len(w) for _, w in por_ticker.values() if w is not None), default=0))
 
     def construir(n: int) -> SalidaPrecios:
@@ -760,6 +804,9 @@ def buscar_series(entrada: EntradaBuscar, fecha: date) -> SalidaBuscar:
     from ingesta.mercados_series import catalogo_agentes   # perezoso: el paquete no depende de él al importarse
 
     cita = Cita(fuente=FUENTE_CATALOGO, huella=huella_fichero(rutas.ROOT / FUENTE_CATALOGO))
+    if entrada.texto and sp500_master.es_codigo(entrada.texto.strip()):
+        return SalidaBuscar(tool="buscar_series", fecha_consulta=fecha, citas=[cita], n=0, fichas=[], avisos=[
+            "es un código de empresa del S&P 500, no está en el catálogo: pásalo tal cual a get_precios"])
     try:
         tabla = catalogo_agentes.buscar_series(entrada.texto, fecha, tema=entrada.tema, zona=entrada.zona,
                                                agente=entrada.agente, tipo=entrada.tipo, limite=entrada.limite)
@@ -771,6 +818,11 @@ def buscar_series(entrada: EntradaBuscar, fecha: date) -> SalidaBuscar:
     if fichas and entrada.texto and (faltan := _sin_casar(entrada.texto, fichas, fecha)):
         avisos.append(f"ninguna ficha recoge toda la búsqueda; a la primera le falta: {', '.join(faltan)}. Comprueba "
                       f"que el concepto y la zona son los que buscas; si no, el dato no está disponible en esta fecha")
+    if entrada.tipo == "precio" or (entrada.tipo is None and (
+            not fichas or _hay_acciones(tabla["id"])
+            or (avisos and _ACCION_EEUU.match((entrada.texto or "").strip())))):
+        avisos.append("acciones: el catálogo no tiene todas las que cotizaban entonces. Que una no salga no dice nada de "
+                      "ella: prueba su ticker en get_precios; la lista del S&P 500 de la fecha la da get_constituyentes")
 
     def construir(n: int) -> SalidaBuscar:
         recorte = [] if n == len(fichas) else [
