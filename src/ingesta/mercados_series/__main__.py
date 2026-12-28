@@ -274,11 +274,8 @@ def _excepciones(a: argparse.Namespace) -> int:
     if a.sin_red:
         cliente._transporte = _sin_red
     exc, medida = fred.medir_excepciones(cliente, a.ids or None, registro=print)
-    exc = exc[list(catalogo.COLUMNAS_EXCEPCIONES)]
-    if a.ids:   # actualización parcial: conserva las excepciones del resto de series
-        previas = catalogo.cargar_excepciones()
-        exc = pd.concat([previas[~previas["serie"].isin(a.ids)], exc], ignore_index=True)
-    exc = exc.copy()
+    # Solo acumula: aquí se miden las series de regla (no las que ya van por vintages) y una fecha medida antes no se pierde.
+    exc = fred.unir_excepciones(catalogo.cargar_excepciones(catalogo.RUTA_EXCEPCIONES), exc)
     for c in ("fecha_referencia", "fecha_publicacion"):
         exc[c] = pd.to_datetime(exc[c]).dt.strftime("%Y-%m-%d")
     exc = exc.sort_values(["serie", "fecha_referencia"], kind="mergesort")
@@ -287,9 +284,9 @@ def _excepciones(a: argparse.Namespace) -> int:
     carpeta.mkdir(parents=True, exist_ok=True)
     ruta_medida = carpeta / "publicacion_alfred_medida.csv"
     medida["origen"] = f"{fred.ORIGEN_EXCEPCION}_{cliente.hoy:%Y%m%d}"
-    if a.ids and ruta_medida.exists():
+    if ruta_medida.exists():
         previa = pd.read_csv(ruta_medida)
-        medida = pd.concat([previa[~previa["serie"].isin(a.ids)], medida], ignore_index=True)
+        medida = pd.concat([previa[~previa["serie"].isin(medida["serie"])], medida], ignore_index=True)
     medida.sort_values("serie").to_csv(ruta_medida, index=False, encoding="utf-8", lineterminator="\n")
     errores = int(medida["error"].notna().sum()) if "error" in medida else 0
     print(f"{len(exc)} excepciones -> {catalogo.RUTA_EXCEPCIONES}\nmedida -> {ruta_medida}; "

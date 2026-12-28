@@ -304,3 +304,33 @@ def test_foto_no_se_rehace_ni_la_toca_una_publicacion(tmp_path, monkeypatch):
     assert informe_pasada.foto(CORTE, origenes) == f
     assert (f / "base_curada.parquet").read_bytes() == b"viejo"
     assert json.loads((f / informe_pasada.FICHERO_FOTO).read_text(encoding="utf-8"))["corte_previo"] == "2026-11-13"
+
+
+# --- Fechas medidas: solo se acumulan (pasada del 2026-12-28: se perdían 203 excepciones y 321 fechas de la Fed) ---
+def test_excepciones_medidas_no_se_pierden():
+    from ingesta.mercados_series.fuentes import fred
+    cols = ["serie", "fecha_referencia", "fecha_publicacion"]
+    previas = pd.DataFrame([("fred:UNRATE", "2025-09-01", "2025-11-20"), ("fred:BAA", "2020-01-01", "2020-02-05")], columns=cols)
+    nuevas = pd.DataFrame([("fred:BAA", "2020-01-01", "2020-02-03"), ("fred:BAA", "2026-11-01", "2026-12-02")], columns=cols)
+    t = fred.unir_excepciones(previas, nuevas).set_index(cols[:2])["fecha_publicacion"]
+    assert len(t) == 3
+    assert t[("fred:UNRATE", pd.Timestamp("2025-09-01"))] == pd.Timestamp("2025-11-20")    # no se ha vuelto a medir
+    assert t[("fred:BAA", pd.Timestamp("2020-01-01"))] == pd.Timestamp("2020-02-05")       # nunca antes
+
+
+def test_fechas_oficiales_de_la_fed_solo_crecen(tmp_path):
+    from ingesta.mercados_series.fuentes import fred
+    ruta = tmp_path / "fed.csv"
+    ruta.write_text("publicador,fecha,origen\nfed_h15,2026-11-25,web\nfed_h15,2026-11-27,web\nfed_h10,2026-11-23,web\n",
+                    encoding="utf-8")
+
+    class Cliente:
+        hoy = pd.Timestamp("2026-12-01")
+
+        def fechas_release(self, _rid, **_k):       # sin la del 27; con una intermedia que no estaba y una futura
+            return ["2026-11-25", "2026-11-26", "2026-11-30", "2026-12-02"]
+
+    t = fred.descargar_fechas_oficiales(Cliente(), ruta)
+    assert t[t["publicador"] == "fed_h15"]["fecha"].tolist() == ["2026-11-25", "2026-11-27", "2026-11-30"]
+    assert set(t.loc[t["fecha"] == "2026-11-27", "origen"]) == {"web"}
+    pd.testing.assert_frame_equal(fred.descargar_fechas_oficiales(Cliente(), ruta), t)      # repetirla no cambia nada
