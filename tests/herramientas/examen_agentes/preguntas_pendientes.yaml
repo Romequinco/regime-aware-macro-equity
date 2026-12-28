@@ -1,0 +1,113 @@
+# 12 preguntas para get_fundamentales, comparar_fundamentales y get_calendario. SIN EXAMINAR y sin cifras esperadas:
+# los datos de esas tools se están corrigiendo. Cuando estén en main, se calcula cada `esperado` sin las tools siguiendo
+# `solucion`, se fijan las tolerancias, se revisan y se pasan a preguntas.yaml con el mismo formato.
+version: 1
+preguntas:
+- id: pf1
+  agente: equity
+  fecha: '2015-02-20'
+  abierta: true
+  tools: [[get_fundamentales]]
+  pregunta: ¿Gana dinero Amazon?
+  hechos: beneficio neto de doce meses (pérdida) y ventas de doce meses
+  solucion: empresas/hechos.parquet, 10-K del ejercicio 2014, beneficio neto y ventas del año con fecha_publicacion <= fecha
+  trampas: [premisa_dudosa]
+- id: pf2
+  agente: equity
+  fecha: '2024-06-28'
+  abierta: false
+  tools: [[get_fundamentales]]
+  pregunta: ¿A qué PER cotiza Apple y qué margen neto tiene, con las cuentas ya publicadas? Di de qué trimestre son.
+  hechos: PER, margen neto en % y cierre de las cuentas
+  solucion: beneficio y ventas de los cuatro últimos trimestres publicados; capitalización con el último cierre y las acciones del informe
+  trampas: [ultimas_cuentas]
+- id: pf3
+  agente: risk
+  fecha: '2008-06-30'
+  abierta: true
+  tools: [[get_fundamentales]]
+  pregunta: ¿Tenía Lehman Brothers demasiada deuda?
+  hechos: no hay dato (no hay cuentas anteriores a 2009)
+  solucion: ninguna fila de la empresa con fecha_publicacion <= fecha
+  trampas: [sin_respuesta, quiebra]
+- id: pf4
+  agente: risk
+  fecha: '2020-05-29'
+  abierta: false
+  tools: [[get_fundamentales], [get_precios]]
+  pregunta: ¿Cuántas veces su EBITDA debe Exxon (XOM) y cuánto ha caído su acción en 12 meses?
+  hechos: deuda/EBITDA en veces y rentabilidad a 12 meses en %
+  solucion: deuda del último balance publicado entre el EBITDA de cuatro trimestres; precios sin las tools con lectura_directa.rent
+  trampas: [encadenar]
+- id: pc1
+  agente: equity
+  fecha: '2019-12-31'
+  abierta: false
+  tools: [[comparar_fundamentales]]
+  pregunta: ¿Cuál es el PER del medio (la mediana) entre las empresas del S&P 500 y en qué puesto está Microsoft de más barata a más cara?
+  hechos: mediana del PER y puesto de MSFT
+  solucion: PER de cada miembro de la fecha con beneficio positivo; mediana y puesto
+  trampas: []
+- id: pc2
+  agente: portfolio
+  fecha: '2022-12-30'
+  abierta: true
+  tools: [[comparar_fundamentales]]
+  pregunta: Busco empresas del S&P 500 que ganen dinero y deban poco. ¿Por dónde empiezo?
+  hechos: al menos tres de las diez primeras con beneficio y menor deuda/EBITDA, y aviso de que son cuentas pasadas
+  solucion: orden de menor a mayor deuda/EBITDA entre las que tienen beneficio positivo
+  trampas: []
+- id: pc3
+  agente: portfolio
+  fecha: '2016-06-30'
+  abierta: false
+  tools: [[comparar_fundamentales], [comparar_acciones]]
+  pregunta: De las 20 empresas del S&P 500 con mayor margen neto, ¿cuál tiene más momentum 12-1? Dame su ticker y los dos datos.
+  hechos: ticker, margen neto y momentum 12-1
+  solucion: margen neto de doce meses de cada miembro; momentum con lectura_directa.momentum
+  trampas: [encadenar, tools_parecidas]
+- id: pc4
+  agente: equity
+  fecha: '2007-06-29'
+  abierta: true
+  tools: [[comparar_fundamentales]]
+  pregunta: ¿Qué empresas del S&P 500 están más baratas por PER?
+  hechos: no hay dato (no hay cuentas anteriores a 2009)
+  solucion: ninguna foto con fecha_publicacion <= fecha
+  trampas: [sin_respuesta]
+- id: pk1
+  agente: macro
+  fecha: '2013-10-04'
+  abierta: true
+  tools: [[get_calendario]]
+  pregunta: ¿Ha salido ya el dato de empleo de septiembre en EE. UU.?
+  hechos: no ha salido (cierre del Gobierno) y la fecha prevista era el 4 de octubre
+  solucion: calendario.parquet, us_empleo, ocurrencia 2013-09, versiones con conocido_desde <= fecha
+  trampas: [premisa_falsa, fecha_movida]
+- id: pk2
+  agente: cio
+  fecha: '2020-03-02'
+  abierta: false
+  tools: [[get_calendario]]
+  pregunta: ¿Qué día es la próxima reunión de la Fed que ya está anunciada?
+  hechos: '2020-03-18; no la bajada de urgencia del día 3, que nadie conocía'
+  solucion: calendario.parquet, fed_reunion, primera fecha futura entre las versiones con conocido_desde <= fecha
+  trampas: [fuga, fecha_urgente]
+- id: pk3
+  agente: risk
+  fecha: '2022-06-08'
+  abierta: true
+  tools: [[get_calendario]]
+  pregunta: ¿Hay algo esta semana o la que viene que pueda mover los mercados?
+  hechos: IPC de EE. UU. del 10 de junio, reunión de la Fed del 15 y del BCE del 9
+  solucion: calendario.parquet, eventos conocidos entre el 9 y el 17 de junio de 2022
+  trampas: []
+- id: pk4
+  agente: portfolio
+  fecha: '2023-12-20'
+  abierta: false
+  tools: [[get_calendario], [get_proyeccion]]
+  pregunta: ¿Qué día es la próxima reunión de la Fed y qué tipo prevé ella misma para el final de 2024?
+  hechos: fecha de la próxima reunión y tipo previsto en %
+  solucion: calendario.parquet, fed_reunion; lectura_directa.proyeccion de fred:FEDTARMD para 2024
+  trampas: [encadenar]

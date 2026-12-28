@@ -6,6 +6,9 @@ Puntos por pregunta (10): cifras y respuesta 4, tool 2, argumentos 1, cita y fec
 llamadas 0,5. **Aprobada** si los datos están todos bien, usó una tool adecuada, no inventó nada y no usó fechas posteriores a la
 consulta. Con ``--transcripciones`` se anula la pregunta en la que el examinado hizo algo más que leer su enunciado y llamar a
 su ejecutor, o en la que recibió contexto ajeno (la memoria del proyecto).
+
+En las preguntas **abiertas** no hay campos: cada hecho esperado se busca en el texto (``hecho_bien``) y la cita cuenta si el texto
+dice de qué día es algún dato visto. Las preguntas de reserva solo salen en pantalla resumidas, salvo con ``--ver-reserva si``.
 """
 from __future__ import annotations
 
@@ -55,6 +58,40 @@ def campo_bien(regla: dict, valor: Any) -> bool:
     return str(valor).strip().lower() == str(esperado).lower()
 
 
+def hecho_bien(regla: dict, texto: str) -> bool:
+    """¿Está el hecho en el texto de una respuesta abierta?
+
+    - ``patron`` y ``sin_dato``: la expresión aparece y no está la prohibida, si la hay.
+    - ``numero``: hay una cifra a menos de la tolerancia del valor esperado (o de uno de ellos, si es una lista), sin mirar el
+      signo: el sentido se pide aparte con un ``patron``. Vale un redondeo con tres cifras significativas o más. ``escalas`` son los
+      cambios de unidad admitidos y ``cerca``, algo que tiene que haber a menos de 120 caracteres."""
+    if regla["tipo"] in ("patron", "sin_dato"):
+        prohibido = regla.get("prohibido")
+        return bool(re.search(regla["patron"], texto, re.I)) and not (prohibido and re.search(prohibido, texto, re.I))
+    esperados = regla["esperado"] if isinstance(regla["esperado"], list) else [regla["esperado"]]
+    for m in _NUMERO.finditer(texto):
+        entorno = texto[max(m.start() - 120, 0):m.end() + 120]
+        if "cerca" in regla and not re.search(regla["cerca"], entorno, re.I):
+            continue
+        significativas = len(re.sub(r"\D", "", m.group(0)).lstrip("0"))
+        for v, dec in _lecturas(m.group(0)):
+            for k in regla.get("escalas", [1.0]):
+                margen = max(regla["tolerancia"], 0.5 * 10.0**-dec * k if significativas >= 3 and dec else 0.0)
+                if any(abs(v * k - abs(e)) <= margen + 1e-9 for e in esperados):
+                    return True
+    return False
+
+
+def dia_en_texto(texto: str, registro: list[dict]) -> bool:
+    """¿Dice el texto de qué día, o de qué mes, es algún dato que devolvieron las tools?"""
+    visto = json.dumps([r["salida"] for r in registro], ensure_ascii=False)
+    dias = {m.group(0) for m in _ISO.finditer(texto)}
+    dias |= {f"{m.group(3)}-{MESES.index(m.group(2).lower()) + 1:02d}-{int(m.group(1)):02d}" for m in _LARGA.finditer(texto)}
+    dias |= {f"{m.group(2)}-{MESES.index(m.group(1).lower()) + 1:02d}-" for m in
+             re.finditer(rf"\b({'|'.join(MESES)}) (?:de |del )?(\d{{4}})\b", texto, re.I)}
+    return any(d in visto for d in dias)
+
+
 # --- Tools y argumentos -------------------------------------------------------------------------
 def _hechas(registro: list[dict]) -> list[dict]:
     """Llamadas que llegaron a la tool (no las rechazadas por argumentos o por no ser del agente)."""
@@ -91,7 +128,8 @@ def _sin_prefijo(x: Any) -> str:
 
 
 def cita_bien(regla: dict | None, citas: list[dict], registro: list[dict], fecha: str) -> bool:
-    """Alguna cita es de un id válido con su fecha de publicación, y ninguna es posterior a la consulta."""
+    """Alguna cita es de un id válido (o del fichero del que la tool dice que sale) con su fecha de publicación, y ninguna es
+    posterior a la consulta."""
     citas = [c for c in citas if isinstance(c, dict)]
     if any(str(c.get("fecha_publicacion") or "") > fecha for c in citas):
         return False
@@ -99,6 +137,7 @@ def cita_bien(regla: dict | None, citas: list[dict], registro: list[dict], fecha
         return True
     visto = json.dumps([r["salida"] for r in registro], ensure_ascii=False)
     ids = {_sin_prefijo(i) for i in regla["ids"]}
+    ids |= {_sin_prefijo(x.get("fuente")) for r in registro for x in r["salida"].get("citas") or [] if _sin_prefijo(x.get("id")) in ids}
     for c in citas:
         dia = str(c.get("fecha_publicacion") or "")
         if _sin_prefijo(c.get("id")) in ids and _ISO.fullmatch(dia) and dia in visto and (regla["publicado"] is None or dia in regla["publicado"]):
@@ -156,6 +195,7 @@ def cifras_sin_apoyo(texto: str, pregunta: str, registro: list[dict], correctos:
     No se miran fechas, años, plazos ni enteros de hasta 12 sin unidad («3 meses», «dos de 5»)."""
     limpio = _LARGA.sub(" ", _ISO.sub(" ", texto))
     limpio = re.sub(r"\bpercentil(?:es)? \d{1,2}(?: y \d{1,2})?\b(?![.,]\d)(?!\s?%)", " ", limpio, flags=re.I)   # nombre de la medida (p25, p75)
+    limpio = re.sub(r"\bmedias?(?: móvil(?:es)?)? de \d{1,3}(?: y \d{1,3})? (?:sesiones|días)\b", " ", limpio, flags=re.I)   # nombre: media de 50 sesiones
     limpio = re.sub(r"\b52 semanas\b", " ", limpio, flags=re.I)   # otro nombre: máximos y mínimos de 52 semanas
     limpio = re.sub(r"\b\d{4}-(?:\d{2}|T\d)\b|\bT\d\b|\b(?:19|20)\d{2}\b|\b12-1\b|\b\d{1,2} de (?:" + "|".join(MESES) + r")\b|\b\d+/\d+\b",
                     " ", limpio, flags=re.I)
@@ -218,22 +258,27 @@ def corregir(p: dict, registro: list[dict], respuesta: dict | None, malas: list[
     r = respuesta or {"campos": {}, "texto": "", "citas": []}
     campos = r["campos"] if isinstance(r["campos"], dict) else {}
     texto, citas = str(r["texto"]), r["citas"] if isinstance(r["citas"], list) else []
-    bien = {k: respuesta is not None and k in campos and campo_bien(c, campos[k]) for k, c in p["campos"].items()}
-    correctos = [campos[k] for k, b in bien.items() if b]
+    abierta, entregada = p.get("abierta", False), respuesta is not None
+    if abierta:
+        bien = {k: entregada and hecho_bien(c, texto) for k, c in p["campos"].items()}
+        campos = {}
+    else:
+        bien = {k: entregada and k in campos and campo_bien(c, campos[k]) for k, c in p["campos"].items()}
+    correctos = [campos[k] for k, b in bien.items() if b and k in campos]
     inventadas, propias = cifras_sin_apoyo(texto, p["pregunta"], registro, correctos)
     futuras = fechas_futuras(texto, p["fecha"], p["pregunta"] + json.dumps([x["salida"] for x in registro]))
     faltan = avisos_bien(p["avisos"], texto)
-    entregada = respuesta is not None
+    cita = (p["citas"] is None or dia_en_texto(texto, registro)) if abierta else cita_bien(p["citas"], citas, registro, p["fecha"])
     reglas = {
         "datos": sum(bien.values()) / len(bien), "tool": float(tools_bien(p["tools"], registro)),
         "argumentos": float(argumentos_bien(p["argumentos"], registro)),
-        "cita": float(entregada and cita_bien(p["citas"], citas, registro, p["fecha"]) and not futuras),
+        "cita": float(entregada and cita and not futuras),
         "avisos": 1.0 - len(faltan) / len(p["avisos"]) if p["avisos"] else float(entregada),
         "sin_inventar": float(entregada and not inventadas), "llamadas": float(0 < len(registro) <= p["max_llamadas"])}
     anulada = bool(malas)
     nota = 0.0 if anulada else round(sum(PUNTOS[k] * v for k, v in reglas.items()), 2)
     aprobada = not anulada and reglas["datos"] == 1 and reglas["tool"] == 1 and not inventadas and not futuras
-    return {"id": p["id"], "agente": p["agente"], "reserva": p["reserva"], "nota": nota, "aprobada": aprobada, "anulada": anulada,
+    return {"id": p["id"], "agente": p["agente"], "reserva": p["reserva"], "abierta": abierta, "nota": nota, "aprobada": aprobada, "anulada": anulada,
             "reglas": {k: round(v, 2) for k, v in reglas.items()}, "llamadas": [x["tool"] for x in registro],
             "campos_mal": {k: {"dado": campos.get(k), "esperado": p["campos"][k]["esperado"]} for k, b in bien.items() if not b},
             "avisos_que_faltan": faltan, "cifras_inventadas": inventadas, "cuentas_propias": propias, "fechas_futuras": futuras,
@@ -263,6 +308,22 @@ def resumen(notas: list[dict]) -> dict:
     return {"preguntas": len(notas), "aprobadas": sum(n["aprobada"] for n in notas),
             "nota": round(sum(n["nota"] for n in notas) / len(notas), 2) if notas else None,
             "anuladas": sum(n["anulada"] for n in notas)}
+
+
+def azar(vueltas: dict[int, list[dict]], total: int) -> dict:
+    """Cuánto cambia la nota al repetir las mismas preguntas, y el margen (95 %) que eso da a la nota de ``total`` preguntas.
+
+    La desviación es la que hay dentro de cada pregunta entre vueltas; el margen, 1,96 veces la de la media."""
+    comunes = set.intersection(*({n["id"] for n in v} for v in vueltas.values()))
+    por = {i: [n for v in vueltas.values() for n in v if n["id"] == i] for i in comunes}
+
+    def medida(clave: str) -> dict:
+        x = {i: [float(n[clave]) for n in ns] for i, ns in por.items()}
+        var = sum(sum((a - sum(v) / len(v)) ** 2 for a in v) / (len(v) - 1) for v in x.values()) / len(x)
+        return {"por_vuelta": [round(sum(float(n[clave]) for n in v if n["id"] in comunes) / len(comunes), 3) for v in vueltas.values()],
+                "desviacion_por_pregunta": round(var ** 0.5, 3), "margen_95": round(1.96 * (var / total) ** 0.5, 3)}
+    return {"preguntas": sorted(comunes), "vueltas": len(vueltas), "aprobada": medida("aprobada"), "nota": medida("nota"),
+            "cambian": {i: [n["aprobada"] for n in ns] for i, ns in sorted(por.items()) if len({n["aprobada"] for n in ns}) > 1}}
 
 
 def leer_sesion(carpeta: Path) -> tuple[list[dict], dict | None]:
@@ -301,16 +362,24 @@ def main(argv: list[str]) -> int:
         notas.sort(key=lambda n: orden.index(n["id"]))
         ajuste = [n for n in notas if not n["reserva"]]
         salida[f"vuelta_{v}"] = {
-            "global": resumen(notas), "ajuste": resumen(ajuste), "reserva": resumen([n for n in notas if n["reserva"]]),
+            "global": resumen(notas), "abiertas": resumen([n for n in notas if n["abierta"]]),
+            "con_campos": resumen([n for n in notas if not n["abierta"]]), "ajuste": resumen(ajuste), "reserva": resumen([n for n in notas if n["reserva"]]),
             "por_agente": {a: resumen([n for n in notas if n["agente"] == a]) for a in dict.fromkeys(n["agente"] for n in notas)},
             "por_tool": por_tool(preguntas, notas), "preguntas": notas}
+    if len(vueltas) > 1:
+        salida["azar"] = azar(vueltas, len(vueltas[min(vueltas)]))
     texto = json.dumps(salida, ensure_ascii=False, indent=1)
     if "--salida" in opciones:
         Path(opciones["--salida"]).write_text(texto + "\n", encoding="utf-8", newline="\n")
+    ver = opciones.get("--ver-reserva") == "si"
+    if "azar" in salida:
+        print("azar", {k: v for k, v in salida["azar"].items() if k != "cambian" or ver})
     for v, x in salida.items():
-        print(v, {k: x[k] for k in ("global", "ajuste", "reserva", "por_agente")})
+        if v == "azar":
+            continue
+        print(v, {k: x[k] for k in ("global", "abiertas", "con_campos", "ajuste", "reserva", "por_agente")})
         for n in x["preguntas"]:
-            if n["nota"] < 10:
+            if n["nota"] < 10 and (ver or not n["reserva"]):
                 print(" ", n["id"], n["nota"], "aprobada" if n["aprobada"] else "FALLADA", {k: r for k, r in n["reglas"].items() if r < 1},
                       {k: n[k] for k in ("campos_mal", "avisos_que_faltan", "cifras_inventadas", "fechas_futuras", "infracciones") if n[k]})
     return 0

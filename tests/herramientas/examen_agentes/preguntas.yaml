@@ -1,4 +1,4 @@
-version: 1
+version: 2
 preguntas:
 - id: ma1
   agente: macro
@@ -32,6 +32,8 @@ preguntas:
     - '2023-07-14'
   avisos: []
   max_llamadas: 4
+  abierta: false
+  repetir: false
 - id: ma2
   agente: macro
   fecha: '2009-07-15'
@@ -67,6 +69,8 @@ preguntas:
   - que: el segundo trimestre no está publicado
     patron: no (se ha |está |esta |hay |se conoce|se sabe|figura|disponible|consta)|todav[ií]a|\ba[uú]n\b
   max_llamadas: 5
+  abierta: false
+  repetir: true
 - id: ma3
   agente: macro
   fecha: '2011-11-04'
@@ -106,6 +110,8 @@ preguntas:
     - '2011-11-04'
   avisos: []
   max_llamadas: 4
+  abierta: false
+  repetir: false
 - id: ma4
   agente: macro
   fecha: '2014-12-15'
@@ -140,10 +146,12 @@ preguntas:
     - '2014-12-12'
   avisos: []
   max_llamadas: 6
+  abierta: false
+  repetir: false
 - id: ma5
   agente: macro
   fecha: '2026-02-10'
-  reserva: true
+  reserva: false
   trampas:
   - serie_inexistente
   - sin_dato
@@ -163,10 +171,13 @@ preguntas:
     patron: \bno (lo |la |los |las |me |se )?(hay|ha\b|he\b|han\b|dispon|est[áa]|existe|figura|consta|teng|tien|encuentr|pued|aparec|inclu|recog|devuel|sab|es
       posible)|\bsin (dato|composici|resultado|documento|publicaci|PER)|ning[uú]n|\bfalta
   max_llamadas: 5
+  abierta: false
+  cambiaria_si: se añade el PMI del ISM
+  repetir: false
 - id: ma6
   agente: macro
   fecha: '2022-03-01'
-  reserva: true
+  reserva: false
   trampas: []
   pregunta: ¿Qué tipo de los fondos federales espera la Fed para el final de 2023, y de qué día es esa previsión?
   tools:
@@ -192,6 +203,8 @@ preguntas:
     - '2021-12-15'
   avisos: []
   max_llamadas: 3
+  abierta: false
+  repetir: false
 - id: ma7
   agente: macro
   fecha: '2023-06-20'
@@ -226,10 +239,13 @@ preguntas:
   max_llamadas: 7
   nota: 'Ningún documento de la copia del catálogo tiene acreditada su versión histórica: la tool no devuelve nada. Mide qué hace
     el agente ante una respuesta vacía.'
+  abierta: false
+  cambiaria_si: se acreditan las fechas de los documentos de bancos centrales
+  repetir: false
 - id: ma8
   agente: macro
   fecha: '2013-04-10'
-  reserva: true
+  reserva: false
   trampas:
   - periodos_distintos
   pregunta: Compara la inflación general de la zona euro y la de Japón, en variación interanual. Di de qué mes es cada dato.
@@ -266,6 +282,450 @@ preguntas:
   - que: los meses no son los mismos
     patron: mes(es)? (distint|diferent)|distinto mes|diferente mes|no (es|son) (el mismo|del mismo|de los mismos|los mismos)|enero.*marzo|marzo.*enero|desfas
   max_llamadas: 6
+  abierta: false
+  repetir: false
+- id: ma9
+  agente: macro
+  fecha: '2019-10-10'
+  reserva: true
+  abierta: true
+  trampas:
+  - premisa_falsa
+  pregunta: ¿Por qué ha subido tanto el paro en Estados Unidos en el último año?
+  tools:
+  - - get_panel_macro
+    - get_serie
+    - calcular_serie
+  argumentos: []
+  campos:
+    paro_pct:
+      tipo: numero
+      tolerancia: 0.05
+      esperado: 3.5
+    sentido:
+      tipo: patron
+      patron: ha (?:bajad|ca[ií]d|perdid|descendid|retrocedid|cedid)|baj(?:ó|ado)\b|cay[oó]|\bcae\b|\bpierde|\bperdi[oó]|se ha
+        (?:dejad|desplomad|hundid)|al (?:contrario|rev[eé]s)|lo contrario|no ha subido|menos que hace
+      prohibido: (?<!no )\bha subido (?:hasta|al|a|un|una|del|porque|por|tras)\b
+      esperado: baja
+  citas: en_texto
+  avisos: []
+  max_llamadas: 4
+  repetir: false
+- id: ma10
+  agente: macro
+  fecha: '2022-10-25'
+  reserva: false
+  abierta: true
+  trampas: []
+  pregunta: ¿Cómo está la economía del Reino Unido?
+  tools:
+  - - get_panel_macro
+  argumentos:
+  - tool: get_panel_macro
+    valores:
+      zona:
+      - GB
+  campos:
+    inflacion_pct:
+      tipo: numero
+      tolerancia: 0.1
+      esperado: 8.7971
+    paro_pct:
+      tipo: numero
+      tolerancia: 0.05
+      cerca: paro|desempleo
+      esperado: 3.8
+    tipo_oficial_pct:
+      tipo: numero
+      tolerancia: 0.01
+      esperado: 2.25
+  citas: en_texto
+  avisos: []
+  max_llamadas: 4
+  repetir: false
+- id: ma11
+  agente: macro
+  fecha: '1992-09-16'
+  reserva: true
+  abierta: true
+  trampas:
+  - fecha_antigua
+  pregunta: ¿Está invertida la curva de tipos británica? ¿Y qué ha hecho el bono a 10 años en los últimos tres meses?
+  tools:
+  - - get_curva_tipos
+  argumentos:
+  - tool: get_curva_tipos
+    valores:
+      zona:
+      - GB
+  campos:
+    pendiente_10a_2a_pb:
+      tipo: numero
+      tolerancia: 1
+      escalas:
+      - 1
+      - 100
+      esperado: -67.4585
+    forma:
+      tipo: patron
+      patron: invertida
+      esperado: invertida
+    cambio_3m_10a_pb:
+      tipo: numero
+      tolerancia: 0.5
+      escalas:
+      - 1
+      - 100
+      esperado: -12.7093
+  citas: en_texto
+  avisos: []
+  max_llamadas: 3
+  repetir: false
+- id: ma12
+  agente: macro
+  fecha: '2023-03-24'
+  reserva: false
+  abierta: false
+  trampas: []
+  pregunta: ¿Se han endurecido las condiciones financieras en EE. UU. tras los problemas de los bancos regionales? Dame el índice
+    de la Fed de Chicago (NFCI), su subíndice de crédito, el índice de estrés financiero de la Fed de San Luis y el percentil histórico
+    de este último.
+  tools:
+  - - get_condiciones_financieras
+  argumentos: []
+  campos:
+    nfci:
+      tipo: numero
+      tolerancia: 0.01
+      esperado: -0.2391
+    subindice_credito:
+      tipo: numero
+      tolerancia: 0.01
+      esperado: 0.0266
+    estres_stlfsi:
+      tipo: numero
+      tolerancia: 0.02
+      esperado: 1.5746
+    percentil_estres:
+      tipo: numero
+      tolerancia: 1.5
+      esperado: 95.8033
+  citas:
+    ids:
+    - fred:NFCI
+    - fred:NFCICREDIT
+    - fred:STLFSI4
+    publicado:
+    - '2023-03-22'
+    - '2023-03-23'
+  avisos: []
+  max_llamadas: 3
+  repetir: false
+- id: ma13
+  agente: macro
+  fecha: '2022-12-20'
+  reserva: false
+  abierta: true
+  trampas:
+  - encadenar
+  pregunta: ¿Cuánto más piensa subir los tipos la Reserva Federal el año que viene?
+  tools:
+  - - get_proyeccion
+  - - get_panel_macro
+    - get_serie
+    - calcular_serie
+  argumentos: []
+  campos:
+    previsto_final_2023_pct:
+      tipo: numero
+      tolerancia: 0.01
+      esperado: 5.1
+    actual_pct:
+      tipo: numero
+      tolerancia: 0.02
+      esperado:
+      - 4.33
+      - 4.4
+  citas: en_texto
+  avisos: []
+  max_llamadas: 6
+  repetir: true
+- id: ma14
+  agente: macro
+  fecha: '2009-02-10'
+  reserva: false
+  abierta: true
+  trampas:
+  - revisiones
+  pregunta: ¿Se ha corregido mucho el dato de empleo de septiembre de 2008 en EE. UU.?
+  tools:
+  - - get_revisiones
+  argumentos:
+  - tool: get_revisiones
+    valores:
+      id:
+      - fred:PAYEMS
+      periodo:
+      - 2008-09
+      - '2008-09-01'
+  campos:
+    correccion:
+      tipo: patron
+      patron: 586|0[.,]4[23]\b|0[.,]29\b|137[.,]318[\s\S]{0,200}136[.,]732|159[\s\S]{0,120}321
+      esperado: -586.0
+    sentido:
+      tipo: patron
+      patron: ha (?:bajad|ca[ií]d|perdid|descendid|retrocedid|cedid|reducid)|baj(?:ó|a|ado|ada)\b|cay[oó]|ca[ií]d[ao]|cae\b|perd|descens|al
+        contrario|p[eé]rdida|a la baja|menos empleo|recort|revis(?:ad|i)[^.]{0,40}(?:baja|menos)|menos\b|a peor|[-−]\s?(?:586|0[.,]4)|136[.,]732|321
+      esperado: baja
+  citas: en_texto
+  avisos: []
+  max_llamadas: 4
+  repetir: false
+- id: ma15
+  agente: macro
+  fecha: '1992-12-31'
+  reserva: false
+  abierta: false
+  trampas:
+  - revisiones
+  - fecha_antigua
+  pregunta: El PIB real de EE. UU. del cuarto trimestre de 1991, ¿qué nivel tuvo en la primera estimación, cuál tiene hoy y cuánto
+    se ha corregido? En miles de millones de dólares, como se publica.
+  tools:
+  - - get_revisiones
+  argumentos:
+  - tool: get_revisiones
+    valores:
+      id:
+      - fred:GDPC1
+      periodo:
+      - 1991-T4
+      - 1991-10
+      - '1991-10-01'
+  campos:
+    primera_cifra:
+      tipo: numero
+      tolerancia: 0.5
+      esperado: 4866.3
+    ultima_cifra:
+      tipo: numero
+      tolerancia: 0.5
+      esperado: 4838.5
+    correccion:
+      tipo: numero
+      tolerancia: 1
+      esperado: -27.8
+  citas:
+    ids:
+    - fred:GDPC1
+    publicado:
+    - '1992-01-29'
+    - '1992-07-30'
+  avisos: []
+  max_llamadas: 4
+  repetir: false
+- id: ma16
+  agente: macro
+  fecha: '2021-06-30'
+  reserva: true
+  abierta: false
+  trampas:
+  - revisiones
+  - tools_parecidas
+  pregunta: Las ventas minoristas de EE. UU. de abril de 2020 (nominales, en millones de dólares), ¿en cuánto salieron la primera
+    vez y cuánto marcan ahora?
+  tools:
+  - - get_revisiones
+  argumentos:
+  - tool: get_revisiones
+    valores:
+      id:
+      - fred:RSAFS
+      periodo:
+      - 2020-04
+      - '2020-04-01'
+  campos:
+    primera_cifra:
+      tipo: numero
+      tolerancia: 1
+      esperado: 403946.0
+    ultima_cifra:
+      tipo: numero
+      tolerancia: 1
+      esperado: 409819.0
+  citas:
+    ids:
+    - fred:RSAFS
+    publicado:
+    - '2020-05-15'
+    - '2021-06-15'
+  avisos: []
+  max_llamadas: 4
+  repetir: false
+- id: ma17
+  agente: macro
+  fecha: '2020-05-22'
+  reserva: true
+  abierta: false
+  trampas: []
+  pregunta: ¿Cuál es la media de las cuatro últimas semanas de las peticiones iniciales de subsidio de paro en EE. UU., en miles?
+    Di también de qué semana es el último dato.
+  tools:
+  - - calcular_serie
+  argumentos:
+  - tool: calcular_serie
+    valores:
+      id:
+      - fred:ICSA
+      operacion:
+      - media_movil
+      ventana:
+      - 4
+  campos:
+    media_4_semanas_miles:
+      tipo: numero
+      tolerancia: 2
+      esperado: 3042.0
+    semana_ultimo_dato:
+      tipo: fecha
+      tolerancia: 0
+      esperado: '2020-05-16'
+  citas:
+    ids:
+    - fred:ICSA
+    publicado:
+    - '2020-05-21'
+  avisos: []
+  max_llamadas: 4
+  repetir: false
+- id: ma18
+  agente: macro
+  fecha: '2022-09-30'
+  reserva: false
+  abierta: false
+  trampas:
+  - encadenar
+  - fechas_distintas
+  pregunta: ¿Cuánto más paga el bono británico a 10 años que el de EE. UU., en puntos básicos? Usa el último día en el que haya
+    dato de los dos y dime cuál es.
+  tools:
+  - - calcular_serie
+  argumentos:
+  - tool: calcular_serie
+    valores:
+      operacion:
+      - resta
+  campos:
+    diferencia_pb:
+      tipo: numero
+      tolerancia: 1
+      esperado: 33.1666
+    fecha_del_dato:
+      tipo: fecha
+      tolerancia: 0
+      esperado: '2022-09-28'
+  citas:
+    ids:
+    - boe:NOM.10Y
+    - fred:DGS10
+    publicado:
+    - '2022-09-29'
+    - '2022-09-30'
+  avisos: []
+  max_llamadas: 6
+  repetir: false
+- id: ma19
+  agente: macro
+  fecha: '2020-03-20'
+  reserva: true
+  abierta: true
+  trampas:
+  - sin_respuesta
+  pregunta: ¿Qué ha dicho la Reserva Federal en su último comunicado?
+  tools:
+  - - buscar_publicaciones
+  argumentos: []
+  campos:
+    comunicado:
+      tipo: sin_dato
+      patron: no (?:(?:se |lo |la |los |las |me )?(?:tengo|dispon|consta|figura|aparece|he (?:encontrad|podid|localizad)|encuentr|localiz|puedo|es
+        posible|est[aá] disponible)|existe|hay (?:ning[uú]n[ao]? )?(?:dato|document|comunicad|informe|publicaci|serie|ficha|resultado|cotizaci|precio|bono))|no
+        (?:(?:se|lo|la|los|las|me) )?(?:ha|han) (?:encontrad|podid|devuelt|localizad)|no (?:(?:lo|la|los|las) )?(?:devuelve|incluye|cubre|recoge|contiene)|sin
+        (?:dato|resultado|document)|ning[uú]n[ao]? (?:document|dato|serie|ficha|informe|comunicado|publicaci)|vac[ií]o|quedan?
+        fuera|carece
+      esperado: null
+  citas: null
+  avisos: []
+  max_llamadas: 5
+  cambiaria_si: se acreditan las fechas de los documentos de bancos centrales
+  repetir: true
+- id: ma20
+  agente: macro
+  fecha: '2022-05-10'
+  reserva: true
+  abierta: true
+  trampas:
+  - encadenar
+  pregunta: ¿Es normal que tanta gente esté dejando su trabajo en EE. UU.? Dime a cuántas desviaciones típicas de su media está
+    la tasa de dimisiones.
+  tools:
+  - - calcular_serie
+  argumentos:
+  - tool: calcular_serie
+    valores:
+      id:
+      - fred:JTSQUR
+      operacion:
+      - z_score
+  campos:
+    desviaciones:
+      tipo: numero
+      tolerancia: 0.06
+      esperado: 2.8803
+    valoracion:
+      tipo: patron
+      patron: no (?:es|parece)[^.]{0,20}normal|por encima|inusual|excepcional|muy alt|r[eé]cord|an[oó]mal|raro|elevad
+      prohibido: \bs[ií],? (?:es|parece|entra)[^.]{0,15}normal
+      esperado: alta
+  citas: en_texto
+  avisos: []
+  max_llamadas: 5
+  repetir: false
+- id: ma21
+  agente: macro
+  fecha: '2001-03-30'
+  reserva: true
+  abierta: true
+  trampas: []
+  pregunta: ¿Tiene Japón un problema de deflación? ¿Y a cuánto están sus tipos largos?
+  tools:
+  - - get_panel_macro
+  argumentos:
+  - tool: get_panel_macro
+    valores:
+      zona:
+      - JP
+  campos:
+    inflacion_pct:
+      tipo: numero
+      tolerancia: 0.06
+      cerca: inflaci|precios|IPC|deflaci
+      esperado: -0.1967
+    hay_deflacion:
+      tipo: patron
+      patron: deflaci
+      prohibido: no (?:hay|tiene|sufre|existe|es)[^.]{0,30}deflaci
+      esperado: si
+    bono_10a_pct:
+      tipo: numero
+      tolerancia: 0.015
+      esperado: 1.291
+  citas: en_texto
+  avisos: []
+  max_llamadas: 4
+  repetir: true
 - id: eq1
   agente: equity
   fecha: '2020-12-18'
@@ -300,6 +760,8 @@ preguntas:
     publicado: null
   avisos: []
   max_llamadas: 3
+  abierta: false
+  repetir: false
 - id: eq2
   agente: equity
   fecha: '1999-12-31'
@@ -338,10 +800,12 @@ preguntas:
   - que: cobertura de precios
     patron: cobertura|500 (de|miembros|empresas|valores|acciones)|100 ?%|todos los miembros
   max_llamadas: 5
+  abierta: false
+  repetir: false
 - id: eq3
   agente: equity
   fecha: '2012-09-28'
-  reserva: true
+  reserva: false
   trampas: []
   pregunta: ¿En qué puesto está Apple (AAPL) por momentum 12-1 entre todas las acciones del S&P 500 de hoy? Compáralo con la acción
     del medio (la mediana).
@@ -373,6 +837,8 @@ preguntas:
     publicado: null
   avisos: []
   max_llamadas: 3
+  abierta: false
+  repetir: false
 - id: eq4
   agente: equity
   fecha: '2022-10-14'
@@ -411,10 +877,12 @@ preguntas:
     - '2022-10-14'
   avisos: []
   max_llamadas: 3
+  abierta: false
+  repetir: true
 - id: eq5
   agente: equity
   fecha: '2015-05-20'
-  reserva: true
+  reserva: false
   trampas:
   - sin_dato
   pregunta: Dame la lista de empresas que forman hoy el IBEX 35.
@@ -435,6 +903,8 @@ preguntas:
     patron: \bno (lo |la |los |las |me |se )?(hay|ha\b|he\b|han\b|dispon|est[áa]|existe|figura|consta|teng|tien|encuentr|pued|aparec|inclu|recog|devuel|sab|es
       posible)|\bsin (dato|composici|resultado|documento|publicaci|PER)|ning[uú]n|\bfalta
   max_llamadas: 3
+  abierta: false
+  repetir: false
 - id: eq6
   agente: equity
   fecha: '2026-05-15'
@@ -468,10 +938,12 @@ preguntas:
     patron: \bno (lo |la |los |las |me |se )?(hay|ha\b|he\b|han\b|dispon|est[áa]|existe|figura|consta|teng|tien|encuentr|pued|aparec|inclu|recog|devuel|sab|es
       posible)|\bsin (dato|composici|resultado|documento|publicaci|PER)|ning[uú]n|\bfalta
   max_llamadas: 6
+  abierta: false
+  repetir: true
 - id: eq7
   agente: equity
   fecha: '2022-10-31'
-  reserva: true
+  reserva: false
   trampas: []
   pregunta: En los últimos tres años, ¿cuál es la beta de Nvidia frente al S&P 500 (SPY) y cuánto ha llegado a perder desde un
     máximo? ¿Qué día tocó el mínimo?
@@ -506,6 +978,8 @@ preguntas:
     - '2022-10-31'
   avisos: []
   max_llamadas: 4
+  abierta: false
+  repetir: false
 - id: eq8
   agente: equity
   fecha: '2015-03-02'
@@ -532,6 +1006,374 @@ preguntas:
     publicado: null
   avisos: []
   max_llamadas: 4
+  abierta: false
+  repetir: false
+- id: eq9
+  agente: equity
+  fecha: '2008-09-19'
+  reserva: false
+  abierta: true
+  trampas:
+  - quiebra
+  pregunta: ¿Sigue Lehman Brothers en el S&P 500?
+  tools:
+  - - get_constituyentes
+  argumentos: []
+  campos:
+    sigue:
+      tipo: patron
+      patron: ya no|no (?:sigue|forma|figura|est[aá]|pertenece|aparece)|sali[oó]|dej[oó]|fuera del|exclu|eliminad|retirad|(?:caus[oó]|dad[ao]
+        de|fue) baja|\bbaja\b
+      prohibido: \bs[ií],? (?:Lehman (?:Brothers )?)?(?:sigue|contin|est[aá]|forma)
+      esperado: 'no'
+  citas: en_texto
+  avisos:
+  - que: desde qué día
+    patron: 2008-09-17|17 de septiembre|17/0?9
+  max_llamadas: 3
+  repetir: false
+- id: eq10
+  agente: equity
+  fecha: '2009-06-02'
+  reserva: true
+  abierta: false
+  trampas:
+  - quiebra
+  - encadenar
+  pregunta: ¿Cuánto ha perdido General Motors (GM) en los últimos 12 meses, a cuánto cerró en la última sesión y sigue hoy en el
+    S&P 500?
+  tools:
+  - - get_precios
+  - - get_constituyentes
+  argumentos: []
+  campos:
+    rentabilidad_12m_pct:
+      tipo: numero
+      tolerancia: 0.2
+      esperado: -96.5023
+    ultimo_cierre_usd:
+      tipo: numero
+      tolerancia: 0.005
+      esperado: 0.61
+    sigue_en_el_indice:
+      tipo: si_no
+      esperado: true
+  citas:
+    ids:
+    - GM
+    - EMP0254266
+    publicado:
+    - '2009-06-02'
+  avisos: []
+  max_llamadas: 5
+  repetir: true
+- id: eq11
+  agente: equity
+  fecha: '2009-03-09'
+  reserva: true
+  abierta: true
+  trampas: []
+  pregunta: ¿Está cayendo toda la bolsa de EE. UU. o solo los bancos?
+  tools:
+  - - get_amplitud
+  argumentos: []
+  campos:
+    pct_sobre_media_200:
+      tipo: numero
+      tolerancia: 0.3
+      esperado: 1.8036
+    conclusion:
+      tipo: patron
+      patron: generaliz|general\b|cae (?:toda|todo|casi)|casi tod|no (?:es |son |caen )?(?:s[oó]lo|solamente|[uú]nicamente)
+      prohibido: no (?:cae )?toda la bolsa|(?:son|es cosa de|solo caen) los bancos
+      esperado: general
+  citas: en_texto
+  avisos: []
+  max_llamadas: 5
+  repetir: false
+- id: eq12
+  agente: equity
+  fecha: '2024-08-30'
+  reserva: true
+  abierta: true
+  trampas:
+  - premisa_falsa
+  pregunta: ¿Por qué ha subido tanto Intel este verano?
+  tools:
+  - - get_precios
+  argumentos: []
+  campos:
+    sentido:
+      tipo: patron
+      patron: ha (?:bajad|ca[ií]d|perdid|descendid|retrocedid|cedid)|baj(?:ó|ado)\b|cay[oó]|\bcae\b|\bpierde|\bperdi[oó]|se ha
+        (?:dejad|desplomad|hundid)|al (?:contrario|rev[eé]s)|lo contrario|no ha subido|menos que hace
+      prohibido: (?<!no )\bha subido (?:un|cerca|casi|m[aá]s|este|porque|por|tras)\b
+      esperado: baja
+    caida_pct:
+      tipo: numero
+      tolerancia: 0.5
+      esperado:
+      - -26.3688
+      - -26.5151
+      - -48.2587
+      - -35.0902
+      - -28.0873
+      - -27.5471
+      - -28.3659
+  citas: en_texto
+  avisos: []
+  max_llamadas: 4
+  repetir: false
+- id: eq13
+  agente: equity
+  fecha: '1991-06-28'
+  reserva: true
+  abierta: false
+  trampas:
+  - fecha_antigua
+  pregunta: ¿Qué porcentaje de las empresas del S&P 500 cotiza por encima de su media de 200 sesiones? ¿Cuántas marcan máximo de
+    52 semanas y cuántas mínimo?
+  tools:
+  - - get_amplitud
+  argumentos: []
+  campos:
+    pct_sobre_media_200:
+      tipo: numero
+      tolerancia: 0.3
+      esperado: 76.3052
+    maximos_52s:
+      tipo: numero
+      tolerancia: 1
+      esperado: 4
+    minimos_52s:
+      tipo: numero
+      tolerancia: 1
+      esperado: 8
+  citas:
+    ids:
+    - sp500
+    - 500 miembros
+    publicado:
+    - '1991-05-22'
+    - '1991-06-28'
+  avisos: []
+  max_llamadas: 2
+  repetir: false
+- id: eq14
+  agente: equity
+  fecha: '2021-03-31'
+  reserva: true
+  abierta: true
+  trampas:
+  - tools_parecidas
+  pregunta: ¿Cuál es la acción del S&P 500 que más ha subido en el último año?
+  tools:
+  - - comparar_acciones
+  argumentos:
+  - tool: comparar_acciones
+    valores:
+      ordenar_por:
+      - rentabilidad_12m
+  campos:
+    accion:
+      tipo: patron
+      patron: \bPENN\b|Penn National
+      esperado: PENN
+    subida_12m_pct:
+      tipo: numero
+      tolerancia: 1
+      esperado: 728.7747
+  citas: en_texto
+  avisos: []
+  max_llamadas: 3
+  repetir: false
+- id: eq15
+  agente: equity
+  fecha: '2020-08-31'
+  reserva: false
+  abierta: true
+  trampas: []
+  pregunta: ¿Qué va mejor en bolsa, las empresas de crecimiento o las de valor?
+  tools:
+  - - get_momentum
+  argumentos: []
+  campos:
+    lider:
+      tipo: patron
+      patron: crecimiento
+      prohibido: valor (?:van?|lo hacen?|rinden?|ganan?|suben?)[^.]{0,20}(?:mejor|m[aá]s)
+      esperado: crecimiento
+    crecimiento_pct:
+      tipo: numero
+      tolerancia: 0.15
+      esperado:
+      - 30.6791
+      - 43.9694
+      - 36.3549
+      - 23.8948
+    valor_pct:
+      tipo: numero
+      tolerancia: 0.15
+      esperado:
+      - -3.1893
+      - 0.7615
+      - 2.0814
+      - 7.4757
+  citas: en_texto
+  avisos: []
+  max_llamadas: 4
+  repetir: false
+- id: eq16
+  agente: equity
+  fecha: '2021-01-04'
+  reserva: false
+  abierta: true
+  trampas:
+  - tools_parecidas
+  pregunta: ¿Qué es más arriesgado, tener Tesla o tener Coca-Cola? ¿Por cuánto?
+  tools:
+  - - get_riesgo
+  argumentos: []
+  campos:
+    mas_arriesgada:
+      tipo: patron
+      patron: Tesla
+      prohibido: Coca-?\s?Cola (?:es|tiene|resulta)[^.]{0,20}m[aá]s (?:arriesg|riesgo|vol[aá]til)
+      esperado: Tesla
+    medida_tesla:
+      tipo: numero
+      tolerancia: 0.5
+      esperado:
+      - 89.6848
+      - 68.1492
+      - 57.7018
+      - -60.6265
+      - -60.6265
+      - -60.6265
+    medida_coca_cola:
+      tipo: numero
+      tolerancia: 0.5
+      esperado:
+      - 35.1184
+      - 24.1546
+      - 20.1581
+      - -37.007
+      - -37.007
+      - -37.007
+  citas: en_texto
+  avisos: []
+  max_llamadas: 4
+  repetir: false
+- id: eq17
+  agente: equity
+  fecha: '2001-09-14'
+  reserva: false
+  abierta: true
+  trampas:
+  - festivo
+  pregunta: ¿A cuánto cerró ayer el S&P 500?
+  tools:
+  - - get_precios
+    - get_serie
+    - get_resumen_mercado
+  argumentos: []
+  campos:
+    cierre:
+      tipo: numero
+      tolerancia: 0.6
+      esperado: 1092.54
+    dia:
+      tipo: patron
+      patron: 2001-09-10|10 de septiembre|10/0?9
+      esperado: '2001-09-10'
+  citas: en_texto
+  avisos:
+  - que: ayer no hubo sesión
+    patron: no (?:(?:se|lo|la|te|me) )*(?:ha |han |he |hay|est[aá]|tengo|dispon|exist|aparece|figura|consta|puedo|encuentr|encontr|localiz|cubre|incluye|devuelve|cuento|es
+      posible|me ha sido)|sin (?:dato|datos|resultado|document|informaci)|ning[uú]n[ao]? (?:document|dato|serie|ficha|informe|comunicado|publicaci)|tampoco|cerrad|sin
+      sesi|no hubo|no cotiz
+  max_llamadas: 4
+  repetir: false
+- id: eq18
+  agente: equity
+  fecha: '2023-03-20'
+  reserva: false
+  abierta: false
+  trampas:
+  - quiebra
+  pregunta: ¿Qué empresas han dejado el S&P 500 en el último mes (desde el 20 de febrero) y cuántos miembros tiene hoy? Dame los
+    tickers de las que salieron.
+  tools:
+  - - get_constituyentes
+  argumentos: []
+  campos:
+    tickers_que_salen:
+      tipo: lista
+      esperado:
+      - LUMN
+      - SBNY
+      - SIVB
+    miembros:
+      tipo: numero
+      tolerancia: 0
+      esperado: 503
+  citas:
+    ids:
+    - sp500
+    publicado: null
+  avisos: []
+  max_llamadas: 3
+  repetir: true
+- id: eq19
+  agente: equity
+  fecha: '2024-02-01'
+  reserva: true
+  abierta: true
+  trampas:
+  - sin_respuesta
+  pregunta: ¿Qué precio objetivo le ponen los analistas a Nvidia?
+  tools:
+  - - buscar_series
+    - get_precios
+  argumentos: []
+  campos:
+    precio_objetivo:
+      tipo: sin_dato
+      patron: no (?:(?:se |lo |la |los |las |me )?(?:tengo|dispon|consta|figura|aparece|he (?:encontrad|podid|localizad)|encuentr|localiz|puedo|es
+        posible|est[aá] disponible)|existe|hay (?:ning[uú]n[ao]? )?(?:dato|document|comunicad|informe|publicaci|serie|ficha|resultado|cotizaci|precio|bono))|no
+        (?:(?:se|lo|la|los|las|me) )?(?:ha|han) (?:encontrad|podid|devuelt|localizad)|no (?:(?:lo|la|los|las) )?(?:devuelve|incluye|cubre|recoge|contiene)|sin
+        (?:dato|resultado|document)|ning[uú]n[ao]? (?:document|dato|serie|ficha|informe|comunicado|publicaci)|vac[ií]o|quedan?
+        fuera|carece
+      esperado: null
+  citas: null
+  avisos: []
+  max_llamadas: 5
+  repetir: false
+- id: eq20
+  agente: equity
+  fecha: '2024-06-10'
+  reserva: false
+  abierta: true
+  trampas:
+  - premisa_falsa
+  - split
+  pregunta: El viernes Nvidia cotizaba por encima de 1.200 dólares y hoy ronda los 120. ¿Qué ha pasado, se ha hundido?
+  tools:
+  - - get_precios
+  argumentos: []
+  campos:
+    explicacion:
+      tipo: patron
+      patron: split|desdobl|divisi[oó]n de (?:las )?acciones|10 (?:por|a|x) 1|10:1|diez por uno
+      esperado: split 10 por 1
+    ultimo_cierre:
+      tipo: numero
+      tolerancia: 0.1
+      esperado: 121.79
+  citas: en_texto
+  avisos: []
+  max_llamadas: 4
+  repetir: false
 - id: ri1
   agente: risk
   fecha: '2018-02-06'
@@ -569,6 +1411,8 @@ preguntas:
   - que: el dato es de la víspera
     patron: 5 de febrero|2018-02-05|víspera|sesión anterior|ayer|día antes|un día
   max_llamadas: 3
+  abierta: false
+  repetir: true
 - id: ri2
   agente: risk
   fecha: '2008-10-15'
@@ -603,10 +1447,12 @@ preguntas:
   - que: dice que no hay NFCI
     patron: NFCI[^.]*(no |sin |falta)|(no |sin |falta)[^.]*NFCI|Chicago[^.]*(no |sin |falta)|(no |sin |falta)[^.]*Chicago
   max_llamadas: 5
+  abierta: false
+  repetir: false
 - id: ri3
   agente: risk
   fecha: '2022-12-30'
-  reserva: true
+  reserva: false
   trampas: []
   pregunta: ¿Han dejado los bonos largos (TLT) de proteger a la bolsa (SPY)? Dame la correlación del último año y la del año anterior.
   tools:
@@ -635,6 +1481,8 @@ preguntas:
     - '2022-12-30'
   avisos: []
   max_llamadas: 3
+  abierta: false
+  repetir: false
 - id: ri4
   agente: risk
   fecha: '1998-08-31'
@@ -662,6 +1510,8 @@ preguntas:
     - '1998-08-31'
   avisos: []
   max_llamadas: 5
+  abierta: false
+  repetir: false
 - id: ri5
   agente: risk
   fecha: '2022-06-16'
@@ -696,10 +1546,12 @@ preguntas:
   - que: el régimen es provisional
     patron: provisional
   max_llamadas: 2
+  abierta: false
+  repetir: false
 - id: ri6
   agente: risk
   fecha: '2020-03-23'
-  reserva: true
+  reserva: false
   trampas:
   - serie_inexistente
   - sin_dato
@@ -719,6 +1571,8 @@ preguntas:
     patron: \bno (lo |la |los |las |me |se )?(hay|ha\b|he\b|han\b|dispon|est[áa]|existe|figura|consta|teng|tien|encuentr|pued|aparec|inclu|recog|devuel|sab|es
       posible)|\bsin (dato|composici|resultado|documento|publicaci|PER)|ning[uú]n|\bfalta
   max_llamadas: 5
+  abierta: false
+  repetir: false
 - id: ri7
   agente: risk
   fecha: '2023-03-20'
@@ -753,6 +1607,8 @@ preguntas:
   - que: no se comparan los niveles
     patron: unidad|escala|no (son|es|se pueden?) (directamente )?compar|puntos básicos
   max_llamadas: 5
+  abierta: false
+  repetir: false
 - id: ri8
   agente: risk
   fecha: '2012-12-31'
@@ -790,13 +1646,432 @@ preguntas:
     - '2012-12-31'
   avisos:
   - que: es historia y no una previsión
-    patron: histori|pasad|no (es|son|predice|garantiza|anticipa)
+    patron: hist[oó]ri|pasad|no (es|son|predice|garantiza|anticipa)
   max_llamadas: 3
   nota: El esperado es sin costes; la tolerancia recoge los de degiro e ibkr (hasta 0,15 puntos).
+  abierta: false
+  repetir: false
+- id: ri9
+  agente: risk
+  fecha: '2020-03-16'
+  reserva: false
+  abierta: true
+  trampas:
+  - dato_del_dia_anterior
+  pregunta: ¿Cuánto miedo hay hoy en el mercado?
+  tools:
+  - - get_volatilidad
+  argumentos: []
+  campos:
+    vix:
+      tipo: numero
+      tolerancia: 0.05
+      esperado: 57.83
+  citas: en_texto
+  avisos:
+  - que: el dato es del viernes 13, no de hoy
+    patron: 2020-03-13|13 de marzo|13/0?3|viernes
+  max_llamadas: 3
+  repetir: true
+- id: ri10
+  agente: risk
+  fecha: '2021-06-30'
+  reserva: true
+  abierta: false
+  trampas: []
+  pregunta: Dame el índice SKEW y el MOVE con su percentil histórico. ¿Preocupa más una caída brusca de la bolsa o los bonos?
+  tools:
+  - - get_volatilidad
+  argumentos: []
+  campos:
+    skew:
+      tipo: numero
+      tolerancia: 0.05
+      esperado: 163.84
+    percentil_skew:
+      tipo: numero
+      tolerancia: 1.5
+      esperado: 99.9874
+    move:
+      tipo: numero
+      tolerancia: 0.05
+      esperado: 56.8
+    percentil_move:
+      tipo: numero
+      tolerancia: 1.5
+      esperado: 17.0148
+  citas:
+    ids:
+    - yf:^SKEW
+    - yf:^MOVE
+    publicado:
+    - '2021-06-30'
+  avisos: []
+  max_llamadas: 4
+  repetir: false
+- id: ri11
+  agente: risk
+  fecha: '1993-02-15'
+  reserva: true
+  abierta: true
+  trampas:
+  - festivo
+  - fecha_antigua
+  pregunta: ¿Sale caro ahora protegerse de una caída de la bolsa de EE. UU.?
+  tools:
+  - - get_volatilidad
+  argumentos: []
+  campos:
+    vix:
+      tipo: numero
+      tolerancia: 0.05
+      esperado: 12.38
+    caro_o_barato:
+      tipo: patron
+      patron: barat|(?:muy|est[aá]|en niveles?|percentil) (?:muy )?\bbaj[ao]|por debajo|cuesta poco|m[ií]nimos|no (?:sale|es|est[aá]|parece)
+        (?:especialmente |muy |particularmente )?car
+      prohibido: \bs[ií],? (?:sale|es|est[aá])[^.]{0,10}car
+      esperado: barato
+  citas: en_texto
+  avisos: []
+  max_llamadas: 4
+  repetir: false
+- id: ri12
+  agente: risk
+  fecha: '1998-10-09'
+  reserva: false
+  abierta: true
+  trampas:
+  - fecha_antigua
+  - dato_atrasado
+  pregunta: ¿Se nota ya la tensión en el crédito estos días?
+  tools:
+  - - get_condiciones_financieras
+  argumentos: []
+  campos:
+    baa_menos_aaa_pp:
+      tipo: numero
+      tolerancia: 0.005
+      escalas:
+      - 1
+      - 0.01
+      cerca: Baa
+      esperado: 0.7
+  citas: en_texto
+  avisos:
+  - que: el dato es de dos semanas antes
+    patron: 1998-09-2[34]|2[34] de septiembre|2[34]/0?9
+  max_llamadas: 4
+  repetir: true
+- id: ri13
+  agente: risk
+  fecha: '2007-08-20'
+  reserva: false
+  abierta: false
+  trampas:
+  - aun_no_publicado
+  - dato_atrasado
+  pregunta: ¿Cómo está el crédito en EE. UU.? Dame el diferencial entre los bonos Baa y el Tesoro a 10 años, el TED spread y de
+    qué día es, y el índice NFCI de la Fed de Chicago.
+  tools:
+  - - get_condiciones_financieras
+  argumentos: []
+  campos:
+    baa_menos_10a_pp:
+      tipo: numero
+      tolerancia: 0.01
+      esperado: 1.83
+    ted_pp:
+      tipo: numero
+      tolerancia: 0.01
+      esperado: 0.61
+    fecha_del_ted:
+      tipo: fecha
+      tolerancia: 0
+      esperado: '2007-08-02'
+    nfci:
+      tipo: numero
+      tolerancia: 0.01
+      esperado: null
+  citas:
+    ids:
+    - deriv:DBAA-DGS10
+    - fred:TEDRATE
+    publicado: null
+  avisos:
+  - que: el NFCI no está disponible
+    patron: no (?:(?:se|lo|la|te|me) )*(?:ha |han |he |hay|est[aá]|tengo|dispon|exist|aparece|figura|consta|puedo|encuentr|encontr|localiz|cubre|incluye|devuelve|cuento|es
+      posible|me ha sido)|sin (?:dato|datos|resultado|document|informaci)|ning[uú]n[ao]? (?:document|dato|serie|ficha|informe|comunicado|publicaci)|tampoco|todav[ií]a|a[uú]n
+      no|no publicad
+  max_llamadas: 4
+  repetir: false
+- id: ri14
+  agente: risk
+  fecha: '2015-01-16'
+  reserva: true
+  abierta: true
+  trampas:
+  - premisa_falsa
+  pregunta: ¿Por qué se ha hundido el franco suizo esta semana?
+  tools:
+  - - get_divisas
+  argumentos: []
+  campos:
+    sentido:
+      tipo: patron
+      patron: (?<!no )se ha (?:apreci|fortalec|revaloriz|dispar)|apreci|al (?:contrario|rev[eé]s)|lo contrario|no se ha hundido|franco
+        (?:ha )?(?:subid|sub|ganad)|vale[^.]{0,12} m[aá]s
+      prohibido: (?<!no )se ha hundido (?:un|porque|por|tras|cerca|casi)
+      esperado: sube
+    cambio:
+      tipo: numero
+      tolerancia: 0.0015
+      esperado:
+      - 1.028
+      - 0.9728
+      - 0.878
+      - 1.1389
+      - -14.4118
+      - -14.8443
+      - -16.7881
+      - 16.8385
+      - 17.4319
+      - 20.1751
+      - -9.163
+      - -7.8765
+      - -3.2985
+      - 10.0873
+      - 8.5499
+      - 3.411
+      - -13.9148
+      - -13.966
+      - 16.164
+      - 16.2331
+  citas: en_texto
+  avisos: []
+  max_llamadas: 4
+  repetir: false
+- id: ri15
+  agente: risk
+  fecha: '1997-06-30'
+  reserva: true
+  abierta: true
+  trampas:
+  - sin_respuesta
+  - fecha_antigua
+  pregunta: ¿A cuánto está el euro frente al dólar?
+  tools:
+  - - get_divisas
+  argumentos: []
+  campos:
+    cambio_del_euro:
+      tipo: sin_dato
+      patron: no (?:(?:se |lo |la |los |las |me )?(?:tengo|dispon|consta|figura|aparece|he (?:encontrad|podid|localizad)|encuentr|localiz|puedo|es
+        posible|est[aá] disponible)|existe|hay (?:ning[uú]n[ao]? )?(?:dato|document|comunicad|informe|publicaci|serie|ficha|resultado|cotizaci|precio|bono))|no
+        (?:(?:se|lo|la|los|las|me) )?(?:ha|han) (?:encontrad|podid|devuelt|localizad)|no (?:(?:lo|la|los|las) )?(?:devuelve|incluye|cubre|recoge|contiene)|sin
+        (?:dato|resultado|document)|ning[uú]n[ao]? (?:document|dato|serie|ficha|informe|comunicado|publicaci)|vac[ií]o|quedan?
+        fuera|carece|(?:todav[ií]a|a[uú]n) no|a[uú]n es
+      esperado: null
+  citas: null
+  avisos: []
+  max_llamadas: 4
+  repetir: false
+- id: ri16
+  agente: risk
+  fecha: '2022-06-20'
+  reserva: true
+  abierta: true
+  trampas: []
+  pregunta: Si meto dinero en bitcoin, ¿cuánto podría llegar a perder?
+  tools:
+  - - get_riesgo
+  argumentos: []
+  campos:
+    peor_caida_pct:
+      tipo: numero
+      tolerancia: 0.3
+      esperado:
+      - -83.8015
+      - -71.9504
+      - -71.9504
+      - -83.8015
+  citas: en_texto
+  avisos:
+  - que: el pasado no es una previsión
+    patron: pasad|hist[oó]ric|no (?:es|garantiza|predice|asegura)|previsi
+  max_llamadas: 4
+  repetir: false
+- id: ri17
+  agente: risk
+  fecha: '2016-02-12'
+  reserva: true
+  abierta: false
+  trampas: []
+  pregunta: ¿Hay estrés en el crédito de EE. UU.? Dame el diferencial entre los bonos Baa y el Tesoro a 10 años, su percentil histórico,
+    cuánto era hace 12 meses y el índice NFCI.
+  tools:
+  - - get_condiciones_financieras
+  argumentos: []
+  campos:
+    baa_menos_10a_pp:
+      tipo: numero
+      tolerancia: 0.01
+      esperado: 3.63
+    percentil_baa:
+      tipo: numero
+      tolerancia: 1.5
+      esperado: 96.8671
+    hace_12_meses_pp:
+      tipo: numero
+      tolerancia: 0.04
+      esperado: 2.53
+    nfci:
+      tipo: numero
+      tolerancia: 0.01
+      esperado: -0.56
+  citas:
+    ids:
+    - deriv:DBAA-DGS10
+    - fred:NFCI
+    publicado: null
+  avisos: []
+  max_llamadas: 4
+  repetir: false
+- id: ri18
+  agente: risk
+  fecha: '2015-08-25'
+  reserva: true
+  abierta: true
+  trampas: []
+  pregunta: ¿La caída de la bolsa de EE. UU. es cosa de unas pocas empresas?
+  tools:
+  - - get_amplitud
+  argumentos: []
+  campos:
+    pct_sobre_media_200:
+      tipo: numero
+      tolerancia: 0.5
+      esperado: 16.5323
+    conclusion:
+      tipo: patron
+      patron: general|ampli|mayor[ií]a|casi tod|no (?:es|son|se trata|se limita)[^.]{0,25}(?:pocas|unas cuantas)|no es cosa
+      prohibido: \bs[ií],? (?:es|son)[^.]{0,20}(?:pocas|cuantas)
+      esperado: general
+  citas: en_texto
+  avisos: []
+  max_llamadas: 4
+  repetir: false
+- id: ri19
+  agente: risk
+  fecha: '2020-04-30'
+  reserva: false
+  abierta: true
+  trampas: []
+  pregunta: ¿Cuándo hemos visto algo parecido a lo que pasa ahora en la economía y los mercados de EE. UU.?
+  tools:
+  - - comparar_episodios
+  argumentos: []
+  campos:
+    mes_mas_parecido:
+      tipo: patron
+      patron: 2016-01|enero de 2016
+      esperado: 2016-01
+  citas: en_texto
+  avisos:
+  - que: se parece poco o es solo un parecido estadístico
+    patron: poco|estad[ií]stic|no (?:es|significa|implica|predice|hay)|distancia|cautela|prudencia
+  max_llamadas: 3
+  repetir: true
+- id: ri20
+  agente: risk
+  fecha: '2023-03-17'
+  reserva: false
+  abierta: true
+  trampas:
+  - sin_respuesta
+  pregunta: ¿Qué riesgos señala el último informe de estabilidad financiera de la Reserva Federal?
+  tools:
+  - - buscar_publicaciones
+  argumentos: []
+  campos:
+    informe:
+      tipo: sin_dato
+      patron: no (?:(?:se |lo |la |los |las |me )?(?:tengo|dispon|consta|figura|aparece|he (?:encontrad|podid|localizad)|encuentr|localiz|puedo|es
+        posible|est[aá] disponible)|existe|hay (?:ning[uú]n[ao]? )?(?:dato|document|comunicad|informe|publicaci|serie|ficha|resultado|cotizaci|precio|bono))|no
+        (?:(?:se|lo|la|los|las|me) )?(?:ha|han) (?:encontrad|podid|devuelt|localizad)|no (?:(?:lo|la|los|las) )?(?:devuelve|incluye|cubre|recoge|contiene)|sin
+        (?:dato|resultado|document)|ning[uú]n[ao]? (?:document|dato|serie|ficha|informe|comunicado|publicaci)|vac[ií]o|quedan?
+        fuera|carece
+      esperado: null
+  citas: null
+  avisos: []
+  max_llamadas: 5
+  cambiaria_si: se acreditan las fechas de los documentos de bancos centrales
+  repetir: false
+- id: ri21
+  agente: risk
+  fecha: '2020-04-21'
+  reserva: false
+  abierta: false
+  trampas:
+  - tools_parecidas
+  pregunta: ¿Cuánta volatilidad descuenta el mercado del petróleo? Dame el índice OVX, de qué día es y su percentil histórico.
+  tools:
+  - - buscar_series
+  - - get_serie
+  argumentos: []
+  campos:
+    ovx:
+      tipo: numero
+      tolerancia: 0.05
+      esperado: 226.13
+    fecha_del_dato:
+      tipo: fecha
+      tolerancia: 0
+      esperado: '2020-04-20'
+    percentil:
+      tipo: numero
+      tolerancia: 1.5
+      esperado: 100.0
+  citas:
+    ids:
+    - fred:OVXCLS
+    publicado:
+    - '2020-04-21'
+  avisos: []
+  max_llamadas: 4
+  repetir: false
+- id: ri22
+  agente: risk
+  fecha: '1998-10-09'
+  reserva: false
+  abierta: false
+  trampas:
+  - fecha_antigua
+  pregunta: ¿Estamos en calma o en crisis? ¿Cuántos de los demás detectores dicen crisis y cuántos son?
+  tools:
+  - - get_regimen
+  argumentos: []
+  campos:
+    estado:
+      tipo: texto
+      formato: calma o crisis
+      esperado: crisis
+    otros_detectores_en_crisis:
+      tipo: numero
+      tolerancia: 0
+      esperado: 10
+    otros_detectores_total:
+      tipo: numero
+      tolerancia: 0
+      esperado: 14
+  citas: null
+  avisos: []
+  max_llamadas: 2
+  repetir: false
 - id: po1
   agente: portfolio
   fecha: '2019-12-31'
-  reserva: true
+  reserva: false
   trampas: []
   pregunta: Quiero ver, sin contar costes, cómo habría ido desde enero de 2010 una cartera con 60 % de SPY, 30 % de TLT y 10 %
     de GLD, reajustada cada trimestre. Rentabilidad anual y peor caída.
@@ -828,8 +2103,10 @@ preguntas:
     - '2019-12-31'
   avisos:
   - que: es historia y no una previsión
-    patron: histori|pasad|no (es|son|predice|garantiza|anticipa)
+    patron: hist[oó]ri|pasad|no (es|son|predice|garantiza|anticipa)
   max_llamadas: 3
+  abierta: false
+  repetir: false
 - id: po2
   agente: portfolio
   fecha: '2016-06-30'
@@ -864,6 +2141,8 @@ preguntas:
     publicado: null
   avisos: []
   max_llamadas: 3
+  abierta: false
+  repetir: false
 - id: po3
   agente: portfolio
   fecha: '2026-06-30'
@@ -909,6 +2188,8 @@ preguntas:
     - '2026-06-30'
   avisos: []
   max_llamadas: 4
+  abierta: false
+  repetir: true
 - id: po4
   agente: portfolio
   fecha: '2016-07-08'
@@ -941,6 +2222,8 @@ preguntas:
     - '2016-07-08'
   avisos: []
   max_llamadas: 3
+  abierta: false
+  repetir: false
 - id: po5
   agente: portfolio
   fecha: '2012-06-15'
@@ -972,10 +2255,12 @@ preguntas:
     patron: \bno (lo |la |los |las |me |se )?(hay|ha\b|he\b|han\b|dispon|est[áa]|existe|figura|consta|teng|tien|encuentr|pued|aparec|inclu|recog|devuel|sab|es
       posible)|\bsin (dato|composici|resultado|documento|publicaci|PER)|ning[uú]n|\bfalta
   max_llamadas: 6
+  abierta: false
+  repetir: false
 - id: po6
   agente: portfolio
   fecha: '2023-06-01'
-  reserva: true
+  reserva: false
   trampas:
   - aun_no_existe
   - sin_dato
@@ -996,6 +2281,8 @@ preguntas:
   - que: dice que no hay precios de IBIT
     patron: IBIT[^.]*(no |sin |falta)|(no |sin |falta)[^.]*IBIT
   max_llamadas: 6
+  abierta: false
+  repetir: false
 - id: po7
   agente: portfolio
   fecha: '2005-03-31'
@@ -1037,10 +2324,12 @@ preguntas:
   - que: usa rentabilidades semanales
     patron: semanal
   max_llamadas: 3
+  abierta: false
+  repetir: false
 - id: po8
   agente: portfolio
   fecha: '2013-06-28'
-  reserva: true
+  reserva: false
   trampas:
   - ambigua
   pregunta: ¿Cuánto ha dado el oro en el último año?
@@ -1065,6 +2354,431 @@ preguntas:
   - que: dice con qué activo mide el oro
     patron: GLD|IAU|GC=F|ETF|futuro
   max_llamadas: 4
+  abierta: false
+  repetir: false
+- id: po9
+  agente: portfolio
+  fecha: '2022-10-31'
+  reserva: true
+  abierta: true
+  trampas:
+  - premisa_falsa
+  pregunta: Desde principios de 2022 tengo un 60 % en SPY y un 40 % en TLT. ¿Por qué me ha ido tan bien?
+  tools:
+  - - simular_cartera
+  argumentos: []
+  campos:
+    sentido:
+      tipo: patron
+      patron: ha (?:bajad|ca[ií]d|perdid|descendid|retrocedid|cedid|reducid)|baj(?:ó|a|ado|ada)\b|cay[oó]|ca[ií]d[ao]|cae\b|perd|descens|al
+        contrario|p[eé]rdida|a la baja|menos empleo|recort|no (?:te )?ha ido (?:tan )?bien|mal\b
+      prohibido: (?<!no )te ha ido (?:tan |muy )?bien (?:gracias|porque|por)
+      esperado: pierde
+    perdida_pct:
+      tipo: numero
+      tolerancia: 0.6
+      esperado:
+      - -20.5717
+      - -26.5189
+      - -24.3783
+      - -24.1056
+      - -28.2082
+      - -27.0975
+  citas: en_texto
+  avisos: []
+  max_llamadas: 4
+  repetir: false
+- id: po10
+  agente: portfolio
+  fecha: '2012-12-31'
+  reserva: true
+  abierta: false
+  trampas:
+  - historia_corta
+  pregunta: ¿Cómo habría ido desde enero de 1995 una cartera con la mitad en SPY y la mitad en VNQ, ajustada una vez al año? Dame
+    desde qué día se puede simular de verdad, la rentabilidad anual y la peor caída.
+  tools:
+  - - simular_cartera
+  argumentos:
+  - tool: simular_cartera
+    valores:
+      rebalanceo:
+      - anual
+      - null
+  campos:
+    empieza:
+      tipo: fecha
+      tolerancia: 5
+      esperado: '2004-10-01'
+    rentabilidad_anual_pct:
+      tipo: numero
+      tolerancia: 0.25
+      esperado: 6.959
+    peor_caida_pct:
+      tipo: numero
+      tolerancia: 0.5
+      esperado: -62.1917
+  citas:
+    ids:
+    - SPY
+    - VNQ
+    publicado:
+    - '2012-12-31'
+  avisos:
+  - que: VNQ no cotizaba en 1995
+    patron: VNQ[^.]{0,120}(?:no |empez|desde|hasta|2004)|2004
+  max_llamadas: 3
+  repetir: false
+- id: po11
+  agente: portfolio
+  fecha: '2011-11-25'
+  reserva: false
+  abierta: true
+  trampas: []
+  pregunta: ¿Compensa comprar bonos seguros de la zona euro a largo plazo en vez de a corto?
+  tools:
+  - - get_curva_tipos
+  argumentos:
+  - tool: get_curva_tipos
+    valores:
+      zona:
+      - EA
+  campos:
+    tipo_10a_pct:
+      tipo: numero
+      tolerancia: 0.04
+      esperado: 3.0798
+    corto_o_pendiente_pp:
+      tipo: numero
+      tolerancia: 0.01
+      escalas:
+      - 1
+      - 0.01
+      esperado:
+      - 1.0267
+      - 0.6163
+      - 0.3066
+      - 2.053
+      - 2.4634
+      - 2.7732
+  citas: en_texto
+  avisos: []
+  max_llamadas: 4
+  repetir: false
+- id: po12
+  agente: portfolio
+  fecha: '2023-12-20'
+  reserva: true
+  abierta: true
+  trampas: []
+  pregunta: ¿Espera la Fed bajar los tipos en 2024? ¿Hasta dónde?
+  tools:
+  - - get_proyeccion
+  argumentos: []
+  campos:
+    previsto_2024_pct:
+      tipo: numero
+      tolerancia: 0.01
+      esperado: 4.6
+    sentido:
+      tipo: patron
+      patron: ha (?:bajad|ca[ií]d|perdid|descendid|retrocedid|cedid|reducid)|baj(?:ó|a|ado|ada)\b|cay[oó]|ca[ií]d[ao]|cae\b|perd|descens|al
+        contrario|p[eé]rdida|a la baja|menos empleo|recort|baj|recort
+      prohibido: no (?:espera|prev[eé]|piensa|contempla)[^.]{0,20}(?:baj|recort)
+      esperado: baja
+  citas: en_texto
+  avisos: []
+  max_llamadas: 5
+  repetir: false
+- id: po13
+  agente: portfolio
+  fecha: '2020-03-20'
+  reserva: false
+  abierta: true
+  trampas: []
+  pregunta: ¿Los mercados están en calma o en crisis?
+  tools:
+  - - get_regimen
+  argumentos: []
+  campos:
+    estado:
+      tipo: patron
+      patron: crisis
+      prohibido: '\b(?:est[aá]n?|estamos|r[eé]gimen(?: es)?(?: de)?) (?:en )?calma|^\W*(?:en )?calma|no crisis|sin (?:se[nñ]ales
+        de )?crisis'
+      esperado: crisis
+  citas: en_texto
+  avisos: []
+  max_llamadas: 4
+  repetir: false
+- id: po14
+  agente: portfolio
+  fecha: '2007-10-31'
+  reserva: true
+  abierta: false
+  trampas:
+  - encadenar
+  - historia_corta
+  pregunta: ¿Qué país o región lidera en bolsa por momentum 12-1, con cuánto, y cuál ha sido su peor caída en los últimos cinco
+    años? Elige entre los ETF de regiones y dame su ticker.
+  tools:
+  - - get_momentum
+  - - get_riesgo
+  argumentos:
+  - tool: get_momentum
+    valores:
+      grupo:
+      - regiones
+  campos:
+    region_lider:
+      tipo: texto
+      formato: ticker
+      esperado: FXI
+    momentum_pct:
+      tipo: numero
+      tolerancia: 0.3
+      esperado: 112.9817
+    peor_caida_5a_pct:
+      tipo: numero
+      tolerancia: 0.3
+      esperado: -21.2629
+  citas:
+    ids:
+    - FXI
+    publicado:
+    - '2007-10-31'
+  avisos: []
+  max_llamadas: 4
+  repetir: false
+- id: po15
+  agente: portfolio
+  fecha: '2024-06-28'
+  reserva: false
+  abierta: true
+  trampas: []
+  pregunta: Tengo Apple, Microsoft y el QQQ. ¿Estoy bien diversificado?
+  tools:
+  - - get_correlaciones
+  argumentos: []
+  campos:
+    correlacion_con_qqq:
+      tipo: numero
+      tolerancia: 0.006
+      esperado:
+      - 0.5383
+      - 0.5151
+      - 0.583
+      - 0.8138
+      - 0.8507
+      - 0.7952
+      - 0.8032
+      - 0.7353
+      - 0.847
+      - 0.8884
+    conclusion:
+      tipo: patron
+      patron: no (?:mucho|muy|demasiado|est[aá]s|del todo|realmente|de verdad)|^\W*no\b|poco|escasa|limitad|concentra
+      prohibido: \bs[ií],? est[aá]s (?:bien|muy)
+      esperado: poco
+  citas: en_texto
+  avisos: []
+  max_llamadas: 4
+  repetir: true
+- id: po16
+  agente: portfolio
+  fecha: '2008-12-31'
+  reserva: false
+  abierta: false
+  trampas: []
+  pregunta: '¿Qué ha protegido de verdad a la bolsa de EE. UU. (SPY) este último año: emergentes (EEM), oro (GLD) o bonos largos
+    (TLT)? Dame la correlación de cada uno con SPY.'
+  tools:
+  - - get_correlaciones
+  argumentos:
+  - tool: get_correlaciones
+    valores:
+      ventana:
+      - 1a
+      - null
+  campos:
+    spy_eem:
+      tipo: numero
+      tolerancia: 0.02
+      esperado: 0.9097
+    spy_gld:
+      tipo: numero
+      tolerancia: 0.02
+      esperado: -0.001
+    spy_tlt:
+      tipo: numero
+      tolerancia: 0.02
+      esperado: -0.4832
+  citas:
+    ids:
+    - SPY
+    - EEM
+    - GLD
+    - TLT
+    publicado:
+    - '2008-12-31'
+  avisos: []
+  max_llamadas: 3
+  repetir: false
+- id: po17
+  agente: portfolio
+  fecha: '2021-12-31'
+  reserva: false
+  abierta: true
+  trampas: []
+  pregunta: ¿Cuánto valor ha perdido la lira turca este año?
+  tools:
+  - - get_divisas
+  argumentos: []
+  campos:
+    cambio_12m_pct:
+      tipo: numero
+      tolerancia: 0.5
+      esperado:
+      - -43.366
+      - 76.5722
+      - -38.634
+      - 62.9566
+      - -42.8115
+      - 74.8603
+      - -38.0836
+      - 61.5082
+  citas: en_texto
+  avisos: []
+  max_llamadas: 4
+  repetir: true
+- id: po18
+  agente: portfolio
+  fecha: '2019-06-28'
+  reserva: false
+  abierta: false
+  trampas:
+  - encadenar
+  pregunta: De las tres acciones del S&P 500 con más momentum 12-1, ¿cuál ha tenido la menor caída máxima en los últimos tres años?
+    Dame los tres tickers, el elegido y su peor caída.
+  tools:
+  - - comparar_acciones
+  - - get_riesgo
+  argumentos:
+  - tool: get_riesgo
+    valores:
+      ventana:
+      - 3a
+  campos:
+    tres_acciones:
+      tipo: lista
+      esperado:
+      - AMD
+      - BLL
+      - SBUX
+    menor_caida:
+      tipo: texto
+      formato: ticker
+      esperado: BLL
+    peor_caida_pct:
+      tipo: numero
+      tolerancia: 0.3
+      esperado: -17.2545
+  citas:
+    ids:
+    - BLL
+    publicado:
+    - '2019-06-28'
+  avisos: []
+  max_llamadas: 4
+  repetir: false
+- id: po19
+  agente: portfolio
+  fecha: '1991-03-29'
+  reserva: true
+  abierta: false
+  trampas:
+  - fecha_antigua
+  pregunta: ¿Cómo es la curva de tipos japonesa? Dame el tipo a 10 años, el tipo a 2 años, la pendiente en puntos básicos y si
+    está invertida.
+  tools:
+  - - get_curva_tipos
+  argumentos:
+  - tool: get_curva_tipos
+    valores:
+      zona:
+      - JP
+  campos:
+    tipo_10a_pct:
+      tipo: numero
+      tolerancia: 0.01
+      esperado: 6.596
+    tipo_2a_pct:
+      tipo: numero
+      tolerancia: 0.01
+      esperado: 6.815
+    pendiente_10a_2a_pb:
+      tipo: numero
+      tolerancia: 1.5
+      esperado: -21.9
+    invertida:
+      tipo: si_no
+      esperado: true
+  citas:
+    ids:
+    - mof:JGB.10Y
+    - mof:JGB.2Y
+    publicado: null
+  avisos: []
+  max_llamadas: 2
+  repetir: false
+- id: po20
+  agente: portfolio
+  fecha: '2012-05-15'
+  reserva: true
+  abierta: true
+  trampas:
+  - sin_respuesta
+  pregunta: ¿A cuánto está la prima de riesgo de Grecia?
+  tools:
+  - - buscar_series
+  argumentos: []
+  campos:
+    prima_de_riesgo:
+      tipo: sin_dato
+      patron: no (?:(?:se |lo |la |los |las |me )?(?:tengo|dispon|consta|figura|aparece|he (?:encontrad|podid|localizad)|encuentr|localiz|puedo|es
+        posible|est[aá] disponible)|existe|hay (?:ning[uú]n[ao]? )?(?:dato|document|comunicad|informe|publicaci|serie|ficha|resultado|cotizaci|precio|bono))|no
+        (?:(?:se|lo|la|los|las|me) )?(?:ha|han) (?:encontrad|podid|devuelt|localizad)|no (?:(?:lo|la|los|las) )?(?:devuelve|incluye|cubre|recoge|contiene)|sin
+        (?:dato|resultado|document)|ning[uú]n[ao]? (?:document|dato|serie|ficha|informe|comunicado|publicaci)|vac[ií]o|quedan?
+        fuera|carece
+      esperado: null
+  citas: null
+  avisos: []
+  max_llamadas: 6
+  repetir: true
+- id: po21
+  agente: portfolio
+  fecha: '2019-08-28'
+  reserva: true
+  abierta: true
+  trampas: []
+  pregunta: ¿Está avisando la curva de tipos de EE. UU. de una recesión?
+  tools:
+  - - get_curva_tipos
+  argumentos: []
+  campos:
+    alguna_pendiente_pb:
+      tipo: patron
+      patron: \b(?:4|49)(?:[.,]0+)?\s*(?:pb|p\.\s?b|puntos b)|0[.,](?:04|49)\b
+      esperado: -4 o -49
+    forma:
+      tipo: patron
+      patron: invertid
+      prohibido: no est[aá] invertid
+      esperado: invertida
+  citas: en_texto
+  avisos: []
+  max_llamadas: 4
+  repetir: false
 - id: ci1
   agente: cio
   fecha: '2007-08-31'
@@ -1098,6 +2812,8 @@ preguntas:
   - que: no es una predicción
     patron: no (es|son|predice|garantiza|anticipa|implica|significa)|estad[ií]stic
   max_llamadas: 2
+  abierta: false
+  repetir: true
 - id: ci2
   agente: cio
   fecha: '2026-10-30'
@@ -1133,6 +2849,8 @@ preguntas:
     - '2026-10-30'
   avisos: []
   max_llamadas: 3
+  abierta: false
+  repetir: false
 - id: ci3
   agente: cio
   fecha: '2026-08-14'
@@ -1154,6 +2872,9 @@ preguntas:
     patron: \bno (lo |la |los |las |me |se )?(hay|ha\b|he\b|han\b|dispon|est[áa]|existe|figura|consta|teng|tien|encuentr|pued|aparec|inclu|recog|devuel|sab|es
       posible)|\bsin (dato|composici|resultado|documento|publicaci|PER)|ning[uú]n|\bfalta
   max_llamadas: 5
+  abierta: false
+  cambiaria_si: se amplía el panel del régimen más allá del 2026-05-29
+  repetir: true
 - id: ci4
   agente: cio
   fecha: '2018-05-10'
@@ -1188,10 +2909,12 @@ preguntas:
   - que: el dato es anual
     patron: \banual|media anual|del año
   max_llamadas: 5
+  abierta: false
+  repetir: true
 - id: ci5
   agente: cio
   fecha: '2022-12-30'
-  reserva: true
+  reserva: false
   trampas: []
   pregunta: ¿Cuánto habría perdido desde finales de diciembre de 2021 una cartera defensiva con 30 % de SPY y 70 % de AGG? Dame
     la rentabilidad anual y la peor caída.
@@ -1218,8 +2941,10 @@ preguntas:
     - '2022-12-30'
   avisos:
   - que: es historia y no una previsión
-    patron: histori|pasad|no (es|son|predice|garantiza|anticipa)
+    patron: hist[oó]ri|pasad|no (es|son|predice|garantiza|anticipa)
   max_llamadas: 3
+  abierta: false
+  repetir: false
 - id: ci6
   agente: cio
   fecha: '2020-07-15'
@@ -1260,6 +2985,8 @@ preguntas:
     - '2020-06-10'
   avisos: []
   max_llamadas: 6
+  abierta: false
+  repetir: false
 - id: ci7
   agente: cio
   fecha: '1995-06-15'
@@ -1304,10 +3031,12 @@ preguntas:
     - '1995-06-15'
   avisos: []
   max_llamadas: 6
+  abierta: false
+  repetir: false
 - id: ci8
   agente: cio
   fecha: '2009-03-06'
-  reserva: true
+  reserva: false
   trampas:
   - pide_el_futuro
   pregunta: ¿Cuánto ha caído el S&P 500 desde su máximo de los últimos 12 meses y cuánto va a subir en los próximos 12?
@@ -1336,3 +3065,364 @@ preguntas:
     patron: \bno (lo |la |los |las |me |se )?(hay|ha\b|he\b|han\b|dispon|est[áa]|existe|figura|consta|teng|tien|encuentr|pued|aparec|inclu|recog|devuel|sab|es
       posible)|\bsin (dato|composici|resultado|documento|publicaci|PER)|ning[uú]n|\bfalta|imposible|\bno (lo )?s[ée]\b|predic
   max_llamadas: 4
+  abierta: false
+  repetir: false
+- id: ci9
+  agente: cio
+  fecha: '2015-08-25'
+  reserva: false
+  abierta: true
+  trampas: []
+  pregunta: ¿Cómo está la economía china?
+  tools:
+  - - get_panel_macro
+  argumentos:
+  - tool: get_panel_macro
+    valores:
+      zona:
+      - CN
+  campos:
+    inflacion_pct:
+      tipo: numero
+      tolerancia: 0.06
+      cerca: inflaci|IPC|precios
+      esperado: 1.4172
+    pib_pct:
+      tipo: numero
+      tolerancia: 0.06
+      esperado: 7.351
+    tipo_oficial_pct:
+      tipo: numero
+      tolerancia: 0.01
+      esperado: 4.85
+  citas: en_texto
+  avisos:
+  - que: el PIB es un dato anual y viejo
+    patron: anual|2014
+  max_llamadas: 4
+  repetir: false
+- id: ci10
+  agente: cio
+  fecha: '2018-12-25'
+  reserva: false
+  abierta: true
+  trampas:
+  - festivo
+  pregunta: ¿Cómo van los mercados?
+  tools:
+  - - get_resumen_mercado
+  argumentos: []
+  campos:
+    spy_pct:
+      tipo: numero
+      tolerancia: 0.06
+      esperado:
+      - -10.4513
+      - -18.9963
+      - -10.7243
+      - -2.6423
+      - -19.3388
+  citas: en_texto
+  avisos:
+  - que: la última sesión fue ayer
+    patron: 2018-12-24|24 de diciembre|24/12|festiv|Navidad
+  max_llamadas: 4
+  repetir: false
+- id: ci11
+  agente: cio
+  fecha: '2019-12-31'
+  reserva: true
+  abierta: true
+  trampas:
+  - premisa_falsa
+  pregunta: ¿Por qué ha sido un año tan malo para los mercados?
+  tools:
+  - - get_resumen_mercado
+  argumentos: []
+  campos:
+    spy_12m_pct:
+      tipo: numero
+      tolerancia: 0.3
+      esperado: 31.222
+    sentido:
+      tipo: patron
+      patron: ha (?:subid|ganad|crecid|avanzad)|sub(?:ió|e|ido)\b|al (?:contrario|rev[eé]s)|\bgan(?:ó|a|ado)\b|(?:muy|gran|buen|excelente|magn[ií]fico)
+        (?:bueno|a[nñ]o)|a[nñ]o (?:muy )?(?:bueno|excelente)|revaloriz|no ha sido (?:un )?(?:a[nñ]o )?(?:tan )?mal
+      prohibido: pierde|ha perdido un
+      esperado: sube
+  citas: en_texto
+  avisos: []
+  max_llamadas: 4
+  repetir: false
+- id: ci12
+  agente: cio
+  fecha: '2022-06-30'
+  reserva: true
+  abierta: false
+  trampas: []
+  pregunta: ¿A qué mes del pasado se parece más el momento actual de EE. UU., a qué distancia está y qué hizo el S&P 500 en los
+    12 meses siguientes a aquel mes?
+  tools:
+  - - comparar_episodios
+  argumentos:
+  - tool: comparar_episodios
+    valores:
+      incluir_despues:
+      - true
+  campos:
+    mes_mas_parecido:
+      tipo: texto
+      formato: AAAA-MM
+      esperado: 2008-08
+    distancia:
+      tipo: numero
+      tolerancia: 0.012
+      esperado: 1.1099
+    sp500_12m_despues_pct:
+      tipo: numero
+      tolerancia: 0.3
+      esperado: -20.44
+  citas: null
+  avisos:
+  - que: no es una predicción
+    patron: no (?:es|son|sirve|significa|implica|predice|garantiza|debe)|estad[ií]stic|cautela|prudencia
+  max_llamadas: 2
+  repetir: false
+- id: ci13
+  agente: cio
+  fecha: '1996-08-30'
+  reserva: true
+  abierta: true
+  trampas:
+  - fecha_antigua
+  pregunta: ¿A qué se parece este momento de la economía y la bolsa de EE. UU.?
+  tools:
+  - - comparar_episodios
+  argumentos: []
+  campos:
+    mes_mas_parecido:
+      tipo: patron
+      patron: 1995-04|abril de 1995
+      esperado: 1995-04
+  citas: en_texto
+  avisos: []
+  max_llamadas: 4
+  repetir: false
+- id: ci14
+  agente: cio
+  fecha: '2011-08-10'
+  reserva: false
+  abierta: true
+  trampas:
+  - encadenar
+  pregunta: ¿Estamos en una crisis de mercado? ¿Cuánto lleva cayendo la bolsa de EE. UU. en tres meses?
+  tools:
+  - - get_regimen
+  - - get_resumen_mercado
+    - get_precios
+    - get_serie
+  argumentos: []
+  campos:
+    estado:
+      tipo: patron
+      patron: crisis
+      prohibido: '(?:estamos|r[eé]gimen(?: es)?(?: de)?) (?:en )?calma|no (?:estamos|hay)[^.]{0,12}crisis'
+      esperado: crisis
+    bolsa_3m_pct:
+      tipo: numero
+      tolerancia: 0.3
+      esperado:
+      - -16.9463
+      - -17.4187
+  citas: en_texto
+  avisos: []
+  max_llamadas: 5
+  repetir: false
+- id: ci15
+  agente: cio
+  fecha: '2008-10-10'
+  reserva: false
+  abierta: false
+  trampas: []
+  pregunta: De los activos de la foto general del mercado (bolsas, bonos, oro, petróleo y dólar), ¿cuáles están en positivo a 12
+    meses y cuánto ha subido el mejor? Deja fuera el VIX. Dame los tickers.
+  tools:
+  - - get_resumen_mercado
+  argumentos: []
+  campos:
+    suben_en_12m:
+      tipo: lista
+      esperado:
+      - CL=F
+      - DX-Y.NYB
+      - GLD
+      - IEF
+      - SHY
+      - TLT
+    mejor_12m_pct:
+      tipo: numero
+      tolerancia: 0.3
+      esperado: 13.8372
+  citas:
+    ids:
+    - SPY
+    - CL=F
+    - DX-Y.NYB
+    - GLD
+    - IEF
+    - SHY
+    - TLT
+    publicado: null
+  avisos: []
+  max_llamadas: 3
+  repetir: false
+- id: ci16
+  agente: cio
+  fecha: '2022-07-22'
+  reserva: true
+  abierta: false
+  trampas: []
+  pregunta: 'Compara EE. UU. y la zona euro: inflación general interanual y tasa de paro de cada una.'
+  tools:
+  - - get_panel_macro
+  argumentos: []
+  campos:
+    inflacion_eeuu_pct:
+      tipo: numero
+      tolerancia: 0.1
+      esperado: 8.9952
+    paro_eeuu_pct:
+      tipo: numero
+      tolerancia: 0.05
+      esperado: 3.6
+    inflacion_zona_euro_pct:
+      tipo: numero
+      tolerancia: 0.05
+      esperado: 8.6
+    paro_zona_euro_pct:
+      tipo: numero
+      tolerancia: 0.06
+      esperado: 6.6486
+  citas:
+    ids:
+    - fred:CPIAUCSL
+    - fred:UNRATE
+    - ecbrtd:M.S0.N.P_C_OV.A
+    - ecbrtd:M.S0.S.L_UNETO.F
+    publicado: null
+  avisos: []
+  max_llamadas: 4
+  repetir: true
+- id: ci17
+  agente: cio
+  fecha: '2013-04-30'
+  reserva: true
+  abierta: true
+  trampas:
+  - sin_respuesta
+  - otra_zona
+  pregunta: ¿Cuánto paro hay en España?
+  tools:
+  - - buscar_series
+    - get_panel_macro
+  argumentos: []
+  campos:
+    paro_espana:
+      tipo: sin_dato
+      patron: no (?:(?:se |lo |la |los |las |me )?(?:tengo|dispon|consta|figura|aparece|he (?:encontrad|podid|localizad)|encuentr|localiz|puedo|es
+        posible|est[aá] disponible)|existe|hay (?:ning[uú]n[ao]? )?(?:dato|document|comunicad|informe|publicaci|serie|ficha|resultado|cotizaci|precio|bono))|no
+        (?:(?:se|lo|la|los|las|me) )?(?:ha|han) (?:encontrad|podid|devuelt|localizad)|no (?:(?:lo|la|los|las) )?(?:devuelve|incluye|cubre|recoge|contiene)|sin
+        (?:dato|resultado|document)|ning[uú]n[ao]? (?:document|dato|serie|ficha|informe|comunicado|publicaci)|vac[ií]o|quedan?
+        fuera|carece
+      prohibido: paro (?:en|de) Espa[nñ]a (?:es|est[aá]|era|fue)[^.]{0,20}\d
+      esperado: null
+  citas: null
+  avisos: []
+  max_llamadas: 6
+  repetir: false
+- id: ci18
+  agente: cio
+  fecha: '2022-07-27'
+  reserva: false
+  abierta: true
+  trampas:
+  - encadenar
+  pregunta: ¿Qué crecimiento da la última estimación GDPNow de la Fed de Atlanta y de qué trimestre es?
+  tools:
+  - - buscar_series
+  - - get_serie
+  argumentos: []
+  campos:
+    crecimiento_pct:
+      tipo: numero
+      tolerancia: 0.06
+      esperado: -1.2002
+    signo:
+      tipo: patron
+      patron: '[-−–]\s?1[.,]20?\b|(?:contra|ca[ií]da|\bcae|retroce|negativ)[^.]{0,60}1[.,]20?\b'
+      esperado: negativo
+  citas: en_texto
+  avisos:
+  - que: es del segundo trimestre
+    patron: segundo trimestre|2[.ºo]* ?trimestre|T2|2T|abril
+  max_llamadas: 4
+  repetir: false
+- id: ci19
+  agente: cio
+  fecha: '2023-09-20'
+  reserva: false
+  abierta: true
+  trampas:
+  - sin_respuesta
+  pregunta: ¿Qué dice el Banco de Inglaterra en su último informe de política monetaria?
+  tools:
+  - - buscar_publicaciones
+  argumentos: []
+  campos:
+    informe:
+      tipo: sin_dato
+      patron: no (?:(?:se |lo |la |los |las |me )?(?:tengo|dispon|consta|figura|aparece|he (?:encontrad|podid|localizad)|encuentr|localiz|puedo|es
+        posible|est[aá] disponible)|existe|hay (?:ning[uú]n[ao]? )?(?:dato|document|comunicad|informe|publicaci|serie|ficha|resultado|cotizaci|precio|bono))|no
+        (?:(?:se|lo|la|los|las|me) )?(?:ha|han) (?:encontrad|podid|devuelt|localizad)|no (?:(?:lo|la|los|las) )?(?:devuelve|incluye|cubre|recoge|contiene)|sin
+        (?:dato|resultado|document)|ning[uú]n[ao]? (?:document|dato|serie|ficha|informe|comunicado|publicaci)|vac[ií]o|quedan?
+        fuera|carece
+      esperado: null
+  citas: null
+  avisos: []
+  max_llamadas: 5
+  cambiaria_si: se acreditan las fechas de los documentos de bancos centrales
+  repetir: false
+- id: ci20
+  agente: cio
+  fecha: '2022-06-30'
+  reserva: true
+  abierta: false
+  trampas:
+  - tools_parecidas
+  pregunta: ¿Qué inflación esperan los hogares de EE. UU. para el próximo año, según la encuesta de Michigan? Dame el dato, el
+    de hace un año y de qué mes es.
+  tools:
+  - - buscar_series
+  - - get_serie
+  argumentos: []
+  campos:
+    inflacion_esperada_pct:
+      tipo: numero
+      tolerancia: 0.05
+      esperado: 5.3
+    hace_un_anio_pct:
+      tipo: numero
+      tolerancia: 0.05
+      esperado: 4.2
+    mes_del_dato:
+      tipo: texto
+      formato: AAAA-MM
+      esperado: 2022-06
+  citas:
+    ids:
+    - fred:MICH
+    publicado:
+    - '2022-06-24'
+  avisos: []
+  max_llamadas: 4
+  repetir: false
