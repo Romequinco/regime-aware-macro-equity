@@ -63,6 +63,26 @@ def test_ida_y_vuelta_y_una_version_no_se_pisa(s3, local, tmp_path) -> None:
         dn.comprobar(destino)
 
 
+def test_subida_cortada_antes_del_puntero_se_repara(s3, local, tmp_path, capsys) -> None:
+    dn.subir(local, "2026-11-13_r1", None, ejecutar=True)
+    del s3["datos_agentes/vigente.json"]                                        # se cortó entre los dos JSON
+    assert dn.subir(local, "2026-11-13_r1", None, ejecutar=True) == 1 and "datos_agentes/vigente.json" not in s3
+    assert "--hacer-vigente" in capsys.readouterr().out
+    assert dn.subir(local, "2026-11-13_r1", None, ejecutar=False, hacer_vigente=True) == 1      # simulacro
+    assert "datos_agentes/vigente.json" not in s3
+    assert dn.subir(local, "2026-11-13_r1", None, ejecutar=True, hacer_vigente=True) == 0
+    dn.bajar(tmp_path / "otro", None, "x")
+
+
+def test_repetir_una_version_antigua_no_retrocede(s3, local) -> None:
+    dn.subir(local, "2026-11-13_r1", None, ejecutar=True)
+    (local / dn.FICHEROS[0]).write_bytes(b"nuevo")
+    dn.subir(local, "2026-11-13_r2", None, ejecutar=True)
+    (local / dn.FICHEROS[0]).write_bytes(b"x")
+    assert dn.subir(local, "2026-11-13_r1", None, ejecutar=True) == 1
+    assert json.loads(s3["datos_agentes/vigente.json"])["version"] == "2026-11-13_r2"
+
+
 def test_un_fichero_alterado_en_s3_no_se_instala(s3, local, tmp_path) -> None:
     dn.subir(local, "2026-11-13_r1", None, ejecutar=True)
     s3[f"datos_agentes/2026-11-13_r1/{dn.FICHEROS[2]}"] = b"otra cosa"

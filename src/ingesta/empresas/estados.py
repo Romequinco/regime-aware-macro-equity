@@ -80,8 +80,8 @@ CONCEPTOS: dict[str, tuple[str, str, tuple[str, ...]]] = {
     "deuda_total": ("saldo", "USD", ("DebtLongtermAndShorttermCombinedAmount",)),
     "deuda_largo_y_vence": ("saldo", "USD", ("LongTermDebt",
                                               "LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities")),
-    "deuda_largo": ("saldo", "USD", ("LongTermDebtNoncurrent", "LongTermDebtAndCapitalLeaseObligations",
-                                      "SeniorLongTermNotes", "UnsecuredDebt")),
+    "deuda_largo": ("saldo", "USD", ("LongTermDebtNoncurrent", "LongTermDebtAndCapitalLeaseObligations")),
+    "deuda_parte": ("saldo", "USD", ("SeniorLongTermNotes", "UnsecuredDebt")),       # solo los bonos: falta la hipotecaria o bancaria
     "deuda_corto": ("saldo", "USD", ("DebtCurrent",)),
     "deuda_vence": ("saldo", "USD", ("LongTermDebtCurrent", "LongTermDebtAndCapitalLeaseObligationsCurrent")),
     "prestamos_corto": ("saldo", "USD", ("ShortTermBorrowings", "CommercialPaper", "OtherShortTermBorrowings")),
@@ -96,6 +96,9 @@ DOCE_MESES = ("ventas", "interes_neto", "otros_ingresos", "coste_ventas", "benef
               "depreciacion", "amortizacion_intangibles", "intereses", "impuestos", "flujo_operativo", "inversion")
 MEZCLA = 0.03                       # corrección de un trimestre, sobre el año, que hace incoherentes los doce meses
 MARGEN = timedelta(days=12)          # ejercicios de 52-53 semanas
+TRIMESTRE = (75, 125)                # días de un trimestre suelto: de 12 a 17 semanas
+PARTE = 0.6                          # por debajo de esto, la deuda del balance es solo una parte de ``LongTermDebt``
+INTERES_MAXIMO = 0.15                # intereses del año sobre la deuda: por encima, la etiqueta recoge solo una partida
 
 
 def carpeta() -> Path:
@@ -136,12 +139,32 @@ def elegir_hechos(cf: Mapping[str, Any]) -> pd.DataFrame:
     mayor = d[ventas].groupby(clave)["valor"].transform("max").reindex(d.index)
     neta = (d["etiqueta"] == "RevenuesNetOfInterestExpense") & (d["valor"] > 0.3 * mayor)
     d["orden"] = d["orden"].astype(float).where(~ventas, 1.0 - d["valor"] / mayor).where(~neta, -1.0)
+    d = _beneficio_segun_bpa(d)
     d = d.sort_values([*clave, "orden"], na_position="first", kind="mergesort")
     d = d.drop_duplicates(clave, keep="first").drop(columns="orden")
     for c in ("inicio", "fin", "presentado"):
         d[c] = pd.to_datetime(d[c], errors="coerce").dt.date
     # Un saldo o un periodo posterior a la presentación es una errata del informe.
     return d[d["fin"].notna() & (d["fin"] <= d["presentado"] + timedelta(days=1))].reset_index(drop=True)
+
+
+def _beneficio_segun_bpa(d: pd.DataFrame) -> pd.DataFrame:
+    """Sin ``NetIncomeLoss``, el beneficio de los accionistas comunes manda sobre el total (que incluye a los minoritarios),
+    salvo que el BPA por las acciones diga que esa etiqueta solo recoge una parte (PNC, 2020: sin lo vendido)."""
+    clave = ["accession", "inicio", "fin"]
+
+    def de(filas: pd.Series) -> pd.Series:
+        return d[filas].drop_duplicates(clave).set_index(clave)["valor"]
+    comun = de(d["etiqueta"] == "NetIncomeLossAvailableToCommonStockholdersBasic")
+    bpa = (de(d["etiqueta"] == "EarningsPerShareDiluted")
+           * de(d["etiqueta"] == "WeightedAverageNumberOfDilutedSharesOutstanding")).reindex(comun.index)
+    total = de(d["etiqueta"] == "ProfitLoss").reindex(comun.index)
+    cambia = ((comun - bpa).abs() > 0.1 * bpa.abs()) & ((total - bpa).abs() < 0.1 * bpa.abs())
+    malos = set(comun.index[cambia])
+    if malos:
+        es = pd.MultiIndex.from_frame(d[clave]).isin(malos) & (d["etiqueta"] == "NetIncomeLossAvailableToCommonStockholdersBasic")
+        d = d.assign(orden=d["orden"].where(~es, 99.0))
+    return d
 
 
 def _es_errata_de_escala(razon: float) -> bool:
@@ -290,14 +313,18 @@ class Vista:
         return suma
 
     def trimestre(self, concepto: str, fin: date) -> tuple[date, float] | None:
-        """``(inicio, valor)`` del trimestre que acaba en ``fin``; el cuarto (o los que falten), por resta."""
-        if (p := self._periodo(concepto, fin, (80, 100))) is not None:
+        """``(inicio, valor)`` del trimestre que acaba en ``fin``; el cuarto (o los que falten), por resta.
+
+        Hay trimestres de 12 a 17 semanas (Kroger, Costco, PepsiCo)."""
+        if (p := self._periodo(concepto, fin, TRIMESTRE)) is not None:
             return p
         for a, b, v in self.cerca(concepto, fin):
             if 170 <= (b - a).days + 1 <= 380:
-                for a2, b2, v2 in self.cerca(concepto, b - timedelta(days=91)):
-                    if abs(a2 - a) <= MARGEN and (b2 - a2).days > 75:
-                        return b2 + timedelta(days=1), v - v2
+                previos = [(b2, v2) for b2, periodos in self.datos[concepto].items() if TRIMESTRE[0] <= (b - b2).days <= TRIMESTRE[1]
+                           for a2, v2 in periodos.items() if a2 is not None and abs(a2 - a) <= MARGEN and (b2 - a2).days > 75]
+                if previos:
+                    b2, v2 = max(previos)
+                    return b2 + timedelta(days=1), v - v2
         return None
 
 
@@ -311,16 +338,41 @@ def _suma(*xs: float | None) -> float | None:
 
 
 def deuda(v: Vista, dia: date) -> tuple[float | None, str | None]:
-    """Deuda financiera del balance y cómo se ha compuesto. ``parcial``: falta la parte a corto o no consta."""
-    if (x := v.saldo("deuda_total", dia)) is not None:
-        return x, "total"
-    corto, vence, prestamos = (v.saldo(c, dia) for c in ("deuda_corto", "deuda_vence", "prestamos_corto"))
-    if (largo := v.saldo("deuda_largo", dia)) is not None:
-        otros = corto if corto is not None else _suma(vence, prestamos)
-        return largo + (otros or 0.0), "largo_y_corto" if otros is not None else "parcial"
-    if (x := v.saldo("deuda_largo_y_vence", dia)) is not None:
-        return x + (prestamos or 0.0), "largo_y_corto"
-    return None, None
+    """Deuda financiera del balance y cómo se ha compuesto. ``parcial``: falta la parte a corto o no consta.
+
+    Las empresas usan la misma etiqueta para toda la deuda o para una sola partida. Manda el balance: largo más corto, o el
+    total si es mayor. ``LongTermDebt`` (a veces, el valor de reembolso o con intereses futuros) solo entra si el balance no está
+    o es claramente una parte. Unos préstamos a corto iguales a lo que vence son lo mismo con otro nombre: no se suman."""
+    x = {c: v.saldo(c, dia) for c in ("deuda_total", "deuda_largo", "deuda_parte", "deuda_corto", "deuda_vence", "prestamos_corto",
+                                      "deuda_largo_y_vence")}
+    hay_negativos = any(y is not None and y < 0 for y in x.values())
+    x = {c: None if y is None or y < 0 else y for c, y in x.items()}
+    largo = x["deuda_largo"] if x["deuda_largo"] is not None else x["deuda_parte"]
+    vence, prestamos, todo = x["deuda_vence"], x["prestamos_corto"], x["deuda_largo_y_vence"]
+
+    def repetido(y: float | None) -> bool:
+        return bool(prestamos and y and abs(prestamos / y - 1.0) < 0.02)
+    balance: tuple[float | None, str | None] = (None, None)
+    if largo is not None:
+        otros = x["deuda_corto"] if x["deuda_corto"] is not None else vence if repetido(vence) else _suma(vence, prestamos)
+        balance = largo + (otros or 0.0), "parcial" if otros is None or x["deuda_largo"] is None else "largo_y_corto"
+    if x["deuda_total"] is not None and x["deuda_total"] >= (balance[0] or 0.0):
+        balance = x["deuda_total"], "total"
+    if todo is None:
+        return balance
+    ya = repetido(vence) or (largo is not None and repetido(todo - largo))
+    todo += 0.0 if ya else prestamos or 0.0
+    es_parte = balance[1] != "total" and (x["deuda_largo"] is None or hay_negativos)
+    if balance[0] is None or balance[0] < PARTE * todo or (es_parte and balance[0] < todo):
+        return todo, "largo_y_corto"
+    return balance
+
+
+def deuda_cuadra(deuda_: float, intereses: float | None, pasivo: float | None, activo: float | None) -> bool:
+    """¿Es creíble esa deuda? No si pasa del pasivo o si los intereses del año son demasiados para ella."""
+    if pasivo is not None and deuda_ > 1.02 * pasivo:
+        return False
+    return intereses is None or intereses <= max(INTERES_MAXIMO * deuda_, 0.0005 * (activo or 0.0))
 
 
 def ebitda(f: Mapping[str, Any]) -> tuple[float | None, str | None]:
@@ -343,9 +395,10 @@ def elegir_acciones(portada: float | None, balance: float | None, diluidas: floa
                     ) -> tuple[float | None, str | None]:
     """Acciones de la empresa y de dónde salen.
 
-    Manda la portada. Si no cuadra con la media diluida (varias clases, solo se cuenta una), la media, que es de toda la
-    empresa. Un número en miles o millones se reconoce por el del informe anterior y se pone en unidades; si no hay
-    anterior, no vale el que se sale de ``ACCIONES_POSIBLES``."""
+    Manda la portada. Si se queda corta frente a la media diluida (varias clases, solo se cuenta una), la media, que es de toda
+    la empresa. Si la supera, la portada es más reciente (una fusión pagada con acciones, un split), salvo que se dispare. Entre
+    dos muy distintas, la que se parezca al informe anterior. Un número en miles o millones se reconoce por el del informe
+    anterior y se pone en unidades; si no hay anterior, no vale el que se sale de ``ACCIONES_POSIBLES``."""
     def escalar(x: float | None) -> float | None:
         if x is None or x <= 0:
             return None
@@ -354,9 +407,11 @@ def elegir_acciones(portada: float | None, balance: float | None, diluidas: floa
         return x if previo or ACCIONES_POSIBLES[0] <= x <= ACCIONES_POSIBLES[1] else None
     portada, balance, diluidas = map(escalar, (portada, balance, diluidas))
     x, tipo = (portada, "portada") if portada else (balance, "balance") if balance else (None, None)
-    if diluidas and (x is None or not 0.6 <= x / diluidas <= 1.67):
-        return diluidas, "media_diluida"
-    return x, tipo
+    if not diluidas or (x and 0.6 <= x / diluidas <= 5):
+        return x, tipo
+    if x and previo and 0.5 < x / previo < 2 and not 0.5 < diluidas / previo < 2:
+        return x, tipo
+    return diluidas, "media_diluida"
 
 
 def calcular_foto(v: Vista, fin: date, acciones_previas: float | None = None) -> dict[str, Any]:
@@ -387,6 +442,8 @@ def calcular_foto(v: Vista, fin: date, acciones_previas: float | None = None) ->
     if f["pasivo"] is None and None not in (f["activo"], f["patrimonio"]):
         f["pasivo"] = f["activo"] - f["patrimonio"]
     f["deuda"], f["deuda_tipo"] = deuda(v, fin)
+    if f["deuda"] is not None and not deuda_cuadra(f["deuda"], f["intereses"], f["pasivo"], f["activo"]):
+        f["deuda"], f["deuda_tipo"] = None, "no_cuadra"
     # Ganar más de lo que se vende, y vender menos del 1 % del activo: la etiqueta solo recoge una partida.
     if None not in (f["ventas"], f["activo"], f["beneficio_neto"]) and f["ventas"] < min(0.01 * f["activo"], f["beneficio_neto"]):
         f["ventas"] = f["ventas_anio_antes"] = f["beneficio_bruto"] = None
@@ -491,6 +548,14 @@ def fotos_en(ids: Iterable[str], fecha: Any) -> pd.DataFrame:
     f = leer("foto")
     f = f[(f["fecha_publicacion"] <= pd.Timestamp(fecha)) & f["id"].isin(set(ids))]
     return f.drop_duplicates("id", keep="last").set_index("id")
+
+
+def informes_en(ids: Iterable[str], fecha: Any, ultimos: int = 6) -> dict[str, list[dict[str, Any]]]:
+    """Las últimas fotos visibles en ``fecha`` de cada empresa, de la más antigua a la más reciente."""
+    f = leer("foto")
+    f = f[f["id"].isin(set(ids))]
+    f = f[f["fecha_publicacion"] <= pd.Timestamp(fecha)].groupby("id", sort=False).tail(ultimos)
+    return {str(i): g.to_dict("records") for i, g in f.groupby("id", sort=False)}
 
 
 def hechos_en(id_: str, fecha: Any) -> pd.DataFrame:

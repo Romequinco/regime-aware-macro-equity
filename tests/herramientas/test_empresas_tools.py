@@ -191,6 +191,97 @@ def test_sin_datos_locales_es_un_error_claro(monkeypatch, tmp_path) -> None:
     assert invocar("get_fundamentales", {"tickers": ["AAA"]}, fecha=F).error == "datos_no_disponibles"
 
 
-def test_que_es_un_split() -> None:
-    assert all(map(e.es_split, (2.0, 1.5, 0.1, 7.0, 4 / 3, 1.05, 1 / 8)))
-    assert not any(map(e.es_split, (1.0, 1.0423, 1.2847, 1.01, float("nan"))))
+# --- Capitalización, con una sola empresa inventada ---------------------------------------------
+def _informe(acciones, dia, fin="2021-03-31", tipo="portada", **k):
+    return {"acciones": acciones, "acciones_tipo": tipo, "fecha_acciones": T(dia), "fin_periodo": T(fin), "presentado": T(dia), **k}
+
+
+def _serie(*ajustes, hasta="2021-06-15", cierre=50.0) -> pd.DataFrame:
+    d = pd.DataFrame({"sesion": pd.bdate_range("2021-01-04", hasta), "close": cierre, "split": 1.0})
+    for dia, r in ajustes:
+        d.loc[d["sesion"] == T(dia), "split"] = r
+    return d
+
+
+def test_capitalizacion_con_un_split_de_razon_inexacta() -> None:
+    m = e.capitalizacion([_informe(10e6, "2021-05-05")], _serie(("2021-06-01", 3.000003)), F)
+    assert m.cap == pytest.approx(1500e6, rel=1e-5) and m.escision is None
+
+
+def test_tras_una_escision_grande_no_hay_ratios_con_precio() -> None:
+    f = _informe(10e6, "2021-05-05", sic=3571.0, **dict.fromkeys(
+        ("ventas", "ventas_anio_antes", "beneficio_neto", "beneficio_neto_anio_antes", "beneficio_bruto", "beneficio_operativo",
+         "patrimonio", "deuda", "caja", "inversiones_corto", "ebitda", "intereses", "flujo_operativo", "inversion"), 10e6))
+    for razon, hay in ((1.499982, False), (1.0423, True)):
+        m = e.capitalizacion([f], _serie(("2021-06-01", razon)), F)
+        assert m.cap == 500e6 and m.escision == razon and (e.ratios(f, m)["per"] is not None) == hay
+    m = e.capitalizacion([f], _serie(("2021-06-01", 0.3775)), F)            # contrasplit y escisión el mismo día
+    assert m.cap is None and "escisión" in m.motivo and e.ratios(f, m)["per"] is None
+
+
+def test_un_precio_parado_no_da_capitalizacion() -> None:
+    informe = [_informe(10e6, "2021-05-05")]
+    dias = e.DIAS_PARADO + 3
+    assert dias < 20                                                        # dos semanas largas: ni un mes ni un año
+    d = _serie().iloc[:-1]
+    ultimo = T(F) - pd.Timedelta(days=dias)
+    assert e.capitalizacion(informe, d.assign(sesion=d["sesion"] + (ultimo - d["sesion"].iloc[-1])), F).cap == 500e6
+    m = e.capitalizacion(informe, d.assign(sesion=d["sesion"] + (ultimo - d["sesion"].iloc[-1]) - pd.Timedelta(days=1)), F)
+    assert m.cap is None and m.motivo == "sin precio reciente"
+
+
+def test_recuento_anterior_a_la_primera_cotizacion() -> None:
+    m = e.capitalizacion([_informe(10e6, "2020-12-31", fin="2020-12-31")], _serie(), F)
+    assert m.cap == 500e6                                                   # cuatro días sin sesión no son nada
+    m = e.capitalizacion([_informe(10e6, "2020-12-20", fin="2020-12-31")], _serie(), F)
+    assert m.cap is None and "empezó a cotizar" in m.motivo
+
+
+def test_cambiar_de_etiqueta_no_es_corregir() -> None:
+    def h(*filas):
+        return pd.DataFrame([{"concepto": "beneficio_neto", "inicio": T("2020-01-01"), "fin": T("2020-12-31"), "etiqueta": et,
+                              "valor": x, "fecha_publicacion": T(dia)} for et, x, dia in filas])
+    assert e._correcciones(h(("ProfitLoss", 110e6, "2021-02-01"), ("NetIncomeLoss", 100e6, "2021-05-01")), F) == []
+    c = e._correcciones(h(("NetIncomeLoss", 100e6, "2021-02-01"), ("ProfitLoss", 110e6, "2021-03-01"),
+                          ("NetIncomeLoss", 90e6, "2021-05-01")), F)
+    assert [(x.antes_musd, x.despues_musd) for x in c] == [(100, 90)]
+
+
+# --- Avisos y límites ---------------------------------------------------------------------------
+def _cambiar_foto(monkeypatch, id_: str, **cambios) -> None:
+    f = estados.leer("foto").copy()
+    for c, x in cambios.items():
+        f.loc[f["id"] == id_, c] = x
+    real = estados.leer
+    monkeypatch.setattr(estados, "leer", lambda t: f if t == "foto" else real(t))
+
+
+def test_la_deuda_que_no_cuadra_se_avisa_y_no_entra_en_el_orden(mundo, monkeypatch) -> None:
+    _cambiar_foto(monkeypatch, AAA, deuda=None, deuda_tipo="no_cuadra")
+    s, x = _una("AAA")
+    assert x.balance_musd["deuda"] is None and x.veces["deuda_ebitda"] is None and any("no cuadra" in a for a in s.avisos)
+    s = invocar("comparar_fundamentales", {"ordenar_por": "deuda_ebitda", "sentido": "menor_a_mayor"}, fecha=F)
+    assert "AAA" not in {y.ticker for y in s.empresas}
+
+
+def test_cuentas_atrasadas_se_avisan_y_no_se_comparan(mundo) -> None:
+    dia = date(2021, 7, 30)                                                 # el informe de junio sale el 5 de agosto
+    assert invocar("comparar_fundamentales", {"ordenar_por": "per"}, fecha=dia).con_cuentas == 3
+    s = invocar("comparar_fundamentales", {"ordenar_por": "per"}, fecha=date(2021, 2, 10))      # las últimas, de marzo de 2020
+    assert s.con_cuentas == 0 and not s.encontrado
+    s, _ = _una("AAA", date(2021, 2, 10))
+    assert any("puede haber informes posteriores que no están aquí" in a for a in s.avisos)
+    assert not any("informes posteriores" in a for a in _una("AAA", dia)[0].avisos)
+
+
+def test_recuento_muy_por_encima_de_la_media_se_avisa(mundo, monkeypatch) -> None:
+    assert not any("dudosa" in a for a in _una("AAA")[0].avisos)
+    _cambiar_foto(monkeypatch, AAA, acciones_diluidas=5e6)
+    assert any("dudosa" in a for a in _una("AAA")[0].avisos)
+
+
+def test_faltan_trimestres_y_recuento_con_aviso(mundo) -> None:
+    s, x = _una("AAA", trimestres=12)
+    assert x.acciones_a == date(2021, 5, 5) and any(f"{len(x.trimestres)} de los 12" in a for a in s.avisos)
+    assert e.AVISO_RECUENTO in s.avisos
+    assert e.AVISO_RECUENTO in invocar("comparar_fundamentales", {"ordenar_por": "per"}, fecha=F).avisos

@@ -12,6 +12,7 @@ Cuándo se ve cada versión
 - EPU: el día siguiente a su fecha en ALFRED (hora de carga desconocida, publicador ``fred_calculo``).
 - GPR diario: el siguiente día hábil a la fecha del nombre del fichero (la web dice que sale los lunes).
 - GPR mensual: el nombre solo da el mes y la web dice «a principios de mes»: día ``DIA_GPR_MENSUAL``, o el hábil siguiente.
+  Si el fichero trae ya entero ese mes (enero de 2022), se publicó al acabar: cuenta el mes siguiente.
 - Lo anterior a la primera versión se ve desde la primera versión (regla de la casa, C1/C2 del README del tema): antes
   no hay prueba de qué valores estaban publicados. Una consulta de 2010 no encuentra nada, y es lo correcto.
 
@@ -79,6 +80,11 @@ def visible_desde(clase: str, sello: str) -> pd.Timestamp:
     return dia
 
 
+def visible_mensual(sello: str, ultimo_mes: pd.Timestamp) -> pd.Timestamp:
+    """Como ``visible_desde``, pero nunca antes del mes siguiente al último que trae el fichero."""
+    return max(visible_desde("export", sello), visible_desde("export", f"{ultimo_mes + pd.DateOffset(months=1):%Y%m}"))
+
+
 def leer_version(nombre: str, contenido: bytes) -> pd.DataFrame:
     """Fichero del autor -> tabla con ``fecha_referencia`` como índice."""
     lector = pd.read_stata if nombre.endswith(".dta") else pd.read_excel
@@ -93,6 +99,7 @@ def leer_version(nombre: str, contenido: bytes) -> pd.DataFrame:
 def unir_versiones(versiones: Iterable[tuple[pd.Timestamp, pd.Series]]) -> pd.DataFrame:
     """``(visible desde, valores)`` en orden -> filas ``fecha_referencia, fecha_publicacion, valor`` solo con lo nuevo o corregido."""
     vigente = pd.Series(dtype="float64")
+    versiones = list({visible: (visible, s) for visible, s in versiones}.values())      # dos el mismo día: vale la última
     filas = []
     for visible, s in versiones:
         s = s.dropna().astype("float64")
@@ -131,7 +138,8 @@ def tabla_gpr(origen: Path) -> pd.DataFrame:
     leidos = {k: leer_version(*v) for k, v in fs.items()}
     partes = []
     for sid, e in SERIES_GPR.items():
-        d = unir_versiones((visible_desde(c, s), t[e["columna"]]) for (c, s), t in leidos.items() if c == e["clase"])
+        d = unir_versiones((visible_mensual(s, t["GPR"].dropna().index.max()) if c == "export" else visible_desde(c, s),
+                            t[e["columna"]]) for (c, s), t in leidos.items() if c == e["clase"])
         partes.append(d.assign(serie=sid, disponible_utc=pd.NaT, vintage=d["fecha_publicacion"].dt.strftime("%Y-%m-%d"),
                                unidad="índice", divisa=None, fuente="gpr", metodo_publicacion="fichero", nota=None))
     return pd.concat(partes, ignore_index=True)

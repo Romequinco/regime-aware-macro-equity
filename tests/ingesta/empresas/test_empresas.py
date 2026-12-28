@@ -89,6 +89,8 @@ def test_parsear_aceptacion_de_la_api():
     (date(2024, 7, 3), datetime(2024, 7, 3, 16, 45), date(2024, 7, 5)),       # víspera del 4 de julio
     (date(2024, 3, 28), datetime(2024, 3, 28, 17, 0), date(2024, 4, 1)),      # jueves antes de Viernes Santo
     (date(2024, 5, 1), datetime(2024, 4, 30, 18, 0), date(2024, 5, 1)),       # tras 17:30: la SEC ya movió la fecha
+    (date(2020, 6, 26), datetime(2020, 6, 29, 8, 0), date(2020, 6, 29)),      # aceptado después de la fecha de presentación
+    (date(2020, 6, 26), datetime(2020, 6, 29, 17, 0), date(2020, 6, 30)),     # y además tras el cierre de ese día
     (date(1996, 12, 19), None, date(1996, 12, 20)),                           # sin hora oficial: prudente
     (date(2021, 12, 30), datetime(2021, 12, 30, 16, 10), date(2021, 12, 31)), # 1-ene-2022 en sábado: el 31 se abre
     (date(2001, 9, 10), datetime(2001, 9, 10, 16, 30), date(2001, 9, 17)),    # cierre del 11-S

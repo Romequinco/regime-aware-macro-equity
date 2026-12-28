@@ -807,11 +807,9 @@ def _bloque_bce(carpeta: Path, hoy: dt.date) -> list[dict]:
     progs = []
     for dia, url, cal in cals:
         met = "captura_web_archive" if "archive.org" in url else "calendario_bce_descarga"
-        # con rueda de prensa, o reunión del Consejo un día en que luego hubo decisión (agostos sin rueda)
-        dias = bce_con_decision(cal) | {f for f, t in cal if f in reales and "Governing Council" in t
-                                        and not re.search(r"non-monetary|Day 1", t)}
-        progs += [(dia, f, url, met) for f in dias]
-    probadas = {p[1] for p in progs}
+        progs += [(dia, f, url, met) for f in bce_con_decision(cal)]
+    # Una reunión del Consejo sin rueda de prensa (los agostos) estaba anunciada, pero no que fuera de decisión.
+    probadas = {f for _, _, cal in cals for f, t in cal if "Governing Council" in t}
     for f in list(reales):
         # urgencia: decisión en un día que ningún calendario anunciaba aunque cubriera esas fechas, o las de 2001 y 2008
         cubierto = any(dia < f and any(x > f for x, _ in cal) for dia, _, cal in cals)

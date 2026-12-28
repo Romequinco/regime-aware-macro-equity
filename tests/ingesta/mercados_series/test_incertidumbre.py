@@ -50,3 +50,13 @@ def test_ficheros_con_fecha_o_con_numero() -> None:
         f = io.BytesIO()
         d.to_stata(f, write_index=False)
         assert inc.leer_version("x.dta", f.getvalue()).index.tolist() == [T("2024-01-01"), T("2024-01-02")]
+
+
+def test_un_fichero_con_el_mes_entero_cuenta_desde_el_mes_siguiente() -> None:
+    """El de enero de 2022 trae enero completo: no pudo existir el día 10 de ese mes."""
+    assert inc.visible_mensual("202201", pd.Timestamp("2022-01-01")) == pd.Timestamp("2022-02-10")
+    assert inc.visible_mensual("202203", pd.Timestamp("2022-02-01")) == pd.Timestamp("2022-03-10")
+    dia = pd.Timestamp("2022-02-10")
+    v = inc.unir_versiones([(dia, pd.Series([1.0], [pd.Timestamp("2022-01-01")])),
+                            (dia, pd.Series([2.0], [pd.Timestamp("2022-01-01")]))])
+    assert v["valor"].tolist() == [2.0]                                         # el mismo día vale la última

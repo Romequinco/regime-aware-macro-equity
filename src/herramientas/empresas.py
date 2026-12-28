@@ -7,15 +7,17 @@ con precio, las tablas del S&P 500 histórico.
   nota de resultados suele salir antes que el informe: las cifras se ven algo tarde, nunca antes.
 - **Quién.** Solo empresas que son o han sido miembros del S&P 500 hasta la fecha: responder por otra diría que entrará.
 - **Últimos doce meses** en ventas, beneficios y flujos; el balance es el del último cierre publicado.
-- **Capitalización** = último cierre visto en pantalla × acciones del último informe, corregidas con los splits posteriores.
+- **Capitalización** = último cierre visto en pantalla × acciones del último informe, corregidas con los splits posteriores
+  (``ingesta.empresas.recuento``). Si el recuento no cuadra, sale vacía. Tras una escisión grande no hay ratios con precio
+  hasta el siguiente informe: compararían el precio de una empresa con las cuentas de otra.
 - Ventas, EBITDA y deuda no significan lo mismo en un banco o una aseguradora: ahí esas ratios salen vacías.
 """
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from datetime import date
-from typing import Any, Literal
+from typing import Any, Literal, NamedTuple
 
 import numpy as np
 import pandas as pd
@@ -25,7 +27,7 @@ from herramientas.contrato import Cita, EntradaTool, Modelo, SalidaTool
 from herramientas.mercado import DIAS_PARADO, leer_miembros
 from herramientas.registro import registrar
 from herramientas.series import Ticker, _fecha, _recortar, _redondear, huella_fichero, version_datos
-from ingesta.empresas import estados
+from ingesta.empresas import estados, recuento
 from ingesta.mercados_series import sp500_master
 
 FUENTE = "datos_agentes/empresas"
@@ -34,6 +36,9 @@ DIAS_ATRASO = 200           # cierre más viejo que esto: las cuentas están atr
 DIAS_SPLITS = 420           # splits entre el recuento de acciones y la fecha
 CORRECCION_MINIMA = 0.005   # cambio relativo que se cuenta como corrección
 ANIOS_CORRECCIONES = 3
+AVISO_RECUENTO = ("capitalización con el último recuento de acciones publicado: se queda corta si después hubo una fusión pagada "
+                  "con acciones o una emisión grande")
+ESCISION_GRANDE = 1.25      # el precio ya no lleva un negocio que las cuentas de doce meses aún incluyen
 PRIMER_ANIO = 2009
 AVISO_HUECO = ("sin cuentas antes de 2009: la SEC no exigía datos estructurados. Las grandes empezaron en 2009 y el resto entre "
                "2010 y 2011. No las sustituyas por cifras que recuerdes")
@@ -56,23 +61,27 @@ def es_financiera(sic: float | None) -> bool:
     return sic is not None and not pd.isna(sic) and 6000 <= sic <= 6411
 
 
-def es_split(razon: float) -> bool:
-    """¿Es un split de verdad? La tabla de precios guarda en ``split`` también las escisiones, que no cambian las acciones."""
-    if not math.isfinite(razon) or razon <= 0 or abs(razon - 1.0) < 0.04:
-        return False
-    return any(abs(x * q - round(x * q)) < 1e-6 for x in (razon, 1.0 / razon) for q in (1, 2, 3, 4, 5, 20))
+class Mercado(NamedTuple):
+    """Lo que dan los precios sobre una empresa. Sin ``cap`` o con ``escision``, no hay ratios con precio."""
+
+    cap: float | None
+    motivo: str | None              # por qué falta ``cap``
+    escision: float | None          # la mayor posterior al cierre de las cuentas (1,25: el precio bajó un 20 %)
 
 
-def capitalizacion(foto: Mapping[str, Any], precios: pd.DataFrame, fecha: date) -> tuple[float | None, date | None]:
-    """``(USD, sesión)`` con el último cierre visible y las acciones del informe, puestas en los splits de la sesión."""
+def capitalizacion(informes: Sequence[Mapping[str, Any]], precios: pd.DataFrame, fecha: date) -> Mercado:
+    """Último cierre visible × acciones del último informe, puestas en los splits de esa sesión (``recuento``)."""
     d = precios[precios["close"] > 0]
-    if d.empty or pd.isna(foto["acciones"]) or (pd.Timestamp(fecha) - d["sesion"].iloc[-1]).days > DIAS_PARADO + 3:
-        return None, None
-    # La portada cuenta las acciones de un día; las del balance y la media van ya en los splits de la presentación.
-    desde = foto["fecha_acciones"] if foto["acciones_tipo"] == "portada" else foto["presentado"]
-    s = precios.loc[precios["sesion"] > pd.Timestamp(desde), "split"].astype(float)
-    factor = math.prod(x for x in s if es_split(x))
-    return float(d["close"].iloc[-1]) * float(foto["acciones"]) * factor, _fecha(d["sesion"].iloc[-1])
+    cambios = recuento.ajustes(precios)
+    grandes = [r if c == "escision" else math.inf for dia, r, c in cambios
+               if c in ("escision", "mezcla") and dia > informes[-1]["fin_periodo"]]
+    escision = max(grandes, default=None)
+    if d.empty or (pd.Timestamp(fecha) - d["sesion"].iloc[-1]).days > DIAS_PARADO + 3:
+        return Mercado(None, "sin precio reciente", escision)
+    if recuento.anterior_a_cotizar(informes[-1], precios):
+        return Mercado(None, "la acción empezó a cotizar después del último recuento", escision)
+    k, motivo = recuento.factor(informes, cambios)
+    return Mercado(None if k is None else float(d["close"].iloc[-1]) * float(informes[-1]["acciones"]) * k, motivo, escision)
 
 
 def _n(x: Any) -> float | None:
@@ -85,9 +94,10 @@ def _cociente(a: Any, b: Any, por: float = 1.0) -> float | None:
     return None if a is None or b is None or b <= 0 else por * a / b
 
 
-def ratios(f: Mapping[str, Any], cap: float | None) -> dict[str, float | None]:
+def ratios(f: Mapping[str, Any], mercado: Mercado) -> dict[str, float | None]:
     """Márgenes, crecimiento y ratios de una foto. En % los márgenes, crecimientos y rentabilidades."""
     fin = es_financiera(f["sic"])
+    cap = None if (mercado.escision or 0.0) >= ESCISION_GRANDE else mercado.cap
     fcl = None if fin or _n(f["flujo_operativo"]) is None or _n(f["inversion"]) is None else (
         float(f["flujo_operativo"]) - float(f["inversion"]))
     deuda = None if fin else _n(f["deuda"])
@@ -149,7 +159,7 @@ class Trimestre(Modelo):
 
 
 class Correccion(Modelo):
-    """Una cifra ya publicada que un informe posterior cambió."""
+    """Una cifra ya publicada que un informe posterior cambió con la misma etiqueta contable."""
 
     cifra: str
     inicio: date
@@ -170,6 +180,8 @@ class Fundamentales(Modelo):
     doce_meses_musd: dict[str, float | None] = Field(default_factory=dict, description="Últimos doce meses, millones de USD.")
     balance_musd: dict[str, float | None] = Field(default_factory=dict, description="A cierre_cuentas, millones de USD.")
     acciones_millones: float | None = Field(default=None, description="Del informe, sin ajustar por splits posteriores.")
+    acciones_a: date | None = Field(default=None, description="Día del recuento. Si después hubo una fusión o una emisión grande, "
+                                    "la capitalización se queda corta.")
     capitalizacion_musd: float | None = None
     porcentajes: dict[str, float | None] = Field(default_factory=dict, description="En % (5 es 5 %).")
     veces: dict[str, float | None] = Field(default_factory=dict, description="Ratios en número de veces.")
@@ -201,7 +213,8 @@ def _trimestres(hechos: pd.DataFrame, fin: date, n: int) -> list[Trimestre]:
 
 def _correcciones(hechos: pd.DataFrame, fecha: date, maximo: int = 4) -> list[Correccion]:
     h = hechos[hechos["concepto"].isin(list(_CORREGIBLES))].copy()
-    h["antes"] = h.groupby(["concepto", "inicio", "fin"], sort=False, observed=True)["valor"].shift()
+    # Con otra etiqueta no es una corrección: la empresa informa de otra magnitud (con o sin minoritarios, por ejemplo).
+    h["antes"] = h.groupby(["concepto", "inicio", "fin", "etiqueta"], sort=False, observed=True, dropna=False)["valor"].shift()
     cambia = (h["valor"] - h["antes"]).abs() > CORRECCION_MINIMA * h["antes"].abs()
     h = h[cambia & (h["fecha_publicacion"] > pd.Timestamp(fecha) - pd.DateOffset(years=ANIOS_CORRECCIONES))]
     h = h.sort_values(["fecha_publicacion", "fin", "inicio"], ascending=[False, False, True], kind="mergesort")
@@ -209,19 +222,28 @@ def _correcciones(hechos: pd.DataFrame, fecha: date, maximo: int = 4) -> list[Co
                        despues_musd=_m(r.valor), publicada=_fecha(r.fecha_publicacion)) for r in h.head(maximo).itertuples()]
 
 
-def _empresa(pedido: str, id_: str, f: Mapping[str, Any], hechos: pd.DataFrame, precios: pd.DataFrame, fecha: date,
+def _empresa(pedido: str, id_: str, informes: Sequence[Mapping[str, Any]], hechos: pd.DataFrame, precios: pd.DataFrame, fecha: date,
              n: int) -> tuple[Fundamentales, list[str]]:
-    avisos = []
-    cap, _ = capitalizacion(f, precios, fecha)
-    r = ratios(f, cap)
+    avisos, f = [], informes[-1]
+    m = capitalizacion(informes, precios, fecha)
+    r = ratios(f, m)
     atraso = (pd.Timestamp(fecha) - f["fin_periodo"]).days
     if atraso > DIAS_ATRASO:
-        avisos.append(f"{pedido}: las últimas cuentas publicadas son de hace {atraso} días")
-    if cap is None:
-        avisos.append(f"{pedido}: sin precio reciente o sin número de acciones, no hay ratios con precio")
+        avisos.append(f"{pedido}: las últimas cuentas que tenemos son de hace {atraso} días; puede haber informes posteriores que "
+                      f"no están aquí")
+    if m.cap is None:
+        avisos.append(f"{pedido}: no hay capitalización ni ratios con precio ({m.motivo})")
+    if m.escision is not None:
+        avisos.append(f"{pedido}: se ha separado un negocio o ha habido un canje después del cierre de las cuentas, que aún no lo "
+                      f"reflejan" + ("; sin ratios con precio" if m.escision >= ESCISION_GRANDE else ""))
+    if f["acciones_tipo"] == "portada" and (_n(f["acciones_diluidas"]) or math.inf) * 1.67 < f["acciones"]:
+        avisos.append(f"{pedido}: el recuento casi dobla o más que dobla la media del periodo (fusión, split o errata del informe): "
+                      f"capitalización dudosa")
     if f["acciones_tipo"] == "media_diluida":
         avisos.append(f"{pedido}: acciones = media diluida del periodo (varias clases o sin recuento en portada): "
                       f"capitalización aproximada")
+    if f["deuda_tipo"] == "no_cuadra" and not es_financiera(f["sic"]):
+        avisos.append(f"{pedido}: la deuda del informe no cuadra con sus intereses o su pasivo; no se da")
     if f["deuda_tipo"] == "parcial" and not es_financiera(f["sic"]):
         avisos.append(f"{pedido}: la deuda puede no incluir la parte a corto plazo")
     if es_financiera(f["sic"]):
@@ -231,12 +253,16 @@ def _empresa(pedido: str, id_: str, f: Mapping[str, Any], hechos: pd.DataFrame, 
     doce["flujo_caja_libre"] = _m(r["flujo_caja_libre"])
     balance = {c: _m(f[c]) for c in ("activo", "pasivo", "patrimonio", "caja", "inversiones_corto")}
     balance |= {"deuda": _m(r["deuda"]), "deuda_neta": _m(r["deuda_neta"])}
+    trimestres = _trimestres(hechos, _fecha(f["fin_periodo"]), n)
+    if len(trimestres) < n:
+        avisos.append(f"{pedido}: solo se pueden separar {len(trimestres)} de los {n} trimestres pedidos")
     return Fundamentales(
         ticker=pedido, codigo=id_, encontrado=True, actividad=actividad(f["sic"]), informe=f["form"],
         cierre_cuentas=_fecha(f["fin_periodo"]), publicado=_fecha(f["fecha_publicacion"]), doce_meses_musd=doce,
-        balance_musd=balance, acciones_millones=_m(f["acciones"]), capitalizacion_musd=_m(cap),
+        balance_musd=balance, acciones_millones=_m(f["acciones"]),
+        acciones_a=None if m.cap is None else _fecha(f["fecha_acciones"]) or _fecha(f["fin_periodo"]), capitalizacion_musd=_m(m.cap),
         porcentajes={k: _r(r[k]) for k in PORCENTAJES}, veces={k: _r(r[k]) for k in VECES},
-        trimestres=_trimestres(hechos, _fecha(f["fin_periodo"]), n), correcciones=_correcciones(hechos, fecha)), avisos
+        trimestres=trimestres, correcciones=_correcciones(hechos, fecha)), avisos
 
 
 @registrar("get_fundamentales", EntradaFundamentales, version=_version, agentes=("equity", "risk"))
@@ -251,19 +277,19 @@ def get_fundamentales(entrada: EntradaFundamentales, fecha: date) -> SalidaFunda
     estados.leer("foto")   # FileNotFoundError si faltan los datos
     pedidos = list(dict.fromkeys(entrada.tickers))
     ids = {t: sp500_master.identificar(t.upper(), fecha) for t in pedidos}
-    fotos = estados.fotos_en([i for i in ids.values() if i], fecha)
+    fotos = estados.informes_en([i for i in ids.values() if i], fecha)
     empresas, avisos, citas = [], [], []
     for t in pedidos:
         id_ = ids[t]
         if id_ is None:
             avisos.append(f"{t}: no es ni ha sido miembro del S&P 500 hasta la fecha, o el ticker no es ese")
-        elif id_ not in fotos.index:
+        elif id_ not in fotos:
             avisos.append(f"{t}: sin cuentas publicadas en la fecha" + (
                 f"; {AVISO_HUECO}" if fecha.year < PRIMER_ANIO + 3 else ""))
         else:
-            f = fotos.loc[id_].to_dict()
+            f = fotos[id_][-1]
             precios = sp500_master.leer_empresa(id_, fecha)
-            e, suyos = _empresa(t, id_, f, estados.hechos_en(id_, fecha), precios, fecha, entrada.trimestres)
+            e, suyos = _empresa(t, id_, fotos[id_], estados.hechos_en(id_, fecha), precios, fecha, entrada.trimestres)
             empresas.append(e)
             avisos += suyos
             # Sin el número de registro de la SEC: suele llevar el CIK, que identifica a la empresa de hoy.
@@ -272,6 +298,8 @@ def get_fundamentales(entrada: EntradaFundamentales, fecha: date) -> SalidaFunda
                 citas.append(_cita_precios(id_, _fecha(precios["fecha_publicacion"].max())))
             continue
         empresas.append(Fundamentales(ticker=t, encontrado=False))
+    if any(e.capitalizacion_musd is not None for e in empresas):
+        avisos.append(AVISO_RECUENTO)
 
     def construir(n: int) -> SalidaFundamentales:
         recorte = [] if n == entrada.trimestres else [
@@ -287,6 +315,7 @@ Medida = Literal["per", "precio_valor_libros", "precio_ventas", "flujo_caja_libr
                  "cobertura_intereses", "capitalizacion_musd"]
 MEDIDAS: tuple[str, ...] = Medida.__args__
 Actividad = Literal[tuple(n for _, _, n in _SECTORES)]
+CON_PRECIO = ("per", "precio_valor_libros", "precio_ventas", "flujo_caja_libre_sobre_precio", "capitalizacion_musd")
 SIN_VALOR = ("per", "precio_valor_libros", "rentabilidad_patrimonio", "deuda_ebitda")
 
 
@@ -369,7 +398,7 @@ def comparar_fundamentales(entrada: EntradaCompararFundamentales, fecha: date) -
     vigentes = fotos[fotos["fin_periodo"] >= pd.Timestamp(fecha) - pd.Timedelta(days=DIAS_ATRASO)]
     avisos = []
     if (sin := len(clave) - len(vigentes)):
-        avisos.append(f"{sin} de {len(clave)} miembros sin cuentas recientes en la fecha: no cuentan")
+        avisos.append(f"{sin} de {len(clave)} miembros sin cuentas recientes en nuestros datos: no cuentan")
     if vigentes.empty:
         return SalidaCompararFundamentales(**comun, encontrado=False, citas=[cita], miembros=len(clave),
                                            avisos=[AVISO_HUECO] if fecha.year <= PRIMER_ANIO + 2 else avisos)
@@ -378,10 +407,13 @@ def comparar_fundamentales(entrada: EntradaCompararFundamentales, fecha: date) -
     precios = _precios_recientes(vigentes, fecha)
     vacio = pd.DataFrame({"sesion": pd.Series(dtype="datetime64[ns]"), "close": pd.Series(dtype=float),
                           "split": pd.Series(dtype=float)})
+    informes = estados.informes_en([i for i, d in precios.items() if recuento.ajustes(d)], fecha)
     valores: dict[str, dict[str, Any]] = {}
     for id_, f in zip(vigentes.index, vigentes.to_dict("records"), strict=True):
-        cap, _ = capitalizacion(f, precios.get(id_, vacio), fecha)
-        valores[id_] = {**ratios(f, cap), "capitalizacion_musd": None if cap is None else cap / 1e6,
+        d = precios.get(id_, vacio)
+        # El informe anterior solo hace falta si hay un ajuste que casar con el recuento.
+        m_ = capitalizacion(informes[id_] if recuento.ajustes(d) else [f], d, fecha)
+        valores[id_] = {**ratios(f, m_), "capitalizacion_musd": None if m_.cap is None else m_.cap / 1e6,
                         "actividad": actividad(f["sic"]), "cierre_cuentas": _fecha(f["fin_periodo"]),
                         "gana": (_n(f["beneficio_neto"]) or 0.0) > 0}
     m = entrada.ordenar_por
@@ -396,6 +428,8 @@ def comparar_fundamentales(entrada: EntradaCompararFundamentales, fecha: date) -
     if sin := sum(v[m] is None for v in valores.values()):
         motivo = " (o con pérdidas o patrimonio negativo, donde no tiene sentido)" if m in SIN_VALOR else ""
         avisos.append(f"{sin} empresas sin {m}{motivo}: fuera del orden")
+    if m in CON_PRECIO:
+        avisos.append(AVISO_RECUENTO)
     if not orden:
         avisos.insert(0, "ninguna empresa cumple los filtros: relájalos")
     puestos = {i: k for k, i in enumerate(orden, 1)}

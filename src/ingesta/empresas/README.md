@@ -26,6 +26,7 @@ Se ejecuta con el notebook [`notebooks/fase2/empresas/01_sonda.ipynb`](../../../
 | `fsds.py` | índice trimestral de informes de la SEC (solo `sub.txt`, por trozos): hora oficial de aceptación, nombre y SIC de cada informe |
 | `identidad_sp500.py` | empresa del S&P 500 histórico (`EMP…`) ↔ CIK, con fechas (`config/sp500_cik.csv`) |
 | `estados.py` | cuentas de los miembros del S&P 500 tal como se conocían cada día: `hechos` y `foto` |
+| `recuento.py` | acciones de un informe puestas en los splits de una fecha, sin contar dos veces ni confundir una escisión con un split |
 | `contraste_estados.py` | compara la `foto` con el texto de los informes originales |
 | `sonda.py` | la prueba de punta a punta: mediciones, tablas y fichas |
 
@@ -33,8 +34,8 @@ Sin dependencias nuevas: solo librería estándar + `pandas`, `pyarrow` y `reque
 
 ## Decisiones tomadas en el código
 
-- **TimeGate.** `fecha_publicacion` = `filingDate`, salvo aceptación ≥ 16:00 (Nueva York) ese mismo día → siguiente
-  día hábil de la NYSE. La hora se lee de la cabecera oficial de cada filing (`.hdr.sgml`, `verificar_aceptacion`,
+- **TimeGate.** `fecha_publicacion` = la mayor entre `filingDate` y el día de aceptación; si se aceptó ese día a las 16:00
+  (Nueva York) o después, el siguiente día hábil de la NYSE. La hora se lee de la cabecera oficial de cada filing (`.hdr.sgml`, `verificar_aceptacion`,
   cacheada): la de `acceptanceDateTime` de la API **no es fiable** (prueba real, 10-K de Apple del 31-oct-2025:
   cabecera 06:01:26, API 14:01:26Z). Mientras un filing no se verifica, lleva la fecha prudente (día hábil siguiente).
   `contrastar_timegate` mide el desfase de la API.
@@ -95,10 +96,27 @@ python -m ingesta.empresas.contraste_estados
 
 Límites que hay que conocer:
 - **Beneficio operativo** en tres de cada cuatro empresas: bancos, aseguradoras y otras no lo dan. **Deuda** en el 82-90 %; si no consta
-  la parte a corto plazo, `deuda_tipo` dice `parcial`.
+  la parte a corto plazo, `deuda_tipo` dice `parcial`. Algunas empresas usan la etiqueta del total para una sola partida: manda
+  la suma del balance si es mayor, y `LongTermDebt` si el balance solo trae una parte. Si aun así los intereses pasan del 15 % de la deuda, o la deuda del pasivo, queda
+  vacía con `no_cuadra`.
 - **Ventas** es la mayor de las etiquetas de ingresos del informe. En un banco, intereses netos más otros ingresos.
 - **Escisiones.** Hasta el siguiente informe anual, los trimestres salen sin el negocio vendido y el año anterior con él. Los
   doce meses quedan vacíos en vez de mezclarlos. Esta regla vacía en torno al 2 % de las fotos.
+- **Splits.** La tabla de precios mezcla splits y escisiones. Es split si la razón es un entero (o su inverso) con un margen del
+  0,1 %, o 3:2 y 5:4 casi exactos. Se compara con el informe anterior por si la portada ya lo trae. Si no cuadra, o hubo contrasplit
+  y escisión el mismo día (Motorola, DuPont, Willis), o se repartió una clase nueva (Under Armour, 2016), no hay capitalización hasta el siguiente recuento.
+- **Tras una escisión que resta un 20 % o más al precio** no hay ratios con precio hasta el siguiente informe: las cuentas aún
+  incluyen el negocio separado. Kraft (2012) cae aquí: su razón, 1,49998, parece un 3:2 y no lo es.
+- **Capitalización doblada que no se ha podido evitar:** Eaton (25 al 28-02-2011), porque el informe ya contaba un split aún no hecho;
+  Kroger (31-03 y 01-04-2015), por una errata del informe (este sí, con aviso); y Expedia (21-12-2011 a 09-02-2012), porque la tabla
+  de precios no trae su contrasplit.
+- **Fusiones pagadas con acciones.** La capitalización usa el último recuento publicado y se queda corta hasta el siguiente (Newell
+  en 2016, Raytheon en 2020). La tool lo avisa y da la fecha del recuento.
+- **Informes que faltan.** `companyfacts` no trae todos: Legg Mason 2012-2015, Mid-America 2016-2019, Citigroup en 2026 y varias
+  eléctricas en el verano de 2026. La tool dice que son las últimas cuentas «que tenemos», no las últimas publicadas.
+- **Beneficio.** Sin `NetIncomeLoss` se usa el de los accionistas comunes. Si no casa con el BPA por las acciones y el total sí, el
+  total (PNC, 2020).
+- **Correcciones.** Solo cuentan las de la misma etiqueta contable: con otra, la empresa informa de otra magnitud.
 - **Acciones.** Con varias clases se usa la media diluida. Sin valor en bolsa ni PER: Berkshire, Visa, Constellation, Hershey y
   alguna más, que solo dan las acciones por clase.
 - **Erratas de los informes** (cifras en miles o millones): se reconocen por el informe anterior y se corrigen o se descartan.

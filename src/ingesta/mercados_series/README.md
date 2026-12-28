@@ -862,10 +862,12 @@ fecha se conoce el mismo día del evento (`mismo_dia_sin_prueba`).
 | IPC, empleo, PIB, PCE, ventas, producción, precios de producción y viviendas de EE. UU. | 1998 | 98 % |
 | JOLTS | 2008 | 74 % |
 | Fed | 1996 | 83 % |
-| BCE | 1999 | todas desde junio de 2004; antes, ninguna |
+| BCE | 1999 | desde junio de 2004, todas menos los agostos de 2005, 2006 y 2007 (*); antes, ninguna |
 | IPCA, PIB y paro de la zona euro | sep. 2010 | 73-79 % |
 | Banco de Japón | 2010 | casi todas desde 2011 |
 | Banco de Inglaterra | 2021 | casi todas |
+
+(*) El calendario anunciaba una reunión sin decir que fuera de decisión. Solo cuenta como decisión lo que el calendario decía entonces.
 
 - **Hueco en la zona euro:** no hay publicaciones de 2024 (Eurostat ya no da ese año y el archivo no lo guardó) ni de los primeros meses de 2012; las de 2025 y 2026 solo se ven el mismo día.
 - **`programado` con fecha ya pasada:** no hay una captura posterior que confirme el resultado (sobre todo, la zona euro en 2023 y el Banco
@@ -887,6 +889,7 @@ así que se leerá con `get_serie` cuando se una a la base curada; hoy ninguna t
 | `gpr:GPR`, `gpr:GPRT`, `gpr:GPRA` (mensual) | 2021-10-12 | 10 |
 | `gpr:GPRD` (diario) | 2022-02-25 | 4 |
 
+El GPR de enero de 2022 trae ya enero completo: se ve desde el 10 de febrero, no desde el 10 de enero.
 Antes de su primera versión no se ven: no hay prueba de qué valores estaban publicados (regla C1/C2).
 
 ## Universo (bloque 5)

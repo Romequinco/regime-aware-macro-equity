@@ -82,8 +82,30 @@ def comprobar(raiz: Path) -> dict[str, Any]:
     return m
 
 
-def subir(raiz: Path, version: str, perfil: str | None, ejecutar: bool) -> int:
-    """Sube la versión y la deja vigente. Una versión ya publicada no se toca, ni tampoco ``vigente.json``."""
+def _publicar_puntero(version: str, sha: str, perfil: str | None) -> None:
+    ahora = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    nube._subir_json({"version": version, "manifiesto_sha256": sha, "publicado_utc": ahora}, f"{PREFIJO}/vigente.json", perfil)
+
+
+def _reparar_puntero(version: str, perfil: str | None, ejecutar: bool, hacer_vigente: bool) -> int:
+    """La versión ya está subida e intacta. Si ``vigente.json`` no la señala, la subida se cortó o es una versión antigua."""
+    hay = nube.listar(f"{PREFIJO}/vigente.json", perfil)
+    vigente = nube_bajar._json(nube_bajar._aws([f"{URL}/vigente.json", "-"], perfil), "vigente.json") if hay else {}
+    if vigente.get("version") == version:
+        return 0
+    if not (ejecutar and hacer_vigente):
+        print(f"La versión {version} está subida, pero la vigente es {vigente.get('version')}: los demás bajan esa. "
+              f"Para cambiarla, repite con --ejecutar --hacer-vigente.")
+        return 1
+    datos = nube_bajar._aws([f"{URL}/{version}/version.json", "-"], perfil)
+    _publicar_puntero(version, hashlib.sha256(datos).hexdigest(), perfil)
+    print(f"La vigente es ahora {version}.")
+    return 0
+
+
+def subir(raiz: Path, version: str, perfil: str | None, ejecutar: bool, hacer_vigente: bool = False) -> int:
+    """Sube la versión y la deja vigente. Una versión ya publicada no se toca; ``vigente.json``, solo con ``hacer_vigente``:
+    repetir una antigua no debe hacer retroceder a nadie."""
     locales = {f: raiz / f for f in FICHEROS}
     if faltan := [f for f, p in locales.items() if not p.is_file()]:
         raise FileNotFoundError(f"faltan tablas en {raiz}: {faltan}")
@@ -96,7 +118,7 @@ def subir(raiz: Path, version: str, perfil: str | None, ejecutar: bool) -> int:
           f"({sum(locales[k].stat().st_size for k in pendientes) / 1e6:.1f} MB)", flush=True)
     if publicada:
         print("Versión ya publicada" + (" y distinta de lo local: usa otra --version." if pendientes else ": coincide con lo local."))
-        return 1 if pendientes else 0
+        return 1 if pendientes else _reparar_puntero(version, perfil, ejecutar, hacer_vigente)
     if not ejecutar:
         print("Simulacro: no se ha subido nada. Añade --ejecutar.")
         return 0
@@ -109,7 +131,7 @@ def subir(raiz: Path, version: str, perfil: str | None, ejecutar: bool) -> int:
     sha = nube._subir_json({"version": version, "creado_utc": ahora, "ficheros": [
         {"ruta": k, "bytes": p.stat().st_size, "sha256": nube.sha256(p)} for k, p in locales.items()]},
         f"{prefijo}/version.json", perfil)
-    nube._subir_json({"version": version, "manifiesto_sha256": sha, "publicado_utc": ahora}, f"{PREFIJO}/vigente.json", perfil)
+    _publicar_puntero(version, sha, perfil)
     print(f"Todo coincide con lo local; versión {version}.")
     return 0
 
@@ -120,6 +142,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     p.add_argument("--destino", type=Path, help="carpeta de las tablas (por defecto, <corpus>/datos_agentes)")
     p.add_argument("--version", help="bajar: la vigente por defecto; subir: obligatoria (p. ej. 2026-11-13_r1)")
     p.add_argument("--ejecutar", action="store_true", help="subir de verdad")
+    p.add_argument("--hacer-vigente", action="store_true", help="subir: usar esta versión, ya subida, en vez de la vigente")
     p.add_argument("--perfil", default=rutas.env("AWS_PROFILE", nube_bajar.PERFIL))
     a = p.parse_args(argv)
     raiz = (a.destino or carpeta()).resolve()
@@ -131,7 +154,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         else:
             if not a.version:
                 p.error("subir necesita --version")
-            return subir(raiz, nube_bajar._validar_version(a.version), a.perfil, a.ejecutar)
+            return subir(raiz, nube_bajar._validar_version(a.version), a.perfil, a.ejecutar, a.hacer_vigente)
     except (ErrorBajada, OSError, RuntimeError) as e:
         print(f"ERROR: {e}")
         return 1
