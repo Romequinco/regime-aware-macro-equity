@@ -49,6 +49,7 @@ import json
 import logging
 import os
 import re
+from collections.abc import Sequence
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -667,14 +668,19 @@ def _tramos_en(p: str, firma: tuple[int, int], f: pd.Timestamp) -> pd.DataFrame:
                          "desde": u["alta"], "hasta": hasta}).reset_index(drop=True)
 
 
+def _tramos(f: pd.Timestamp) -> pd.DataFrame:
+    """``tramos_en`` sin copiar (en caché): solo para leer."""
+    p = ruta("miembros")
+    e = p.stat()
+    return _tramos_en(str(p), (e.st_mtime_ns, e.st_size), f)
+
+
 def tramos_en(fecha: Any) -> pd.DataFrame:
     """Tramos conocidos en ``fecha``: ``id, clave, ticker, desde, hasta``. Las bajas futuras no se ven.
 
     ``clave``: el ticker que se podía enseñar en ``fecha`` (o el día de la salida) o, si no hay, el código (``id``).
     ``ticker`` es interno: solo para reconocer el que se pide."""
-    p = ruta("miembros")
-    e = p.stat()
-    return _tramos_en(str(p), (e.st_mtime_ns, e.st_size), pd.Timestamp(fecha)).copy()
+    return _tramos(pd.Timestamp(fecha)).copy()
 
 
 def es_codigo(clave: str) -> bool:
@@ -689,7 +695,7 @@ def identificar(ticker: str, fecha: Any) -> str | None:
     if not activa():
         return None
     f = pd.Timestamp(fecha)
-    t = tramos_en(f)
+    t = _tramos(f)
     if es_codigo(ticker):
         return ticker if (t["id"] == ticker).any() else None
     t = t[t["ticker"] == ticker]
@@ -721,16 +727,21 @@ def leer_empresa(id_: str, fecha: Any, ticker: str | None = None) -> pd.DataFram
     return d.assign(ticker=ticker) if ticker else d
 
 
-def leer_ventana(ids: list[str], fecha: Any, dias: int) -> dict[str, pd.DataFrame]:
-    """``{id: precios}`` publicados en los ``dias`` días hasta ``fecha`` (el futuro no sale del disco)."""
+def leer_ventana(ids: list[str], fecha: Any, dias: int, columnas: Sequence[str] = tuple(COLUMNAS_PRECIOS)
+                 ) -> dict[str, pd.DataFrame]:
+    """``{id: precios}`` publicados en los ``dias`` días hasta ``fecha`` (el futuro no sale del disco), por sesión.
+    ``columnas`` (con ``ticker`` y ``sesion``): leer solo las necesarias es varias veces más rápido."""
     import pyarrow.parquet as pq
 
     f = pd.Timestamp(fecha)
-    d = pq.read_table(ruta("precios"), columns=list(COLUMNAS_PRECIOS), filters=[
+    d = pq.read_table(ruta("precios"), columns=list(columnas), filters=[
         ("fecha_publicacion", "<=", f.to_datetime64()),
         ("fecha_publicacion", ">", (f - pd.Timedelta(days=dias)).to_datetime64()), ("ticker", "in", ids)]).to_pandas().astype(
-        dict.fromkeys(_OHLCV, "float64"))
-    return {str(k): g.reset_index(drop=True) for k, g in d.groupby("ticker", sort=False)}
+        {c: "float64" for c in _OHLCV if c in columnas})
+    codigos, nombres = pd.factorize(d["ticker"])
+    orden = np.lexsort((d["sesion"].to_numpy(), codigos))
+    d, cortes = d.take(orden).reset_index(drop=True), np.searchsorted(codigos[orden], np.arange(len(nombres) + 1))
+    return {str(k): d.iloc[a:b] for k, a, b in zip(nombres, cortes[:-1], cortes[1:], strict=True)}
 
 
 # --- Medición -----------------------------------------------------------------------------------

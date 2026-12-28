@@ -28,6 +28,7 @@ import os
 import time
 import uuid
 from collections.abc import Iterable
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -115,6 +116,7 @@ def nombre_fichero_ticker(ticker: str) -> str:
     return "".join(partes)
 
 
+@lru_cache(maxsize=8192)
 def ticker_de_fichero(nombre: str) -> str:
     """Inversa de ``nombre_fichero_ticker``.
 
@@ -617,6 +619,11 @@ def escribir_precios(df: pd.DataFrame, proveedor: str, ruta: Path | None = None,
     return rutas
 
 
+@lru_cache(maxsize=64)
+def _precios_curados(fichero: str, _firma: tuple[int, int]) -> pd.DataFrame:
+    return validar_precios(_leer_parquet(Path(fichero)))
+
+
 def leer_precios(ticker: str, proveedor: str = "yahoo", ruta: Path | None = None, *,
                  curada: bool = False) -> pd.DataFrame:
     """Precios as-traded validados de ``ticker``. Sin fichero: tabla vacía del contrato.
@@ -624,6 +631,9 @@ def leer_precios(ticker: str, proveedor: str = "yahoo", ruta: Path | None = None
     ``ruta`` sustituye a la carpeta ``precios/<proveedor>``. ``curada=True``: lee
     ``precios_curados/<proveedor>`` (paso 4); si falta la carpeta entera, ``BaseNoInstalada``.
     ``ErrorContrato`` si el fichero contiene otro ticker (fichero renombrado a mano).
+
+    Los curados quedan en memoria (los últimos 64, con toda su historia: el TimeGate lo aplica quien consulta), mientras no
+    cambien la fecha ni el tamaño del fichero. Se devuelve una copia.
     """
     if curada and ruta is None:
         _exigir_curada(_carpeta_precios(proveedor, curada=True))
@@ -631,7 +641,11 @@ def leer_precios(ticker: str, proveedor: str = "yahoo", ruta: Path | None = None
     fichero = carpeta / f"{nombre_fichero_ticker(ticker)}.parquet"
     if not fichero.exists():
         return vacio_precios()
-    out = validar_precios(_leer_parquet(fichero))
+    if curada and ruta is None:
+        e = fichero.stat()
+        out = _precios_curados(str(fichero), (e.st_mtime_ns, e.st_size)).copy()
+    else:
+        out = validar_precios(_leer_parquet(fichero))
     otros = sorted(set(out["ticker"]) - {ticker})
     if otros:
         raise ErrorContrato("precios", [f"{fichero.name} contiene otros tickers: {otros[:5]}"])
@@ -647,7 +661,8 @@ def tickers_guardados(proveedor: str = "yahoo", ruta: Path | None = None, *, cur
     carpeta = Path(ruta) if ruta is not None else _carpeta_precios(proveedor, curada=curada)
     if not carpeta.exists():
         return []
-    return sorted(ticker_de_fichero(p.stem) for p in carpeta.glob("*.parquet"))
+    fin = ".parquet"
+    return sorted(ticker_de_fichero(n[:-len(fin)]) for n in os.listdir(carpeta) if n.lower().endswith(fin))
 
 
 __all__ = [

@@ -627,6 +627,12 @@ def _lista_curada() -> tuple[dict[str, dict], dict[str, list[str]]]:
     return g[1], g[2]
 
 
+def precargar_catalogos() -> None:
+    """Deja en memoria los YAML que lee ``get_serie``. Antes de lanzar hilos: ``lru_cache`` no evita que varios lean a la vez."""
+    alias_por_defecto()
+    _lista_curada()
+
+
 _MESES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
           "noviembre", "diciembre")
 # Día, mes o año citado en un aviso; no los tickers («2020.HK») ni los recuentos («2039 días»).

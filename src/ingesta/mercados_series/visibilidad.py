@@ -155,10 +155,14 @@ def _localizar(local: Any, huso: str) -> Any:
         raise ValueError(f"hora local inexistente o ambigua en {huso} por el cambio de hora: {e}") from None
 
 
+_LECTOR_YAML = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
+
 def leer_yaml(ruta: Path) -> Any:
-    """Un YAML de ``config/`` (UTF-8, ``yaml.safe_load``)."""
+    """Un YAML de ``config/`` (UTF-8): lo mismo que ``yaml.safe_load``, con el lector en C de PyYAML si está (8 veces más
+    rápido: ``catalogo_series.yaml`` y ``lista_curada.yaml`` tardaban 4 s cada uno)."""
     with open(ruta, encoding="utf-8") as f:
-        return yaml.safe_load(f)
+        return yaml.load(f, Loader=_LECTOR_YAML)
 
 
 _leer_yaml = leer_yaml            # nombre antiguo
