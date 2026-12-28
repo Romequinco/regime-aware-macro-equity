@@ -1,5 +1,5 @@
 # 21 preguntas para get_fundamentales, comparar_fundamentales y get_calendario: 12 conocidas y 9 de reserva (r*). SIN EXAMINAR.
-# Los datos de esas tools aún no están en main: al fusionarlos, «soluciones.py --preguntas» tiene que decir «todo coincide».
+# Soluciones PROVISIONALES: la PR 21 va a cambiar los datos. Al fusionarla, «contrastar_pendientes.py» las recalcula y las compara.
 version: 1
 preguntas:
 - id: pf1
