@@ -158,8 +158,14 @@ class Activo:
     clase: str | None
     nombre: str | None
     rentabilidad: Rentabilidad
-    ultima_sesion: pd.Timestamp
+    ultima_sesion: pd.Timestamp          # la última con precio > 0
     fecha_publicacion: date | None
+    sin_valor: pd.Series        # cierres visibles <= 0, fuera de ``cierres``
+
+    @property
+    def falta_reciente(self) -> bool:
+        """¿Hay un cierre <= 0 después del penúltimo válido? Entonces no hay cambio frente a la sesión anterior."""
+        return len(self.sin_valor) > 0 and len(self.cierres) > 1 and self.sin_valor.index[-1] > self.cierres.index[-2]
 
 
 @dataclass
@@ -188,9 +194,13 @@ def _fichas(tickers: Iterable[str]) -> dict[str, dict[str, Any]]:
     return {str(f["id"]): f for f in d.to_dict("records")}
 
 
+#: Índices que ya llevan los dividendos dentro: el DAX y el Ibovespa se publican así en su versión habitual.
+INDICES_TOTAL = frozenset({"^SP500TR", "^GDAXI", "^BVSP"})
+
+
 def _tipo_rentabilidad(ticker: str, ficha: dict[str, Any]) -> Rentabilidad:
     clase = ficha.get("clase")
-    if ticker == "^SP500TR":
+    if ticker in INDICES_TOTAL:
         return "total"
     if clase == "volatilidad" or (clase == "indice" and ficha.get("subtema") not in ("indices", "precios")):
         return "nivel"
@@ -198,6 +208,11 @@ def _tipo_rentabilidad(ticker: str, ficha: dict[str, Any]) -> Rentabilidad:
 
 
 _AVISO_INVERSION = re.compile(r"^(ETF de EE\. UU\.|no invertible|equivalente UCITS|alias informativo|índice: no inv)")
+
+
+#: Avisos internos del catálogo que dicen lo mismo, en palabras que el LLM entiende.
+_AVISOS_CLAROS = dict.fromkeys(("serie sospechosa", "serie sospechosa del EDA", "limitación declarada (F3)"),
+                               "sus precios pueden tener errores del proveedor, úsalos con cautela")
 
 
 def _avisos_catalogo(tickers: Iterable[str], fecha: date, *, inversion: bool = False) -> list[str]:
@@ -208,7 +223,7 @@ def _avisos_catalogo(tickers: Iterable[str], fecha: date, *, inversion: bool = F
     grupos: dict[str, list[str]] = {}
     for tk, ficha in _fichas(tickers).items():
         texto = catalogo_agentes.avisos_en_fecha(ficha.get("avisos"), pd.Timestamp(fecha))
-        for a in (texto or "").split("; "):
+        for a in dict.fromkeys(_AVISOS_CLAROS.get(a, a) for a in (texto or "").split("; ")):
             if a and (inversion or not _AVISO_INVERSION.match(a)):
                 grupos.setdefault(a, []).append(tk)
     return [f"{a}: {_lista(tks)}" for a, tks in grupos.items()]
@@ -290,8 +305,11 @@ def _cargar(tickers: Iterable[str], fecha: date, *, divisa: Divisa = "USD") -> C
             continue
         d = d.sort_values("sesion", kind="mergesort")
         cierres = pd.Series(d["close"].to_numpy(dtype=float), index=pd.DatetimeIndex(d["sesion"]), name=s)
-        if (n := int((cierres <= 0).sum())):
-            avisos.append(f"{s}: {n} sesiones con precio cero o negativo, fuera del cálculo")
+        sin_valor = cierres[cierres <= 0]
+        if n := len(sin_valor):
+            avisos.append(f"{s}: {n} {'sesión' if n == 1 else 'sesiones'} con precio cero o negativo, fuera del cálculo "
+                          f"porque no da un porcentaje; {'es la' if n == 1 else 'la última, la'} del "
+                          f"{sin_valor.index[-1].date()} (cierre {sin_valor.iloc[-1]:.2f})")
         validos = (cierres > 0).to_numpy()
         ficha, ultima = fichas.get(s, {}), d.iloc[-1]
         publicacion = _fecha(d.loc[validos, "fecha_publicacion"].iloc[-1] if validos.any() else
@@ -305,7 +323,7 @@ def _cargar(tickers: Iterable[str], fecha: date, *, divisa: Divisa = "USD") -> C
             pedido=pedido, ticker=s, cierres=cierres[validos], mercado=str(ultima["mercado"]),
             divisa=str(ultima["divisa"]), clase=ficha.get("clase"), nombre=nombre if isinstance(nombre, str) else None,
             rentabilidad=_tipo_rentabilidad(s, ficha), ultima_sesion=cierres[validos].index[-1],
-            fecha_publicacion=publicacion)
+            fecha_publicacion=publicacion, sin_valor=sin_valor)
         carga.citas.append(_cita_precio(_proveedor(s), s, publicacion))
     vistos = [a.ticker for a in carga.activos.values()]
     if convertidos := [t for t in cambios if t in vistos] if divisa == "USD" else []:
@@ -393,7 +411,8 @@ class FilaResumen(Modelo):
     unidad_cambio: Literal["%", "puntos"]
     ultima_sesion: date
     ultimo_cierre: float | None = Field(description="Solo donde el nivel se lee tal cual (petróleo, dólar, VIX).")
-    cambio_1d: float | None = Field(description="Frente a la sesión anterior.")
+    cambio_1d: float | None = Field(description="Frente a la sesión anterior; null si alguna de las dos cerró "
+                                                     "a cero o en negativo.")
     cambio_1m: float | None
     cambio_3m: float | None
     cambio_12m: float | None
@@ -423,6 +442,8 @@ def _fila_resumen(a: Activo, d: ActivoDeclarado) -> FilaResumen:
     else:
         dia = 100.0 * (ultimo / float(c.iloc[-2]) - 1.0) if len(c) > 1 else None
         cambios = [_pct(dia), *(_pct(_rentabilidad(c, m)) for m in (1, 3, 12))]
+    if a.falta_reciente:
+        cambios[0] = None
     maximo = float(c[c.index >= c.index[-1] - pd.DateOffset(months=12)].max())
     return FilaResumen(
         ticker=d.ticker, nombre=d.nombre, clase=d.clase, rentabilidad=a.rentabilidad,
@@ -455,10 +476,19 @@ def get_resumen_mercado(entrada: EntradaResumen, fecha: date) -> SalidaResumen:
     clases = {f.clase for f in filas}
     if vacias := [c for c in dict.fromkeys(d.clase for d in ACTIVOS_RESUMEN) if c not in clases]:
         avisos.insert(0, f"sin dato visible en la fecha para: {', '.join(vacias)}")
+    for f in filas:
+        v = carga.activos[f.ticker].sin_valor
+        if len(v) and _fecha(v.index[-1]) > f.ultima_sesion:
+            avisos.insert(0, f"{f.ticker}: su último cierre publicado, el {v.index[-1].date()}, fue {v.iloc[-1]:.2f}; su "
+                             f"fila se queda en el {f.ultima_sesion.isoformat()} y no recoge ese movimiento")
     if len({f.ultima_sesion for f in filas}) > 1:
         ultima = max(f.ultima_sesion for f in filas)
-        avisos.append(f"no todos llegan a la misma sesión: {_lista(f.ticker for f in filas if f.ultima_sesion < ultima)}"
-                      f" acaba antes del {ultima.isoformat()} (su cierre se conoce al día siguiente o hubo festivo)")
+        atrasados = [f.ticker for f in filas if f.ultima_sesion < ultima]
+        negativos = [t for t in atrasados if len(v := carga.activos[t].sin_valor) and _fecha(v.index[-1]) > _fecha(
+            carga.activos[t].ultima_sesion)]
+        if otros := [t for t in atrasados if t not in negativos]:
+            avisos.append(f"no todos llegan a la misma sesión: {_lista(otros)} acaba antes del {ultima.isoformat()} (su "
+                          f"cierre se conoce al día siguiente o hubo festivo)")
     return SalidaResumen(tool="get_resumen_mercado", fecha_consulta=fecha, avisos=avisos, activos=filas,
                          citas=[c for c in carga.citas if c.id not in fuera])
 
@@ -533,6 +563,12 @@ def _riesgo(a: Activo, ventana: str, indice: Activo | None, semanal: bool, aviso
         if len(p) >= MIN_RENDIMIENTOS_VOL and p["b"].var() > 0:
             beta = float(p["a"].cov(p["b"]) / p["b"].var())
             corr = float(p["a"].corr(p["b"])) if p["a"].var() > 0 else None
+        elif len(p) < MIN_RENDIMIENTOS_VOL:
+            avisos.append(f"{a.ticker}: sin beta ni correlación: solo {len(p)} rentabilidades "
+                          f"{'semanales' if semanal else 'diarias'} comunes con {indice.ticker} (mínimo "
+                          f"{MIN_RENDIMIENTOS_VOL}); prueba una ventana más larga")
+        else:
+            avisos.append(f"{a.ticker}: sin beta ni correlación: {indice.ticker} no se movió en la ventana")
     return RiesgoTicker(
         **base, volatilidad_anual=_pct(100.0 * float(np.std(np.log1p(r), ddof=1)) * math.sqrt(anual)),
         peor_caida=_pct(caida), peor_caida_maximo=_fecha(maximo), peor_caida_minimo=_fecha(minimo),
@@ -1106,7 +1142,8 @@ class MetricasCartera(Modelo):
     peor_caida_maximo: date
     peor_caida_minimo: date
     peor_caida_recuperada: date | None = Field(description="null si aún no ha vuelto al máximo.")
-    n_operaciones: int = Field(description="Veces que se compró o rebalanceó.")
+    n_operaciones: int = Field(description="Compra inicial más cada fecha de rebalanceo, aunque ese día no hiciera "
+                                           "falta mover nada.")
     coste_total_usd: float
     coste_total_pct: float = Field(description="Coste total en % del capital inicial.")
 

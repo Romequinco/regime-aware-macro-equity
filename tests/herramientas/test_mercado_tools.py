@@ -336,6 +336,50 @@ def test_riesgo_no_distingue_mayusculas_y_sin_indice() -> None:
     assert a.beta is None and s.indice is None and s.frecuencia_beta is None
 
 
+def _mundo_con(monkeypatch, raiz: Path, ticker: str, **cambios) -> pd.DataFrame:
+    """Mundo sintético con un ticker más, copiado de AAPL. ``cierre``: {posición desde F: cierre}."""
+    d = _precios("AAPL", futuro="igual").assign(ticker=ticker, **{c: v for c, v in cambios.items() if c != "cierre"})
+    ultima = int(np.flatnonzero(d["fecha_publicacion"] <= pd.Timestamp(F))[-1])
+    for atras, valor in cambios.get("cierre", {}).items():
+        d.loc[ultima - atras, ["open", "high", "low", "close"]] = valor
+    _escribir_mundo(raiz)
+    carpeta = raiz / almacen.TEMA / almacen.CARPETA_PRECIOS_CURADOS / "yahoo"
+    d.to_parquet(carpeta / f"{almacen.nombre_fichero_ticker(ticker)}.parquet", index=False)
+    _apuntar(monkeypatch, raiz)
+    return d.iloc[:ultima + 1]
+
+
+@pytest.mark.parametrize(("atras", "sin_cambio"), [(0, True), (1, True), (2, False)])
+def test_resumen_con_un_cierre_negativo(atras: int, sin_cambio: bool, tmp_path, monkeypatch) -> None:
+    d = _mundo_con(monkeypatch, tmp_path, "CL=F", cierre={atras: -12.5})
+    dia = d["sesion"].iloc[-1 - atras].date().isoformat()
+    s = invocar("get_resumen_mercado", {}, fecha=F)
+    fila = next(f for f in s.activos if f.ticker == "CL=F")
+    assert (fila.cambio_1d is None) == sin_cambio and fila.cambio_1m is not None
+    assert any("CL=F: 1 sesión" in a and dia in a and "-12.50" in a for a in s.avisos)
+    assert any("no recoge ese movimiento" in a for a in s.avisos) == (atras == 0)
+    assert not any("festivo" in a and "CL=F" in a for a in s.avisos)
+
+
+def test_riesgo_explica_la_beta_que_falta() -> None:
+    s = invocar("get_riesgo", {"tickers": ["^N225"], "ventana": "3m"}, fecha=F)
+    t = s.tickers[0]
+    assert t.beta is None and t.correlacion_indice is None and t.volatilidad_anual is not None
+    assert any("^N225: sin beta ni correlación" in a and "semanales" in a for a in s.avisos)
+
+
+@pytest.mark.parametrize(("ticker", "tipo"), [("^GDAXI", "total"), ("^BVSP", "total"), ("^SP500TR", "total"),
+                                              ("^GSPC", "precio"), ("^STOXX50E", "precio")])
+def test_indices_que_ya_llevan_dividendos(ticker: str, tipo: str) -> None:
+    assert m._tipo_rentabilidad(ticker, m._fichas([ticker])[ticker]) == tipo
+
+
+def test_avisos_del_catalogo_sin_jerga() -> None:
+    avisos = m._avisos_catalogo(["MNST"], F)
+    assert sum("pueden tener errores" in a for a in avisos) == 1
+    assert not any("EDA" in a or "F3" in a for a in avisos)
+
+
 # --- get_correlaciones --------------------------------------------------------------------------
 def test_correlaciones_frente_a_un_calculo_aparte() -> None:
     s = invocar("get_correlaciones", {"tickers": ["SPY", "TLT", "GLD"]}, fecha=F)
