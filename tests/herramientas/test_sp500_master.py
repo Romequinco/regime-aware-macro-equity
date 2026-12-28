@@ -382,6 +382,13 @@ def test_simular_una_quiebra_cobra_la_perdida(igual) -> None:
     assert any("sin precios recientes" in a for a in s.avisos)
 
 
+def test_buscar_una_accion_ausente_no_dice_nada_de_ella() -> None:
+    def aviso(texto):
+        return [a for a in invocar("buscar_series", {"texto": texto}, fecha=date(2015, 6, 30)).avisos
+                if a.startswith("acciones: el catálogo no tiene todas")]
+    assert len(aviso("AAPL")) == len(aviso("YHOO")) == 1 and aviso("inflación zona euro") == []
+
+
 def test_buscar_un_codigo_dice_donde_usarlo(igual) -> None:
     s = invocar("buscar_series", {"texto": CCC}, fecha=F)
     assert s.n == 0 and "get_precios" in s.avisos[0]
@@ -414,6 +421,78 @@ def test_comparar_filtros_e_incluidos(igual) -> None:
     assert not invocar("comparar_acciones", {}, fecha=date(1980, 1, 2)).encontrado
 
 
+# --- Nada delata quién sobrevivió ----------------------------------------------------------------
+def test_ninguna_accion_identificada_lleva_nombre(igual, monkeypatch) -> None:
+    cat = pd.DataFrame({"id": ["AAA", "BBB"], "tipo": "precio", "clase": "accion", "nombre": "Nombre de hoy", "avisos": "x"})
+    from ingesta.mercados_series import catalogo_agentes
+    monkeypatch.setattr(catalogo_agentes, "cargar_catalogo", lambda: cat)
+    s = invocar("get_riesgo", {"tickers": ["AAA", "BBB", CCC, "EEE"], "indice": None}, fecha=F)
+    assert [t.encontrado for t in s.tickers] == [True] * 4 and {t.nombre for t in s.tickers} == {None}
+    assert {f.nombre for f in invocar("get_momentum", {"tickers": ["AAA", CCC]}, fecha=F).filas} == {None}
+
+
+def test_antes_de_1996_todos_van_con_codigo(monkeypatch, tmp_path) -> None:
+    T_ = pd.Timestamp
+    d = pd.DataFrame([(sp.codigo("M1"), T_("1990-01-02"), pd.NaT, "AAA", T_("1990-01-02"), pd.NaT),
+                      (sp.codigo("M2"), T_("1990-01-02"), T_("1994-05-02"), "BBB", T_("1990-01-02"), T_("1994-05-02")),
+                      (sp.codigo("M3"), T_("1990-01-02"), T_("1993-05-03"), None, T_("1990-01-02"), T_("1993-05-03"))],
+                     columns=["id", "alta", "baja", "ticker", "ticker_desde", "ticker_hasta"])
+    d.to_parquet(tmp_path / "miembros.parquet")
+    monkeypatch.setattr(sp, "ruta", lambda t: tmp_path / f"{t}.parquet")
+    monkeypatch.setattr(sp, "activa", lambda: True)
+    assert all(map(sp.es_codigo, sp.tramos_en("1992-06-30")["clave"]))
+    assert sorted(t for t in sp.tramos_en("1996-01-02")["clave"] if not sp.es_codigo(t)) == ["AAA"]
+    assert sp.identificar("AAA", "1992-06-30") == sp.codigo("M1")               # quien lo pregunta, lo encuentra
+
+
+# --- Acciones que no se podían comprar ------------------------------------------------------------
+def _hundida(precio_final: float, volumen: float = 1e6) -> pd.DataFrame:
+    """Cae a ``precio_final`` el 2025-03-12 y desde abril, el día 11 de los meses pares se multiplica por
+    diez y el de los impares vuelve a caer: rebalancear a primeros de mes compra abajo y vende arriba."""
+    d = _serie("AAA", "igual").reset_index(drop=True)
+    dias = pd.DatetimeIndex(d["sesion"])
+    c = np.where(dias < T("2025-03-12"), 50.0, np.where((dias.month > 3) & ((dias.month % 2 == 0) == (dias.day > 10)), 10 * precio_final, precio_final))
+    return pd.DataFrame({"sesion": dias, "close": c, "volume": volumen})
+
+
+@pytest.mark.parametrize(("precio", "volumen"), [(0.01, 1e6), (2.0, 100.0)])
+def test_las_acciones_de_centimos_no_se_recompran(igual, monkeypatch, precio, volumen) -> None:
+    h, real = _hundida(precio, volumen), sp.leer_empresa
+
+    def leer(id_, fecha, ticker=None):
+        d = real(id_, fecha, ticker)
+        if id_ != sp.identificar("AAA", fecha):
+            return d
+        x = h.set_index("sesion").reindex(d["sesion"])
+        if volumen < 1e3:
+            x.loc[x.index < T("2025-03-12"), "volume"] = 1e6
+        for col in ("open", "high", "low", "close"):
+            d[col] = x["close"].to_numpy()
+        return d.assign(volume=x["volume"].to_numpy(), split=1.0, dividendo=0.0)
+    monkeypatch.setattr(sp, "leer_empresa", leer)
+    s = invocar("simular_cartera", {"pesos": {"AAA": 50, "BBB": 50}, "rebalanceo": "mensual", "desde": "2024-06-03",
+                                    "broker": "sin_costes"}, fecha=F)
+    assert s.simulada and s.cartera.rentabilidad_acumulada < 100
+    assert any(a.startswith("a menos de 1 USD") and "AAA (" in a for a in s.avisos)
+    monkeypatch.setattr("herramientas.mercado._no_operable", lambda d, f: False)      # sin la regla, una fortuna
+    sin = invocar("simular_cartera", {"pesos": {"AAA": 50, "BBB": 50}, "rebalanceo": "mensual", "desde": "2024-06-03",
+                                      "broker": "sin_costes"}, fecha=F)
+    assert sin.cartera.rentabilidad_acumulada > 1000
+
+
+def test_no_operable_solo_mira_lo_publicado() -> None:
+    from herramientas.mercado import _no_operable
+    d = _hundida(0.01).assign(fecha_publicacion=lambda x: x["sesion"])
+    assert not _no_operable(d, T("2025-02-28")) and _no_operable(d, T("2025-03-12"))
+    assert _no_operable(d[d["sesion"] <= T("2025-01-10")], T("2025-01-20"))      # suspendida
+
+
+def test_accion_parada_se_avisa(igual) -> None:
+    fin = _serie("CCCQ-202512", "igual")["sesion"].max()
+    s = invocar("get_riesgo", {"tickers": [CCC], "indice": None}, fecha=(fin + pd.Timedelta(days=10)).date())
+    assert any(a.startswith("sin cotizar desde hace más de 7 días") and CCC in a for a in s.avisos)
+
+
 # --- Fuente de reserva, copia del repo y S3 -----------------------------------------------------
 def test_sin_tablas_se_avisa(igual, monkeypatch) -> None:
     def avisos(tool="get_constituyentes"):
@@ -423,7 +502,13 @@ def test_sin_tablas_se_avisa(igual, monkeypatch) -> None:
     for tool in ("get_constituyentes", "get_amplitud", "comparar_acciones"):
         assert any("RESERVA" in a for a in avisos(tool))
     s = invocar("get_precios", {"tickers": [CCC]}, fecha=F)
-    assert not s.tickers[0].encontrado and sp.ORDEN_BAJAR in s.avisos[0]
+    assert not s.tickers[0].encontrado and any(sp.ORDEN_BAJAR in a for a in s.avisos)
+    for tool, args in (("get_precios", {"tickers": ["AAA", "SPY"]}), ("get_riesgo", {"tickers": ["AAA"]}),
+                       ("get_correlaciones", {"tickers": ["AAA", "BBB"]}), ("get_momentum", {"tickers": ["AAA", "SPY"]}),
+                       ("simular_cartera", {"pesos": {"AAA": 100}})):
+        a = [x for x in invocar(tool, args, fecha=F).avisos if "RESERVA" in x]
+        assert len(a) == 1 and "AAA" in a[0] and "SPY" not in a[0], tool
+    assert not any("RESERVA" in a for a in invocar("get_precios", {"tickers": ["SPY", "^VIX"]}, fecha=F).avisos)
     monkeypatch.setenv(sp.VARIABLE_FUENTE, "fja")                               # pedida a propósito: sin aviso
     assert not any("RESERVA" in a for a in avisos())
 

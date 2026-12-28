@@ -322,7 +322,8 @@ def test_buscar_recorta_por_tamano_y_avisa() -> None:
 ])
 def test_buscar_lleva_al_id(texto: str, fecha: date, esperado: str) -> None:
     s = invocar("buscar_series", {"texto": texto}, fecha=fecha)
-    assert esperado in [f.id for f in s.fichas] and s.avisos == []
+    assert esperado in [f.id for f in s.fichas]
+    assert all(a.startswith("acciones: el catálogo no tiene todas") for a in s.avisos)
 
 
 def test_buscar_avisa_si_nada_encaja_del_todo() -> None:
@@ -368,6 +369,7 @@ def test_resumen_de_precios() -> None:
 
 
 def test_get_precios_respeta_max_filas_y_desde(monkeypatch, base_vacia) -> None:
+    monkeypatch.setenv(sp500_master.VARIABLE_FUENTE, "fja")     # sin tablas a propósito: sin aviso de reserva
     datos = _precios()
 
     def falso(tk, fecha, *, desde=None, ajuste="total", divisa="USD", proveedor="yahoo", **_):
@@ -412,7 +414,8 @@ def _modulo_catalogo_falso(llamadas: list) -> types.ModuleType:
     mod.cargar_config = dict
     mod._conceptos = lambda texto, cfg: []
     mod._frase = str
-    mod.cargar_catalogo = lambda: pd.DataFrame({"id": ["fred:DGS10", "SPY"], **{c: None for c in (
+    mod.cargar_catalogo = lambda: pd.DataFrame({"id": ["fred:DGS10", "SPY"], "tipo": ["serie", "precio"], "clase": None,
+                                                 **{c: None for c in (
         "alias", "nombre", "descripcion", "tema", "subtema", "palabras_clave", "indices")}})
     mod.indices_en_fecha = lambda texto, fecha: []
     return mod

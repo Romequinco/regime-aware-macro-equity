@@ -43,6 +43,7 @@ from pydantic import Field, WithJsonSchema, field_validator, model_validator
 from herramientas.contrato import Cita, EntradaTool, Modelo, SalidaTool
 from herramientas.registro import registrar
 from herramientas.series import (
+    AVISO_RESERVA,
     FUENTE_PRECIOS,
     FUENTE_SERIES,
     MIN_RENDIMIENTOS_VOL,
@@ -58,6 +59,7 @@ from herramientas.series import (
     _rentabilidad,
     _servido,
     aviso_codigo,
+    aviso_reserva,
     cita_precio,
     huella_fichero,
     huella_salida,
@@ -68,11 +70,10 @@ from ingesta.mercados_series import tools as _tools
 from ingesta.mercados_series.contrato import COLUMNAS_PRECIOS
 
 log = logging.getLogger(__name__)
-AVISO_RESERVA = ("FUENTE DE RESERVA: faltan las tablas del S&P 500 histórico y la composición y los precios salen de otra "
-                 "fuente a la que le faltan empresas; el resultado no es comparable con el de un sistema que las tenga")
 CIFRAS_PCT = 4              # cifras significativas de los porcentajes que ve el LLM
 MAX_HORAS_CIERRE = 2.0      # más diferencia entre cierres: mercados no simultáneos
 DIAS_SIN_DATOS = 15         # última sesión más vieja: el activo no entra en comparaciones
+DIAS_PARADO = 7             # última sesión más vieja: se avisa de que puede estar suspendido
 MIN_OBS_COLA = {95: 60, 99: 250}   # rentabilidades diarias mínimas para el VaR y la cola
 FUENTE_CONSTITUYENTES = "mercados_series/constituyentes"
 FUENTE_PRECIOS_MIEMBROS = f"{FUENTE_PRECIOS}/yahoo"
@@ -193,7 +194,7 @@ def _lista(tickers: Iterable[str], maximo: int = 8) -> str:
 
 def _fichas(tickers: Iterable[str], fecha: date | None = None) -> dict[str, dict[str, Any]]:
     """Ficha del catálogo de agentes por ticker (solo metadatos). Con ``fecha``, las acciones que ese día salen del
-    histórico del S&P 500 no llevan los avisos de la serie de Yahoo, ni su ficha si allí el ticker es de otra empresa."""
+    histórico del S&P 500 van sin nombre ni avisos: el catálogo solo tiene las que siguen vivas y eso las delataría."""
     from ingesta.mercados_series import catalogo_agentes   # perezoso, como en series.py
 
     cat = catalogo_agentes.cargar_catalogo()
@@ -201,9 +202,8 @@ def _fichas(tickers: Iterable[str], fecha: date | None = None) -> dict[str, dict
     d = cat[(cat["tipo"] == "precio") & cat["id"].isin(tickers)]
     fichas = {str(f["id"]): f for f in d.to_dict("records")}
     for tk in tickers if fecha is not None else ():
-        if _proveedor(tk) == "yahoo" and (id_ := sp500_master.identificar(tk, fecha)):
-            propia = fichas.get(tk) if sp500_master.es_de_yahoo(id_, tk) else None
-            fichas[tk] = {**(propia or {}), "id": tk, "clase": "accion", "avisos": None}
+        if _proveedor(tk) == "yahoo" and sp500_master.identificar(tk, fecha):
+            fichas[tk] = {"id": tk, "clase": "accion"}
     return fichas
 
 
@@ -333,6 +333,11 @@ def _cargar(tickers: Iterable[str], fecha: date, *, divisa: Divisa = "USD") -> C
             fecha_publicacion=publicacion, sin_valor=sin_valor)
         carga.citas.append(cita_precio(s, fecha, publicacion))
     vistos = [a.ticker for a in carga.activos.values()]
+    carga.avisos = [*aviso_reserva(servidos), *carga.avisos]
+    if parados := [f"{a.ticker} ({a.ultima_sesion.date()})" for a in carga.activos.values()
+                   if (pd.Timestamp(fecha) - a.ultima_sesion).days > DIAS_PARADO]:
+        avisos.append(f"sin cotizar desde hace más de {DIAS_PARADO} días, su último precio puede no valer ya: "
+                      f"{_lista(parados)}")
     if convertidos := [t for t in cambios if t in vistos] if divisa == "USD" else []:
         avisos.append(f"tipo de cambio, no un importe: {_lista(convertidos)} va en su cotización, sin convertir a USD")
     if niveles := [a.ticker for a in carga.activos.values() if a.rentabilidad == "nivel"]:
@@ -1272,6 +1277,9 @@ def comparar_acciones(entrada: EntradaComparar, fecha: date) -> SalidaComparar:
     extra = []
     for pedido in dict.fromkeys(entrada.incluir or ()):
         tk = next((x for x in valores if x.lower() == pedido.lower()), None)
+        if tk is None and (id_ := sp500_master.identificar(pedido.upper(), fecha)) in valores:
+            tk = id_
+            avisos.append(f"{pedido} figura con su código de empresa: {id_}")
         if tk is None:
             avisos.append(f"{pedido}: no era miembro del S&P 500 con precio en la fecha")
         elif puestos.get(tk, entrada.n + 1) > entrada.n:
@@ -1304,6 +1312,9 @@ _CLASES_NO_INVERTIBLES = ("indice", "volatilidad", "divisa", "futuro")
 _CLASE_COSTE = {"accion": "EQUITY", "etf": "ETF", "etp": "ETF_UCITS", "fondo": "MUTUALFUND", "cripto": "CRYPTO"}
 _MERCADOS_EEUU = ("ARCX", "XNAS", "XNYS", "BATS", "NAV_US")
 _MESES_ANCLA = ("JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC")
+EFECTIVO_MINIMO_OPERAR = 100_000.0   # USD al día: mediana de las últimas ``SESIONES_EFECTIVO`` sesiones
+CIERRE_MINIMO_OPERAR = 1.0            # USD, el que se vio en pantalla
+SESIONES_EFECTIVO = 21
 AVISO_HISTORIA = ("es historia hasta la fecha de consulta, no una predicción: que una cartera fuera bien no dice que "
                   "vaya a ir bien, y elegir los pesos mirando estos resultados los hace parecer mejores")
 
@@ -1430,6 +1441,16 @@ def _por_anio(curva: pd.Series) -> dict[int, float]:
     return {int(a): 100.0 * float(v) for a, v in (cierre / base - 1.0).items()}
 
 
+def _no_operable(d: pd.DataFrame, fecha: pd.Timestamp) -> bool:
+    """¿Una acción de EE. UU. no se podía comprar a su precio con lo sabido en ``fecha``? De céntimos, casi sin
+    negociarse o suspendida (más de dos días hábiles sin sesión)."""
+    v = d[d["fecha_publicacion"] <= fecha].tail(SESIONES_EFECTIVO)
+    if v.empty:
+        return True
+    return bool(v["close"].iloc[-1] < CIERRE_MINIMO_OPERAR or (v["close"] * v["volume"]).median() < EFECTIVO_MINIMO_OPERAR
+                or len(pd.bdate_range(v["sesion"].iloc[-1], fecha)) > 4)
+
+
 @registrar("simular_cartera", EntradaSimular, version=version_datos, agentes=("risk", "portfolio", "cio"))
 def simular_cartera(entrada: EntradaSimular, fecha: date) -> SalidaSimular:
     """Cómo habría ido hasta la fecha de consulta una cartera de pesos fijos, con costes de bróker, operando al día
@@ -1481,7 +1502,7 @@ def simular_cartera(entrada: EntradaSimular, fecha: date) -> SalidaSimular:
     primeras = {t: precios[t]["fecha_publicacion"].min() for t in pesos}
     pedido = pd.Timestamp(entrada.desde) if entrada.desde else f - pd.DateOffset(years=ANIOS_POR_DEFECTO)
     inicio = pd.offsets.BMonthEnd().rollforward(max(pedido, *primeras.values()))
-    avisos = [AVISO_HISTORIA]
+    avisos = [AVISO_HISTORIA, *aviso_reserva(pesos)]
     if (tarde := max(primeras, key=primeras.get)) and primeras[tarde] > pedido:
         avisos.append(f"{tarde} no tiene precio hasta el {primeras[tarde].date()}: la simulación empieza después de lo "
                       f"pedido ({pedido.date()}) y puede saltarse crisis anteriores")
@@ -1514,18 +1535,33 @@ def simular_cartera(entrada: EntradaSimular, fecha: date) -> SalidaSimular:
         modelo = c.ModeloCostes(broker=c.BROKERS[entrada.broker], info=info, multiplicador=m, eur_usd=eur)
 
     mes = 0 if entrada.rebalanceo == "nunca" else None   # 0: ningún mes; None: en todos los controles
-    r = b.simular(b.cartera_fija("cartera", pesos, mes_rebalanceo=mes), precios, inicio, f, capital=capital,
+    fija = b.cartera_fija("cartera", pesos, mes_rebalanceo=mes)
+    sueltas = [t for t in pesos if fichas.get(t, {}).get("clase") == "accion"
+               and precios[t]["mercado"].iloc[-1] in _MERCADOS_EEUU and precios[t]["divisa"].iloc[-1] == "USD"]
+    bloqueos: dict[str, list[pd.Timestamp]] = {}
+
+    def decidir(dia, vistas, actuales):
+        nuevo = fija.pesos(dia, vistas, actuales)
+        malas = [t for t in sueltas if _no_operable(precios[t], dia)] if nuevo else []
+        for t in malas:
+            bloqueos.setdefault(t, []).append(dia)
+        return None if malas else nuevo
+    r = b.simular(replace(fija, pesos=decidir), precios, inicio, f, capital=capital,
                   costes=modelo, base_fx=fx, frecuencia=frecuencia)
+    if bloqueos:
+        avisos.append("a menos de 1 USD, casi sin negociarse o suspendida: esos días no se compra ni se rebalancea y se "
+                      "mantiene lo que hay. " + _lista(f"{t} ({len(x)} fechas, la primera el {x[0].date()})"
+                                                       for t, x in bloqueos.items()))
     if len(r.curva) < 2 or r.rebalanceos.empty:
         return no("no se ha simulado: en las fechas de compra no había precio reciente de todos los activos",
-                  *_agrupar_motor(r.avisos), citas=citas)
+                  *avisos[1:], *_agrupar_motor(r.avisos), citas=citas)
     empieza = r.curva.index[0]
     ref = b.simular(b.cartera_fija("60/40", COMPARADOR, mes_rebalanceo=None, sustitutos=COMPARADOR_SUSTITUTOS), precios,
                     empieza, f, capital=capital, costes=modelo, frecuencia=_frecuencia("anual", empieza))
     comparable = len(ref.curva) > 1 and not ref.rebalanceos.empty and ref.curva.index[0] == empieza
     if not comparable:
         avisos.append("sin comparación con la 60/40: sus ETF no tienen precio en todo el periodo")
-    if parados := [t for t in pesos if (f - precios[t]["fecha_publicacion"].max()).days > DIAS_SIN_DATOS]:
+    if parados := [t for t in pesos if (f - precios[t]["fecha_publicacion"].max()).days > DIAS_PARADO]:
         avisos.append("sin precios recientes, se mantiene al último valor y sin rebalancear desde entonces: " + _lista(
             f"{t} (hasta {precios[t]['sesion'].max().date()})" for t in parados))
     if modelo is None:

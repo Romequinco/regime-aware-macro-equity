@@ -956,7 +956,8 @@ La usan `get_constituyentes`, `get_amplitud`, `comparar_acciones`, `get_precios`
 
 **Sin fugas.** El símbolo del fichero es el último de la empresa y puede llevar la fecha de su baja (`XXXQ-201203`): no se
 enseña. Un miembro sale con su ticker si se sabe que ya lo usaba y, si no, con un **código de empresa** (`EMP` y siete
-cifras), que vale como un ticker en las tools. Van con código unos 170 miembros en 1990, 110 en 1996, 80 en 2005 y 6 o
+cifras), que vale como un ticker en las tools. Hasta el 1996-01-02 van todos con código: el ticker sale de una
+lista que empieza ese día y tenerlo antes diría quién seguiría en el índice. Después van con código unos 110 en 1996, 80 en 2005 y 6 o
 menos desde mayo de 2007. Antes de esa fecha no hay listas públicas y puede quedar algún ticker posterior: lo dice un aviso.
 El `assetid` del proveedor tampoco se enseña: hay rangos enteros de empresas ya retiradas.
 

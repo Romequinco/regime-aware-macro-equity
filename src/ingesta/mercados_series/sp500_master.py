@@ -30,6 +30,8 @@ Qué se puede ver en cada fecha
   fecha (``config/sp500_tickers_epoca.csv``). Se oculta si es de quiebra (sufijo Q), si entonces lo usaba otra empresa del
   fichero, si la empresa no está en fja05680 o si se sabe que cambió antes de 2007 (``ESTRENADOS_ANTES_DE_LISTAS``). Puede
   quedar algún cambio anterior a 2007 sin detectar: por eso va con aviso.
+- Hasta el ``INICIO_FJA`` todos los miembros salen con código: fja05680 empieza ahí, y tener ticker antes diría quién
+  seguía en el índice en 1996. Quien pregunte por un ticker sí recibe su empresa (``identificar``).
 - Altas y bajas: si las dos fuentes difieren en unos días, vale la fecha posterior.
 - Los precios ajustados del proveedor llevan dentro los dividendos futuros. Se deshacen y se guarda el evento en su
   sesión: ``timegate.ajustar_a_fecha`` solo aplica los ya publicados.
@@ -65,7 +67,7 @@ VARIABLE_ORIGEN = "SP500_MASTER_ORIGEN"
 VARIABLE_FUENTE = "SP500_FUENTE"        # «fja» obliga a usar la fuente de siempre aunque estén las tablas
 CARPETA = "sp500_master"
 TABLAS = ("miembros", "precios", "precios_empresa", "equivalencias", "empresas", "correcciones")
-TABLAS_TOOLS = ("miembros", "precios", "precios_empresa", "empresas")
+TABLAS_TOOLS = ("miembros", "precios", "precios_empresa")
 CARPETA_REPO = ROOT / "data" / "sp500"   # el fichero de origen, partido por años
 RUTA_EPOCA = Path(__file__).resolve().parent / "config" / "sp500_tickers_epoca.csv"
 COLUMNAS_ORIGEN = ("date", "symbol", "assetid", "security_name", "sector", "industry", "subsector", "in_sp500", "open",
@@ -659,14 +661,17 @@ def _tramos_en(p: str, firma: tuple[int, int], f: pd.Timestamp) -> pd.DataFrame:
     d = _miembros(p, firma)
     d = d[d["ticker_desde"] <= f].sort_values(["id", "alta", "ticker_desde"], kind="mergesort")
     u = d.drop_duplicates(["id", "alta"], keep="last")
-    return pd.DataFrame({"id": u["id"], "clave": u["ticker"].where(u["ticker"].notna(), u["id"]), "desde": u["alta"],
-                         "hasta": u["baja"].where(u["baja"] <= f)}).reset_index(drop=True)
+    hasta = u["baja"].where(u["baja"] <= f)
+    visible = u["ticker"].notna() & (f >= INICIO_FJA) & ~(hasta <= INICIO_FJA)
+    return pd.DataFrame({"id": u["id"], "clave": u["ticker"].where(visible, u["id"]), "ticker": u["ticker"],
+                         "desde": u["alta"], "hasta": hasta}).reset_index(drop=True)
 
 
 def tramos_en(fecha: Any) -> pd.DataFrame:
-    """Tramos conocidos en ``fecha``: ``id, clave, desde, hasta``. Las bajas futuras no se ven.
+    """Tramos conocidos en ``fecha``: ``id, clave, ticker, desde, hasta``. Las bajas futuras no se ven.
 
-    ``clave``: el ticker que se podía enseñar en ``fecha`` (o el día de la salida) o, si no hay, el código (``id``)."""
+    ``clave``: el ticker que se podía enseñar en ``fecha`` (o el día de la salida) o, si no hay, el código (``id``).
+    ``ticker`` es interno: solo para reconocer el que se pide."""
     p = ruta("miembros")
     e = p.stat()
     return _tramos_en(str(p), (e.st_mtime_ns, e.st_size), pd.Timestamp(fecha)).copy()
@@ -687,7 +692,7 @@ def identificar(ticker: str, fecha: Any) -> str | None:
     t = tramos_en(f)
     if es_codigo(ticker):
         return ticker if (t["id"] == ticker).any() else None
-    t = t[t["clave"] == ticker]
+    t = t[t["ticker"] == ticker]
     if t.empty:
         return None
     if (dentro := t[t["hasta"].isna()]).shape[0]:
@@ -714,12 +719,6 @@ def leer_empresa(id_: str, fecha: Any, ticker: str | None = None) -> pd.DataFram
     d = _empresa(str(p), (e.st_mtime_ns, e.st_size), id_)
     d = d[d["fecha_publicacion"] <= pd.Timestamp(fecha)].reset_index(drop=True)
     return d.assign(ticker=ticker) if ticker else d
-
-
-def es_de_yahoo(id_: str, ticker: str) -> bool:
-    """¿La ficha de ``ticker`` en el catálogo (Yahoo) es la de esta empresa? Comprobado por sus cierres."""
-    d = _miembros(str(p := ruta("empresas")), (p.stat().st_mtime_ns, p.stat().st_size))
-    return bool(((d["id"] == id_) & (d["yahoo"] == ticker)).any())
 
 
 def leer_ventana(ids: list[str], fecha: Any, dias: int) -> dict[str, pd.DataFrame]:

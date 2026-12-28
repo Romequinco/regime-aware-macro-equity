@@ -109,7 +109,9 @@ pasajes en los primeros resultados. El pasaje muestra las coincidencias para que
 
 **Acciones del S&P 500.** Salen del [S&P 500 histórico](../ingesta/mercados_series/README.md#sp-500-histórico). Un ticker es el de
 la empresa que lo llevaba ese día. Si no se sabe cuál llevaba, la empresa sale con un código (`EMP` y siete cifras) que vale en
-todas las tools. Si faltan esas tablas, un aviso empieza por «FUENTE DE RESERVA».
+todas las tools. Van sin nombre, porque el catálogo solo tiene el de las que siguen cotizando. Si faltan esas tablas, un aviso
+empieza por «FUENTE DE RESERVA». `simular_cartera` no compra ni rebalancea los días en que una acción de EE. UU. cierra por debajo
+de 1 USD, mueve menos de 100.000 USD al día o está suspendida.
 
 ## Reglas
 
