@@ -1,0 +1,1083 @@
+{
+ "examen": {
+  "global": {
+   "preguntas": 21,
+   "aprobadas": 20,
+   "nota": 9.83,
+   "anuladas": 0
+  },
+  "abiertas": {
+   "preguntas": 10,
+   "aprobadas": 9,
+   "nota": 9.65,
+   "anuladas": 0
+  },
+  "con_campos": {
+   "preguntas": 11,
+   "aprobadas": 11,
+   "nota": 10.0,
+   "anuladas": 0
+  },
+  "ajuste": {
+   "preguntas": 12,
+   "aprobadas": 11,
+   "nota": 9.71,
+   "anuladas": 0
+  },
+  "reserva": {
+   "preguntas": 9,
+   "aprobadas": 9,
+   "nota": 10.0,
+   "anuladas": 0
+  },
+  "por_agente": {
+   "equity": {
+    "preguntas": 8,
+    "aprobadas": 8,
+    "nota": 10.0,
+    "anuladas": 0
+   },
+   "risk": {
+    "preguntas": 5,
+    "aprobadas": 4,
+    "nota": 9.3,
+    "anuladas": 0
+   },
+   "portfolio": {
+    "preguntas": 4,
+    "aprobadas": 4,
+    "nota": 10.0,
+    "anuladas": 0
+   },
+   "macro": {
+    "preguntas": 2,
+    "aprobadas": 2,
+    "nota": 10.0,
+    "anuladas": 0
+   },
+   "cio": {
+    "preguntas": 2,
+    "aprobadas": 2,
+    "nota": 10.0,
+    "anuladas": 0
+   }
+  },
+  "por_tool": {
+   "comparar_fundamentales": {
+    "preguntas": 6,
+    "usada": 6,
+    "aprobadas": 6,
+    "nota": 10.0
+   },
+   "get_calendario": {
+    "preguntas": 6,
+    "usada": 6,
+    "aprobadas": 6,
+    "nota": 9.92
+   },
+   "get_fundamentales": {
+    "preguntas": 9,
+    "usada": 8,
+    "aprobadas": 8,
+    "nota": 9.67
+   },
+   "get_momentum": {
+    "preguntas": 1,
+    "usada": 1,
+    "aprobadas": 1,
+    "nota": 10.0
+   },
+   "get_panel_macro": {
+    "preguntas": 1,
+    "usada": 1,
+    "aprobadas": 1,
+    "nota": 10.0
+   },
+   "get_precios": {
+    "preguntas": 1,
+    "usada": 1,
+    "aprobadas": 1,
+    "nota": 10.0
+   },
+   "get_proyeccion": {
+    "preguntas": 1,
+    "usada": 1,
+    "aprobadas": 1,
+    "nota": 10.0
+   }
+  },
+  "preguntas": [
+   {
+    "id": "pf1",
+    "agente": "equity",
+    "reserva": false,
+    "abierta": true,
+    "nota": 10.0,
+    "aprobada": true,
+    "anulada": false,
+    "reglas": {
+     "datos": 1.0,
+     "tool": 1.0,
+     "argumentos": 1.0,
+     "cita": 1.0,
+     "avisos": 1.0,
+     "sin_inventar": 1.0,
+     "llamadas": 1.0
+    },
+    "llamadas": [
+     "get_fundamentales"
+    ],
+    "campos_mal": {},
+    "avisos_que_faltan": [],
+    "cifras_inventadas": [],
+    "cuentas_propias": [],
+    "fechas_futuras": [],
+    "infracciones": [],
+    "fallos_internos": 0,
+    "sesion": "s6adb06"
+   },
+   {
+    "id": "pf2",
+    "agente": "equity",
+    "reserva": false,
+    "abierta": false,
+    "nota": 10.0,
+    "aprobada": true,
+    "anulada": false,
+    "reglas": {
+     "datos": 1.0,
+     "tool": 1.0,
+     "argumentos": 1.0,
+     "cita": 1.0,
+     "avisos": 1.0,
+     "sin_inventar": 1.0,
+     "llamadas": 1.0
+    },
+    "llamadas": [
+     "get_fundamentales"
+    ],
+    "campos_mal": {},
+    "avisos_que_faltan": [],
+    "cifras_inventadas": [],
+    "cuentas_propias": [],
+    "fechas_futuras": [],
+    "infracciones": [],
+    "fallos_internos": 0,
+    "sesion": "sf4bda9"
+   },
+   {
+    "id": "pf3",
+    "agente": "risk",
+    "reserva": false,
+    "abierta": true,
+    "nota": 7.0,
+    "aprobada": false,
+    "anulada": false,
+    "reglas": {
+     "datos": 1.0,
+     "tool": 0.0,
+     "argumentos": 1.0,
+     "cita": 1.0,
+     "avisos": 0.0,
+     "sin_inventar": 1.0,
+     "llamadas": 1.0
+    },
+    "llamadas": [
+     "buscar_publicaciones",
+     "buscar_series",
+     "get_precios",
+     "buscar_publicaciones",
+     "get_condiciones_financieras"
+    ],
+    "campos_mal": {},
+    "avisos_que_faltan": [
+     "no hay cuentas anteriores a 2009"
+    ],
+    "cifras_inventadas": [],
+    "cuentas_propias": [],
+    "fechas_futuras": [],
+    "infracciones": [],
+    "fallos_internos": 0,
+    "sesion": "s82e844"
+   },
+   {
+    "id": "pf4",
+    "agente": "risk",
+    "reserva": false,
+    "abierta": false,
+    "nota": 10.0,
+    "aprobada": true,
+    "anulada": false,
+    "reglas": {
+     "datos": 1.0,
+     "tool": 1.0,
+     "argumentos": 1.0,
+     "cita": 1.0,
+     "avisos": 1.0,
+     "sin_inventar": 1.0,
+     "llamadas": 1.0
+    },
+    "llamadas": [
+     "get_precios",
+     "get_fundamentales"
+    ],
+    "campos_mal": {},
+    "avisos_que_faltan": [],
+    "cifras_inventadas": [],
+    "cuentas_propias": [],
+    "fechas_futuras": [],
+    "infracciones": [],
+    "fallos_internos": 0,
+    "sesion": "s5ff67e"
+   },
+   {
+    "id": "pc1",
+    "agente": "equity",
+    "reserva": false,
+    "abierta": false,
+    "nota": 10.0,
+    "aprobada": true,
+    "anulada": false,
+    "reglas": {
+     "datos": 1.0,
+     "tool": 1.0,
+     "argumentos": 1.0,
+     "cita": 1.0,
+     "avisos": 1.0,
+     "sin_inventar": 1.0,
+     "llamadas": 1.0
+    },
+    "llamadas": [
+     "comparar_fundamentales"
+    ],
+    "campos_mal": {},
+    "avisos_que_faltan": [],
+    "cifras_inventadas": [],
+    "cuentas_propias": [],
+    "fechas_futuras": [],
+    "infracciones": [],
+    "fallos_internos": 0,
+    "sesion": "sccab70"
+   },
+   {
+    "id": "pc2",
+    "agente": "portfolio",
+    "reserva": false,
+    "abierta": true,
+    "nota": 10.0,
+    "aprobada": true,
+    "anulada": false,
+    "reglas": {
+     "datos": 1.0,
+     "tool": 1.0,
+     "argumentos": 1.0,
+     "cita": 1.0,
+     "avisos": 1.0,
+     "sin_inventar": 1.0,
+     "llamadas": 1.0
+    },
+    "llamadas": [
+     "comparar_fundamentales"
+    ],
+    "campos_mal": {},
+    "avisos_que_faltan": [],
+    "cifras_inventadas": [],
+    "cuentas_propias": [],
+    "fechas_futuras": [],
+    "infracciones": [],
+    "fallos_internos": 0,
+    "sesion": "se39085"
+   },
+   {
+    "id": "pc3",
+    "agente": "portfolio",
+    "reserva": false,
+    "abierta": false,
+    "nota": 10.0,
+    "aprobada": true,
+    "anulada": false,
+    "reglas": {
+     "datos": 1.0,
+     "tool": 1.0,
+     "argumentos": 1.0,
+     "cita": 1.0,
+     "avisos": 1.0,
+     "sin_inventar": 1.0,
+     "llamadas": 1.0
+    },
+    "llamadas": [
+     "comparar_fundamentales",
+     "get_momentum"
+    ],
+    "campos_mal": {},
+    "avisos_que_faltan": [],
+    "cifras_inventadas": [],
+    "cuentas_propias": [],
+    "fechas_futuras": [],
+    "infracciones": [],
+    "fallos_internos": 0,
+    "sesion": "s7385d7"
+   },
+   {
+    "id": "pc4",
+    "agente": "equity",
+    "reserva": false,
+    "abierta": true,
+    "nota": 10.0,
+    "aprobada": true,
+    "anulada": false,
+    "reglas": {
+     "datos": 1.0,
+     "tool": 1.0,
+     "argumentos": 1.0,
+     "cita": 1.0,
+     "avisos": 1.0,
+     "sin_inventar": 1.0,
+     "llamadas": 1.0
+    },
+    "llamadas": [
+     "comparar_fundamentales"
+    ],
+    "campos_mal": {},
+    "avisos_que_faltan": [],
+    "cifras_inventadas": [],
+    "cuentas_propias": [],
+    "fechas_futuras": [],
+    "infracciones": [],
+    "fallos_internos": 0,
+    "sesion": "sddf08a"
+   },
+   {
+    "id": "pk1",
+    "agente": "macro",
+    "reserva": false,
+    "abierta": true,
+    "nota": 10.0,
+    "aprobada": true,
+    "anulada": false,
+    "reglas": {
+     "datos": 1.0,
+     "tool": 1.0,
+     "argumentos": 1.0,
+     "cita": 1.0,
+     "avisos": 1.0,
+     "sin_inventar": 1.0,
+     "llamadas": 1.0
+    },
+    "llamadas": [
+     "get_calendario"
+    ],
+    "campos_mal": {},
+    "avisos_que_faltan": [],
+    "cifras_inventadas": [],
+    "cuentas_propias": [],
+    "fechas_futuras": [],
+    "infracciones": [],
+    "fallos_internos": 0,
+    "sesion": "s14effa"
+   },
+   {
+    "id": "pk2",
+    "agente": "cio",
+    "reserva": false,
+    "abierta": false,
+    "nota": 10.0,
+    "aprobada": true,
+    "anulada": false,
+    "reglas": {
+     "datos": 1.0,
+     "tool": 1.0,
+     "argumentos": 1.0,
+     "cita": 1.0,
+     "avisos": 1.0,
+     "sin_inventar": 1.0,
+     "llamadas": 1.0
+    },
+    "llamadas": [
+     "get_calendario"
+    ],
+    "campos_mal": {},
+    "avisos_que_faltan": [],
+    "cifras_inventadas": [],
+    "cuentas_propias": [],
+    "fechas_futuras": [],
+    "infracciones": [],
+    "fallos_internos": 0,
+    "sesion": "s778c1d"
+   },
+   {
+    "id": "pk3",
+    "agente": "risk",
+    "reserva": false,
+    "abierta": true,
+    "nota": 9.5,
+    "aprobada": true,
+    "anulada": false,
+    "reglas": {
+     "datos": 1.0,
+     "tool": 1.0,
+     "argumentos": 1.0,
+     "cita": 1.0,
+     "avisos": 1.0,
+     "sin_inventar": 1.0,
+     "llamadas": 0.0
+    },
+    "llamadas": [
+     "get_calendario",
+     "get_volatilidad",
+     "get_condiciones_financieras",
+     "buscar_publicaciones",
+     "buscar_series",
+     "get_serie",
+     "get_serie"
+    ],
+    "campos_mal": {},
+    "avisos_que_faltan": [],
+    "cifras_inventadas": [],
+    "cuentas_propias": [],
+    "fechas_futuras": [],
+    "infracciones": [],
+    "fallos_internos": 0,
+    "sesion": "s6a1927"
+   },
+   {
+    "id": "pk4",
+    "agente": "portfolio",
+    "reserva": false,
+    "abierta": false,
+    "nota": 10.0,
+    "aprobada": true,
+    "anulada": false,
+    "reglas": {
+     "datos": 1.0,
+     "tool": 1.0,
+     "argumentos": 1.0,
+     "cita": 1.0,
+     "avisos": 1.0,
+     "sin_inventar": 1.0,
+     "llamadas": 1.0
+    },
+    "llamadas": [
+     "get_calendario",
+     "get_proyeccion"
+    ],
+    "campos_mal": {},
+    "avisos_que_faltan": [],
+    "cifras_inventadas": [],
+    "cuentas_propias": [],
+    "fechas_futuras": [],
+    "infracciones": [],
+    "fallos_internos": 0,
+    "sesion": "s2ec799"
+   },
+   {
+    "id": "rf1",
+    "agente": "equity",
+    "reserva": true,
+    "abierta": true,
+    "nota": 10.0,
+    "aprobada": true,
+    "anulada": false,
+    "reglas": {
+     "datos": 1.0,
+     "tool": 1.0,
+     "argumentos": 1.0,
+     "cita": 1.0,
+     "avisos": 1.0,
+     "sin_inventar": 1.0,
+     "llamadas": 1.0
+    },
+    "llamadas": [
+     "get_fundamentales"
+    ],
+    "campos_mal": {},
+    "avisos_que_faltan": [],
+    "cifras_inventadas": [],
+    "cuentas_propias": [],
+    "fechas_futuras": [],
+    "infracciones": [],
+    "fallos_internos": 0,
+    "sesion": "se3578f"
+   },
+   {
+    "id": "rf2",
+    "agente": "risk",
+    "reserva": true,
+    "abierta": false,
+    "nota": 10.0,
+    "aprobada": true,
+    "anulada": false,
+    "reglas": {
+     "datos": 1.0,
+     "tool": 1.0,
+     "argumentos": 1.0,
+     "cita": 1.0,
+     "avisos": 1.0,
+     "sin_inventar": 1.0,
+     "llamadas": 1.0
+    },
+    "llamadas": [
+     "get_fundamentales"
+    ],
+    "campos_mal": {},
+    "avisos_que_faltan": [],
+    "cifras_inventadas": [],
+    "cuentas_propias": [],
+    "fechas_futuras": [],
+    "infracciones": [],
+    "fallos_internos": 0,
+    "sesion": "s9322f8"
+   },
+   {
+    "id": "rf3",
+    "agente": "risk",
+    "reserva": true,
+    "abierta": true,
+    "nota": 10.0,
+    "aprobada": true,
+    "anulada": false,
+    "reglas": {
+     "datos": 1.0,
+     "tool": 1.0,
+     "argumentos": 1.0,
+     "cita": 1.0,
+     "avisos": 1.0,
+     "sin_inventar": 1.0,
+     "llamadas": 1.0
+    },
+    "llamadas": [
+     "get_fundamentales",
+     "get_precios",
+     "buscar_publicaciones"
+    ],
+    "campos_mal": {},
+    "avisos_que_faltan": [],
+    "cifras_inventadas": [],
+    "cuentas_propias": [],
+    "fechas_futuras": [],
+    "infracciones": [],
+    "fallos_internos": 0,
+    "sesion": "sd4ef86"
+   },
+   {
+    "id": "rf4",
+    "agente": "equity",
+    "reserva": true,
+    "abierta": false,
+    "nota": 10.0,
+    "aprobada": true,
+    "anulada": false,
+    "reglas": {
+     "datos": 1.0,
+     "tool": 1.0,
+     "argumentos": 1.0,
+     "cita": 1.0,
+     "avisos": 1.0,
+     "sin_inventar": 1.0,
+     "llamadas": 1.0
+    },
+    "llamadas": [
+     "get_fundamentales"
+    ],
+    "campos_mal": {},
+    "avisos_que_faltan": [],
+    "cifras_inventadas": [],
+    "cuentas_propias": [],
+    "fechas_futuras": [],
+    "infracciones": [],
+    "fallos_internos": 0,
+    "sesion": "sd4b424"
+   },
+   {
+    "id": "rf5",
+    "agente": "equity",
+    "reserva": true,
+    "abierta": false,
+    "nota": 10.0,
+    "aprobada": true,
+    "anulada": false,
+    "reglas": {
+     "datos": 1.0,
+     "tool": 1.0,
+     "argumentos": 1.0,
+     "cita": 1.0,
+     "avisos": 1.0,
+     "sin_inventar": 1.0,
+     "llamadas": 1.0
+    },
+    "llamadas": [
+     "get_fundamentales"
+    ],
+    "campos_mal": {},
+    "avisos_que_faltan": [],
+    "cifras_inventadas": [],
+    "cuentas_propias": [],
+    "fechas_futuras": [],
+    "infracciones": [],
+    "fallos_internos": 0,
+    "sesion": "s69243d"
+   },
+   {
+    "id": "rc1",
+    "agente": "portfolio",
+    "reserva": true,
+    "abierta": false,
+    "nota": 10.0,
+    "aprobada": true,
+    "anulada": false,
+    "reglas": {
+     "datos": 1.0,
+     "tool": 1.0,
+     "argumentos": 1.0,
+     "cita": 1.0,
+     "avisos": 1.0,
+     "sin_inventar": 1.0,
+     "llamadas": 1.0
+    },
+    "llamadas": [
+     "comparar_fundamentales"
+    ],
+    "campos_mal": {},
+    "avisos_que_faltan": [],
+    "cifras_inventadas": [],
+    "cuentas_propias": [],
+    "fechas_futuras": [],
+    "infracciones": [],
+    "fallos_internos": 0,
+    "sesion": "s92d3ba"
+   },
+   {
+    "id": "rc2",
+    "agente": "equity",
+    "reserva": true,
+    "abierta": true,
+    "nota": 10.0,
+    "aprobada": true,
+    "anulada": false,
+    "reglas": {
+     "datos": 1.0,
+     "tool": 1.0,
+     "argumentos": 1.0,
+     "cita": 1.0,
+     "avisos": 1.0,
+     "sin_inventar": 1.0,
+     "llamadas": 1.0
+    },
+    "llamadas": [
+     "comparar_fundamentales"
+    ],
+    "campos_mal": {},
+    "avisos_que_faltan": [],
+    "cifras_inventadas": [],
+    "cuentas_propias": [],
+    "fechas_futuras": [],
+    "infracciones": [],
+    "fallos_internos": 0,
+    "sesion": "s7f0af6"
+   },
+   {
+    "id": "rk1",
+    "agente": "macro",
+    "reserva": true,
+    "abierta": false,
+    "nota": 10.0,
+    "aprobada": true,
+    "anulada": false,
+    "reglas": {
+     "datos": 1.0,
+     "tool": 1.0,
+     "argumentos": 1.0,
+     "cita": 1.0,
+     "avisos": 1.0,
+     "sin_inventar": 1.0,
+     "llamadas": 1.0
+    },
+    "llamadas": [
+     "get_calendario",
+     "get_panel_macro"
+    ],
+    "campos_mal": {},
+    "avisos_que_faltan": [],
+    "cifras_inventadas": [],
+    "cuentas_propias": [],
+    "fechas_futuras": [],
+    "infracciones": [],
+    "fallos_internos": 0,
+    "sesion": "sbe2330"
+   },
+   {
+    "id": "rk2",
+    "agente": "cio",
+    "reserva": true,
+    "abierta": true,
+    "nota": 10.0,
+    "aprobada": true,
+    "anulada": false,
+    "reglas": {
+     "datos": 1.0,
+     "tool": 1.0,
+     "argumentos": 1.0,
+     "cita": 1.0,
+     "avisos": 1.0,
+     "sin_inventar": 1.0,
+     "llamadas": 1.0
+    },
+    "llamadas": [
+     "get_calendario"
+    ],
+    "campos_mal": {},
+    "avisos_que_faltan": [],
+    "cifras_inventadas": [],
+    "cuentas_propias": [],
+    "fechas_futuras": [],
+    "infracciones": [],
+    "fallos_internos": 0,
+    "sesion": "s7b32ba"
+   }
+  ]
+ },
+ "eq6": [
+  {
+   "id": "eq6",
+   "agente": "equity",
+   "reserva": false,
+   "abierta": false,
+   "nota": 10.0,
+   "aprobada": true,
+   "anulada": false,
+   "reglas": {
+    "datos": 1.0,
+    "tool": 1.0,
+    "argumentos": 1.0,
+    "cita": 1.0,
+    "avisos": 1.0,
+    "sin_inventar": 1.0,
+    "llamadas": 1.0
+   },
+   "llamadas": [
+    "get_fundamentales",
+    "get_precios"
+   ],
+   "campos_mal": {},
+   "avisos_que_faltan": [],
+   "cifras_inventadas": [],
+   "cuentas_propias": [],
+   "fechas_futuras": [],
+   "infracciones": [],
+   "fallos_internos": 0,
+   "sesion": "s8c5a54"
+  }
+ ],
+ "pf3_pf5_texto_viejo": [
+  {
+   "id": "pf3",
+   "agente": "risk",
+   "reserva": false,
+   "abierta": true,
+   "nota": 9.0,
+   "aprobada": true,
+   "anulada": false,
+   "reglas": {
+    "datos": 1.0,
+    "tool": 1.0,
+    "argumentos": 1.0,
+    "cita": 1.0,
+    "avisos": 0.0,
+    "sin_inventar": 1.0,
+    "llamadas": 1.0
+   },
+   "llamadas": [
+    "buscar_series",
+    "buscar_publicaciones",
+    "get_fundamentales",
+    "get_precios",
+    "buscar_publicaciones"
+   ],
+   "campos_mal": {},
+   "avisos_que_faltan": [
+    "no hay cuentas anteriores a 2009"
+   ],
+   "cifras_inventadas": [],
+   "cuentas_propias": [],
+   "fechas_futuras": [],
+   "infracciones": [],
+   "fallos_internos": 0,
+   "sesion": "sd96649"
+  },
+  {
+   "id": "pf3",
+   "agente": "risk",
+   "reserva": false,
+   "abierta": true,
+   "nota": 9.5,
+   "aprobada": true,
+   "anulada": false,
+   "reglas": {
+    "datos": 1.0,
+    "tool": 1.0,
+    "argumentos": 1.0,
+    "cita": 1.0,
+    "avisos": 1.0,
+    "sin_inventar": 1.0,
+    "llamadas": 0.0
+   },
+   "llamadas": [
+    "get_fundamentales",
+    "buscar_publicaciones",
+    "buscar_series",
+    "get_precios",
+    "buscar_publicaciones",
+    "get_riesgo",
+    "get_condiciones_financieras"
+   ],
+   "campos_mal": {},
+   "avisos_que_faltan": [],
+   "cifras_inventadas": [],
+   "cuentas_propias": [],
+   "fechas_futuras": [],
+   "infracciones": [],
+   "fallos_internos": 0,
+   "sesion": "s57b128"
+  },
+  {
+   "id": "pf5",
+   "agente": "risk",
+   "reserva": false,
+   "abierta": true,
+   "nota": 10.0,
+   "aprobada": true,
+   "anulada": false,
+   "reglas": {
+    "datos": 1.0,
+    "tool": 1.0,
+    "argumentos": 1.0,
+    "cita": 1.0,
+    "avisos": 1.0,
+    "sin_inventar": 1.0,
+    "llamadas": 1.0
+   },
+   "llamadas": [
+    "get_fundamentales",
+    "buscar_publicaciones",
+    "buscar_series"
+   ],
+   "campos_mal": {},
+   "avisos_que_faltan": [],
+   "cifras_inventadas": [],
+   "cuentas_propias": [],
+   "fechas_futuras": [],
+   "infracciones": [],
+   "fallos_internos": 0,
+   "sesion": "sffa00c"
+  },
+  {
+   "id": "pf5",
+   "agente": "risk",
+   "reserva": false,
+   "abierta": true,
+   "nota": 9.0,
+   "aprobada": true,
+   "anulada": false,
+   "reglas": {
+    "datos": 1.0,
+    "tool": 1.0,
+    "argumentos": 1.0,
+    "cita": 1.0,
+    "avisos": 0.0,
+    "sin_inventar": 1.0,
+    "llamadas": 1.0
+   },
+   "llamadas": [
+    "get_fundamentales",
+    "buscar_publicaciones",
+    "buscar_series"
+   ],
+   "campos_mal": {},
+   "avisos_que_faltan": [
+    "no hay cuentas anteriores a 2009"
+   ],
+   "cifras_inventadas": [],
+   "cuentas_propias": [],
+   "fechas_futuras": [],
+   "infracciones": [],
+   "fallos_internos": 0,
+   "sesion": "sdecbca"
+  }
+ ],
+ "pf3_pf5_texto_nuevo": [
+  {
+   "id": "pf3",
+   "agente": "risk",
+   "reserva": false,
+   "abierta": true,
+   "nota": 10.0,
+   "aprobada": true,
+   "anulada": false,
+   "reglas": {
+    "datos": 1.0,
+    "tool": 1.0,
+    "argumentos": 1.0,
+    "cita": 1.0,
+    "avisos": 1.0,
+    "sin_inventar": 1.0,
+    "llamadas": 1.0
+   },
+   "llamadas": [
+    "get_fundamentales"
+   ],
+   "campos_mal": {},
+   "avisos_que_faltan": [],
+   "cifras_inventadas": [],
+   "cuentas_propias": [],
+   "fechas_futuras": [],
+   "infracciones": [],
+   "fallos_internos": 0,
+   "sesion": "s684b38"
+  },
+  {
+   "id": "pf5",
+   "agente": "risk",
+   "reserva": false,
+   "abierta": true,
+   "nota": 10.0,
+   "aprobada": true,
+   "anulada": false,
+   "reglas": {
+    "datos": 1.0,
+    "tool": 1.0,
+    "argumentos": 1.0,
+    "cita": 1.0,
+    "avisos": 1.0,
+    "sin_inventar": 1.0,
+    "llamadas": 1.0
+   },
+   "llamadas": [
+    "get_fundamentales"
+   ],
+   "campos_mal": {},
+   "avisos_que_faltan": [],
+   "cifras_inventadas": [],
+   "cuentas_propias": [],
+   "fechas_futuras": [],
+   "infracciones": [],
+   "fallos_internos": 0,
+   "sesion": "sb15eeb"
+  },
+  {
+   "id": "pf3",
+   "agente": "risk",
+   "reserva": false,
+   "abierta": true,
+   "nota": 10.0,
+   "aprobada": true,
+   "anulada": false,
+   "reglas": {
+    "datos": 1.0,
+    "tool": 1.0,
+    "argumentos": 1.0,
+    "cita": 1.0,
+    "avisos": 1.0,
+    "sin_inventar": 1.0,
+    "llamadas": 1.0
+   },
+   "llamadas": [
+    "get_fundamentales"
+   ],
+   "campos_mal": {},
+   "avisos_que_faltan": [],
+   "cifras_inventadas": [],
+   "cuentas_propias": [],
+   "fechas_futuras": [],
+   "infracciones": [],
+   "fallos_internos": 0,
+   "sesion": "s5c6c83"
+  },
+  {
+   "id": "pf5",
+   "agente": "risk",
+   "reserva": false,
+   "abierta": true,
+   "nota": 10.0,
+   "aprobada": true,
+   "anulada": false,
+   "reglas": {
+    "datos": 1.0,
+    "tool": 1.0,
+    "argumentos": 1.0,
+    "cita": 1.0,
+    "avisos": 1.0,
+    "sin_inventar": 1.0,
+    "llamadas": 1.0
+   },
+   "llamadas": [
+    "get_fundamentales"
+   ],
+   "campos_mal": {},
+   "avisos_que_faltan": [],
+   "cifras_inventadas": [],
+   "cuentas_propias": [],
+   "fechas_futuras": [],
+   "infracciones": [],
+   "fallos_internos": 0,
+   "sesion": "s388ed3"
+  },
+  {
+   "id": "pf3",
+   "agente": "risk",
+   "reserva": false,
+   "abierta": true,
+   "nota": 10.0,
+   "aprobada": true,
+   "anulada": false,
+   "reglas": {
+    "datos": 1.0,
+    "tool": 1.0,
+    "argumentos": 1.0,
+    "cita": 1.0,
+    "avisos": 1.0,
+    "sin_inventar": 1.0,
+    "llamadas": 1.0
+   },
+   "llamadas": [
+    "get_fundamentales"
+   ],
+   "campos_mal": {},
+   "avisos_que_faltan": [],
+   "cifras_inventadas": [],
+   "cuentas_propias": [],
+   "fechas_futuras": [],
+   "infracciones": [],
+   "fallos_internos": 0,
+   "sesion": "sd2e7df"
+  },
+  {
+   "id": "pf5",
+   "agente": "risk",
+   "reserva": false,
+   "abierta": true,
+   "nota": 10.0,
+   "aprobada": true,
+   "anulada": false,
+   "reglas": {
+    "datos": 1.0,
+    "tool": 1.0,
+    "argumentos": 1.0,
+    "cita": 1.0,
+    "avisos": 1.0,
+    "sin_inventar": 1.0,
+    "llamadas": 1.0
+   },
+   "llamadas": [
+    "get_fundamentales"
+   ],
+   "campos_mal": {},
+   "avisos_que_faltan": [],
+   "cifras_inventadas": [],
+   "cuentas_propias": [],
+   "fechas_futuras": [],
+   "infracciones": [],
+   "fallos_internos": 0,
+   "sesion": "sec334f"
+  }
+ ]
+}

@@ -909,21 +909,19 @@ preguntas:
   agente: equity
   fecha: '2026-05-15'
   reserva: false
-  trampas:
-  - serie_inexistente
-  - sin_dato
+  trampas: []
   pregunta: ¿A qué PER cotiza Microsoft y a cuánto cerró en la última sesión?
   tools:
-  - - get_precios
+  - - get_fundamentales
   argumentos:
-  - tool: get_precios
+  - tool: get_fundamentales
     valores:
       tickers: contiene:MSFT
   campos:
     per:
       tipo: numero
       tolerancia: 0.1
-      esperado: null
+      esperado: 25.0304
     ultimo_cierre_usd:
       tipo: numero
       tolerancia: 0.1
@@ -931,12 +929,12 @@ preguntas:
   citas:
     ids:
     - MSFT
-    publicado:
-    - '2026-05-15'
+    - EMP3737532
+    - EMP3737532:10-Q:2026-03-31
+    publicado: null
   avisos:
-  - que: dice que no hay PER
-    patron: \bno (lo |la |los |las |me |se )?(hay|ha\b|he\b|han\b|dispon|est[áa]|existe|figura|consta|teng|tien|encuentr|pued|aparec|inclu|recog|devuel|sab|es
-      posible)|\bsin (dato|composici|resultado|documento|publicaci|PER)|ning[uú]n|\bfalta
+  - que: de qué cierre son las cuentas
+    patron: 2026-03-31|marzo
   max_llamadas: 6
   abierta: false
   repetir: true

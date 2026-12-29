@@ -62,12 +62,15 @@ def hecho_bien(regla: dict, texto: str) -> bool:
     """¿Está el hecho en el texto de una respuesta abierta?
 
     - ``patron`` y ``sin_dato``: la expresión aparece y no está la prohibida, si la hay.
+    - ``nombra``: aparecen al menos ``minimo`` tickers de la lista, en mayúsculas.
     - ``numero``: hay una cifra a menos de la tolerancia del valor esperado (o de uno de ellos, si es una lista), sin mirar el
       signo: el sentido se pide aparte con un ``patron``. Vale un redondeo con tres cifras significativas o más. ``escalas`` son los
       cambios de unidad admitidos y ``cerca``, algo que tiene que haber a menos de 120 caracteres."""
     if regla["tipo"] in ("patron", "sin_dato"):
         prohibido = regla.get("prohibido")
         return bool(re.search(regla["patron"], texto, re.I)) and not (prohibido and re.search(prohibido, texto, re.I))
+    if regla["tipo"] == "nombra":
+        return sum(bool(re.search(rf"\b{re.escape(t)}\b", texto)) for t in regla["esperado"]) >= regla["minimo"]
     esperados = regla["esperado"] if isinstance(regla["esperado"], list) else [regla["esperado"]]
     for m in _NUMERO.finditer(texto):
         entorno = texto[max(m.start() - 120, 0):m.end() + 120]
@@ -337,7 +340,7 @@ def main(argv: list[str]) -> int:
 
     carpeta = Path(argv[0])
     opciones = dict(zip(argv[1::2], argv[2::2], strict=True))
-    preguntas = cargar_preguntas()
+    preguntas = cargar_preguntas(Path(opciones["--preguntas"]) if "--preguntas" in opciones else None)
     de = {p["id"]: p for p in preguntas}
     indice = json.loads((carpeta / "indice.json").read_text(encoding="utf-8"))
     hechos: dict[str, list] = {}

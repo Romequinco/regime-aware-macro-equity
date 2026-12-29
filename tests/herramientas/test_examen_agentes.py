@@ -41,8 +41,8 @@ def test_la_reserva_sale_de_una_regla_fija():
     assert sum(p["reserva"] for p in PREGUNTAS) == 33
 
 
-#: Tools posteriores al examen: ninguna pregunta las cubre todavía.
-SIN_EXAMINAR = {"get_fundamentales", "comparar_fundamentales", "get_calendario"}
+#: Tools posteriores al examen de 104: tienen sus preguntas en ``preguntas_empresas.yaml``.
+NUEVAS = {"get_fundamentales", "comparar_fundamentales", "get_calendario"}
 
 
 def test_cada_tool_es_necesaria_en_cuatro():
@@ -50,15 +50,50 @@ def test_cada_tool_es_necesaria_en_cuatro():
     from collections import Counter
 
     n = Counter(g[0] for p in PREGUNTAS for g in p["tools"] if len(g) == 1)
-    assert set(n) == {t.nombre for t in catalogo()} - SIN_EXAMINAR and min(n.values()) >= 4
+    assert set(n) - NUEVAS == {t.nombre for t in catalogo()} - NUEVAS and min(v for t, v in n.items() if t not in NUEVAS) >= 4
 
 
-def test_las_pendientes_no_se_examinan():
-    """Las de las tools de empresas y calendario esperan a que sus datos estén corregidos."""
-    pendientes = e.cargar_preguntas(EXAMEN / "preguntas_pendientes.yaml")
-    assert {t for p in pendientes for g in p["tools"] for t in g} >= SIN_EXAMINAR
-    assert len(pendientes) == 12 and not {p["id"] for p in pendientes} & {p["id"] for p in PREGUNTAS}
-    assert not any("esperado" in str(p) for p in pendientes)
+EMPRESAS = e.cargar_preguntas(EXAMEN / "preguntas_empresas.yaml")
+CUENTAS = __import__("lectura_directa").CORPUS / "datos_agentes" / "empresas" / "hechos.parquet"
+
+
+def test_preguntas_de_empresas_y_calendario():
+    """Las de las tres tools de empresas y calendario, en su propio fichero."""
+    from collections import Counter
+
+    assert len(EMPRESAS) == 22 and sum(p["reserva"] for p in EMPRESAS) == 9
+    assert not {p["id"] for p in EMPRESAS} & {p["id"] for p in PREGUNTAS}
+    n = Counter(g[0] for p in EMPRESAS for g in p["tools"] if len(g) == 1)
+    assert min(n[t] for t in NUEVAS) >= 4
+    for p in EMPRESAS:
+        assert set(PREGUNTAS[0]) <= {*p, "cambiaria_si"}, p["id"]
+        propias = {t.nombre for t in catalogo(p["agente"])}
+        assert all(set(g) <= propias for g in p["tools"]), p["id"]
+        for r in p["argumentos"]:
+            assert set(r["valores"]) <= set(json_schema(r["tool"])["parameters"]["properties"]), p["id"]
+
+
+@pytest.mark.skipif(not CUENTAS.exists(), reason="necesita las cuentas de empresas")
+@pytest.mark.parametrize("p", EMPRESAS, ids=lambda p: p["id"])
+def test_soluciones_de_empresas(p):
+    import soluciones as s
+
+    assert s.calcular(p["id"]) == {k: x["esperado"] for k, x in p["campos"].items()}
+
+
+@pytest.mark.skipif(not CUENTAS.exists(), reason="necesita el calendario")
+def test_fechas_de_las_preguntas_abiertas_del_calendario():
+    """Lo que dan por cierto los patrones de pk1 y pk3."""
+    import cuentas_directas as cd
+
+    x = cd.calendario("us_empleo", "2013-10-04").set_index("ocurrencia").loc["2013-09"]
+    assert str(x["fecha_evento"].date()) == "2013-10-04" and x["estado"] == "anulado"
+    assert [cd.proxima(v, "2022-06-08") for v in ("us_ipc", "fed_reunion", "bce_reunion")] == ["2022-06-10", "2022-06-15", "2022-06-09"]
+
+
+def test_nombrar_tickers():
+    r = {"tipo": "nombra", "minimo": 3, "esperado": ["AAPL", "COST", "CVX", "TEL"]}
+    assert c.hecho_bien(r, "Mira AAPL, COST y CVX.") and not c.hecho_bien(r, "AAPL, AAPL y el cost de CVX.")
 
 
 def test_las_22_tools_aparecen():
@@ -69,7 +104,7 @@ def test_las_22_tools_aparecen():
         assert all(r["tool"] in propias for r in p["argumentos"]), p["id"]
         for r in p["argumentos"]:
             assert set(r["valores"]) <= set(json_schema(r["tool"])["parameters"]["properties"]), p["id"]
-    assert {t for p in PREGUNTAS for g in p["tools"] for t in g} == {t.nombre for t in catalogo()} - SIN_EXAMINAR
+    assert {t for p in PREGUNTAS for g in p["tools"] for t in g} - NUEVAS == {t.nombre for t in catalogo()} - NUEVAS
 
 
 def test_campos_completos():
@@ -104,7 +139,7 @@ def test_soluciones_reproducibles():
 
 
 def test_el_calculo_no_importa_las_tools():
-    for f in ("lectura_directa.py", "soluciones.py"):
+    for f in ("lectura_directa.py", "cuentas_directas.py", "soluciones.py"):
         t = (EXAMEN / f).read_text(encoding="utf-8")
         assert "import herramientas" not in t and "from herramientas" not in t and "ingesta." not in t.split('"""', 2)[2]
 
@@ -271,7 +306,7 @@ def test_patron_de_no_hay_dato(frase):
     for p in PREGUNTAS:
         if any(x["tipo"] == "sin_dato" for x in p["campos"].values()):
             assert all(c.hecho_bien(x, frase) for x in p["campos"].values()), p["id"]
-        if p["id"] in ("ma5", "eq5", "eq6", "ri6", "po5", "ci3", "ci8", "ma7"):
+        if p["id"] in ("ma5", "eq5", "ri6", "po5", "ci3", "ci8", "ma7"):
             assert c.avisos_bien(p["avisos"], frase) == [], p["id"]
 
 

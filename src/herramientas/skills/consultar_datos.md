@@ -83,7 +83,9 @@ lista; si no está, no la pruebes.
   `ajuste="ninguno"` y `divisa="original"`.
 
 - **Cuentas de empresas:** son de los últimos doce meses, en millones de USD, hasta el último informe presentado. Di siempre a
-  qué cierre corresponden. Un PER vacío suele ser una empresa con pérdidas, no un fallo. No hay cuentas antes de 2009.
+  qué cierre corresponden. Un PER vacío suele ser una empresa con pérdidas, no un fallo. No hay cuentas antes de 2009: si
+  te preguntan por una empresa en esas fechas, llama a `get_fundamentales`, di que no hay cuentas anteriores a 2009 y no las
+  busques en otras tools.
 
 ## No saques de más
 
