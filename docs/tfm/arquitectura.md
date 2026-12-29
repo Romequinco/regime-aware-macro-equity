@@ -59,7 +59,9 @@ Cada tool aplica el TimeGate con `fecha`. Las marcadas **D** son deterministas (
 | `get_precios(tk, fecha)` | Precios curados (Yahoo y Coinbase): ETF, acciones, índices, futuros | x | x | x | x | x |
 | `get_proyeccion(id, fecha)` | Proyecciones SEP del FOMC (última edición visible) | x | | | x | x |
 | `buscar_series(q, fecha)` | Catálogo del Tema 1: qué series y tickers existen a la fecha (sin valores) | x | x | x | x | x |
-| `get_fundamentales(tk, fecha)` | SEC XBRL: ventas, márgenes, deuda | | x | | | |
+| `get_fundamentales(tks, fecha)` | SEC XBRL: ventas, márgenes, deuda, PER; con las cifras de cada fecha | | x | x | | |
+| `comparar_fundamentales(medida, fecha)` | Las cuentas de todos los miembros del S&P 500 de ese día, ordenadas | | x | | x | |
+| `get_calendario(fecha)` | Publicaciones macro y reuniones de bancos centrales ya anunciadas | x | | x | x | x |
 | `get_polymarket(evento, fecha)` | Probabilidad implícita de eventos de cola | | | x | | |
 | `get_regimen(fecha)` | Detector de régimen (Fase 1): estado, probabilidad de crisis, días en el estado y consenso del resto de detectores (§5) | x | | x | x | x |
 | `composite_score(bucket, fecha)` **D** | Ranking del bucket: fundamental 40 · momentum 35 · calidad 25 | | x | | | |

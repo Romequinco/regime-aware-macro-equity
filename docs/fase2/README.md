@@ -22,7 +22,8 @@ fusionadas y en el remoto solo queda `main`.
 centrales y riesgo), Tema 3 (sonda EDGAR) y Tema 4 (sonda de noticias y alternativos con validez). El Tema 1 tiene
 además la descarga completa, la base curada y la revisión externa. El contrato de tools
 (`src/herramientas`) envuelve `get_regimen` y, del Tema 1, `buscar_series`, `get_serie`, `get_precios` y
-`get_proyeccion`, más 16 tools que hacen las cuentas (8 de macro y 8 de mercado y cartera).
+`get_proyeccion`, más 16 tools que hacen las cuentas (8 de macro y 8 de mercado y cartera). Del Tema 3 hay
+`get_fundamentales` y `comparar_fundamentales`, y `get_calendario` dice qué publicaciones y reuniones vienen.
 
 **Examen de las tools:** [`examen_agentes.md`](examen_agentes.md) mide si un agente sabe usarlas (104 preguntas, 42 de ellas
 abiertas: 102 aprobadas).

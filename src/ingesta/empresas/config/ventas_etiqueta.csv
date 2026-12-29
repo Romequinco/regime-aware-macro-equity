@@ -1,0 +1,36 @@
+id,simbolo,mala,buena,informe,fin,meses,valor_mala,valor_buena,prueba,motivo
+EMP7183625,AEP,RevenueFromContractWithCustomerExcludingAssessedTax,Revenues,0000004904-26-000013,2024-12-31,12,19970.0,19721.0,cuenta de resultados,ventas por contratos: sin restar pérdidas de derivados u otras partidas del total
+EMP7183625,AEP,RevenueFromContractWithCustomerIncludingAssessedTax,Revenues,0000004904-18-000039,2018-06-30,3,4057.4,4013.2,cuenta de resultados,ventas por contratos: sin restar pérdidas de derivados u otras partidas del total
+EMP8818835,APC-201908,RevenueFromContractWithCustomerExcludingAssessedTax,Revenues,0000773910-19-000040,2016-12-31,12,8447.0,7869.0,cuenta de resultados,ventas por contratos: sin restar pérdidas de derivados u otras partidas del total
+EMP5694237,BSX,Revenues,SalesRevenueNet,0000885725-17-000006,2016-12-31,12,9076.0,8386.0,cuenta de resultados,suma de segmentos
+EMP6034615,CTRA,RevenueFromContractWithCustomerExcludingAssessedTax,Revenues,0000858470-19-000008,2016-12-31,12,1194.6,1155.7,cuenta de resultados,ventas por contratos: sin restar pérdidas de derivados u otras partidas del total
+EMP3548155,D,RevenueFromContractWithCustomerExcludingAssessedTax,Revenues,0000950170-25-028387,2022-12-31,12,14552.0,13938.0,cuenta de resultados,ventas por contratos: sin restar pérdidas de derivados u otras partidas del total
+EMP5342099,ED,RevenueFromContractWithCustomerExcludingAssessedTax,Revenues,0001047862-26-000031,2024-12-31,12,15469.0,15256.0,cuenta de resultados,ventas por contratos: sin restar pérdidas de derivados u otras partidas del total
+EMP5761182,EQT,RevenueFromContractWithCustomerExcludingAssessedTax,Revenues,0000033213-24-000008,2022-12-31,12,12114.2,7497.7,cuenta de resultados,ventas por contratos: sin restar pérdidas de derivados u otras partidas del total
+EMP5068347,EVHC-201810,HealthCareOrganizationRevenue,Revenues,0001678531-18-000033,2016-12-31,12,4322.4,3497.9,cuenta de resultados,antes de la provisión para incobrables
+EMP5984955,FCX,RevenueFromContractWithCustomerExcludingAssessedTax,Revenues,0000831259-25-000006,2022-12-31,12,23271.0,22780.0,cuenta de resultados,ventas por contratos: sin restar pérdidas de derivados u otras partidas del total
+EMP4327966,GD,RevenueFromContractWithCustomerExcludingAssessedTax,Revenues,0000040533-17-000043,2017-10-01,9,28923.0,22696.0,cuenta de resultados,errata de etiqueta: no es la línea de ventas
+EMP7819152,HAS,Revenues,RevenueFromContractWithCustomerExcludingAssessedTax,0000046080-26-000011,2023-12-31,12,5710.6,5003.3,cuenta de resultados,suma de segmentos
+EMP8943952,KEYS,Revenues,SalesRevenueNet,0001601046-18-000024,2018-07-31,9,2863.0,2831.0,cuenta de resultados,suma de segmentos
+EMP0394524,KMI,RevenueFromContractWithCustomerExcludingAssessedTax,Revenues,0001506307-22-000037,2021-03-31,3,5495.0,5211.0,cuenta de resultados,ventas por contratos: sin restar pérdidas de derivados u otras partidas del total
+EMP6925221,LEG,Revenues,RevenueFromContractWithCustomerExcludingAssessedTax,0000058492-23-000003,2020-12-31,12,4329.0,4280.2,cuenta de resultados,antes de quitar las ventas internas
+EMP6925221,LEG,Revenues,RevenueFromContractWithCustomerIncludingAssessedTax,0000058492-19-000004,2016-12-31,12,4126.0,3749.9,cuenta de resultados,antes de quitar las ventas internas
+EMP6925221,LEG,Revenues,SalesRevenueNet,0000058492-18-000004,2016-12-31,12,4126.0,3749.9,texto del informe,antes de quitar las ventas internas
+EMP6040497,MA,RevenueFromContractWithCustomerExcludingAssessedTax,Revenues,0001141391-22-000023,2020-12-31,12,23616.0,15301.0,cuenta de resultados,antes de descuentos e incentivos
+EMP6040497,MA,RevenueFromContractWithCustomerExcludingAssessedTax,SalesRevenueNet,0001141391-18-000111,2018-06-30,6,10420.0,7245.0,cuenta de resultados,antes de descuentos e incentivos
+EMP3500905,MRO-202411,RevenueFromContractWithCustomerExcludingAssessedTax,Revenues,0000101778-24-000023,2021-12-31,12,5601.0,5467.0,cuenta de resultados,ventas por contratos: sin restar pérdidas de derivados u otras partidas del total
+EMP3500905,MRO-202411,SalesRevenueNet,Revenues,0000101778-16-000103,2015-09-30,3,1384.0,1323.0,cuenta de resultados,ventas por contratos: sin restar pérdidas de derivados u otras partidas del total
+EMP0645094,MUR,RevenueFromContractWithCustomerExcludingAssessedTax,Revenues,0000717423-19-000020,2016-12-31,12,1862.9,1811.2,cuenta de resultados,ventas por contratos: sin restar pérdidas de derivados u otras partidas del total
+EMP3418133,NEE,RevenueFromContractWithCustomerIncludingAssessedTax,RegulatedAndUnregulatedOperatingRevenue,0000753308-24-000008,2021-12-31,12,18800.0,17069.0,cuenta de resultados,ventas por contratos: sin restar pérdidas de derivados u otras partidas del total
+EMP6993678,OXY,RevenueFromContractWithCustomerExcludingAssessedTax,Revenues,0001628280-26-009059,2024-12-31,12,22710.0,22019.0,texto del informe,ventas por contratos: sin restar pérdidas de derivados u otras partidas del total
+EMP0263771,PEG,RevenueFromContractWithCustomerIncludingAssessedTax,Revenues,0000950170-25-026874,2022-12-31,12,11231.0,9800.0,cuenta de resultados,ventas por contratos: sin restar pérdidas de derivados u otras partidas del total
+EMP5808514,PENN,RevenueFromContractWithCustomerExcludingAssessedTax,Revenues,0000921738-19-000011,2016-12-31,12,3209.0,3034.4,cuenta de resultados,antes de descuentos promocionales
+EMP5481219,RSG,Revenues,RevenueFromContractWithCustomerExcludingAssessedTax,0001060391-26-000094,2024-12-31,12,18418.0,16032.0,texto del informe,antes de quitar las ventas internas
+EMP5481219,RSG,Revenues,SalesRevenueNet,0001060391-17-000012,2016-12-31,12,11355.4,9387.7,texto del informe,antes de quitar las ventas internas
+EMP8768033,SO,RevenueFromContractWithCustomerIncludingAssessedTax,Revenues,0000092122-23-000012,2020-12-31,12,21097.0,20375.0,cuenta de resultados,ventas por contratos: sin restar pérdidas de derivados u otras partidas del total
+EMP7183891,TAP,RevenueFromContractWithCustomerExcludingAssessedTax,RevenueFromContractWithCustomerIncludingAssessedTax,0000024545-26-000006,2024-12-31,12,13734.3,11627.0,cuenta de resultados,con impuestos especiales
+EMP7183891,TAP,Revenues,RevenueFromContractWithCustomerIncludingAssessedTax,0000024545-21-000004,2020-12-31,12,11723.8,9654.0,cuenta de resultados,con impuestos especiales
+EMP5091526,THC,RevenueFromContractWithCustomerExcludingAssessedTax,Revenues,0000070318-19-000017,2016-12-31,12,21070.0,19621.0,texto del informe,antes de la provisión para incobrables
+EMP3939886,TTWO,SalesRevenueGoodsNet,SalesRevenueNet,0001047469-16-013278,2016-03-31,12,1560.6,1413.7,texto del informe,"suma de segmentos, con ventas aplazadas"
+EMP7727061,UHS,HealthCareOrganizationRevenue,SalesRevenueNet,0001564590-18-003808,2016-12-31,12,10507.8,9766.2,cuenta de resultados,antes de la provisión para incobrables
+EMP3757050,WMB,RevenueFromContractWithCustomerExcludingAssessedTax,Revenues,0000107263-26-000006,2024-12-31,12,12632.0,10503.0,cuenta de resultados,ventas por contratos: sin restar pérdidas de derivados u otras partidas del total

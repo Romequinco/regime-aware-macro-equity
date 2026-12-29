@@ -906,6 +906,51 @@ En cada actualización lo hace la [orden mensual](#actualización-mensual). La v
 Se compara el contenido de cada fichero con S3, no solo el tamaño, y nunca se borra nada. No se suben respaldos, cachés
 ni registros de ejecución. El corpus del PC sigue siendo el original.
 
+## Calendario e incertidumbre
+
+Datos añadidos en `<corpus>/datos_agentes/`, aparte de la base curada (no la modifican). Copia en S3 propia:
+`python -m ingesta.comun.datos_agentes_nube bajar`.
+
+**Calendario** (`fuentes/calendario.py`, tool `get_calendario`): publicaciones macro de EE. UU. y la zona euro y reuniones de la Fed,
+el BCE, el Banco de Inglaterra y el de Japón. Cada fila es una versión de un evento con `conocido_desde`, que sale de una
+prueba: el calendario anual de la OMB, el comunicado de la Fed o una captura de archivo de la web oficial. Sin prueba, la
+fecha se conoce el mismo día del evento (`mismo_dia_sin_prueba`).
+
+| Eventos | Desde | Con aviso previo probado |
+|---|---|---|
+| IPC, empleo, PIB, PCE, ventas, producción, precios de producción y viviendas de EE. UU. | 1998 | 98 % |
+| JOLTS | 2008 | 74 % |
+| Fed | 1996 | 83 % |
+| BCE | 1999 | desde junio de 2004, todas menos los agostos de 2005, 2006 y 2007 (*); antes, ninguna |
+| IPCA, PIB y paro de la zona euro | sep. 2010 | 73-79 % |
+| Banco de Japón | 2010 | casi todas desde 2011 |
+| Banco de Inglaterra | 2021 | casi todas |
+
+(*) El calendario anunciaba una reunión sin decir que fuera de decisión. Solo cuenta como decisión lo que el calendario decía entonces.
+
+- **Hueco en la zona euro:** no hay publicaciones de 2024 (Eurostat ya no da ese año y el archivo no lo guardó) ni de los primeros meses de 2012; las de 2025 y 2026 solo se ven el mismo día.
+- **`programado` con fecha ya pasada:** no hay una captura posterior que confirme el resultado (sobre todo, la zona euro en 2023 y el Banco
+  de Inglaterra).
+- **Retrasos y anulaciones:** si no hay prueba de cuándo se avisó, la fecha vieja se anula el día en que falla y la nueva se ve
+  al llegar (cierres del Gobierno de 2013 y 2025). El BCE rehízo su calendario de 2015: las fechas viejas se anulan con el primer
+  calendario que ya no las trae.
+- **`extraordinario` de la Fed** incluye comunicados que no son de tipos (mayo de 2010, octubre de 2019).
+
+**Incertidumbre** (`fuentes/incertidumbre.py`): política económica (EPU) y riesgo geopolítico (GPR) con todas las versiones
+publicadas. Se corrigen mucho: el EPU diario cambia un 19 % de mediana y el GPR diario, un 10 %. Cumple el contrato de series,
+así que se leerá con `get_serie` cuando se una a la base curada; hoy ninguna tool la lee.
+
+| Serie | Visible desde | Retraso mediano (días) |
+|---|---|---|
+| `fred:USEPUINDXD` (EE. UU., diario) | 2014-03-28 | 2 |
+| `fred:USEPUINDXM`, `fred:EUEPUINDXM` (EE. UU. y Europa, mensual) | 2013-06-04 | 3 y 5 |
+| `fred:GEPUCURRENT` (mundial, mensual) | 2019-10-10 | 39 |
+| `gpr:GPR`, `gpr:GPRT`, `gpr:GPRA` (mensual) | 2021-10-12 | 10 |
+| `gpr:GPRD` (diario) | 2022-02-25 | 4 |
+
+El GPR de enero de 2022 trae ya enero completo: se ve desde el 10 de febrero, no desde el 10 de enero.
+Antes de su primera versión no se ven: no hay prueba de qué valores estaban publicados (regla C1/C2).
+
 ## Universo (bloque 5)
 
 [`config/universo.yaml`](config/universo.yaml) y [`universo`](universo.py): 202 instrumentos (137 ETF, 8 ETP, 22

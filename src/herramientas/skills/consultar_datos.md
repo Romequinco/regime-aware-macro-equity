@@ -30,6 +30,9 @@ lista; si no está, no la pruebes.
 | ¿Diversifican entre sí? | `get_correlaciones` |
 | ¿Qué sectores o regiones lideran? | `get_momentum` |
 | ¿Qué acciones del S&P 500 destacan y en qué puesto está una? | `comparar_acciones` |
+| ¿Gana dinero, crece, está cara o endeudada esta empresa? | `get_fundamentales` |
+| ¿Qué empresas del S&P 500 son baratas, rentables o poco endeudadas? | `comparar_fundamentales` |
+| ¿Qué dato o qué reunión viene ahora? ¿Qué se publicó hace poco? | `get_calendario` |
 | ¿Cómo habría ido esta cartera? | `simular_cartera` |
 | ¿Qué dice un informe o un banco central? | `buscar_publicaciones` |
 | Un dato concreto o su historia | Sigue los pasos de abajo |
@@ -78,6 +81,9 @@ lista; si no está, no la pruebes.
 - **`cobertura`** (en la amplitud): dila siempre junto al resultado.
 - **Precios:** por defecto van en USD y ajustados por splits y dividendos. Para el precio que se vio aquel día, usa
   `ajuste="ninguno"` y `divisa="original"`.
+
+- **Cuentas de empresas:** son de los últimos doce meses, en millones de USD, hasta el último informe presentado. Di siempre a
+  qué cierre corresponden. Un PER vacío suele ser una empresa con pérdidas, no un fallo. No hay cuentas antes de 2009.
 
 ## No saques de más
 

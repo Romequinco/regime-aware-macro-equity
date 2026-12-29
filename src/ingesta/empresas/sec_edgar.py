@@ -138,9 +138,10 @@ def fecha_publicacion(filing_date: date, aceptacion: datetime | None) -> date:
     """
     if aceptacion is None or pd.isna(aceptacion):
         return siguiente_dia_habil(filing_date)
-    if aceptacion.date() == filing_date and aceptacion.time() >= CIERRE_MERCADO:
-        return siguiente_dia_habil(filing_date)
-    return filing_date
+    dia = max(filing_date, aceptacion.date())       # a veces se acepta días después de la fecha de presentación
+    if aceptacion.date() == dia and aceptacion.time() >= CIERRE_MERCADO:
+        return siguiente_dia_habil(dia)
+    return dia
 
 
 # --------------------------------------------------------------------------- caché

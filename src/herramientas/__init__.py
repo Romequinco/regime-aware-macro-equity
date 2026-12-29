@@ -12,16 +12,19 @@ fecha de la decisión del sistema, no del LLM.
   más las últimas N filas, nunca la ventana entera.
 - ``macro`` y ``macro_calculo``  8 tools numéricas de macro (Fase 2, Tema 1).
 - ``mercado``   8 tools de mercado y cartera (Fase 2, Tema 1).
+- ``empresas``  ``get_fundamentales`` y ``comparar_fundamentales`` (cuentas de la SEC); ``calendario``  ``get_calendario``.
 - ``publicaciones``  ``buscar_publicaciones`` (Fase 2, Tema 2): fichas y pasajes opcionales.
 
-Las 22 tools, por uso (qué devuelve cada una, qué agentes la tienen y cuál elegir, en ``README.md``):
+Las 25 tools, por uso (qué devuelve cada una, qué agentes la tienen y cuál elegir, en ``README.md``):
 
 - **Buscar y leer un dato:** ``buscar_series``, ``get_serie``, ``get_precios``, ``get_proyeccion``,
   ``buscar_publicaciones``.
 - **Foto de la situación:** ``get_regimen``, ``get_panel_macro``, ``get_curva_tipos``, ``get_condiciones_financieras``,
-  ``get_volatilidad``, ``get_divisas``, ``get_resumen_mercado``, ``get_constituyentes``, ``get_amplitud``.
+  ``get_volatilidad``, ``get_divisas``, ``get_resumen_mercado``, ``get_constituyentes``, ``get_amplitud``,
+  ``get_fundamentales``, ``get_calendario``.
 - **Cálculo y comparación:** ``calcular_serie``, ``get_revisiones``, ``comparar_episodios``, ``get_riesgo``,
-  ``get_correlaciones``, ``get_momentum``, ``comparar_acciones``, ``simular_cartera``.
+  ``get_correlaciones``, ``get_momentum``, ``comparar_acciones``, ``comparar_fundamentales``,
+  ``simular_cartera``.
 
 Uso::
 
@@ -33,6 +36,7 @@ Uso::
     s.resumen.ultimo_valor, s.filas[-1], s.citas
 """
 
+from herramientas import calendario, empresas  # noqa: F401  (registran las 3 tools de cuentas y calendario)
 from herramientas import macro, macro_calculo  # noqa: F401  (registran las 8 tools numéricas de macro)
 from herramientas import mercado  # noqa: F401  (registra las 8 tools de mercado y cartera)
 from herramientas import publicaciones  # noqa: F401  (registra buscar_publicaciones)
