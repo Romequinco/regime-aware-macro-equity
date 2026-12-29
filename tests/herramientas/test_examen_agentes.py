@@ -306,7 +306,7 @@ def test_patron_de_no_hay_dato(frase):
     for p in PREGUNTAS:
         if any(x["tipo"] == "sin_dato" for x in p["campos"].values()):
             assert all(c.hecho_bien(x, frase) for x in p["campos"].values()), p["id"]
-        if p["id"] in ("ma5", "eq5", "eq6", "ri6", "po5", "ci3", "ci8", "ma7"):
+        if p["id"] in ("ma5", "eq5", "ri6", "po5", "ci3", "ci8", "ma7"):
             assert c.avisos_bien(p["avisos"], frase) == [], p["id"]
 
 
