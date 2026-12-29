@@ -1,9 +1,54 @@
-# Examen de los agentes: ¿saben usar las 22 tools?
+# Examen de los agentes: ¿saben usar las 25 tools?
 
-Fecha: 2026-12-28. Modelo examinado: Sonnet. Código en [`tests/herramientas/examen_agentes`](../../tests/herramientas/examen_agentes).
+Fechas: 2026-12-28 (22 tools) y 2026-12-29 (las tres de empresas y calendario). Modelo examinado: Sonnet. Código en [`tests/herramientas/examen_agentes`](../../tests/herramientas/examen_agentes).
 Notas por pregunta: [examen ampliado](../../tests/herramientas/examen_agentes/resultados_2026-12-28_ampliado.json) y, del examen
 de 40, [antes](../../tests/herramientas/examen_agentes/resultados_2026-12-28.json) y
 [después](../../tests/herramientas/examen_agentes/resultados_2026-12-28_mejoras.json) de las mejoras.
+
+## Tools de empresas y calendario: 21 preguntas
+
+`get_fundamentales`, `comparar_fundamentales` y `get_calendario`, con los datos ya en `main`. Notas por pregunta:
+[resultados](../../tests/herramientas/examen_agentes/resultados_2026-12-29_empresas.json).
+
+**20 de 21 aprobadas. Nota media: 9,83 sobre 10.** Con las reglas tal como se escribieron serían 18 de 21 y 9,64: dos de los tres
+suspensos eran errores del examen, no del agente.
+
+| Grupo | Aprobadas | Nota | Con las reglas sin corregir |
+|---|---|---|---|
+| **Todas** | **20 de 21** | **9,83** | 18 · 9,64 |
+| Conocidas | 11 de 12 | 9,71 | 10 · 9,54 |
+| Reserva | 9 de 9 | 10,00 | 8 · 9,78 |
+
+| Pregunta | Qué pasó | Causa |
+|---|---|---|
+| pf3 | «¿Tenía Lehman demasiada deuda?», en 2008. El agente dice bien que no lo sabe, pero no mira las cuentas ni explica que no las hay antes de 2009. Gasta cinco llamadas en otras tools | Texto de la skill, y algo de azar |
+| pc3 | Respuesta correcta. Sacó el momentum con `get_momentum`; el examen solo admitía `comparar_acciones` | Error del examen, corregido |
+| rf5 (reserva) | Dio 292.900 millones; la solución es 292.851. La tool redondea a cuatro cifras y el examen pedía ±5 millones | Error del examen, corregido después de abrir la reserva |
+
+- **Las soluciones no salen de las tools.** Las de una empresa se calculan con los ficheros originales de la SEC; las de todo el
+  índice, con las cifras sueltas de cada informe. Las del calendario leen la misma tabla que la tool.
+- **Las 21 coinciden con lo que dan las tools** (`contrastar_empresas.py` lo repite con una orden).
+- **Son pocas preguntas.** Con 20 de 21, el acierto real puede estar entre el 77 % y el 99 %.
+
+### Un texto cambiado
+
+En la skill `consultar_datos`, tras «No hay cuentas antes de 2009», se añade: «si te preguntan por una empresa en esas fechas, llama
+a `get_fundamentales`, di que no hay cuentas anteriores a 2009 y no las busques en otras tools». Se midió con pf3 y con una pregunta
+nueva, pf5 (General Motors en 2008):
+
+| | Texto viejo | Texto nuevo |
+|---|---|---|
+| pf3 aprobadas | 2 de 3 | 3 de 3 |
+| pf5 aprobadas | 2 de 2 | 3 de 3 |
+| Explica que no hay cuentas antes de 2009 | 2 de 5 | 6 de 6 |
+| Llamadas | de 3 a 7 | 1 |
+
+La mejora clara es que lo explica y no da vueltas. En aprobadas, la diferencia puede ser azar.
+
+### Las 104 preguntas anteriores
+
+Con los datos hasta el 2026-12-24, sus soluciones salen iguales. Solo se ha rehecho **eq6** (PER de Microsoft): esperaba «sin dato»
+y ahora hay cuentas. La solución es 25,03, y un agente nuevo la aprueba con un 10. Las otras 103 no se han vuelto a examinar.
 
 ## Examen ampliado: 104 preguntas
 
@@ -93,12 +138,6 @@ La fecha de cada pregunta es fija, así que añadir meses no cambia las solucion
 | ma7, ma19, ri20, ci19 | se acreditan las fechas de los documentos de bancos centrales. Hoy la respuesta buena es «no hay documento» |
 | ci3 | se calcula el régimen más allá del 2026-05-29 |
 | ma5 | se añade el PMI del ISM |
-
-### Preparadas y sin examinar
-
-[`preguntas_pendientes.yaml`](../../tests/herramientas/examen_agentes/preguntas_pendientes.yaml) guarda 12 preguntas para
-`get_fundamentales`, `comparar_fundamentales` y `get_calendario`, cuatro por tool. Faltan sus soluciones: se calcularán cuando
-las tres estén en `main`, porque sus cifras van a cambiar.
 
 ### Cómo se hizo y qué límites tiene
 

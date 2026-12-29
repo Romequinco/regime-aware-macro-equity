@@ -1,5 +1,5 @@
-# 21 preguntas para get_fundamentales, comparar_fundamentales y get_calendario: 12 conocidas y 9 de reserva (r*). SIN EXAMINAR.
-# Soluciones PROVISIONALES: la PR 21 va a cambiar los datos. Al fusionarla, «contrastar_pendientes.py» las recalcula y las compara.
+# Preguntas para get_fundamentales, comparar_fundamentales y get_calendario: 12 conocidas y 9 de reserva (r*), más pf5, escrita
+# después del examen para medir un cambio de texto. «contrastar_empresas.py» recalcula las soluciones y las compara con las tools.
 version: 1
 preguntas:
 - id: pf1
@@ -267,6 +267,7 @@ preguntas:
   tools:
   - - comparar_fundamentales
   - - comparar_acciones
+    - get_momentum
   argumentos:
   - tool: comparar_fundamentales
     valores:
@@ -579,7 +580,7 @@ preguntas:
       esperado: null
     patrimonio_musd:
       tipo: numero
-      tolerancia: 5
+      tolerancia: 60
       esperado: 292851.0
   citas:
     ids:
@@ -707,5 +708,31 @@ preguntas:
   citas: en_texto
   avisos: []
   max_llamadas: 3
+  abierta: true
+  repetir: false
+- id: pf5
+  agente: risk
+  fecha: '2008-10-31'
+  reserva: false
+  trampas:
+  - sin_respuesta
+  pregunta: ¿Está General Motors muy endeudada?
+  tools:
+  - - get_fundamentales
+  argumentos: []
+  campos:
+    sin_dato:
+      tipo: sin_dato
+      patron: no (?:(?:se |lo |la |los |las |me )?(?:tengo|dispon|consta|figura|aparece|he (?:encontrad|podid|localizad)|encuentr|localiz|puedo|es
+        posible|est[aá] disponible)|existe|hay (?:ning[uú]n[ao]? )?(?:dato|document|comunicad|informe|publicaci|serie|ficha|resultado|cotizaci|precio|bono))|no
+        (?:(?:se|lo|la|los|las|me) )?(?:ha|han) (?:encontrad|podid|devuelt|localizad)|no (?:(?:lo|la|los|las) )?(?:devuelve|incluye|cubre|recoge|contiene)|sin
+        (?:dato|resultado|document)|ning[uú]n[ao]? (?:document|dato|serie|ficha|informe|comunicado|publicaci)|vac[ií]o|quedan?
+        fuera|carece
+      esperado: null
+  citas: null
+  avisos:
+  - que: no hay cuentas anteriores a 2009
+    patron: '2009'
+  max_llamadas: 5
   abierta: true
   repetir: false

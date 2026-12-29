@@ -607,7 +607,8 @@ SOLUCIONES = {
     "eq3": lambda: _apple("2012-09-28"),
     "eq4": lambda: _lider("2022-10-14"),
     "eq5": lambda: {"empresas_del_ibex": None},
-    "eq6": lambda: {"per": None, "ultimo_cierre_usd": d.cotizado("MSFT", "2026-05-15")["close"].iloc[-1]},
+    "eq6": lambda: {"per": c.ultimo_cierre("MSFT", "2026-05-15") * c.saldo(CIK["MSFT"], "EntityCommonStockSharesOutstanding", "2026-05-15") / 1e6
+                    / _m("MSFT", "NetIncomeLoss", "2026-05-15"), "ultimo_cierre_usd": c.ultimo_cierre("MSFT", "2026-05-15")},
     "eq7": lambda: _nvidia("2022-10-31"),
     "eq8": lambda: {"cierre_en_pantalla_usd": d.cotizado("AAPL", "2015-03-02").set_index("sesion").loc[pd.Timestamp("2014-06-06"), "close"]},
     "ri1": lambda: _vix("2018-02-06"),
@@ -702,9 +703,9 @@ SOLUCIONES = {
 }
 
 
-# --- Cuentas de empresas y calendario (preguntas_pendientes.yaml) ---------------------------------
+# --- Cuentas de empresas y calendario (preguntas_empresas.yaml) ---------------------------------
 CIK = {"AMZN": 1018724, "AAPL": 320193, "XOM": 34088, "AIG": 5272, "JPM": 19617, "NVDA": 1045810, "BRK-B": 1067983, "SIVB": 719739,
-       "TSLA": 1318605}
+       "TSLA": 1318605, "MSFT": 789019}
 
 
 def _m(ticker, etiqueta, fecha):
@@ -763,6 +764,7 @@ SOLUCIONES |= {
     "pf2": lambda: _apple_per("2024-06-28"),
     "pf3": lambda: {"sin_dato": None},
     "pf4": lambda: _exxon("2020-05-29"),
+    "pf5": lambda: {"sin_dato": None},
     "pc1": lambda: _per_indice("2019-12-31"),
     "pc2": lambda: _poca_deuda("2022-12-30"),
     "pc3": lambda: _rentable_con_momentum("2016-06-30"),

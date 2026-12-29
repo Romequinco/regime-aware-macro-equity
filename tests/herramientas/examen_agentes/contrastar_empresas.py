@@ -1,6 +1,6 @@
-"""Recalcula las soluciones de ``preguntas_pendientes.yaml`` y las compara con lo guardado y con las tools. No escribe nada.
+"""Recalcula las soluciones de ``preguntas_empresas.yaml`` y las compara con lo guardado y con las tools. No escribe nada.
 
-    python tests/herramientas/examen_agentes/contrastar_pendientes.py
+    python tests/herramientas/examen_agentes/contrastar_empresas.py
 
 Sale con 1 si algo no cuadra. Una discrepancia con la tool es un posible fallo de los datos: no se ajusta la solución.
 Si solo cambia lo guardado, porque han cambiado los datos, ``soluciones.py --preguntas <fichero> --escribir`` lo actualiza.
@@ -15,11 +15,8 @@ import soluciones
 
 from herramientas import invocar
 
-#: Corregidas en la PR 21: ninguna solución debe depender de la cifra de una de ellas.
-EN_REVISION = frozenset("""MA RSG LHX HRS TAP WMB EQT UHS HAS PEG BSX EVHC STT PNC COP XRX PCG AEP RRC CXO ETR CTRA EOG LUV EMR VFC IGT SCG CELG
-PBI KFT MDLZ CSCO PHM AVB PM""".split())
-EMPRESA = {"pf1": "AMZN", "pf2": "AAPL", "pf3": "LEH", "pf4": "XOM", "rf1": "AIG", "rf2": "JPM", "rf3": "SIVB", "rf4": "NVDA", "rf5": "BRK-B",
-           "rc2": "TSLA"}
+EMPRESA = {"pf1": "AMZN", "pf2": "AAPL", "pf3": "LEH", "pf4": "XOM", "pf5": "GM", "rf1": "AIG", "rf2": "JPM", "rf3": "SIVB", "rf4": "NVDA",
+           "rf5": "BRK-B", "rc2": "TSLA"}
 CALENDARIO = {"pk1": "US", "pk2": "US", "pk3": None, "pk4": "US", "rk1": "US", "rk2": "EA"}
 
 
@@ -93,7 +90,7 @@ def iguales(regla: dict, mio, suyo) -> bool:
 
 
 def main() -> int:
-    ruta = Path(__file__).with_name("preguntas_pendientes.yaml")
+    ruta = Path(__file__).with_name("preguntas_empresas.yaml")
     mal = 0
     for p in ejecutor.cargar_preguntas(ruta):
         i, f = p["id"], str(p["fecha"])
@@ -106,8 +103,6 @@ def main() -> int:
             if k in suyo and not iguales(regla, nuevo[k], suyo[k]):
                 falta = sorted(set(suyo[k]) - set(nuevo[k])) if regla["tipo"] == "nombra" else suyo[k]
                 notas.append(f"{k}: solución {'sin' if regla['tipo'] == 'nombra' else nuevo[k]}, tool {falta}")
-        if {EMPRESA.get(i), nuevo.get("ticker")} & EN_REVISION:
-            notas.append("la solución es de una empresa en revisión")
         mal += bool(notas)
         print(i, "; ".join(notas) or "bien", flush=True)
     print(f"{mal} con algo que mirar" if mal else "todo coincide")

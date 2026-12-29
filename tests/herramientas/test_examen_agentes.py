@@ -41,8 +41,8 @@ def test_la_reserva_sale_de_una_regla_fija():
     assert sum(p["reserva"] for p in PREGUNTAS) == 33
 
 
-#: Tools posteriores al examen: ninguna pregunta las cubre todavía.
-SIN_EXAMINAR = {"get_fundamentales", "comparar_fundamentales", "get_calendario"}
+#: Tools posteriores al examen de 104: tienen sus preguntas en ``preguntas_empresas.yaml``.
+NUEVAS = {"get_fundamentales", "comparar_fundamentales", "get_calendario"}
 
 
 def test_cada_tool_es_necesaria_en_cuatro():
@@ -50,22 +50,22 @@ def test_cada_tool_es_necesaria_en_cuatro():
     from collections import Counter
 
     n = Counter(g[0] for p in PREGUNTAS for g in p["tools"] if len(g) == 1)
-    assert set(n) == {t.nombre for t in catalogo()} - SIN_EXAMINAR and min(n.values()) >= 4
+    assert set(n) - NUEVAS == {t.nombre for t in catalogo()} - NUEVAS and min(v for t, v in n.items() if t not in NUEVAS) >= 4
 
 
-PENDIENTES = e.cargar_preguntas(EXAMEN / "preguntas_pendientes.yaml")
+EMPRESAS = e.cargar_preguntas(EXAMEN / "preguntas_empresas.yaml")
 CUENTAS = __import__("lectura_directa").CORPUS / "datos_agentes" / "empresas" / "hechos.parquet"
 
 
-def test_las_pendientes_estan_listas():
-    """Las de las tools de empresas y calendario: bien formadas y aparte hasta que se examinen."""
+def test_preguntas_de_empresas_y_calendario():
+    """Las de las tres tools de empresas y calendario, en su propio fichero."""
     from collections import Counter
 
-    assert len(PENDIENTES) == 21 and sum(p["reserva"] for p in PENDIENTES) == 9
-    assert not {p["id"] for p in PENDIENTES} & {p["id"] for p in PREGUNTAS}
-    n = Counter(g[0] for p in PENDIENTES for g in p["tools"] if len(g) == 1)
-    assert min(n[t] for t in SIN_EXAMINAR) >= 4
-    for p in PENDIENTES:
+    assert len(EMPRESAS) == 22 and sum(p["reserva"] for p in EMPRESAS) == 9
+    assert not {p["id"] for p in EMPRESAS} & {p["id"] for p in PREGUNTAS}
+    n = Counter(g[0] for p in EMPRESAS for g in p["tools"] if len(g) == 1)
+    assert min(n[t] for t in NUEVAS) >= 4
+    for p in EMPRESAS:
         assert set(PREGUNTAS[0]) <= {*p, "cambiaria_si"}, p["id"]
         propias = {t.nombre for t in catalogo(p["agente"])}
         assert all(set(g) <= propias for g in p["tools"]), p["id"]
@@ -74,8 +74,8 @@ def test_las_pendientes_estan_listas():
 
 
 @pytest.mark.skipif(not CUENTAS.exists(), reason="necesita las cuentas de empresas")
-@pytest.mark.parametrize("p", PENDIENTES, ids=lambda p: p["id"])
-def test_soluciones_pendientes(p):
+@pytest.mark.parametrize("p", EMPRESAS, ids=lambda p: p["id"])
+def test_soluciones_de_empresas(p):
     import soluciones as s
 
     assert s.calcular(p["id"]) == {k: x["esperado"] for k, x in p["campos"].items()}
@@ -104,7 +104,7 @@ def test_las_22_tools_aparecen():
         assert all(r["tool"] in propias for r in p["argumentos"]), p["id"]
         for r in p["argumentos"]:
             assert set(r["valores"]) <= set(json_schema(r["tool"])["parameters"]["properties"]), p["id"]
-    assert {t for p in PREGUNTAS for g in p["tools"] for t in g} == {t.nombre for t in catalogo()} - SIN_EXAMINAR
+    assert {t for p in PREGUNTAS for g in p["tools"] for t in g} - NUEVAS == {t.nombre for t in catalogo()} - NUEVAS
 
 
 def test_campos_completos():
