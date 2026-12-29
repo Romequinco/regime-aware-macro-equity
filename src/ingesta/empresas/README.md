@@ -90,7 +90,7 @@ python -m ingesta.empresas.contraste_estados
   índice están igual de cubiertas que las que siguen.
 - **Antes de 2009 no hay nada** y no se rellena. En 2009 y 2010 solo están las grandes, y los doce meses faltan casi siempre
   hasta el primer informe anual con XBRL.
-- **Sin cuentas** (17 empresas): salieron antes de tener que presentar XBRL o informan a un supervisor bancario (Signature,
+- **Sin cuentas** (16 empresas): salieron antes de tener que presentar XBRL o informan a un supervisor bancario (Signature,
   First Republic).
 - **Contraste** (`contraste_estados.csv`): 28 informes al azar, la mitad de empresas que ya no están. Todas las cifras
   aparecen en el informe original (una, escrita como «165.8 million», la busca mal el programa y se ha visto a mano), y la hora de
@@ -145,6 +145,16 @@ Límites que hay que conocer:
   2010: precio sobre valor en libros de 0,07 con aviso, porque el recuento es anterior al canje con el Tesoro. Harley-Davidson y
   CarMax dan aparte los intereses de su financiera: cobertura muy alta, con aviso. En United Rentals la inversión no incluye los
   equipos de alquiler, con aviso.
+- **Cifras que sabemos que están mal y no se corrigen.** Chesapeake: la inversión incluye compra de terrenos en mayo de 2011
+  (9.095 M; son unos 7.392) y mezcla dos etiquetas en 2016 y 2017 (en mayo de 2016, 2.511 M; son unos 2.149). Entergy, mayo de
+  2016: la inversión, 3.449 M, incluye 948 M que la empresa apunta de golpe en el primer trimestre; el revisor calcula 2.604.
+  Constellation Brands, enero de 2019: las ventas, 8.827 M, llevan el año con impuestos especiales y los trimestres sin ellos; son
+  unos 8.085. KeyCorp, informe del 31-10-2013: las ventas de hace un año salen 84 M y son unos 4.100; las del año están vacías, así
+  que no llega a ninguna medida.
+- **Matriz aún vacía.** Antes de cerrar una fusión, la matriz nueva presenta a veces un balance casi a cero (Smurfit Westrock, 2024).
+  Con menos de 50 millones de activo se vacían activo, pasivo, patrimonio y caja, y se anota en `no_cuadra`: 16 informes de 12
+  empresas. Actavis presentó el 31-10-2013 dos informes, el de la empresa y el de la matriz vacía. No se usa el bueno: su portada
+  da 100 acciones, porque ya era filial, y cambiaría también la foto de noviembre de 2014. Ese balance queda vacío hasta febrero.
 - **Un 8-K puede rehacer solo una parte de la empresa.** El de Ford del 02-08-2010 da el año 2009 del negocio del automóvil: hasta el
   informe anual siguiente, sus doce meses mezclan las dos cosas.
 - **Escisiones.** Hasta el siguiente informe anual, los trimestres salen sin el negocio vendido y el año anterior con él. Los

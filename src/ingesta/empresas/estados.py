@@ -121,6 +121,7 @@ INTERES_MAXIMO = 0.15                # intereses del año sobre la deuda: por en
 INVERSION_MINIMA = 0.12              # inversión sobre la depreciación: por debajo, la etiqueta recoge solo una partida
 COMPRAS = 1.75                       # pagos sobre amortización: por encima, ``ProductiveAssets`` suele ser la compra de negocios
 SALTO_SIN_COMPARAR = 3.0
+ACTIVO_MINIMO = 50e6                 # con menos activo no es la empresa del índice, sino una matriz aún vacía (Smurfit Westrock, 2024)
 SALTO_VENTAS = 1.6                   # cambio de las ventas en un año que hay que contrastar con lo que se publicó entonces
 
 
@@ -943,6 +944,9 @@ def revisar(f: dict[str, Any], anteriores: Sequence[Mapping[str, Any]]) -> dict[
     for c in ("beneficio_bruto", "beneficio_operativo"):
         quitar(c, None not in (f[c], ventas) and f[c] > 1.02 * ventas)
     quitar("patrimonio", None not in (f["patrimonio"], activo) and f["patrimonio"] > 1.02 * activo)
+    if activo is not None and activo < ACTIVO_MINIMO:
+        for c in ("activo", "pasivo", "patrimonio", "caja"):
+            quitar(c, f[c] is not None)
     f["no_cuadra"] = ",".join(dict.fromkeys(malas)) or None
     return f
 

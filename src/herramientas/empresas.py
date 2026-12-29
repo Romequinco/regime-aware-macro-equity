@@ -435,9 +435,9 @@ Medida = Literal["per", "precio_valor_libros", "precio_ventas", "flujo_caja_libr
 MEDIDAS: tuple[str, ...] = Medida.__args__
 Actividad = Literal[tuple(n for _, _, n in _SECTORES)]
 #: Qué dudas tocan a cada medida, además de las del precio.
-AFECTA = {"deuda_ebitda": ("deuda",), "cobertura_intereses": ("intereses", "operativo"), "margen_operativo": ("operativo",),
-          "flujo_caja_libre_sobre_precio": ("inversion",), "precio_valor_libros": ("patrimonio",), "crecimiento_ventas": ("crecimiento",),
-          "crecimiento_beneficio": ("crecimiento",)}
+AFECTA = {"deuda_ebitda": ("deuda",), "cobertura_intereses": ("intereses", "operativo"), "margen_operativo": ("operativo",), "margen_neto": ("operativo",),
+          "flujo_caja_libre_sobre_precio": ("inversion",), "precio_valor_libros": ("patrimonio",),
+          "rentabilidad_patrimonio": ("patrimonio",), "crecimiento_ventas": ("crecimiento",), "crecimiento_beneficio": ("crecimiento",)}
 CON_PRECIO = ("per", "precio_valor_libros", "precio_ventas", "flujo_caja_libre_sobre_precio", "capitalizacion_musd")
 SIN_VALOR = ("per", "precio_valor_libros", "rentabilidad_patrimonio", "deuda_ebitda")
 

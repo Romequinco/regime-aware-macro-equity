@@ -16,3 +16,8 @@ def test_sin_nombre_no_gana_una_filial_con_el_mismo_ticker():
     t = I.proponer(empresas, miembros, indice, {"LNG": {3570}}, {3570: "Cheniere Energy, Inc."})
     assert t[["cik", "via"]].values.tolist() == [[3570, "ticker"]]
     assert I.parecido(None, "") == 0.0
+
+
+def test_vylor_tiene_emisor():
+    """Escisión de Corteva: entra en el índice el 01-10-2026, sin nombre en la tabla."""
+    assert I.leer().set_index("simbolo").at["VYLR", "cik"] == 2128626

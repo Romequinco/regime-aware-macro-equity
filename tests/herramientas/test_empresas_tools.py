@@ -435,3 +435,9 @@ def test_vale_menos_que_su_patrimonio(mundo, monkeypatch) -> None:      # AIG, 2
     _cambiar_ultima(monkeypatch, BAN, patrimonio=1e12)
     s, x = _comparar("precio_valor_libros")
     assert any("patrimonio" in y for y in x["BAN"].dudas) and "precio_valor_libros dudoso" in s.avisos[0]
+    assert "rentabilidad_patrimonio dudoso" in _comparar("rentabilidad_patrimonio")[0].avisos[0]
+
+
+def test_un_resultado_operativo_dudoso_tambien_avisa_en_el_margen_neto(mundo, monkeypatch) -> None:
+    _cambiar_ultima(monkeypatch, AAA, sic=6798, ventas=100e6, beneficio_operativo=70e6, beneficio_neto=60e6)
+    assert all(f"{m} dudoso" in _comparar(m)[0].avisos[0] for m in ("margen_neto", "margen_operativo"))

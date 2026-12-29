@@ -64,6 +64,8 @@ A_MANO: dict[str, list[tuple[int, str | None, str | None]]] = {
     "TFCF-201903": [(1308161, None, None)], "DISCK-202204": [(1437107, None, None)], "DINO": [(48039, None, None)],
     "NWSA": [(1564708, None, None)], "NWS": [(1564708, None, None)], "GM": [(1467858, None, None)],
     "P": [(1474432, None, None)], "COHR": [(820318, None, None)], "SATS": [(1415404, None, None)],
+    # Alta sin nombre en la tabla del índice: comprobada con el ticker y los informes de la SEC (escisión de Corteva, 01-10-2026)
+    "VYLR": [(2128626, None, None)],
     # Presentan sus cuentas a otro supervisor (bancos sin matriz), no a la SEC
     "FRCB": [], "SBNY": [],
 }

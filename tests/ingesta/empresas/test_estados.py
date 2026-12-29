@@ -569,8 +569,9 @@ def test_un_ano_menor_que_sus_trimestres_no_da_doce_meses() -> None:    # United
 def _revisar(anteriores=(), **cambios):
     f = {"fin_periodo": D(2019, 12, 31), "ventas": 100.0, "ventas_anio_antes": 95.0, "inversion": 10.0, "activo": 200.0,
          "amortizacion": 20.0, "inversion_minima": 15.0, "ebitda": 40.0, "ebitda_tipo": "operativo", "beneficio_bruto": 50.0,
-         "beneficio_operativo": 20.0, "patrimonio": 80.0, "mezclas": [], "inversion_amplia": None} | cambios
-    antes = [{"fin_periodo": D(2018, 12, 31), "ventas": x} for x in anteriores]
+         "beneficio_operativo": 20.0, "patrimonio": 80.0, "pasivo": 120.0, "caja": 5.0, "mezclas": [], "inversion_amplia": None} | cambios
+    f = {c: x * 1e6 if isinstance(x, float) else x for c, x in f.items()}               # en millones
+    antes = [{"fin_periodo": D(2018, 12, 31), "ventas": x * 1e6} for x in anteriores]
     x = estados.revisar(f, antes)
     assert "inversion_minima" not in x and all(x[c] is None for c in (x["no_cuadra"] or "").split(",") if c)
     return x["no_cuadra"]
@@ -589,7 +590,12 @@ def _revisar(anteriores=(), **cambios):
     ((), {"beneficio_bruto": 103.0}, "beneficio_bruto"), ((), {"patrimonio": 210.0}, "patrimonio"),
     ((), {"beneficio_bruto": 103.0, "patrimonio": 210.0}, "beneficio_bruto,patrimonio"),
     ((), {"mezclas": ["flujo_operativo", "impuestos"], "flujo_operativo": None}, "flujo_operativo"),            # lo vaciado antes también
-    ((), {"inversion": None, "inversion_amplia": 9.0}, "inversion")])
+    ((), {"inversion": None, "inversion_amplia": 9.0}, "inversion"),
+    # Una matriz que aún no ha cerrado la fusión presenta un balance casi vacío (Smurfit Westrock, 2024)
+    ((), {"activo": 0.026762, "pasivo": 0.0123, "patrimonio": 0.014462, "caja": 0.026762}, "activo,pasivo,patrimonio,caja"),
+    ((), {"activo": 0.0, "pasivo": 0.0, "patrimonio": 0.0, "caja": None}, "activo,pasivo,patrimonio"),
+    ((), {"activo": 49.9, "patrimonio": 40.0}, "activo,pasivo,patrimonio,caja"), ((), {"activo": 50.0, "patrimonio": 40.0}, None),
+    ((), {"activo": None}, None)])
 def test_control_general_de_coherencia(anteriores, cambios, esperado) -> None:
     assert _revisar(anteriores, **cambios) == esperado
 
